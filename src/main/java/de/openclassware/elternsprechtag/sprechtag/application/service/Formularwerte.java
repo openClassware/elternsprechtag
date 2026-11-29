@@ -1,8 +1,8 @@
 package de.openclassware.elternsprechtag.sprechtag.application.service;
 
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.SprechtagFormular;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.SprechtagForm;
 import de.openclassware.elternsprechtag.sprechtag.domain.Anmeldefrist;
-import de.openclassware.elternsprechtag.sprechtag.domain.ErinnerungsVorlauf;
+import de.openclassware.elternsprechtag.sprechtag.domain.ErinnerungLeadTime;
 import de.openclassware.elternsprechtag.sprechtag.domain.KlasseId;
 import de.openclassware.elternsprechtag.sprechtag.domain.Schulkontakt;
 import de.openclassware.elternsprechtag.sprechtag.domain.Slotdauer;
@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * Übersetzt zwischen dem rohen {@link SprechtagFormular} der Oberfläche und den Werten der Domäne.
+ * Übersetzt zwischen dem rohen {@link SprechtagForm} der Oberfläche und den Werten der Domäne.
  *
  * <p>Hier liegt die Grenze, an der aus „irgendein {@code Integer}" eine {@link Slotdauer} wird — und
  * damit die Stelle, an der eine leere Eingabe scheitert statt später als
@@ -26,64 +26,64 @@ final class Formularwerte {
 
   private Formularwerte() {}
 
-  static LocalDate datum(SprechtagFormular formular) {
-    return verlange(formular.getDatum(), "Ein Sprechtag ohne Datum findet nicht statt");
+  static LocalDate datum(SprechtagForm formular) {
+    return verlange(formular.getDate(), "Ein Sprechtag ohne Datum findet nicht statt");
   }
 
-  static Zeitfenster zeitfenster(SprechtagFormular formular) {
+  static Zeitfenster zeitfenster(SprechtagForm formular) {
     return new Zeitfenster(
-        verlange(formular.getBeginn(), "Ein Sprechtag ohne Beginn findet nicht statt"),
-        verlange(formular.getEnde(), "Ein Sprechtag ohne Ende findet nicht statt"));
+        verlange(formular.getStart(), "Ein Sprechtag ohne Beginn findet nicht statt"),
+        verlange(formular.getEnd(), "Ein Sprechtag ohne Ende findet nicht statt"));
   }
 
-  static Slotdauer slotdauer(SprechtagFormular formular) {
-    return Slotdauer.vonMinuten(
-        verlange(formular.getSlotInMinuten(), "Ohne Slot-Dauer lassen sich keine Termine bilden"));
+  static Slotdauer slotdauer(SprechtagForm formular) {
+    return Slotdauer.ofMinutes(
+        verlange(formular.getSlotInMinutes(), "Ohne Slot-Dauer lassen sich keine Termine bilden"));
   }
 
-  static Schulkontakt schulkontakt(SprechtagFormular formular) {
+  static Schulkontakt schulkontakt(SprechtagForm formular) {
     String text = formular.getSchulkontakt();
     if (text == null || text.isBlank()) {
       throw new IllegalArgumentException("Ein Sprechtag ohne Schulkontakt ist unvollständig");
     }
-    return Schulkontakt.von(text);
+    return Schulkontakt.of(text);
   }
 
-  static List<KlasseId> klassen(SprechtagFormular formular) {
-    return formular.getKlasseIds().stream().map(KlasseId::von).toList();
+  static List<KlasseId> klassen(SprechtagForm formular) {
+    return formular.getKlasseIds().stream().map(KlasseId::of).toList();
   }
 
-  static ErinnerungsVorlauf erinnerungsVorlauf(SprechtagFormular formular) {
-    ErinnerungsVorlauf vorlauf = formular.getErinnerungsVorlauf();
-    return vorlauf == null ? ErinnerungsVorlauf.KEINE : vorlauf;
+  static ErinnerungLeadTime erinnerungsVorlauf(SprechtagForm formular) {
+    ErinnerungLeadTime vorlauf = formular.getErinnerungLeadTime();
+    return vorlauf == null ? ErinnerungLeadTime.KEINE : vorlauf;
   }
 
-  static Anmeldefrist anmeldefrist(SprechtagFormular formular) {
-    return Anmeldefrist.vonTagen(
+  static Anmeldefrist anmeldefrist(SprechtagForm formular) {
+    return Anmeldefrist.ofDays(
         verlange(
-            formular.getAnmeldefristTage(), "Ein Sprechtag ohne Anmeldefrist ist unvollständig"));
+            formular.getAnmeldefristDays(), "Ein Sprechtag ohne Anmeldefrist ist unvollständig"));
   }
 
   /** Der Rückweg: ein gespeicherter Sprechtag als Formular. */
-  static SprechtagFormular zuFormular(Sprechtag sprechtag) {
-    SprechtagFormular formular = new SprechtagFormular();
-    formular.setTitel(sprechtag.titel());
-    formular.setOrt(sprechtag.ort());
-    formular.setBeschreibung(sprechtag.beschreibung());
+  static SprechtagForm zuFormular(Sprechtag sprechtag) {
+    SprechtagForm formular = new SprechtagForm();
+    formular.setTitle(sprechtag.title());
+    formular.setLocation(sprechtag.location());
+    formular.setDescription(sprechtag.description());
     formular.setSchulkontakt(sprechtag.schulkontakt().text());
-    formular.setDatum(sprechtag.datum());
-    formular.setBeginn(sprechtag.zeitfenster().beginn());
-    formular.setEnde(sprechtag.zeitfenster().ende());
-    formular.setSlotInMinuten(sprechtag.slotdauer().minuten());
-    formular.setAccessToken(sprechtag.accessToken().wert());
-    formular.setErinnerungsVorlauf(sprechtag.erinnerungsVorlauf());
-    formular.setAnmeldefristTage(sprechtag.anmeldefrist().tageVorher());
+    formular.setDate(sprechtag.date());
+    formular.setStart(sprechtag.zeitfenster().start());
+    formular.setEnd(sprechtag.zeitfenster().end());
+    formular.setSlotInMinutes(sprechtag.slotdauer().minutes());
+    formular.setAccessToken(sprechtag.accessToken().value());
+    formular.setErinnerungLeadTime(sprechtag.erinnerungLeadTime());
+    formular.setAnmeldefristDays(sprechtag.anmeldefrist().daysBefore());
     // Dieselbe Bedingung, die das Aggregat beim Schreiben prüft — hier nur vorgezogen, damit die
     // Oberfläche gar nicht erst zur Eingabe einlädt.
-    formular.setZeitstrukturEingefroren(sprechtag.status() != SprechtagStatus.ENTWURF);
+    formular.setRahmenFrozen(sprechtag.status() != SprechtagStatus.ENTWURF);
     formular.setKlasseIds(
         sprechtag.klassen().stream()
-            .map(KlasseId::wert)
+            .map(KlasseId::value)
             .collect(Collectors.toCollection(LinkedHashSet::new)));
     return formular;
   }

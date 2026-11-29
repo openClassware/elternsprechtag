@@ -1,11 +1,11 @@
 package de.openclassware.elternsprechtag.sprechtag.application.service;
 
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Anonymisieren;
-import de.openclassware.elternsprechtag.sprechtag.application.port.out.SprechtagAnsichten;
+import de.openclassware.elternsprechtag.sprechtag.application.port.out.SprechtagQueries;
 import de.openclassware.elternsprechtag.sprechtag.application.port.out.Sprechtage;
-import de.openclassware.elternsprechtag.sprechtag.application.port.out.TerminAnsichten;
+import de.openclassware.elternsprechtag.sprechtag.application.port.out.TerminQueries;
 import de.openclassware.elternsprechtag.sprechtag.domain.Aufbewahrungsfrist;
-import de.openclassware.elternsprechtag.sprechtag.domain.Pseudonymisierung;
+import de.openclassware.elternsprechtag.sprechtag.domain.Pseudonymization;
 import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagId;
 import de.openclassware.elternsprechtag.sprechtag.domain.TerminId;
 import java.time.LocalDate;
@@ -17,7 +17,7 @@ import org.springframework.stereotype.Service;
 
 /**
  * Der tägliche Anonymisierungs-Lauf (Issue #126). Zweistufig wie jeder Lauf im Projekt:
- * {@link SprechtagAnsichten} und {@link TerminAnsichten} liefern die Kandidaten (dürfen veraltet
+ * {@link SprechtagQueries} und {@link TerminQueries} liefern die Kandidaten (dürfen veraltet
  * sein), verbindlich entschieden wird am Aggregat.
  *
  * <p>Je Sprechtag werden <em>zuerst</em> seine Termine anonymisiert und gespeichert,
@@ -36,20 +36,20 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 class AnonymisierenService implements Anonymisieren {
 
-  private final SprechtagAnsichten sprechtagAnsichten;
-  private final TerminAnsichten terminAnsichten;
+  private final SprechtagQueries sprechtagAnsichten;
+  private final TerminQueries terminAnsichten;
   private final Sprechtage sprechtage;
   private final AnonymisierungsSchrittService schritte;
   private final Aufbewahrungsfrist frist;
   private final Pseudonymgeber pseudonymgeber;
 
   @Override
-  public int anonymisiere() {
+  public int anonymisieren() {
     LocalDateTime jetzt = LocalDateTime.now();
-    Pseudonymisierung pseudonyme = pseudonymgeber.neuerLauf();
+    Pseudonymization pseudonyme = pseudonymgeber.neuerLauf();
     int anonymisiert = 0;
-    LocalDate spaetestensAm = frist.spaetestesDatumAbgelaufenBis(jetzt.toLocalDate());
-    for (SprechtagId id : sprechtagAnsichten.anonymisierungsKandidaten(spaetestensAm)) {
+    LocalDate spaetestensAm = frist.latestDateExpiredBy(jetzt.toLocalDate());
+    for (SprechtagId id : sprechtagAnsichten.anonymisierungCandidates(spaetestensAm)) {
       // Ohne Vermerk bleibt der Sprechtag fällig — in beiden Fehlerfällen versucht der nächste Lauf
       // ihn erneut.
       try {
@@ -57,22 +57,22 @@ class AnonymisierenService implements Anonymisieren {
           anonymisiert++;
         }
       } catch (OptimisticLockingFailureException konflikt) {
-        log.warn("Anonymisierung von Sprechtag {} übersprungen: gleichzeitig geändert", id.wert());
+        log.warn("Anonymisierung von Sprechtag {} übersprungen: gleichzeitig geändert", id.value());
       } catch (RuntimeException e) {
-        log.error("Anonymisierung von Sprechtag {} fehlgeschlagen", id.wert(), e);
+        log.error("Anonymisierung von Sprechtag {} fehlgeschlagen", id.value(), e);
       }
     }
     return anonymisiert;
   }
 
   private boolean anonymisiereSprechtag(
-      SprechtagId id, Pseudonymisierung pseudonyme, LocalDateTime jetzt) {
+      SprechtagId id, Pseudonymization pseudonyme, LocalDateTime jetzt) {
     boolean faellig =
-        sprechtage.lade(id).map(s -> s.istAnonymisierungFaellig(frist, jetzt)).orElse(false);
+        sprechtage.load(id).map(s -> s.isAnonymisierungDue(frist, jetzt)).orElse(false);
     if (!faellig) {
       return false;
     }
-    for (TerminId termin : terminAnsichten.mitBuchungen(id)) {
+    for (TerminId termin : terminAnsichten.withBuchungen(id)) {
       schritte.anonymisiereTermin(termin, pseudonyme, jetzt);
     }
     return schritte.vermerkeAnonymisierung(id, frist, jetzt);

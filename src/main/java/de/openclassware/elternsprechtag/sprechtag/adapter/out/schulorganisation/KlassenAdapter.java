@@ -18,16 +18,16 @@ class KlassenAdapter implements Klassen {
   private final Stammdaten stammdaten;
 
   @Override
-  public List<KlasseDaten> waehlbare() {
+  public List<KlasseData> selectable() {
     return zuDaten(stammdaten.selectableKlassen());
   }
 
   @Override
-  public List<KlasseDaten> alle() {
+  public List<KlasseData> all() {
     return zuDaten(stammdaten.allKlassen());
   }
 
-  private static List<KlasseDaten> zuDaten(List<KlasseOption> optionen) {
-    return optionen.stream().map(option -> new KlasseDaten(option.id(), option.name())).toList();
+  private static List<KlasseData> zuDaten(List<KlasseOption> optionen) {
+    return optionen.stream().map(option -> new KlasseData(option.id(), option.name())).toList();
   }
 }

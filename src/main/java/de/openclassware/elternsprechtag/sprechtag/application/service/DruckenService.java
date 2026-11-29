@@ -1,15 +1,15 @@
 package de.openclassware.elternsprechtag.sprechtag.application.service;
 
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Drucken;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.PrintTagesplan;
 import de.openclassware.elternsprechtag.sprechtag.application.port.out.Lehrauftraege;
-import de.openclassware.elternsprechtag.sprechtag.application.port.out.Lehrauftraege.LehrauftragDaten;
-import de.openclassware.elternsprechtag.sprechtag.application.port.out.SprechtagAnsichten;
-import de.openclassware.elternsprechtag.sprechtag.application.port.out.Tagesplandruck;
-import de.openclassware.elternsprechtag.sprechtag.application.port.out.Tagesplandruck.Blatt;
-import de.openclassware.elternsprechtag.sprechtag.application.port.out.Tagesplandruck.Kopf;
-import de.openclassware.elternsprechtag.sprechtag.application.port.out.Tagesplandruck.Zeile;
-import de.openclassware.elternsprechtag.sprechtag.application.port.out.TerminAnsichten;
-import de.openclassware.elternsprechtag.sprechtag.application.port.out.TerminAnsichten.TagesplanZeile;
+import de.openclassware.elternsprechtag.sprechtag.application.port.out.Lehrauftraege.LehrauftragData;
+import de.openclassware.elternsprechtag.sprechtag.application.port.out.SprechtagQueries;
+import de.openclassware.elternsprechtag.sprechtag.application.port.out.TagesplanPrinter;
+import de.openclassware.elternsprechtag.sprechtag.application.port.out.TagesplanPrinter.Header;
+import de.openclassware.elternsprechtag.sprechtag.application.port.out.TagesplanPrinter.Row;
+import de.openclassware.elternsprechtag.sprechtag.application.port.out.TagesplanPrinter.Sheet;
+import de.openclassware.elternsprechtag.sprechtag.application.port.out.TerminQueries;
+import de.openclassware.elternsprechtag.sprechtag.application.port.out.TerminQueries.TagesplanRow;
 import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagId;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -39,70 +39,71 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @RequiredArgsConstructor
 @Service
-class DruckenService implements Drucken {
+class DruckenService implements PrintTagesplan {
 
-  private final SprechtagAnsichten sprechtagAnsichten;
+  private final SprechtagQueries sprechtagAnsichten;
   private final Lehrauftraege lehrauftraege;
-  private final TerminAnsichten terminAnsichten;
-  private final Tagesplandruck tagesplandruck;
+  private final TerminQueries terminAnsichten;
+  private final TagesplanPrinter tagesplandruck;
 
   @Override
   @Transactional(readOnly = true)
-  public Optional<Datei> druckePlaene(UUID sprechtagId) {
-    SprechtagId id = SprechtagId.von(sprechtagId);
-    Optional<SprechtagAnsichten.Kopf> gefunden = sprechtagAnsichten.kopf(id);
+  public Optional<PrintedFile> printTagesplaene(UUID sprechtagId) {
+    SprechtagId id = SprechtagId.of(sprechtagId);
+    Optional<SprechtagQueries.Header> gefunden = sprechtagAnsichten.header(id);
     if (gefunden.isEmpty()) {
       return Optional.empty();
     }
-    SprechtagAnsichten.Kopf sprechtag = gefunden.get();
+    SprechtagQueries.Header sprechtag = gefunden.get();
     LocalDate anonymisiertAm =
         sprechtag.anonymisiertAm() == null ? null : sprechtag.anonymisiertAm().toLocalDate();
 
     // Die Query liefert chronologisch; die Gruppierung erhält die Reihenfolge je Lehrkraft.
-    Map<UUID, List<TagesplanZeile>> slotsJeLehrkraft = new LinkedHashMap<>();
-    for (TagesplanZeile slot : terminAnsichten.tagesplan(id)) {
+    Map<UUID, List<TagesplanRow>> slotsJeLehrkraft = new LinkedHashMap<>();
+    for (TagesplanRow slot : terminAnsichten.tagesplan(id)) {
       slotsJeLehrkraft.computeIfAbsent(slot.lehrkraftId(), k -> new ArrayList<>()).add(slot);
     }
 
-    List<Blatt> blaetter = new ArrayList<>();
-    for (LehrauftragDaten lehrkraft :
+    List<Sheet> blaetter = new ArrayList<>();
+    for (LehrauftragData lehrkraft :
         Lehrkraftauswahl.jeLehrkraft(lehrauftraege, sprechtag.klasseIds())) {
-      List<TagesplanZeile> slots = slotsJeLehrkraft.remove(lehrkraft.lehrkraft().wert());
+      List<TagesplanRow> slots = slotsJeLehrkraft.remove(lehrkraft.lehrkraft().value());
       blaetter.add(
-          new Blatt(
+          new Sheet(
               lehrkraft.kuerzel(),
-              lehrkraft.anzeigeName(),
+              lehrkraft.displayName(),
               zeilen(slots == null ? List.of() : slots, anonymisiertAm)));
     }
-    for (List<TagesplanZeile> slots : slotsJeLehrkraft.values()) {
+    for (List<TagesplanRow> slots : slotsJeLehrkraft.values()) {
       slots.stream()
-          .filter(TagesplanZeile::gebucht)
+          .filter(TagesplanRow::vergeben)
           .findFirst()
           .ifPresent(
               eingefroren ->
                   blaetter.add(
-                      new Blatt(
+                      new Sheet(
                           eingefroren.lehrkraftKuerzel(),
                           eingefroren.lehrkraftName(),
                           zeilen(slots, anonymisiertAm))));
     }
 
-    Kopf kopf = new Kopf(sprechtag.titel(), sprechtag.datum(), sprechtag.ort(), anonymisiertAm);
-    return Optional.of(tagesplandruck.gebuendelt(kopf, blaetter, jetzt()));
+    Header kopf =
+        new Header(sprechtag.title(), sprechtag.date(), sprechtag.location(), anonymisiertAm);
+    return Optional.of(tagesplandruck.printBundle(kopf, blaetter, jetzt()));
   }
 
   /**
    * Der Vermerk „Angaben entfernt am …" steht nur an der Zeile, solange der Sprechtag nicht ohnehin
    * anonymisiert ist — dann erklärt der Kopf alles. Dieselbe Regel wie in der Auswertung.
    */
-  private static List<Zeile> zeilen(
-      List<TagesplanZeile> slots, LocalDate sprechtagAnonymisiertAm) {
+  private static List<Row> zeilen(
+      List<TagesplanRow> slots, LocalDate sprechtagAnonymisiertAm) {
     return slots.stream()
         .map(
             slot ->
-                new Zeile(
-                    slot.startzeit(),
-                    !slot.gebucht(),
+                new Row(
+                    slot.startTime(),
+                    !slot.vergeben(),
                     slot.schuelerName(),
                     slot.klasse(),
                     slot.fach(),

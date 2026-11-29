@@ -6,10 +6,10 @@ import de.openclassware.elternsprechtag.SprechtagKontextTestConfig;
 import de.openclassware.elternsprechtag.sprechtag.AbstractServiceTest;
 import de.openclassware.elternsprechtag.sprechtag.ServiceTest;
 import de.openclassware.elternsprechtag.sprechtag.adapter.Formats;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchen.BuchungsAnfrage;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchen.BuchungRequest;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchen.BuchungsWunsch;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Drucken;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Drucken.Datei;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.PrintTagesplan;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.PrintTagesplan.PrintedFile;
 import de.openclassware.elternsprechtag.sprechtag.domain.Sprechtag;
 import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagStatus;
 import de.openclassware.elternsprechtag.sprechtag.domain.Termin;
@@ -47,7 +47,7 @@ class DruckenTest extends AbstractServiceTest {
   private static final LocalDate DATE = LocalDate.of(2099, 7, 20);
   private static final DateTimeFormatter STAND = DateTimeFormatter.ofPattern("yyyy-MM-dd_HHmm");
 
-  @Autowired private Drucken drucken;
+  @Autowired private PrintTagesplan drucken;
 
   private record Fixture(Sprechtag sprechtag, UUID lehrauftrag, UUID berg) {}
 
@@ -63,22 +63,22 @@ class DruckenTest extends AbstractServiceTest {
         persistSprechtag(
             "Herbst", DATE, LocalTime.of(14, 0), LocalTime.of(15, 0), 15,
             SprechtagStatus.ENTWURF, klasse);
-    veroeffentlichen.veroeffentliche(sprechtag.id().wert());
+    veroeffentlichen.veroeffentlichen(sprechtag.id().value());
     return new Fixture(sprechtag, lehrauftrag, berg);
   }
 
   private void buche(UUID lehrauftrag, Termin termin, String name) {
     buchen.buchen(
-        new BuchungsAnfrage(
+        new BuchungRequest(
             "Eltern " + name,
             "Kind " + name,
             name.toLowerCase() + "@example.com",
-            List.of(new BuchungsWunsch(lehrauftrag, termin.id().wert(), null))));
+            List.of(new BuchungsWunsch(lehrauftrag, termin.id().value(), null))));
   }
 
   @Test
   void druckePlaene_unbekannterSprechtag_liefertNichts() {
-    assertThat(drucken.druckePlaene(UUID.randomUUID())).isEmpty();
+    assertThat(drucken.printTagesplaene(UUID.randomUUID())).isEmpty();
   }
 
   @Test
@@ -88,10 +88,10 @@ class DruckenTest extends AbstractServiceTest {
     buche(f.lehrauftrag(), slots.get(0), "Mueller");
     buche(f.lehrauftrag(), slots.get(1), "Schmidt");
     storniere(buchung -> buchung.familie().schuelerName().equals("Kind Schmidt"));
-    entfallenLassen.entfallenLassen(List.of(slots.get(2).id().wert()));
+    entfallenLassen.recordAusfall(List.of(slots.get(2).id().value()));
     LocalDateTime vorher = LocalDateTime.now();
 
-    Datei datei = drucken.druckePlaene(f.sprechtag().id().wert()).orElseThrow();
+    PrintedFile datei = drucken.printTagesplaene(f.sprechtag().id().value()).orElseThrow();
 
     // Minutengenau: Der Stand ist die Minute vor oder die nach dem Aufruf.
     String stand =
@@ -99,7 +99,7 @@ class DruckenTest extends AbstractServiceTest {
             ? vorher.format(STAND)
             : LocalDateTime.now().format(STAND);
     assertThat(datei.name()).isEqualTo(stand + "_Herbst_Tagesplaene.zip");
-    Map<String, String> blaetter = blaetter(datei.inhalt());
+    Map<String, String> blaetter = blaetter(datei.content());
     // Nach Nachname sortiert, wie in der Auswertung — Adler ohne Buchung bekommt sein Blatt.
     assertThat(blaetter.keySet())
         .containsExactly(stand + "_Herbst_ADL.pdf", stand + "_Herbst_BER.pdf");

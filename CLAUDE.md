@@ -33,7 +33,7 @@ Alles Fachliche gehört in einen der beiden Kontexte. Die Grenze zwischen ihnen 
   Schulorganisation, nie umgekehrt; geteilte Typen gibt es über die Grenze nicht — dort gehen
   `UUID`s und Text.
 - Presenter rufen **ausschließlich Use-Case-Ports** (`port/in`), auch für Abfragen. Die Records
-  liegen dort, nicht im Service — `Buchen.BuchungsAnfrage`, `Auswerten.SprechtagAuswertung`.
+  liegen dort, nicht im Service — `Buchen.BuchungRequest`, `ViewAuswertung.SprechtagAuswertung`.
 - **Kein View und keine UI-Komponente hält je ein Aggregat** — über die Presenter-Grenze gehen
   ausschließlich Records.
 - Views sind **so dumm wie möglich**: Anzeige- und Entscheidungslogik liegt im Presenter,
@@ -47,7 +47,7 @@ Alles Fachliche gehört in einen der beiden Kontexte. Die Grenze zwischen ihnen 
   in Java zusammen.
 - Das **Aggregat meldet** Ereignisse, der **Use Case bündelt und veröffentlicht** sie über den
   Ereignis-Port.
-- Ein Aggregat ist nach `Termine.speichere` **verbraucht** — wer weiterarbeitet, lädt neu.
+- Ein Aggregat ist nach `Termine.save` **verbraucht** — wer weiterarbeitet, lädt neu.
 - **Ein Adapter kennt keinen zweiten.** Was sich zwei teilen, liegt eine Ebene höher
   (`sprechtag/adapter/Formats`).
 - **Sichtbarkeit**: Use-Case-Services, Outbound-Adapter, Mapper, Persistenzmodelle und Presenter
@@ -68,10 +68,11 @@ Alles Fachliche gehört in einen der beiden Kontexte. Die Grenze zwischen ihnen 
   veröffentlichen, abschließen, stilllegen, erteilen, anonymisieren, löschen. Alle anderen Verben
   sind englisch.
 - Methoden im **Infinitiv** (`stornieren`), Ereignisse und Zustände im **Partizip**
-  (`BuchungStorniert`, `isStorniert`).
+  (`BuchungStorniert`, `isStorniert`). Glossarverb mit Objekt: Objekt vor dem Infinitiv
+  (`lehrkraftStilllegen`).
 - Zusammensetzungen **Wort für Wort**, ohne Fugen-s vor einem englischen Wort (`BuchungRequest`);
   definierte Komposita bleiben ganz (`Buchungsziel`). Deutsche Plurale (`termine`, nie `Termins`),
-  Umlaute als `ae`/`oe`/`ue`.
+  Umlaute in Bezeichnern als `ae`/`oe`/`ue`; in Kommentaren und Exception-Texten bleiben sie.
 - Use-Case-Ports ohne Glossarverb englisch mit Objekt (`CreateSprechtag`), Glossarverben allein
   (`Umbuchen`).
 - **Englisch** auch: CSS, i18n-Schlüssel, Skripte, GitHub Actions, Frontmatter-Schlüssel,

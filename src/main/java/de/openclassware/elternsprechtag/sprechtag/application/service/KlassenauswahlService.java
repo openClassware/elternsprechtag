@@ -1,8 +1,8 @@
 package de.openclassware.elternsprechtag.sprechtag.application.service;
 
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Klassenauswahl;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.SelectKlassen;
 import de.openclassware.elternsprechtag.sprechtag.application.port.out.Klassen;
-import de.openclassware.elternsprechtag.sprechtag.application.port.out.Klassen.KlasseDaten;
+import de.openclassware.elternsprechtag.sprechtag.application.port.out.Klassen.KlasseData;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
@@ -24,14 +24,14 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @RequiredArgsConstructor
 @Service
-class KlassenauswahlService implements Klassenauswahl {
+class KlassenauswahlService implements SelectKlassen {
 
   private final Klassen klassen;
 
   @Override
   @Transactional(readOnly = true)
-  public List<KlasseOption> waehlbareKlassen(Collection<UUID> bereitsGewaehlt) {
-    List<KlasseDaten> waehlbar = klassen.waehlbare();
+  public List<KlasseOption> selectableKlassen(Collection<UUID> bereitsGewaehlt) {
+    List<KlasseData> waehlbar = klassen.selectable();
     if (bereitsGewaehlt.isEmpty()) {
       return waehlbar.stream().map(KlassenauswahlService::zuOption).toList();
     }
@@ -39,12 +39,12 @@ class KlassenauswahlService implements Klassenauswahl {
     // Zwei Abfragen statt einer: Der Fremdkontext beantwortet „aktiv?" und „wie heißt sie?"
     // getrennt, und über die Grenze joint nichts (ADR 0003). Eine Schule hat Dutzende Klassen.
     Set<UUID> aktiv = new HashSet<>();
-    for (KlasseDaten klasse : waehlbar) {
+    for (KlasseData klasse : waehlbar) {
       aktiv.add(klasse.id());
     }
     List<KlasseOption> optionen = new ArrayList<>();
     // `alle()` kommt bereits nach Namen sortiert; die Auswahl daraus erhält die Reihenfolge.
-    for (KlasseDaten klasse : klassen.alle()) {
+    for (KlasseData klasse : klassen.all()) {
       if (aktiv.contains(klasse.id()) || bereitsGewaehlt.contains(klasse.id())) {
         optionen.add(zuOption(klasse));
       }
@@ -52,7 +52,7 @@ class KlassenauswahlService implements Klassenauswahl {
     return optionen;
   }
 
-  private static KlasseOption zuOption(KlasseDaten klasse) {
+  private static KlasseOption zuOption(KlasseData klasse) {
     return new KlasseOption(klasse.id(), klasse.name());
   }
 }

@@ -26,13 +26,13 @@ import com.vaadin.flow.router.OptionalParameter;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.server.auth.AnonymousAllowed;
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.layouts.SeitenLayout;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Klassenauswahl.KlasseOption;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Sprechtagszugang.OeffentlicherSprechtag;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchen.BuchungsAnfrage;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchungsoptionen.LehrkraftOption;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchungsoptionen.SlotOption;
-import de.openclassware.elternsprechtag.sprechtag.domain.ElternbuchungGeschlossenException;
-import de.openclassware.elternsprechtag.sprechtag.domain.TerminBelegtException;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.SelectKlassen.KlasseOption;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.OpenZugangsLink.PublicSprechtag;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchen.BuchungRequest;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewBuchungOptions.LehrkraftOption;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewBuchungOptions.SlotOption;
+import de.openclassware.elternsprechtag.sprechtag.domain.ElternBuchungClosedException;
+import de.openclassware.elternsprechtag.sprechtag.domain.TerminVergebenException;
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.AuswahlZeile;
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.LehrkraftKarte;
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.SlotLegende;
@@ -50,7 +50,7 @@ public class ElternsprechtagView extends Div implements HasUrlParameter<String> 
 
   private final ElternsprechtagPresenter presenter;
 
-  private OeffentlicherSprechtag sprechtag;
+  private PublicSprechtag sprechtag;
 
   /** Das Token aus dem Link — um den Zugang nach einer Abweisung neu zu prüfen. */
   private String accessToken;
@@ -111,7 +111,7 @@ public class ElternsprechtagView extends Div implements HasUrlParameter<String> 
   }
 
   /** Single card holding the Sprechtag head plus all booking steps and the footer. */
-  private Component createBookingCard(OeffentlicherSprechtag sprechtag) {
+  private Component createBookingCard(PublicSprechtag sprechtag) {
     this.sprechtag = sprechtag;
     session.reset(List.of());
 
@@ -136,7 +136,7 @@ public class ElternsprechtagView extends Div implements HasUrlParameter<String> 
    * keine Buchungsauskunft. Die Texte wählt der Presenter.
    */
   private Component createHinweisseite(
-      OeffentlicherSprechtag sprechtag, ElternsprechtagPresenter.Hinweisseite texte) {
+      PublicSprechtag sprechtag, ElternsprechtagPresenter.Hinweisseite texte) {
     Div card = new Div();
     card.addClassName("elternsprechtag-view__card");
 
@@ -162,7 +162,7 @@ public class ElternsprechtagView extends Div implements HasUrlParameter<String> 
     return card;
   }
 
-  private Component createInfo(OeffentlicherSprechtag sprechtag) {
+  private Component createInfo(PublicSprechtag sprechtag) {
     return createKopf(sprechtag, true, true);
   }
 
@@ -172,23 +172,23 @@ public class ElternsprechtagView extends Div implements HasUrlParameter<String> 
    * die Hinweisseite lässt ihn weg (#131).
    */
   private Div createKopf(
-      OeffentlicherSprechtag sprechtag, boolean withBookingText, boolean mitOrt) {
+      PublicSprechtag sprechtag, boolean withBookingText, boolean mitOrt) {
     Div kopf = new Div();
     kopf.addClassName("elternsprechtag-view__kopf");
 
-    H1 title = new H1(sprechtag.titel());
+    H1 title = new H1(sprechtag.title());
     title.addClassName("elternsprechtag-view__title");
     kopf.add(title);
 
     Div meta = new Div();
     meta.addClassName("elternsprechtag-view__meta");
     meta.add(
-        metaItem(VaadinIcon.CALENDAR, Formats.dateLong(sprechtag.datum())),
+        metaItem(VaadinIcon.CALENDAR, Formats.dateLong(sprechtag.date())),
         metaItem(
             VaadinIcon.CLOCK,
-            Formats.time(sprechtag.beginn()) + "–" + Formats.time(sprechtag.ende())));
-    if (mitOrt && sprechtag.ort() != null && !sprechtag.ort().isBlank()) {
-      meta.add(metaItem(VaadinIcon.MAP_MARKER, sprechtag.ort()));
+            Formats.time(sprechtag.start()) + "–" + Formats.time(sprechtag.end())));
+    if (mitOrt && sprechtag.location() != null && !sprechtag.location().isBlank()) {
+      meta.add(metaItem(VaadinIcon.MAP_MARKER, sprechtag.location()));
     }
     if (withBookingText) {
       ElternsprechtagPresenter.Text schluss = presenter.anmeldeschluss(sprechtag);
@@ -203,8 +203,8 @@ public class ElternsprechtagView extends Div implements HasUrlParameter<String> 
       intro.addClassName("elternsprechtag-view__intro");
       kopf.add(intro);
 
-      if (sprechtag.beschreibung() != null && !sprechtag.beschreibung().isBlank()) {
-        Paragraph description = new Paragraph(sprechtag.beschreibung());
+      if (sprechtag.description() != null && !sprechtag.description().isBlank()) {
+        Paragraph description = new Paragraph(sprechtag.description());
         description.addClassName("elternsprechtag-view__description");
         kopf.add(description);
       }
@@ -213,7 +213,7 @@ public class ElternsprechtagView extends Div implements HasUrlParameter<String> 
     return kopf;
   }
 
-  private Component createAngaben(OeffentlicherSprechtag sprechtag) {
+  private Component createAngaben(PublicSprechtag sprechtag) {
     Div section = new Div();
     section.addClassName("elternsprechtag-view__section");
     section.add(new StepHeader(1, getTranslation("elternsprechtag.angaben.step-title")));
@@ -288,7 +288,7 @@ public class ElternsprechtagView extends Div implements HasUrlParameter<String> 
    * Lehrkraft wird beim Rendern direkt hinter ihre Karte gesetzt, sodass Auswahl und Termine als ein
    * Block gelesen werden.
    */
-  private Component createBuchung(OeffentlicherSprechtag sprechtag) {
+  private Component createBuchung(PublicSprechtag sprechtag) {
     Div section = new Div();
     section.addClassName("elternsprechtag-view__section");
 
@@ -302,7 +302,7 @@ public class ElternsprechtagView extends Div implements HasUrlParameter<String> 
     // Über der Liste, nicht darunter: Der Satz trägt die Mehrfachbuchungs-Botschaft und bliebe
     // unter einer langen Liste mit aufgeklapptem Raster ungelesen.
     Paragraph hint =
-        new Paragraph(getTranslation("elternsprechtag.termin.hint", sprechtag.slotInMinuten()));
+        new Paragraph(getTranslation("elternsprechtag.termin.hint", sprechtag.slotInMinutes()));
     hint.addClassName("elternsprechtag-view__slot-hint");
     section.add(hint);
 
@@ -517,19 +517,19 @@ public class ElternsprechtagView extends Div implements HasUrlParameter<String> 
             klasse.getValue().name(),
             elternName.getValue().trim(),
             elternEmail.getValue().trim());
-    BuchungsAnfrage anfrage =
-        new BuchungsAnfrage(
+    BuchungRequest anfrage =
+        new BuchungRequest(
             angaben.eltern(), angaben.kind(), angaben.email(), session.toWuensche());
 
     try {
       int gebucht = presenter.buchen(anfrage);
       showConfirmation(gebucht, angaben);
-    } catch (TerminBelegtException conflict) {
+    } catch (TerminVergebenException conflict) {
       Notification notification =
           Notification.show(getTranslation("elternsprechtag.footer.conflict"));
       notification.addThemeVariants(NotificationVariant.LUMO_ERROR);
       handleConflict();
-    } catch (ElternbuchungGeschlossenException geschlossen) {
+    } catch (ElternBuchungClosedException geschlossen) {
       // Zwischen Öffnen und Abschicken ist der Anmeldeschluss verstrichen oder der Sprechtag
       // abgesagt worden. Die Seite zeigt danach, was der Link jetzt noch hergibt.
       Notification notification =

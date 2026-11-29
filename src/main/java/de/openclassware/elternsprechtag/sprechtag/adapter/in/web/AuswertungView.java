@@ -24,12 +24,12 @@ import com.vaadin.flow.router.Route;
 import com.vaadin.flow.server.streams.DownloadHandler;
 import com.vaadin.flow.server.streams.DownloadResponse;
 import de.openclassware.elternsprechtag.security.Roles;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Auswerten.BuchungsZeile;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Auswerten.LehrkraftPlan;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Auswerten.NichtErreicht;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Auswerten.SprechtagAuswertung;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Drucken.Datei;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.EntfallenLassen.Angebot;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewAuswertung.BuchungRow;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewAuswertung.LehrkraftPlan;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewAuswertung.NotReached;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewAuswertung.SprechtagAuswertung;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.PrintTagesplan.PrintedFile;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.RecordAusfall.Offer;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Umbuchen.SlotOption;
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.AuswertungPresenter.AusfallAusgang;
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.AuswertungPresenter.Planansicht;
@@ -130,12 +130,12 @@ public class AuswertungView extends Div implements HasUrlParameter<String> {
   }
 
   private void render(SprechtagAuswertung auswertung) {
-    headerTitle.setText(auswertung.titel());
+    headerTitle.setText(auswertung.title());
     headerMeta.removeAll();
-    headerMeta.add(new Span(Formats.dateLong(auswertung.datum())));
+    headerMeta.add(new Span(Formats.dateLong(auswertung.date())));
 
     this.auswertung = auswertung;
-    allePlaene = auswertung.plaene();
+    allePlaene = auswertung.plans();
     aktionsspalte = presenter.hatAktionsspalte(auswertung);
     stornierteSchalter.setVisible(presenter.hatStornierte(auswertung));
     stornierteSchalter.setValue(stornierteAnzeigen);
@@ -171,13 +171,13 @@ public class AuswertungView extends Div implements HasUrlParameter<String> {
       return null;
     }
     return allePlaene.stream()
-        .filter(plan -> plan.lehrerId().equals(lehrerId))
+        .filter(plan -> plan.lehrkraftId().equals(lehrerId))
         .findFirst()
         .orElse(null);
   }
 
   private void onFilterChange(LehrkraftPlan selected) {
-    filterLehrkraft = selected == null ? null : selected.lehrerId();
+    filterLehrkraft = selected == null ? null : selected.lehrkraftId();
     renderSections();
   }
 
@@ -264,16 +264,16 @@ public class AuswertungView extends Div implements HasUrlParameter<String> {
               // unter ihrer Sperre gelesen, gedruckt wird danach ohne sie.
               AtomicReference<UUID> id = new AtomicReference<>();
               event.getUI().accessSynchronously(() -> id.set(sprechtagId));
-              Optional<Datei> gedruckt = presenter.drucke(id.get());
+              Optional<PrintedFile> gedruckt = presenter.drucke(id.get());
               if (gedruckt.isEmpty()) {
                 return DownloadResponse.error(404);
               }
-              Datei datei = gedruckt.get();
+              PrintedFile datei = gedruckt.get();
               return new DownloadResponse(
-                  new ByteArrayInputStream(datei.inhalt()),
+                  new ByteArrayInputStream(datei.content()),
                   datei.name(),
-                  datei.medientyp(),
-                  datei.inhalt().length);
+                  datei.mediaType(),
+                  datei.content().length);
             }),
         AttachmentType.DOWNLOAD);
     druckButton.setText(getTranslation("auswertung.druck.plaene"));
@@ -350,14 +350,14 @@ public class AuswertungView extends Div implements HasUrlParameter<String> {
     return nichtErreichtBlock;
   }
 
-  private void renderNichtErreicht(List<NichtErreicht> eintraege) {
+  private void renderNichtErreicht(List<NotReached> eintraege) {
     nichtErreichtBlock.setVisible(!eintraege.isEmpty());
     nichtErreichtTitel.setText(getTranslation("auswertung.nicht-erreicht.titel", eintraege.size()));
     nichtErreichtListe.removeAll();
     eintraege.stream().map(this::createNichtErreichtEintrag).forEach(nichtErreichtListe::add);
   }
 
-  private Component createNichtErreichtEintrag(NichtErreicht eintrag) {
+  private Component createNichtErreichtEintrag(NotReached eintrag) {
     Div zeile = new Div();
     zeile.addClassName("auswertung__nicht-erreicht-eintrag");
 
@@ -367,7 +367,7 @@ public class AuswertungView extends Div implements HasUrlParameter<String> {
                 "auswertung.nicht-erreicht.namen",
                 eintrag.schuelerName(),
                 eintrag.klasse(),
-                String.join(", ", eintrag.elternNamen())));
+                String.join(", ", eintrag.elternNames())));
     namen.addClassName("auswertung__nicht-erreicht-namen");
 
     Span adresse = new Span(eintrag.email());
@@ -377,8 +377,8 @@ public class AuswertungView extends Div implements HasUrlParameter<String> {
         new Span(
             getTranslation(
                 "auswertung.nicht-erreicht.nachricht",
-                getTranslation(presenter.nachrichtSchluessel(eintrag.art())),
-                Formats.dateTimeShort(eintrag.zeitpunkt())));
+                getTranslation(presenter.nachrichtSchluessel(eintrag.type())),
+                Formats.dateTimeShort(eintrag.timestamp())));
     nachricht.addClassName("auswertung__nicht-erreicht-nachricht");
 
     zeile.add(namen, adresse, nachricht);
@@ -406,7 +406,7 @@ public class AuswertungView extends Div implements HasUrlParameter<String> {
     lehrkraftFilter.setLabel(getTranslation("auswertung.filter.label"));
     lehrkraftFilter.setPlaceholder(getTranslation("auswertung.filter.alle"));
     lehrkraftFilter.setClearButtonVisible(true);
-    lehrkraftFilter.setItemLabelGenerator(LehrkraftPlan::anzeigeName);
+    lehrkraftFilter.setItemLabelGenerator(LehrkraftPlan::displayName);
     lehrkraftFilter.addValueChangeListener(event -> onFilterChange(event.getValue()));
     // Stornierte Buchungen stehen nur auf Wunsch im Plan — dort, um ihre Angaben auf Verlangen der
     // Familie zu entfernen (Issue #129). Ohne Stornierte gibt es den Schalter nicht.
@@ -452,18 +452,18 @@ public class AuswertungView extends Div implements HasUrlParameter<String> {
     Div head = new Div();
     head.addClassName("auswertung__section-head");
 
-    Span name = new Span(plan.anzeigeName());
+    Span name = new Span(plan.displayName());
     name.addClassName("auswertung__section-name");
 
     Span kuerzel = new Span(plan.kuerzel());
     kuerzel.addClassName("auswertung__section-kuerzel");
 
-    Span count = new Span(countLabel(plan.anzahl()));
+    Span count = new Span(countLabel(plan.count()));
     count.addClassName("auswertung__section-count");
 
     head.add(name, kuerzel, count);
-    if (plan.entfalleneAnzahl() > 0) {
-      head.add(createEntfallenHinweis(plan.entfalleneAnzahl()));
+    if (plan.entfallenCount() > 0) {
+      head.add(createEntfallenHinweis(plan.entfallenCount()));
     }
     if (ausfallMoeglich) {
       head.add(createAusfallButton(plan));
@@ -494,8 +494,8 @@ public class AuswertungView extends Div implements HasUrlParameter<String> {
   private void openAusfallDialog(LehrkraftPlan plan) {
     // Die Auswertung ist ein Read-Modell und darf veraltet sein — dieselbe Begründung wie beim
     // Umbuchen-Dialog. Der Dialog zeigt, was der Query-Port gerade liefert.
-    Angebot angebot = presenter.ausfallAngebot(sprechtagId, plan.lehrerId());
-    new AusfallDialog(plan.anzeigeName(), angebot, this::entfalleLassen).open();
+    Offer angebot = presenter.ausfallAngebot(sprechtagId, plan.lehrkraftId());
+    new AusfallDialog(plan.displayName(), angebot, this::entfalleLassen).open();
   }
 
   private void entfalleLassen(List<UUID> terminIds) {
@@ -507,7 +507,7 @@ public class AuswertungView extends Div implements HasUrlParameter<String> {
           getTranslation(
               "auswertung.ausfall.erfolg",
               ausgang.ergebnis().entfalleneTermine(),
-              ausgang.ergebnis().benachrichtigteAdressen()));
+              ausgang.ergebnis().notifiedEmpfaenger()));
     }
     reload();
   }
@@ -522,7 +522,7 @@ public class AuswertungView extends Div implements HasUrlParameter<String> {
   }
 
   private Component createSectionBody(LehrkraftPlan plan) {
-    List<BuchungsZeile> zeilen = presenter.sichtbareZeilen(plan, stornierteAnzeigen);
+    List<BuchungRow> zeilen = presenter.sichtbareZeilen(plan, stornierteAnzeigen);
     if (zeilen.isEmpty()) {
       Div empty = new Div();
       empty.addClassName("auswertung__section-empty");
@@ -563,7 +563,7 @@ public class AuswertungView extends Div implements HasUrlParameter<String> {
     return cell;
   }
 
-  private Component createRow(LehrkraftPlan plan, BuchungsZeile zeile) {
+  private Component createRow(LehrkraftPlan plan, BuchungRow zeile) {
     Div row = new Div();
     row.addClassName("auswertung__row");
     if (zeile.storniert()) {
@@ -583,11 +583,11 @@ public class AuswertungView extends Div implements HasUrlParameter<String> {
   }
 
   /** Die Uhrzeit bleibt Scan-Anker; eine stornierte Zeile trägt darunter ihren Zustand. */
-  private Component createZeitCell(BuchungsZeile zeile) {
+  private Component createZeitCell(BuchungRow zeile) {
     Div cell = new Div();
     cell.addClassName("auswertung__cell");
     cell.addClassName("auswertung__cell--zeit");
-    cell.add(new Span(Formats.time(zeile.startzeit())));
+    cell.add(new Span(Formats.time(zeile.startTime())));
     presenter
         .zustandsEtikett(zeile)
         .ifPresent(
@@ -603,7 +603,7 @@ public class AuswertungView extends Div implements HasUrlParameter<String> {
    * Die Notiz — oder, sind die Angaben entfernt, der Vermerk dazu. Die Notiz ist dann ohnehin leer,
    * und der Vermerk erklärt die Platzhalter in derselben Zeile.
    */
-  private Component createNotizCell(BuchungsZeile zeile) {
+  private Component createNotizCell(BuchungRow zeile) {
     Optional<String> vermerk =
         presenter
             .entferntVermerk(auswertung, zeile)
@@ -616,7 +616,7 @@ public class AuswertungView extends Div implements HasUrlParameter<String> {
     return cell(zeile.notiz() == null ? "" : zeile.notiz(), "auswertung__cell--notiz");
   }
 
-  private Component createAktion(LehrkraftPlan plan, BuchungsZeile zeile) {
+  private Component createAktion(LehrkraftPlan plan, BuchungRow zeile) {
     Div aktion = new Div();
     aktion.addClassName("auswertung__cell");
     aktion.addClassName("auswertung__cell--aktion");
@@ -629,7 +629,7 @@ public class AuswertungView extends Div implements HasUrlParameter<String> {
     return aktion;
   }
 
-  private Button createEntfernenButton(LehrkraftPlan plan, BuchungsZeile zeile) {
+  private Button createEntfernenButton(LehrkraftPlan plan, BuchungRow zeile) {
     Button entfernen = new Button(VaadinIcon.ERASER.create());
     entfernen.addClassName("auswertung__entfernen");
     entfernen.addThemeVariants(ButtonVariant.TERTIARY, ButtonVariant.ERROR, ButtonVariant.SMALL);
@@ -639,17 +639,17 @@ public class AuswertungView extends Div implements HasUrlParameter<String> {
     return entfernen;
   }
 
-  private void openEntfernenDialog(LehrkraftPlan plan, BuchungsZeile zeile) {
+  private void openEntfernenDialog(LehrkraftPlan plan, BuchungRow zeile) {
     new AngabenEntfernenDialog(
             zeile.schuelerName(),
             zeile.elternName(),
-            Formats.time(zeile.startzeit()),
-            plan.anzeigeName(),
+            Formats.time(zeile.startTime()),
+            plan.displayName(),
             () -> entferneAngaben(zeile))
         .open();
   }
 
-  private void entferneAngaben(BuchungsZeile zeile) {
+  private void entferneAngaben(BuchungRow zeile) {
     Optional<Meldung> weigerung = presenter.entferneAngaben(zeile.buchungId());
     if (weigerung.isPresent()) {
       SprechtagMeldungen.zeige(this, weigerung.get());
@@ -659,7 +659,7 @@ public class AuswertungView extends Div implements HasUrlParameter<String> {
     reload();
   }
 
-  private Button createUmbuchenButton(LehrkraftPlan plan, BuchungsZeile zeile) {
+  private Button createUmbuchenButton(LehrkraftPlan plan, BuchungRow zeile) {
     Button umbuchen = new Button(VaadinIcon.EXCHANGE.create());
     umbuchen.addClassName("auswertung__umbuchen");
     umbuchen.addThemeVariants(ButtonVariant.TERTIARY, ButtonVariant.SMALL);
@@ -669,7 +669,7 @@ public class AuswertungView extends Div implements HasUrlParameter<String> {
     return umbuchen;
   }
 
-  private Button createStornoButton(LehrkraftPlan plan, BuchungsZeile zeile) {
+  private Button createStornoButton(LehrkraftPlan plan, BuchungRow zeile) {
     Button storno = new Button(VaadinIcon.CLOSE_SMALL.create());
     storno.addClassName("auswertung__storno");
     storno.addThemeVariants(ButtonVariant.TERTIARY, ButtonVariant.ERROR, ButtonVariant.SMALL);
@@ -679,16 +679,16 @@ public class AuswertungView extends Div implements HasUrlParameter<String> {
     return storno;
   }
 
-  private void openStornoDialog(LehrkraftPlan plan, BuchungsZeile zeile) {
+  private void openStornoDialog(LehrkraftPlan plan, BuchungRow zeile) {
     new StornoBuchungDialog(
             zeile.schuelerName(),
-            Formats.time(zeile.startzeit()),
-            plan.anzeigeName(),
+            Formats.time(zeile.startTime()),
+            plan.displayName(),
             angabenEntfernen -> storniere(zeile, angabenEntfernen))
         .open();
   }
 
-  private void storniere(BuchungsZeile zeile, boolean angabenEntfernen) {
+  private void storniere(BuchungRow zeile, boolean angabenEntfernen) {
     Optional<Meldung> weigerung = presenter.storniere(zeile.buchungId(), angabenEntfernen);
     if (weigerung.isPresent()) {
       SprechtagMeldungen.zeige(this, weigerung.get());
@@ -699,7 +699,7 @@ public class AuswertungView extends Div implements HasUrlParameter<String> {
     reload();
   }
 
-  private void openUmbuchenDialog(LehrkraftPlan plan, BuchungsZeile zeile) {
+  private void openUmbuchenDialog(LehrkraftPlan plan, BuchungRow zeile) {
     // Die Auswertung ist ein Read-Modell und darf veraltet sein: Zwischen dem Rendern der Zeile
     // und dem Klick kann die Buchung anderswo storniert oder umgebucht worden sein. Derselbe Fang
     // wie bei storniere()/umbuche() — sonst crashte der Klick statt einer Meldung.
@@ -713,13 +713,13 @@ public class AuswertungView extends Div implements HasUrlParameter<String> {
     }
     new UmbuchenDialog(
             zeile.schuelerName(),
-            plan.anzeigeName(),
+            plan.displayName(),
             optionen,
             neuerTerminId -> umbuche(zeile, neuerTerminId))
         .open();
   }
 
-  private void umbuche(BuchungsZeile zeile, UUID neuerTerminId) {
+  private void umbuche(BuchungRow zeile, UUID neuerTerminId) {
     Optional<Meldung> weigerung = presenter.umbuche(zeile.buchungId(), neuerTerminId);
     if (weigerung.isPresent()) {
       SprechtagMeldungen.zeige(this, weigerung.get());

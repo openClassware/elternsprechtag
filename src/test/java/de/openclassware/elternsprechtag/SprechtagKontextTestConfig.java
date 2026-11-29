@@ -1,7 +1,7 @@
 package de.openclassware.elternsprechtag;
 
 import de.openclassware.elternsprechtag.sprechtag.FakeBenachrichtigungen;
-import de.openclassware.elternsprechtag.sprechtag.application.port.out.BuchungsAnsichten;
+import de.openclassware.elternsprechtag.sprechtag.application.port.out.BuchungQueries;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
@@ -27,7 +27,7 @@ import org.springframework.context.annotation.Import;
 public class SprechtagKontextTestConfig {
 
   @Bean
-  FakeBenachrichtigungen fakeBenachrichtigungen(BuchungsAnsichten buchungsAnsichten) {
+  FakeBenachrichtigungen fakeBenachrichtigungen(BuchungQueries buchungsAnsichten) {
     return new FakeBenachrichtigungen(buchungsAnsichten);
   }
 
@@ -66,7 +66,7 @@ public class SprechtagKontextTestConfig {
   public static class Kern {}
 
   /**
-   * Der Ereignis-Eingang: Nach dem Commit eines Vorgangs ruft er den {@code Benachrichtigen}-Use-Case.
+   * Der Ereignis-Eingang: Nach dem Commit eines Vorgangs ruft er den {@code SendBenachrichtigungen}-Use-Case.
    * Ohne {@code @EnableAsync} läuft er im Thread des Tests — der Versand ist damit deterministisch
    * beobachtbar.
    */

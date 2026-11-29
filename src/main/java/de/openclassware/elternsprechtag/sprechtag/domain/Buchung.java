@@ -5,160 +5,165 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * Eine Buchung auf einem Slot — <em>innere Entity</em> von {@link Termin}, kein eigenes Aggregat
- * (ADR 0003). Sie wird nur über ihren Root erzeugt und verändert; nach außen ist sie lesbar.
+ * A Buchung on a Slot — an <em>inner entity</em> of {@link Termin}, no aggregate of its own (ADR
+ * 0003). It is created and changed only through its root; to the outside it is readable.
  *
- * <p>Alles, was sie zum Anzeigen braucht, trägt sie selbst: {@link Familie} und
- * {@link Buchungsziel} sind Stand zum Buchungszeitpunkt, kein Verweis in fremde Stammdaten.
+ * <p>Everything it needs for display it carries itself: {@link Familie} and {@link Buchungsziel}
+ * are the state at the time of the Buchung, no reference into foreign Stammdaten.
  */
 public final class Buchung {
 
   private final BuchungId id;
-  private final LocalDateTime erstelltAm;
+  private final LocalDateTime createdAt;
   private Familie familie;
-  private final Buchungsziel ziel;
+  private final Buchungsziel buchungsziel;
   private Notiz notiz;
-  private Buchungsstatus status;
+  private BuchungStatus status;
 
   /**
-   * Wann die Erinnerung <em>vorgemerkt</em> wurde — gesetzt vor dem Versand, als Schutz gegen einen
-   * zweiten. Ob sie die Familie erreicht hat, steht nicht hier, sondern in der {@link Zustellung}
-   * der Art {@link Mailart#ERINNERUNG} (Issue #110). Der Name ist älter als diese Unterscheidung.
+   * When the Erinnerung was <em>scheduled</em> — set before the dispatch, as protection against a
+   * second one. Whether it reached the Familie is not recorded here, but in the {@link Zustellung}
+   * of the type {@link MailType#ERINNERUNG} (Issue #110). The name is older than this distinction.
    */
-  private LocalDateTime erinnerungVersendetAm;
+  private LocalDateTime erinnerungSentAt;
 
-  /** Wann Familie und Notiz einem Pseudonym gewichen sind; {@code null} heißt: noch nicht. */
+  /** When Familie and Notiz gave way to a Pseudonym; {@code null} means: not yet. */
   private LocalDateTime anonymisiertAm;
 
   private Buchung(
       BuchungId id,
-      LocalDateTime erstelltAm,
+      LocalDateTime createdAt,
       Familie familie,
-      Buchungsziel ziel,
+      Buchungsziel buchungsziel,
       Notiz notiz,
-      Buchungsstatus status,
-      LocalDateTime erinnerungVersendetAm,
+      BuchungStatus status,
+      LocalDateTime erinnerungSentAt,
       LocalDateTime anonymisiertAm) {
     this.id = Objects.requireNonNull(id, "id");
-    this.erstelltAm = Objects.requireNonNull(erstelltAm, "erstelltAm");
+    this.createdAt = Objects.requireNonNull(createdAt, "createdAt");
     this.familie = Objects.requireNonNull(familie, "familie");
-    this.ziel = Objects.requireNonNull(ziel, "ziel");
+    this.buchungsziel = Objects.requireNonNull(buchungsziel, "buchungsziel");
     this.status = Objects.requireNonNull(status, "status");
     this.notiz = notiz;
-    this.erinnerungVersendetAm = erinnerungVersendetAm;
+    this.erinnerungSentAt = erinnerungSentAt;
     this.anonymisiertAm = anonymisiertAm;
   }
 
   /**
-   * Frisch zugesagte Buchung. Nur für {@link Termin} — die Invariante „ein Slot, höchstens eine
-   * aktive Buchung" prüft der Root, und er ist die einzige Stelle, die das kann.
+   * A freshly zugesagte Buchung. Only for {@link Termin} — the invariant "one Slot, at most one
+   * active Buchung" is checked by the root, and it is the only place that can do so.
    *
-   * @param notiz darf {@code null} sein
+   * @param notiz may be {@code null}
    */
   static Buchung zugesagt(
-      BuchungId id, LocalDateTime erstelltAm, Familie familie, Buchungsziel ziel, Notiz notiz) {
-    return new Buchung(id, erstelltAm, familie, ziel, notiz, Buchungsstatus.ZUGESAGT, null, null);
+      BuchungId id,
+      LocalDateTime createdAt,
+      Familie familie,
+      Buchungsziel buchungsziel,
+      Notiz notiz) {
+    return new Buchung(
+        id, createdAt, familie, buchungsziel, notiz, BuchungStatus.ZUGESAGT, null, null);
   }
 
   /**
-   * Setzt eine gespeicherte Buchung unverändert wieder zusammen — für den Persistenz-Adapter. Prüft
-   * keine Invarianten: Was in der Datenbank steht, ist schon geschehen.
+   * Puts a stored Buchung back together unchanged — for the persistence adapter. Checks no
+   * invariants: what is in the database has already happened.
    *
-   * @param notiz darf {@code null} sein
-   * @param erinnerungVersendetAm darf {@code null} sein — dann ist noch keine Erinnerung
-   *     vorgemerkt worden
-   * @param anonymisiertAm darf {@code null} sein — dann trägt die Buchung noch die Angaben der
+   * @param notiz may be {@code null}
+   * @param erinnerungSentAt may be {@code null} — then no Erinnerung has been scheduled yet
+   * @param anonymisiertAm may be {@code null} — then the Buchung still carries the Angaben of the
    *     Familie
    */
-  public static Buchung rekonstruiere(
+  public static Buchung reconstitute(
       BuchungId id,
-      LocalDateTime erstelltAm,
+      LocalDateTime createdAt,
       Familie familie,
-      Buchungsziel ziel,
+      Buchungsziel buchungsziel,
       Notiz notiz,
-      Buchungsstatus status,
-      LocalDateTime erinnerungVersendetAm,
+      BuchungStatus status,
+      LocalDateTime erinnerungSentAt,
       LocalDateTime anonymisiertAm) {
     return new Buchung(
-        id, erstelltAm, familie, ziel, notiz, status, erinnerungVersendetAm, anonymisiertAm);
+        id, createdAt, familie, buchungsziel, notiz, status, erinnerungSentAt, anonymisiertAm);
   }
 
-  /** Nimmt die Zusage zurück; gibt zurück, ob sich dadurch etwas geändert hat. */
-  boolean storniere() {
-    if (status == Buchungsstatus.STORNIERT) {
+  /** Takes the Zusage back; returns whether that changed anything. */
+  boolean stornieren() {
+    if (status == BuchungStatus.STORNIERT) {
       return false;
     }
-    status = Buchungsstatus.STORNIERT;
+    status = BuchungStatus.STORNIERT;
     return true;
   }
 
   /**
-   * Merkt die Erinnerung vor; gibt zurück, ob sich dadurch etwas geändert hat. Nur für
-   * {@link Termin} — er ist die einzige Stelle, die eine Buchung ändert. Verschickt wird erst nach
-   * dem Commit; den Ausgang hält die {@link Zustellung} fest.
+   * Schedules the Erinnerung; returns whether that changed anything. Only for {@link Termin} — it
+   * is the only place that changes a Buchung. Sending happens only after the commit; the outcome is
+   * recorded by the {@link Zustellung}.
    *
-   * <p>Kein Versand für eine bereits erinnerte oder eine stornierte Buchung (Issue #107,
-   * `ABDECKUNG.md` Z. 250): Beides meldet {@code false}, ohne den Zeitstempel zu berühren.
+   * <p>No dispatch for a Buchung that has already had its Erinnerung or is storniert (Issue #107,
+   * `ABDECKUNG.md` Z. 250): both report {@code false} without touching the timestamp.
    */
-  boolean erinnere(LocalDateTime jetzt) {
-    if (status != Buchungsstatus.ZUGESAGT || erinnerungVersendetAm != null) {
+  boolean remind(LocalDateTime now) {
+    if (status != BuchungStatus.ZUGESAGT || erinnerungSentAt != null) {
       return false;
     }
-    erinnerungVersendetAm = Objects.requireNonNull(jetzt, "jetzt");
+    erinnerungSentAt = Objects.requireNonNull(now, "now");
     return true;
   }
 
   /**
-   * Ersetzt die Familie durch ein Pseudonym und leert die Notiz — nach Ablauf der Frist (Issue
-   * #126) oder vorgezogen auf Verlangen der Familie (#129). Nur für {@link Termin}. Status, Ziel und
-   * Zeitstempel bleiben — sie sind die Auslastung, nicht die Person.
+   * Replaces the Familie with a Pseudonym and empties the Notiz — after expiry of the
+   * Aufbewahrungsfrist (Issue #126) or brought forward at the request of the Familie (#129). Only
+   * for {@link Termin}. Status, Buchungsziel and timestamps stay — they are the utilization, not
+   * the person.
    *
-   * <p>Ein zweiter Aufruf überschreibt das Pseudonym nur ein weiteres Mal; der Vermerk
-   * {@code anonymisiertAm} behält den ersten Zeitpunkt — da sind die Angaben gefallen.
+   * <p>A second call only overwrites the Pseudonym once more; the record {@code anonymisiertAm}
+   * keeps the first point in time — that is when the Angaben were dropped.
    */
-  void anonymisiere(Familie ersatz, LocalDateTime jetzt) {
-    familie = Objects.requireNonNull(ersatz, "ersatz");
+  void anonymisieren(Familie replacement, LocalDateTime now) {
+    familie = Objects.requireNonNull(replacement, "replacement");
     notiz = null;
     if (anonymisiertAm == null) {
-      anonymisiertAm = Objects.requireNonNull(jetzt, "jetzt");
+      anonymisiertAm = Objects.requireNonNull(now, "now");
     }
   }
 
-  /** Ob die Angaben der Familie bereits einem Pseudonym gewichen sind. */
-  public boolean istAnonymisiert() {
+  /** Whether the Angaben of the Familie have already given way to a Pseudonym. */
+  public boolean isAnonymisiert() {
     return anonymisiertAm != null;
   }
 
-  public boolean istAktiv() {
-    return status == Buchungsstatus.ZUGESAGT;
+  public boolean isActive() {
+    return status == BuchungStatus.ZUGESAGT;
   }
 
   public BuchungId id() {
     return id;
   }
 
-  public LocalDateTime erstelltAm() {
-    return erstelltAm;
+  public LocalDateTime createdAt() {
+    return createdAt;
   }
 
   public Familie familie() {
     return familie;
   }
 
-  public Buchungsziel ziel() {
-    return ziel;
+  public Buchungsziel buchungsziel() {
+    return buchungsziel;
   }
 
   public Optional<Notiz> notiz() {
     return Optional.ofNullable(notiz);
   }
 
-  public Buchungsstatus status() {
+  public BuchungStatus status() {
     return status;
   }
 
-  public Optional<LocalDateTime> erinnerungVersendetAm() {
-    return Optional.ofNullable(erinnerungVersendetAm);
+  public Optional<LocalDateTime> erinnerungSentAt() {
+    return Optional.ofNullable(erinnerungSentAt);
   }
 
   public Optional<LocalDateTime> anonymisiertAm() {

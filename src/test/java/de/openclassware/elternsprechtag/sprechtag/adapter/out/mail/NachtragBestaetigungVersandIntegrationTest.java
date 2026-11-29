@@ -6,12 +6,12 @@ import de.openclassware.elternsprechtag.sprechtag.ServiceTest;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import de.openclassware.elternsprechtag.sprechtag.adapter.out.mail.BenachrichtigungSender.Nachricht;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Nachtragen.NachtragsAnfrage;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Nachtragen.NachtragsWunsch;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.Nachtragen.NachtragenRequest;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.Nachtragen.NachtragenWunsch;
 import de.openclassware.elternsprechtag.sprechtag.domain.Sprechtag;
 import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagStatus;
 import de.openclassware.elternsprechtag.sprechtag.domain.Termin;
-import de.openclassware.elternsprechtag.sprechtag.domain.TerminBelegtException;
+import de.openclassware.elternsprechtag.sprechtag.domain.TerminVergebenException;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -30,8 +30,8 @@ import org.springframework.scheduling.annotation.EnableAsync;
 
 /**
  * Dieselbe Bestätigungs-Naht wie {@link BuchungBestaetigungVersandIntegrationTest}, hier über den
- * Organizer-Nachtrag angestoßen: {@code Nachtragen#trageNach} veröffentlicht dasselbe gebündelte
- * {@code BuchungenBestaetigt}-Ereignis wie {@code Buchen#buchen}, weil beide über {@code
+ * Organizer-Nachtrag angestoßen: {@code Nachtragen#nachtragen} veröffentlicht dasselbe gebündelte
+ * {@code BuchungenConfirmed}-Ereignis wie {@code Buchen#buchen}, weil beide über {@code
  * BuchungsVorgangService} laufen — der Versand-Listener kennt den Unterschied nicht.
  */
 @ServiceTest
@@ -72,18 +72,18 @@ class NachtragBestaetigungVersandIntegrationTest extends AbstractServiceTest {
         persistSprechtag(
             "Frühling", ort, DATE, LocalTime.of(14, 0), LocalTime.of(15, 0), 15,
             SprechtagStatus.ENTWURF, klasse);
-    veroeffentlichen.veroeffentliche(sprechtag.id().wert());
+    veroeffentlichen.veroeffentlichen(sprechtag.id().value());
     return new Fixture(sprechtag, lehrauftrag);
   }
 
   private void trageNach(UUID auftrag, String email, String notiz, Termin... termine) {
-    nachtragen.trageNach(
-        new NachtragsAnfrage(
+    nachtragen.nachtragen(
+        new NachtragenRequest(
             "Elke Elternteil",
             "Karl Kind",
             email,
             Arrays.stream(termine)
-                .map(t -> new NachtragsWunsch(auftrag, t.id().wert(), notiz))
+                .map(t -> new NachtragenWunsch(auftrag, t.id().value(), notiz))
                 .toList()));
   }
 
@@ -121,7 +121,7 @@ class NachtragBestaetigungVersandIntegrationTest extends AbstractServiceTest {
     sender.reset();
 
     assertThatThrownBy(() -> trageNach(f.lehrauftrag(), "zweite@example.com", null, slot))
-        .isInstanceOf(TerminBelegtException.class);
+        .isInstanceOf(TerminVergebenException.class);
 
     assertThat(sender.versucht).isEmpty();
     assertThat(sender.empfangen).isEmpty();

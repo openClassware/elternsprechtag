@@ -8,423 +8,434 @@ import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 /**
- * Die Kernregel <em>ein Slot, höchstens eine aktive Buchung</em> — ohne Spring-Kontext und ohne
- * Datenbank. Dass das geht, ist der eigentliche Gewinn des Aggregats: Die wichtigste Regel der
- * Anwendung hing bisher an einem {@code @SpringBootTest} mit laufender Postgres.
+ * The core rule <em>one Slot, at most one active Buchung</em> — without a Spring context and
+ * without a database. That this works is the actual gain of the aggregate: the most important rule
+ * of the application so far hung on a {@code @SpringBootTest} with a running Postgres.
  */
 class TerminTest {
 
-  private static final LocalDateTime JETZT = LocalDateTime.of(2026, 7, 20, 14, 0);
+  private static final LocalDateTime NOW = LocalDateTime.of(2026, 7, 20, 14, 0);
   private static final String EMAIL = "anonym@schule.example";
 
-  private final LehrkraftId lehrkraft = LehrkraftId.neu();
-  private final SprechtagId sprechtag = SprechtagId.neu();
+  private final LehrkraftId lehrkraft = LehrkraftId.generate();
+  private final SprechtagId sprechtag = SprechtagId.generate();
 
-  private Termin freierTermin() {
-    return Termin.neu(
-        sprechtag, lehrkraft, new Zeitraum(JETZT, JETZT.plusMinutes(15)));
+  private Termin buchbarerTermin() {
+    return Termin.create(
+        sprechtag, lehrkraft, new TimeRange(NOW, NOW.plusMinutes(15)));
   }
 
   private Familie familie(String name) {
     return new Familie("Eltern " + name, "Kind " + name, name + "@example.com");
   }
 
-  private Buchungsziel ziel() {
+  private Buchungsziel buchungsziel() {
     return new Buchungsziel(
-        LehrauftragId.neu(), lehrkraft, "Anna Berg", "BER", "5a", "Deutsch");
+        LehrauftragId.generate(), lehrkraft, "Anna Berg", "BER", "5a", "Deutsch");
   }
 
   @Test
-  void neuerTermin_istBuchbar() {
-    assertThat(freierTermin().istBuchbar()).isTrue();
+  void newTermin_isBuchbar() {
+    assertThat(buchbarerTermin().isBuchbar()).isTrue();
   }
 
   @Test
-  void buche_legtAktiveBuchungAn() {
-    Termin termin = freierTermin();
+  void buchen_createsActiveBuchung() {
+    Termin termin = buchbarerTermin();
 
-    BuchungId id = termin.buche(familie("mueller"), ziel(), new Notiz("Anliegen"), JETZT);
+    BuchungId id = termin.buchen(familie("mueller"), buchungsziel(), new Notiz("Anliegen"), NOW);
 
-    assertThat(termin.aktiveBuchung()).isPresent();
-    assertThat(termin.aktiveBuchung().orElseThrow().id()).isEqualTo(id);
-    assertThat(termin.istBuchbar()).isFalse();
+    assertThat(termin.activeBuchung()).isPresent();
+    assertThat(termin.activeBuchung().orElseThrow().id()).isEqualTo(id);
+    assertThat(termin.isBuchbar()).isFalse();
   }
 
   @Test
-  void buche_zweiteBuchung_wirdAbgewiesen() {
-    Termin termin = freierTermin();
-    termin.buche(familie("mueller"), ziel(), null, JETZT);
+  void buchen_secondBuchung_isRejected() {
+    Termin termin = buchbarerTermin();
+    termin.buchen(familie("mueller"), buchungsziel(), null, NOW);
 
-    assertThatThrownBy(() -> termin.buche(familie("schmidt"), ziel(), null, JETZT))
-        .isInstanceOf(TerminBelegtException.class);
+    assertThatThrownBy(() -> termin.buchen(familie("schmidt"), buchungsziel(), null, NOW))
+        .isInstanceOf(TerminVergebenException.class);
     assertThat(termin.buchungen()).hasSize(1);
   }
 
   @Test
-  void buche_nachStorno_wiederMoeglich() {
-    Termin termin = freierTermin();
-    BuchungId erste = termin.buche(familie("mueller"), ziel(), null, JETZT);
-    termin.storniere(erste);
+  void buchen_afterStorno_possibleAgain() {
+    Termin termin = buchbarerTermin();
+    BuchungId first = termin.buchen(familie("mueller"), buchungsziel(), null, NOW);
+    termin.stornieren(first);
 
-    assertThat(termin.istBuchbar()).isTrue();
-    BuchungId zweite = termin.buche(familie("schmidt"), ziel(), null, JETZT);
+    assertThat(termin.isBuchbar()).isTrue();
+    BuchungId second = termin.buchen(familie("schmidt"), buchungsziel(), null, NOW);
 
-    // Die stornierte Buchung bleibt liegen — der Slot trägt über die Zeit mehrere, aktiv ist eine.
+    // The stornierte Buchung stays — over time the Slot carries several, one is active.
     assertThat(termin.buchungen()).hasSize(2);
-    assertThat(termin.aktiveBuchung().orElseThrow().id()).isEqualTo(zweite);
+    assertThat(termin.activeBuchung().orElseThrow().id()).isEqualTo(second);
   }
 
   @Test
-  void buche_entfallenerTermin_wirdAbgewiesen() {
-    Termin termin = freierTermin();
-    termin.lassEntfallen();
+  void buchen_entfallenerTermin_isRejected() {
+    Termin termin = buchbarerTermin();
+    termin.markEntfallen();
 
-    assertThatThrownBy(() -> termin.buche(familie("mueller"), ziel(), null, JETZT))
-        .isInstanceOf(TerminEntfaelltException.class);
-    assertThat(termin.istBuchbar()).isFalse();
+    assertThatThrownBy(() -> termin.buchen(familie("mueller"), buchungsziel(), null, NOW))
+        .isInstanceOf(TerminEntfallenException.class);
+    assertThat(termin.isBuchbar()).isFalse();
   }
 
   @Test
-  void lassEntfallen_mitAktiverBuchung_storniertSieUndMeldetBeideEreignisse() {
-    Termin termin = freierTermin();
-    BuchungId buchung = termin.buche(familie("mueller"), ziel(), null, JETZT);
-    termin.ereignisseAbholen();
+  void markEntfallen_withActiveBuchung_stornierenAndRaisesBothDomainEvents() {
+    Termin termin = buchbarerTermin();
+    BuchungId buchung = termin.buchen(familie("mueller"), buchungsziel(), null, NOW);
+    termin.pullDomainEvents();
 
-    boolean geaendert = termin.lassEntfallen();
+    boolean changed = termin.markEntfallen();
 
-    assertThat(geaendert).isTrue();
-    assertThat(termin.verfuegbarkeit()).isEqualTo(Verfuegbarkeit.ENTFAELLT);
-    assertThat(termin.istBuchbar()).isFalse();
+    assertThat(changed).isTrue();
+    assertThat(termin.availability()).isEqualTo(Availability.ENTFAELLT);
+    assertThat(termin.isBuchbar()).isFalse();
     assertThat(termin.buchungen())
         .singleElement()
-        .satisfies(b -> assertThat(b.status()).isEqualTo(Buchungsstatus.STORNIERT));
-    assertThat(termin.ereignisseAbholen())
+        .satisfies(b -> assertThat(b.status()).isEqualTo(BuchungStatus.STORNIERT));
+    assertThat(termin.pullDomainEvents())
         .containsExactly(
             new BuchungStorniert(termin.id(), buchung), new TerminEntfallen(termin.id()));
   }
 
   @Test
-  void lassEntfallen_ohneBuchung_meldetNurTerminEntfallen() {
-    Termin termin = freierTermin();
+  void markEntfallen_withoutBuchung_raisesOnlyTerminEntfallen() {
+    Termin termin = buchbarerTermin();
 
-    boolean geaendert = termin.lassEntfallen();
+    boolean changed = termin.markEntfallen();
 
-    assertThat(geaendert).isTrue();
-    assertThat(termin.verfuegbarkeit()).isEqualTo(Verfuegbarkeit.ENTFAELLT);
-    assertThat(termin.ereignisseAbholen()).containsExactly(new TerminEntfallen(termin.id()));
+    assertThat(changed).isTrue();
+    assertThat(termin.availability()).isEqualTo(Availability.ENTFAELLT);
+    assertThat(termin.pullDomainEvents()).containsExactly(new TerminEntfallen(termin.id()));
   }
 
   @Test
-  void lassEntfallen_bereitsEntfallen_meldetKeineAenderungMehr() {
-    Termin termin = freierTermin();
-    termin.lassEntfallen();
-    termin.ereignisseAbholen();
+  void markEntfallen_alreadyEntfallen_reportsNoFurtherChange() {
+    Termin termin = buchbarerTermin();
+    termin.markEntfallen();
+    termin.pullDomainEvents();
 
-    boolean geaendert = termin.lassEntfallen();
+    boolean changed = termin.markEntfallen();
 
-    assertThat(geaendert).isFalse();
-    assertThat(termin.ereignisseAbholen()).isEmpty();
+    assertThat(changed).isFalse();
+    assertThat(termin.pullDomainEvents()).isEmpty();
   }
 
   @Test
-  void lassEntfallen_nachStorno_istWiederMoeglich() {
-    Termin termin = freierTermin();
-    BuchungId buchung = termin.buche(familie("mueller"), ziel(), null, JETZT);
-    termin.storniere(buchung);
+  void markEntfallen_afterStorno_isPossibleAgain() {
+    Termin termin = buchbarerTermin();
+    BuchungId buchung = termin.buchen(familie("mueller"), buchungsziel(), null, NOW);
+    termin.stornieren(buchung);
 
-    termin.lassEntfallen();
+    termin.markEntfallen();
 
-    assertThat(termin.verfuegbarkeit()).isEqualTo(Verfuegbarkeit.ENTFAELLT);
-    assertThat(termin.istBuchbar()).isFalse();
+    assertThat(termin.availability()).isEqualTo(Availability.ENTFAELLT);
+    assertThat(termin.isBuchbar()).isFalse();
   }
 
   @Test
-  void buche_zielMitFremderLehrkraft_wirdAbgewiesen() {
-    Termin termin = freierTermin();
-    Buchungsziel fremd =
+  void buchen_buchungszielWithForeignLehrkraft_isRejected() {
+    Termin termin = buchbarerTermin();
+    Buchungsziel foreign =
         new Buchungsziel(
-            LehrauftragId.neu(), LehrkraftId.neu(), "Bob Klein", "KLE", "5a", "Mathe");
+            LehrauftragId.generate(), LehrkraftId.generate(), "Bob Klein", "KLE", "5a", "Mathe");
 
-    assertThatThrownBy(() -> termin.buche(familie("mueller"), fremd, null, JETZT))
-        .isInstanceOf(FremdeLehrkraftException.class)
+    assertThatThrownBy(() -> termin.buchen(familie("mueller"), foreign, null, NOW))
+        .isInstanceOf(ForeignLehrkraftException.class)
         .isInstanceOf(IllegalArgumentException.class);
   }
 
   @Test
-  void buche_meldetBuchungAngelegt() {
-    Termin termin = freierTermin();
+  void buchen_raisesBuchungCreated() {
+    Termin termin = buchbarerTermin();
 
-    BuchungId id = termin.buche(familie("mueller"), ziel(), null, JETZT);
+    BuchungId id = termin.buchen(familie("mueller"), buchungsziel(), null, NOW);
 
-    assertThat(termin.ereignisseAbholen())
-        .containsExactly(new BuchungAngelegt(termin.id(), id));
+    assertThat(termin.pullDomainEvents())
+        .containsExactly(new BuchungCreated(termin.id(), id));
   }
 
   @Test
-  void ereignisseAbholen_leertDenPuffer() {
-    Termin termin = freierTermin();
-    termin.buche(familie("mueller"), ziel(), null, JETZT);
+  void pullDomainEvents_emptiesTheBuffer() {
+    Termin termin = buchbarerTermin();
+    termin.buchen(familie("mueller"), buchungsziel(), null, NOW);
 
-    assertThat(termin.ereignisseAbholen()).hasSize(1);
-    // Zweimal abholen darf nicht zweimal bestätigen.
-    assertThat(termin.ereignisseAbholen()).isEmpty();
+    assertThat(termin.pullDomainEvents()).hasSize(1);
+    // Pulling twice must not confirm twice.
+    assertThat(termin.pullDomainEvents()).isEmpty();
   }
 
   @Test
-  void storniere_meldetBuchungStorniert_nurBeimErstenMal() {
-    Termin termin = freierTermin();
-    BuchungId id = termin.buche(familie("mueller"), ziel(), null, JETZT);
-    termin.ereignisseAbholen();
+  void stornieren_raisesBuchungStorniert_onlyTheFirstTime() {
+    Termin termin = buchbarerTermin();
+    BuchungId id = termin.buchen(familie("mueller"), buchungsziel(), null, NOW);
+    termin.pullDomainEvents();
 
-    termin.storniere(id);
-    assertThat(termin.ereignisseAbholen()).containsExactly(new BuchungStorniert(termin.id(), id));
+    termin.stornieren(id);
+    assertThat(termin.pullDomainEvents()).containsExactly(new BuchungStorniert(termin.id(), id));
 
-    termin.storniere(id);
-    assertThat(termin.ereignisseAbholen()).isEmpty();
+    termin.stornieren(id);
+    assertThat(termin.pullDomainEvents()).isEmpty();
   }
 
   @Test
-  void storniere_fremdeBuchung_wirdAbgewiesen() {
-    Termin termin = freierTermin();
+  void stornieren_foreignBuchung_isRejected() {
+    Termin termin = buchbarerTermin();
 
-    assertThatThrownBy(() -> termin.storniere(BuchungId.neu()))
-        .isInstanceOf(BuchungNichtGefundenException.class);
+    assertThatThrownBy(() -> termin.stornieren(BuchungId.generate()))
+        .isInstanceOf(BuchungNotFoundException.class);
   }
 
   @Test
-  void buchungen_sindNachAussenNichtVeraenderbar() {
-    Termin termin = freierTermin();
-    termin.buche(familie("mueller"), ziel(), null, JETZT);
+  void buchungen_areNotModifiableFromOutside() {
+    Termin termin = buchbarerTermin();
+    termin.buchen(familie("mueller"), buchungsziel(), null, NOW);
 
     assertThatThrownBy(() -> termin.buchungen().clear())
         .isInstanceOf(UnsupportedOperationException.class);
   }
 
   @Test
-  void notiz_laengerAls500Zeichen_wirdAbgewiesen() {
-    assertThatThrownBy(() -> new Notiz("x".repeat(Notiz.MAX_ZEICHEN + 1)))
+  void notiz_longerThan500Chars_isRejected() {
+    assertThatThrownBy(() -> new Notiz("x".repeat(Notiz.MAX_CHARS + 1)))
         .isInstanceOf(IllegalArgumentException.class);
   }
 
   @Test
-  void notiz_ausLeeremText_istKeineNotiz() {
-    assertThat(Notiz.vielleicht("   ")).isEmpty();
-    assertThat(Notiz.vielleicht(null)).isEmpty();
-    assertThat(Notiz.vielleicht("  Anliegen  ")).contains(new Notiz("Anliegen"));
+  void notiz_fromEmptyText_isNoNotiz() {
+    assertThat(Notiz.ofNullable("   ")).isEmpty();
+    assertThat(Notiz.ofNullable(null)).isEmpty();
+    assertThat(Notiz.ofNullable("  Anliegen  ")).contains(new Notiz("Anliegen"));
   }
 
   @Test
-  void familie_ohneEmail_wirdAbgewiesen() {
+  void familie_withoutEmail_isRejected() {
     assertThatThrownBy(() -> new Familie("Eltern", "Kind", "  "))
         .isInstanceOf(IllegalArgumentException.class);
   }
 
   @Test
-  void zeitraum_ohneDauer_wirdAbgewiesen() {
-    assertThatThrownBy(() -> new Zeitraum(JETZT, JETZT))
+  void timeRange_withoutDuration_isRejected() {
+    assertThatThrownBy(() -> new TimeRange(NOW, NOW))
         .isInstanceOf(IllegalArgumentException.class);
   }
 
   @Test
-  void erinnereBuchung_markiertDieAktiveBuchungUndMeldetEineAenderung() {
-    Termin termin = freierTermin();
-    BuchungId id = termin.buche(familie("mueller"), ziel(), null, JETZT);
+  void remindBuchung_marksTheActiveBuchungAndReportsAChange() {
+    Termin termin = buchbarerTermin();
+    BuchungId id = termin.buchen(familie("mueller"), buchungsziel(), null, NOW);
 
-    boolean geaendert = termin.erinnereBuchung(id, JETZT.plusDays(2));
+    boolean changed = termin.remindBuchung(id, NOW.plusDays(2));
 
-    assertThat(geaendert).isTrue();
-    assertThat(termin.aktiveBuchung().orElseThrow().erinnerungVersendetAm())
-        .contains(JETZT.plusDays(2));
+    assertThat(changed).isTrue();
+    assertThat(termin.activeBuchung().orElseThrow().erinnerungSentAt())
+        .contains(NOW.plusDays(2));
   }
 
   @Test
-  void erinnereBuchung_meldetBuchungErinnert_nurBeimErstenMal() {
-    Termin termin = freierTermin();
-    BuchungId id = termin.buche(familie("mueller"), ziel(), null, JETZT);
-    termin.ereignisseAbholen();
+  void remindBuchung_raisesBuchungReminded_onlyTheFirstTime() {
+    Termin termin = buchbarerTermin();
+    BuchungId id = termin.buchen(familie("mueller"), buchungsziel(), null, NOW);
+    termin.pullDomainEvents();
 
-    termin.erinnereBuchung(id, JETZT.plusDays(2));
-    assertThat(termin.ereignisseAbholen())
-        .containsExactly(new BuchungErinnert(termin.id(), id));
+    termin.remindBuchung(id, NOW.plusDays(2));
+    assertThat(termin.pullDomainEvents())
+        .containsExactly(new BuchungReminded(termin.id(), id));
 
-    termin.erinnereBuchung(id, JETZT.plusDays(3));
-    assertThat(termin.ereignisseAbholen()).isEmpty();
+    termin.remindBuchung(id, NOW.plusDays(3));
+    assertThat(termin.pullDomainEvents()).isEmpty();
   }
 
   @Test
-  void erinnereBuchung_zweitesMal_meldetKeineAenderungMehr() {
-    Termin termin = freierTermin();
-    BuchungId id = termin.buche(familie("mueller"), ziel(), null, JETZT);
-    termin.erinnereBuchung(id, JETZT.plusDays(2));
+  void remindBuchung_secondTime_reportsNoFurtherChange() {
+    Termin termin = buchbarerTermin();
+    BuchungId id = termin.buchen(familie("mueller"), buchungsziel(), null, NOW);
+    termin.remindBuchung(id, NOW.plusDays(2));
 
-    boolean geaendert = termin.erinnereBuchung(id, JETZT.plusDays(3));
+    boolean changed = termin.remindBuchung(id, NOW.plusDays(3));
 
-    assertThat(geaendert).isFalse();
-    // Der erste Zeitstempel bleibt stehen — kein zweiter Versand überschreibt ihn.
-    assertThat(termin.aktiveBuchung().orElseThrow().erinnerungVersendetAm())
-        .contains(JETZT.plusDays(2));
+    assertThat(changed).isFalse();
+    // The first timestamp stays — no second dispatch overwrites it.
+    assertThat(termin.activeBuchung().orElseThrow().erinnerungSentAt())
+        .contains(NOW.plusDays(2));
   }
 
   @Test
-  void erinnereBuchung_stornierteBuchung_meldetKeineAenderung() {
-    Termin termin = freierTermin();
-    BuchungId id = termin.buche(familie("mueller"), ziel(), null, JETZT);
-    termin.storniere(id);
+  void remindBuchung_stornierteBuchung_reportsNoChange() {
+    Termin termin = buchbarerTermin();
+    BuchungId id = termin.buchen(familie("mueller"), buchungsziel(), null, NOW);
+    termin.stornieren(id);
 
-    boolean geaendert = termin.erinnereBuchung(id, JETZT.plusDays(2));
+    boolean changed = termin.remindBuchung(id, NOW.plusDays(2));
 
-    assertThat(geaendert).isFalse();
+    assertThat(changed).isFalse();
     assertThat(termin.buchungen()).singleElement()
-        .satisfies(b -> assertThat(b.erinnerungVersendetAm()).isEmpty());
+        .satisfies(b -> assertThat(b.erinnerungSentAt()).isEmpty());
   }
 
   @Test
-  void erinnereBuchung_fremdeBuchung_wirdAbgewiesen() {
-    Termin termin = freierTermin();
+  void remindBuchung_foreignBuchung_isRejected() {
+    Termin termin = buchbarerTermin();
 
-    assertThatThrownBy(() -> termin.erinnereBuchung(BuchungId.neu(), JETZT))
-        .isInstanceOf(BuchungNichtGefundenException.class);
+    assertThatThrownBy(() -> termin.remindBuchung(BuchungId.generate(), NOW))
+        .isInstanceOf(BuchungNotFoundException.class);
   }
 
-  /** Issue #126: alle Buchungen, auch stornierte — die Familie weicht einem Pseudonym. */
+  /** Issue #126: all Buchungen, including stornierte — the Familie gives way to a Pseudonym. */
   @Test
-  void anonymisiere_ersetztFamilieUndLeertNotiz_auchBeiStornierten() {
-    Termin termin = freierTermin();
-    BuchungId storniert = termin.buche(familie("mueller"), ziel(), new Notiz("Anliegen"), JETZT);
-    termin.storniere(storniert);
-    termin.buche(familie("schmidt"), ziel(), new Notiz("Frage"), JETZT);
-    termin.ereignisseAbholen();
+  void anonymisieren_replacesFamilieAndEmptiesNotiz_forStornierteToo() {
+    Termin termin = buchbarerTermin();
+    BuchungId storniert =
+        termin.buchen(familie("mueller"), buchungsziel(), new Notiz("Anliegen"), NOW);
+    termin.stornieren(storniert);
+    termin.buchen(familie("schmidt"), buchungsziel(), new Notiz("Frage"), NOW);
+    termin.pullDomainEvents();
 
-    boolean geaendert = termin.anonymisiere(Pseudonymisierung.mitSeed("ab12", EMAIL), JETZT);
+    boolean changed = termin.anonymisieren(Pseudonymization.withSeed("ab12", EMAIL), NOW);
 
-    assertThat(geaendert).isTrue();
+    assertThat(changed).isTrue();
     assertThat(termin.buchungen())
         .extracting(Buchung::familie)
         .containsExactly(
             new Familie("Eltern-ab12-001", "Schueler-ab12-001", EMAIL),
             new Familie("Eltern-ab12-002", "Schueler-ab12-002", EMAIL));
     assertThat(termin.buchungen()).allSatisfy(b -> assertThat(b.notiz()).isEmpty());
-    assertThat(termin.ereignisseAbholen()).isEmpty();
+    assertThat(termin.pullDomainEvents()).isEmpty();
   }
 
-  /** Die Auslastung ist das Wissen, das bleiben soll: Status, Ziel und Belegung bleiben stehen. */
+  /**
+   * The utilization is the knowledge that should stay: status, Buchungsziel and occupancy remain.
+   */
   @Test
-  void anonymisiere_laesstStatusZielUndBelegungStehen() {
-    Termin termin = freierTermin();
-    Buchungsziel ziel = ziel();
-    BuchungId aktiv = termin.buche(familie("mueller"), ziel, null, JETZT);
-    termin.erinnereBuchung(aktiv, JETZT.plusDays(1));
+  void anonymisieren_leavesStatusBuchungszielAndOccupancy() {
+    Termin termin = buchbarerTermin();
+    Buchungsziel buchungsziel = buchungsziel();
+    BuchungId active = termin.buchen(familie("mueller"), buchungsziel, null, NOW);
+    termin.remindBuchung(active, NOW.plusDays(1));
 
-    termin.anonymisiere(Pseudonymisierung.mitSeed("ab12", EMAIL), JETZT);
+    termin.anonymisieren(Pseudonymization.withSeed("ab12", EMAIL), NOW);
 
-    Buchung buchung = termin.aktiveBuchung().orElseThrow();
-    assertThat(buchung.id()).isEqualTo(aktiv);
-    assertThat(buchung.status()).isEqualTo(Buchungsstatus.ZUGESAGT);
-    assertThat(buchung.ziel()).isEqualTo(ziel);
-    assertThat(buchung.erstelltAm()).isEqualTo(JETZT);
-    assertThat(buchung.erinnerungVersendetAm()).contains(JETZT.plusDays(1));
-    assertThat(termin.istBuchbar()).isFalse();
+    Buchung buchung = termin.activeBuchung().orElseThrow();
+    assertThat(buchung.id()).isEqualTo(active);
+    assertThat(buchung.status()).isEqualTo(BuchungStatus.ZUGESAGT);
+    assertThat(buchung.buchungsziel()).isEqualTo(buchungsziel);
+    assertThat(buchung.createdAt()).isEqualTo(NOW);
+    assertThat(buchung.erinnerungSentAt()).contains(NOW.plusDays(1));
+    assertThat(termin.isBuchbar()).isFalse();
   }
 
   @Test
-  void anonymisiere_ohneBuchung_aendertNichts() {
-    assertThat(freierTermin().anonymisiere(Pseudonymisierung.mitSeed("ab12", EMAIL), JETZT)).isFalse();
+  void anonymisieren_withoutBuchung_changesNothing() {
+    assertThat(buchbarerTermin().anonymisieren(Pseudonymization.withSeed("ab12", EMAIL), NOW))
+        .isFalse();
   }
 
-  /** Issue #129: das Löschverlangen einer Familie zieht die Anonymisierung für eine Buchung vor. */
+  /**
+   * Issue #129: the deletion request of a Familie brings the Anonymisierung forward for one
+   * Buchung.
+   */
   @Test
-  void entferneAngaben_stornierteBuchung_ersetztFamilieUndVermerktDenZeitpunkt() {
-    Termin termin = freierTermin();
-    BuchungId storniert = termin.buche(familie("mueller"), ziel(), new Notiz("Anliegen"), JETZT);
-    termin.storniere(storniert);
-    termin.ereignisseAbholen();
+  void angabenEntfernen_stornierteBuchung_replacesFamilieAndRecordsTheTimestamp() {
+    Termin termin = buchbarerTermin();
+    BuchungId storniert =
+        termin.buchen(familie("mueller"), buchungsziel(), new Notiz("Anliegen"), NOW);
+    termin.stornieren(storniert);
+    termin.pullDomainEvents();
 
-    boolean geaendert =
-        termin.entferneAngaben(
-            storniert, Pseudonymisierung.mitSeed("ab12", EMAIL), JETZT.plusDays(2), true);
+    boolean changed =
+        termin.angabenEntfernen(
+            storniert, Pseudonymization.withSeed("ab12", EMAIL), NOW.plusDays(2), true);
 
-    assertThat(geaendert).isTrue();
+    assertThat(changed).isTrue();
     Buchung buchung = termin.buchungen().getFirst();
     assertThat(buchung.familie()).isEqualTo(new Familie("Eltern-ab12-001", "Schueler-ab12-001", EMAIL));
     assertThat(buchung.notiz()).isEmpty();
-    assertThat(buchung.status()).isEqualTo(Buchungsstatus.STORNIERT);
-    assertThat(buchung.anonymisiertAm()).contains(JETZT.plusDays(2));
-    assertThat(termin.ereignisseAbholen()).isEmpty();
+    assertThat(buchung.status()).isEqualTo(BuchungStatus.STORNIERT);
+    assertThat(buchung.anonymisiertAm()).contains(NOW.plusDays(2));
+    assertThat(termin.pullDomainEvents()).isEmpty();
   }
 
-  /** Vor dem Sprechtag hieße es einen Geistertermin: erst stornieren, dann entfernen. */
+  /** Before the Sprechtag it would mean a ghost Termin: first stornieren, then remove. */
   @Test
-  void entferneAngaben_geltendeZusageAnVeroeffentlichtemSprechtag_wirdAbgewiesen() {
-    Termin termin = freierTermin();
-    BuchungId aktiv = termin.buche(familie("mueller"), ziel(), new Notiz("Anliegen"), JETZT);
+  void angabenEntfernen_activeBuchungAtVeroeffentlichterSprechtag_isRejected() {
+    Termin termin = buchbarerTermin();
+    BuchungId active =
+        termin.buchen(familie("mueller"), buchungsziel(), new Notiz("Anliegen"), NOW);
 
     assertThatThrownBy(
             () ->
-                termin.entferneAngaben(
-                    aktiv, Pseudonymisierung.mitSeed("ab12", EMAIL), JETZT, true))
-        .isInstanceOf(BuchungNochAktivException.class);
-    Buchung buchung = termin.aktiveBuchung().orElseThrow();
+                termin.angabenEntfernen(
+                    active, Pseudonymization.withSeed("ab12", EMAIL), NOW, true))
+        .isInstanceOf(BuchungStillActiveException.class);
+    Buchung buchung = termin.activeBuchung().orElseThrow();
     assertThat(buchung.familie()).isEqualTo(familie("mueller"));
     assertThat(buchung.notiz()).contains(new Notiz("Anliegen"));
     assertThat(buchung.anonymisiertAm()).isEmpty();
   }
 
-  /** Nach dem Sprechtag bleibt die Zusage stehen — die Belegung ist das Wissen, das bleiben soll. */
+  /** After the Sprechtag the Zusage stays — the occupancy is the knowledge that should stay. */
   @Test
-  void entferneAngaben_geltendeZusageNachDemSprechtag_bleibtBelegt() {
-    Termin termin = freierTermin();
-    BuchungId aktiv = termin.buche(familie("mueller"), ziel(), null, JETZT);
+  void angabenEntfernen_activeBuchungAfterTheSprechtag_staysVergeben() {
+    Termin termin = buchbarerTermin();
+    BuchungId active = termin.buchen(familie("mueller"), buchungsziel(), null, NOW);
 
-    termin.entferneAngaben(aktiv, Pseudonymisierung.mitSeed("ab12", EMAIL), JETZT, false);
+    termin.angabenEntfernen(active, Pseudonymization.withSeed("ab12", EMAIL), NOW, false);
 
-    Buchung buchung = termin.aktiveBuchung().orElseThrow();
-    assertThat(buchung.id()).isEqualTo(aktiv);
+    Buchung buchung = termin.activeBuchung().orElseThrow();
+    assertThat(buchung.id()).isEqualTo(active);
     assertThat(buchung.familie()).isEqualTo(new Familie("Eltern-ab12-001", "Schueler-ab12-001", EMAIL));
-    assertThat(buchung.anonymisiertAm()).contains(JETZT);
-    assertThat(termin.istBuchbar()).isFalse();
+    assertThat(buchung.anonymisiertAm()).contains(NOW);
+    assertThat(termin.isBuchbar()).isFalse();
   }
 
-  /** Der zweite Klick aus einem alten Tab: still, ohne Fehler, und der erste Zeitpunkt bleibt. */
+  /**
+   * The second click from an old tab: silent, without an error, and the first point in time stays.
+   */
   @Test
-  void entferneAngaben_zweitesMal_aendertNichtsMehr() {
-    Termin termin = freierTermin();
-    BuchungId aktiv = termin.buche(familie("mueller"), ziel(), null, JETZT);
-    termin.entferneAngaben(aktiv, Pseudonymisierung.mitSeed("ab12", EMAIL), JETZT, false);
+  void angabenEntfernen_secondTime_changesNothingMore() {
+    Termin termin = buchbarerTermin();
+    BuchungId active = termin.buchen(familie("mueller"), buchungsziel(), null, NOW);
+    termin.angabenEntfernen(active, Pseudonymization.withSeed("ab12", EMAIL), NOW, false);
 
-    boolean geaendert =
-        termin.entferneAngaben(
-            aktiv, Pseudonymisierung.mitSeed("cd34", EMAIL), JETZT.plusDays(1), false);
+    boolean changed =
+        termin.angabenEntfernen(
+            active, Pseudonymization.withSeed("cd34", EMAIL), NOW.plusDays(1), false);
 
-    assertThat(geaendert).isFalse();
-    Buchung buchung = termin.aktiveBuchung().orElseThrow();
+    assertThat(changed).isFalse();
+    Buchung buchung = termin.activeBuchung().orElseThrow();
     assertThat(buchung.familie().elternName()).isEqualTo("Eltern-ab12-001");
-    assertThat(buchung.anonymisiertAm()).contains(JETZT);
+    assertThat(buchung.anonymisiertAm()).contains(NOW);
   }
 
   @Test
-  void entferneAngaben_fremdeBuchung_wirdAbgewiesen() {
-    Termin termin = freierTermin();
+  void angabenEntfernen_foreignBuchung_isRejected() {
+    Termin termin = buchbarerTermin();
 
     assertThatThrownBy(
             () ->
-                termin.entferneAngaben(
-                    BuchungId.neu(), Pseudonymisierung.mitSeed("ab12", EMAIL), JETZT, false))
-        .isInstanceOf(BuchungNichtGefundenException.class);
+                termin.angabenEntfernen(
+                    BuchungId.generate(), Pseudonymization.withSeed("ab12", EMAIL), NOW, false))
+        .isInstanceOf(BuchungNotFoundException.class);
   }
 
-  /** Der Nachtlauf vermerkt an jeder Buchung; eine vorher entfernte behält ihren Zeitpunkt. */
+  /** The nightly run records at every Buchung; one removed earlier keeps its point in time. */
   @Test
-  void anonymisiere_vermerktDenZeitpunkt_undBehaeltEinenFrueheren() {
-    Termin termin = freierTermin();
-    BuchungId frueher = termin.buche(familie("mueller"), ziel(), null, JETZT);
-    termin.storniere(frueher);
-    termin.entferneAngaben(frueher, Pseudonymisierung.mitSeed("ab12", EMAIL), JETZT, true);
-    termin.buche(familie("schmidt"), ziel(), null, JETZT);
+  void anonymisieren_recordsTheTimestamp_andKeepsAnEarlierOne() {
+    Termin termin = buchbarerTermin();
+    BuchungId earlier = termin.buchen(familie("mueller"), buchungsziel(), null, NOW);
+    termin.stornieren(earlier);
+    termin.angabenEntfernen(earlier, Pseudonymization.withSeed("ab12", EMAIL), NOW, true);
+    termin.buchen(familie("schmidt"), buchungsziel(), null, NOW);
 
-    termin.anonymisiere(Pseudonymisierung.mitSeed("cd34", EMAIL), JETZT.plusDays(31));
+    termin.anonymisieren(Pseudonymization.withSeed("cd34", EMAIL), NOW.plusDays(31));
 
     assertThat(termin.buchungen())
         .extracting(Buchung::anonymisiertAm)
-        .containsExactly(Optional.of(JETZT), Optional.of(JETZT.plusDays(31)));
+        .containsExactly(Optional.of(NOW), Optional.of(NOW.plusDays(31)));
   }
 }

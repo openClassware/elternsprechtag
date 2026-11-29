@@ -6,20 +6,20 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import de.openclassware.elternsprechtag.SprechtagKontextTestConfig;
 import de.openclassware.elternsprechtag.sprechtag.AbstractServiceTest;
 import de.openclassware.elternsprechtag.sprechtag.ServiceTest;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchen.BuchungsAnfrage;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchen.BuchungRequest;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchen.BuchungsWunsch;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Umbuchen.SlotOption;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Umbuchen.UmbuchAnfrage;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.Umbuchen.UmbuchenRequest;
 import de.openclassware.elternsprechtag.sprechtag.domain.Buchung;
-import de.openclassware.elternsprechtag.sprechtag.domain.BuchungBereitsStorniertException;
-import de.openclassware.elternsprechtag.sprechtag.domain.BuchungNichtGefundenException;
-import de.openclassware.elternsprechtag.sprechtag.domain.Buchungsstatus;
-import de.openclassware.elternsprechtag.sprechtag.domain.FremdeLehrkraftException;
+import de.openclassware.elternsprechtag.sprechtag.domain.BuchungAlreadyStorniertException;
+import de.openclassware.elternsprechtag.sprechtag.domain.BuchungNotFoundException;
+import de.openclassware.elternsprechtag.sprechtag.domain.BuchungStatus;
+import de.openclassware.elternsprechtag.sprechtag.domain.ForeignLehrkraftException;
 import de.openclassware.elternsprechtag.sprechtag.domain.Sprechtag;
-import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagNichtVeroeffentlichtException;
+import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagNotVeroeffentlichtException;
 import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagStatus;
 import de.openclassware.elternsprechtag.sprechtag.domain.Termin;
-import de.openclassware.elternsprechtag.sprechtag.domain.TerminBelegtException;
+import de.openclassware.elternsprechtag.sprechtag.domain.TerminVergebenException;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
@@ -54,18 +54,18 @@ class UmbuchenTest extends AbstractServiceTest {
             15,
             SprechtagStatus.ENTWURF,
             klasse);
-    veroeffentlichen.veroeffentliche(sprechtag.id().wert());
+    veroeffentlichen.veroeffentlichen(sprechtag.id().value());
     return new Fixture(sprechtag, klasse, lehrauftrag, lehrkraft);
   }
 
   private UUID buche(UUID lehrauftrag, Termin termin, String eltern, String schueler, String notiz) {
     buchen.buchen(
-        new BuchungsAnfrage(
+        new BuchungRequest(
             eltern,
             schueler,
             "eltern@example.com",
-            List.of(new BuchungsWunsch(lehrauftrag, termin.id().wert(), notiz))));
-    return termine.lade(termin.id()).orElseThrow().aktiveBuchung().orElseThrow().id().wert();
+            List.of(new BuchungsWunsch(lehrauftrag, termin.id().value(), notiz))));
+    return termine.load(termin.id()).orElseThrow().activeBuchung().orElseThrow().id().value();
   }
 
   @Test
@@ -76,15 +76,15 @@ class UmbuchenTest extends AbstractServiceTest {
         buche(f.lehrauftrag(), slots.get(0), "Eltern Müller", "Lukas Müller", "Bitte pünktlich");
 
     UUID neue =
-        umbuchen.umbuche(new UmbuchAnfrage(alte, slots.get(2).id().wert()));
+        umbuchen.umbuchen(new UmbuchenRequest(alte, slots.get(2).id().value()));
 
     assertThat(neue).isNotEqualTo(alte);
     Buchung neuBuchung =
-        termine.lade(slots.get(2).id()).orElseThrow().aktiveBuchung().orElseThrow();
-    assertThat(neuBuchung.id().wert()).isEqualTo(neue);
+        termine.load(slots.get(2).id()).orElseThrow().activeBuchung().orElseThrow();
+    assertThat(neuBuchung.id().value()).isEqualTo(neue);
     assertThat(neuBuchung.familie().elternName()).isEqualTo("Eltern Müller");
     assertThat(neuBuchung.familie().schuelerName()).isEqualTo("Lukas Müller");
-    assertThat(neuBuchung.ziel().herkunft().wert()).isEqualTo(f.lehrauftrag());
+    assertThat(neuBuchung.buchungsziel().origin().value()).isEqualTo(f.lehrauftrag());
     assertThat(neuBuchung.notiz())
         .hasValueSatisfying(n -> assertThat(n.text()).isEqualTo("Bitte pünktlich"));
   }
@@ -97,9 +97,9 @@ class UmbuchenTest extends AbstractServiceTest {
     UUID alte =
         buche(f.lehrauftrag(), slots.get(0), "Eltern Müller", "Lukas Müller", "Bitte pünktlich");
 
-    umbuchen.umbuche(new UmbuchAnfrage(alte, slots.get(2).id().wert()));
+    umbuchen.umbuchen(new UmbuchenRequest(alte, slots.get(2).id().value()));
 
-    Buchung alteBuchung = termine.lade(slots.get(0).id()).orElseThrow().buchungen().getFirst();
+    Buchung alteBuchung = termine.load(slots.get(0).id()).orElseThrow().buchungen().getFirst();
     assertThat(alteBuchung.familie().elternName()).isNotEqualTo("Eltern Müller");
     assertThat(alteBuchung.familie().schuelerName()).isNotEqualTo("Lukas Müller");
     assertThat(alteBuchung.notiz()).isEmpty();
@@ -112,16 +112,16 @@ class UmbuchenTest extends AbstractServiceTest {
     List<Termin> slots = alleTermine();
     UUID alte = buche(f.lehrauftrag(), slots.get(0), "Eltern Müller", "Lukas Müller", null);
 
-    umbuchen.umbuche(new UmbuchAnfrage(alte, slots.get(1).id().wert()));
+    umbuchen.umbuchen(new UmbuchenRequest(alte, slots.get(1).id().value()));
 
-    Termin alterTermin = termine.lade(slots.get(0).id()).orElseThrow();
-    assertThat(alterTermin.istBuchbar()).isTrue();
-    assertThat(alterTermin.aktiveBuchung()).isEmpty();
+    Termin alterTermin = termine.load(slots.get(0).id()).orElseThrow();
+    assertThat(alterTermin.isBuchbar()).isTrue();
+    assertThat(alterTermin.activeBuchung()).isEmpty();
     assertThat(alterTermin.buchungen())
-        .filteredOn(b -> b.id().wert().equals(alte))
+        .filteredOn(b -> b.id().value().equals(alte))
         .singleElement()
         .extracting(Buchung::status)
-        .isEqualTo(Buchungsstatus.STORNIERT);
+        .isEqualTo(BuchungStatus.STORNIERT);
   }
 
   @Test
@@ -131,7 +131,7 @@ class UmbuchenTest extends AbstractServiceTest {
     UUID alte = buche(f.lehrauftrag(), slots.get(0), "Eltern Müller", "Lukas Müller", null);
     maintainStammdaten.lehrauftragStilllegen(f.lehrauftrag());
 
-    UUID neue = umbuchen.umbuche(new UmbuchAnfrage(alte, slots.get(1).id().wert()));
+    UUID neue = umbuchen.umbuchen(new UmbuchenRequest(alte, slots.get(1).id().value()));
 
     assertThat(neue).isNotEqualTo(alte);
   }
@@ -143,12 +143,14 @@ class UmbuchenTest extends AbstractServiceTest {
     UUID alte = buche(f.lehrauftrag(), slots.get(0), "Eltern Müller", "Lukas Müller", null);
     buche(f.lehrauftrag(), slots.get(1), "Eltern Schmidt", "Mia Schmidt", null);
 
-    assertThatThrownBy(() -> umbuchen.umbuche(new UmbuchAnfrage(alte, slots.get(1).id().wert())))
-        .isInstanceOf(TerminBelegtException.class);
+    assertThatThrownBy(
+            () ->
+                umbuchen.umbuchen(new UmbuchenRequest(alte, slots.get(1).id().value())))
+        .isInstanceOf(TerminVergebenException.class);
 
-    Termin alterTermin = termine.lade(slots.get(0).id()).orElseThrow();
-    assertThat(alterTermin.aktiveBuchung()).isPresent();
-    assertThat(alterTermin.aktiveBuchung().orElseThrow().id().wert()).isEqualTo(alte);
+    Termin alterTermin = termine.load(slots.get(0).id()).orElseThrow();
+    assertThat(alterTermin.activeBuchung()).isPresent();
+    assertThat(alterTermin.activeBuchung().orElseThrow().id().value()).isEqualTo(alte);
   }
 
   @Test
@@ -156,10 +158,12 @@ class UmbuchenTest extends AbstractServiceTest {
     Fixture f = veroeffentlichterSprechtag();
     List<Termin> slots = alleTermine();
     UUID alte = buche(f.lehrauftrag(), slots.get(0), "Eltern Müller", "Lukas Müller", null);
-    schliesseAb(f.sprechtag().id().wert());
+    schliesseAb(f.sprechtag().id().value());
 
-    assertThatThrownBy(() -> umbuchen.umbuche(new UmbuchAnfrage(alte, slots.get(1).id().wert())))
-        .isInstanceOf(SprechtagNichtVeroeffentlichtException.class);
+    assertThatThrownBy(
+            () ->
+                umbuchen.umbuchen(new UmbuchenRequest(alte, slots.get(1).id().value())))
+        .isInstanceOf(SprechtagNotVeroeffentlichtException.class);
   }
 
   @Test
@@ -168,9 +172,9 @@ class UmbuchenTest extends AbstractServiceTest {
 
     assertThatThrownBy(
             () ->
-                umbuchen.umbuche(
-                    new UmbuchAnfrage(UUID.randomUUID(), alleTermine().get(0).id().wert())))
-        .isInstanceOf(BuchungNichtGefundenException.class);
+                umbuchen.umbuchen(
+                    new UmbuchenRequest(UUID.randomUUID(), alleTermine().get(0).id().value())))
+        .isInstanceOf(BuchungNotFoundException.class);
   }
 
   @Test
@@ -178,11 +182,13 @@ class UmbuchenTest extends AbstractServiceTest {
     Fixture f = veroeffentlichterSprechtag();
     List<Termin> slots = alleTermine();
     UUID alte = buche(f.lehrauftrag(), slots.get(0), "Eltern Müller", "Lukas Müller", null);
-    umbuchen.umbuche(new UmbuchAnfrage(alte, slots.get(1).id().wert()));
+    umbuchen.umbuchen(new UmbuchenRequest(alte, slots.get(1).id().value()));
 
     // Der alte Browser-Tab des Organizers klickt dieselbe Zeile noch einmal.
-    assertThatThrownBy(() -> umbuchen.umbuche(new UmbuchAnfrage(alte, slots.get(2).id().wert())))
-        .isInstanceOf(BuchungBereitsStorniertException.class);
+    assertThatThrownBy(
+            () ->
+                umbuchen.umbuchen(new UmbuchenRequest(alte, slots.get(2).id().value())))
+        .isInstanceOf(BuchungAlreadyStorniertException.class);
   }
 
   @Test
@@ -200,18 +206,18 @@ class UmbuchenTest extends AbstractServiceTest {
         persistSprechtag(
             "Frühling", DATUM, LocalTime.of(14, 0), LocalTime.of(15, 0), 15,
             SprechtagStatus.ENTWURF, klasse);
-    veroeffentlichen.veroeffentliche(sprechtag.id().wert());
+    veroeffentlichen.veroeffentlichen(sprechtag.id().value());
     Termin bergSlot = termineVon(berg).get(0);
     Termin adlerSlot = termineVon(adler).get(0);
     UUID alte = buche(bergAuftrag, bergSlot, "Eltern Müller", "Lukas Müller", null);
 
-    assertThatThrownBy(() -> umbuchen.umbuche(new UmbuchAnfrage(alte, adlerSlot.id().wert())))
-        .isInstanceOf(FremdeLehrkraftException.class);
+    assertThatThrownBy(() -> umbuchen.umbuchen(new UmbuchenRequest(alte, adlerSlot.id().value())))
+        .isInstanceOf(ForeignLehrkraftException.class);
 
-    Termin alterTermin = termine.lade(bergSlot.id()).orElseThrow();
-    assertThat(alterTermin.aktiveBuchung()).isPresent();
-    assertThat(alterTermin.aktiveBuchung().orElseThrow().id().wert()).isEqualTo(alte);
-    assertThat(termine.lade(adlerSlot.id()).orElseThrow().aktiveBuchung()).isEmpty();
+    Termin alterTermin = termine.load(bergSlot.id()).orElseThrow();
+    assertThat(alterTermin.activeBuchung()).isPresent();
+    assertThat(alterTermin.activeBuchung().orElseThrow().id().value()).isEqualTo(alte);
+    assertThat(termine.load(adlerSlot.id()).orElseThrow().activeBuchung()).isEmpty();
   }
 
   @Test
@@ -221,10 +227,10 @@ class UmbuchenTest extends AbstractServiceTest {
     UUID alte = buche(f.lehrauftrag(), slots.get(0), "Eltern Müller", "Lukas Müller", null);
     buche(f.lehrauftrag(), slots.get(1), "Eltern Schmidt", "Mia Schmidt", null);
 
-    List<SlotOption> optionen = umbuchen.freieSlots(alte);
+    List<SlotOption> optionen = umbuchen.buchbareSlots(alte);
 
     assertThat(optionen)
         .extracting(SlotOption::terminId)
-        .containsExactly(slots.get(2).id().wert(), slots.get(3).id().wert());
+        .containsExactly(slots.get(2).id().value(), slots.get(3).id().value());
   }
 }

@@ -1,7 +1,7 @@
 package de.openclassware.elternsprechtag.sprechtag.adapter.in.web;
 
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Auswerten.BuchungsZeile;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Auswerten.LehrkraftPlan;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewAuswertung.BuchungRow;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewAuswertung.LehrkraftPlan;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
@@ -52,7 +52,7 @@ final class Namenssuche {
     return begriff;
   }
 
-  boolean passt(BuchungsZeile zeile) {
+  boolean passt(BuchungRow zeile) {
     // Ein Wort enthält kein Leerzeichen und kann deshalb nicht über die Fuge zwischen beiden Namen
     // hinweg treffen.
     String namen =
@@ -74,7 +74,9 @@ final class Namenssuche {
     }
     return plaene.stream()
         .map(this::nurTreffer)
-        .filter(plan -> !plan.zeilen().isEmpty() || (stornierteAnzeigen && !plan.stornierte().isEmpty()))
+        .filter(
+            plan ->
+                !plan.rows().isEmpty() || (stornierteAnzeigen && !plan.stornierte().isEmpty()))
         .toList();
   }
 
@@ -88,12 +90,12 @@ final class Namenssuche {
 
   private LehrkraftPlan nurTreffer(LehrkraftPlan plan) {
     return new LehrkraftPlan(
-        plan.lehrerId(),
+        plan.lehrkraftId(),
         plan.kuerzel(),
-        plan.anzeigeName(),
-        plan.anzahl(),
-        plan.entfalleneAnzahl(),
-        plan.zeilen().stream().filter(this::passt).toList(),
+        plan.displayName(),
+        plan.count(),
+        plan.entfallenCount(),
+        plan.rows().stream().filter(this::passt).toList(),
         plan.stornierte().stream().filter(this::passt).toList());
   }
 

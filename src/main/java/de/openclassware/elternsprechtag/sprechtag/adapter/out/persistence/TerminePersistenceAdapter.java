@@ -19,27 +19,27 @@ class TerminePersistenceAdapter implements Termine {
   private final TerminZeilen zeilen;
 
   @Override
-  public Optional<Termin> lade(TerminId id) {
-    return zeilen.findById(id.wert()).map(TerminMapper::zuAggregat);
+  public Optional<Termin> load(TerminId id) {
+    return zeilen.findById(id.value()).map(TerminMapper::zuAggregat);
   }
 
   @Override
-  public Optional<Termin> ladeZuBuchung(BuchungId buchung) {
+  public Optional<Termin> loadByBuchung(BuchungId buchung) {
     return zeilen
-        .findeTerminIdZuBuchung(buchung.wert())
+        .findeTerminIdZuBuchung(buchung.value())
         .flatMap(zeilen::findById)
         .map(TerminMapper::zuAggregat);
   }
 
   @Override
-  public void speichere(Termin termin) {
+  public void save(Termin termin) {
     // Wirft OptimisticLockingFailureException, wenn die Version am Root nicht mehr passt — der
     // Konfliktfall, den der Buchungs-Use-Case in TerminBelegtException übersetzt.
     zeilen.save(TerminMapper.zuZeile(termin));
   }
 
   @Override
-  public void speichereAlle(List<Termin> termine) {
+  public void saveAll(List<Termin> termine) {
     List<TerminZeile> alle = new ArrayList<>(termine.size());
     for (Termin termin : termine) {
       alle.add(TerminMapper.zuZeile(termin));
@@ -48,17 +48,17 @@ class TerminePersistenceAdapter implements Termine {
   }
 
   @Override
-  public boolean existierenFuer(SprechtagId sprechtag) {
-    return zeilen.zaehleFuerSprechtag(sprechtag.wert()) > 0;
+  public boolean existFor(SprechtagId sprechtag) {
+    return zeilen.zaehleFuerSprechtag(sprechtag.value()) > 0;
   }
 
   @Override
-  public boolean wurdeGebucht(SprechtagId sprechtag) {
-    return zeilen.zaehleBuchungenFuerSprechtag(sprechtag.wert()) > 0;
+  public boolean wasGebucht(SprechtagId sprechtag) {
+    return zeilen.zaehleBuchungenFuerSprechtag(sprechtag.value()) > 0;
   }
 
   @Override
-  public void entferneFuer(SprechtagId sprechtag) {
-    zeilen.loescheFuerSprechtag(sprechtag.wert());
+  public void deleteFor(SprechtagId sprechtag) {
+    zeilen.loescheFuerSprechtag(sprechtag.value());
   }
 }

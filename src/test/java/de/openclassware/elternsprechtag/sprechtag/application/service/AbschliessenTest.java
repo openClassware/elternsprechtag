@@ -36,10 +36,11 @@ class AbschliessenTest extends AbstractServiceTest {
   void schliesseVorbeiAb_schliesstDenVergangenenSprechtagAbUndZaehltIhn() {
     Sprechtag gestern = sprechtag(LocalDate.now().minusDays(1), SprechtagStatus.VEROEFFENTLICHT);
 
-    int anzahl = abschliessen.schliesseVorbeiAb();
+    int anzahl = abschliessen.abschliessenAllPast();
 
     assertThat(anzahl).isEqualTo(1);
-    assertThat(ladeSprechtag(gestern.id().wert()).status()).isEqualTo(SprechtagStatus.ABGESCHLOSSEN);
+    assertThat(ladeSprechtag(gestern.id().value()).status())
+        .isEqualTo(SprechtagStatus.ABGESCHLOSSEN);
   }
 
   @Test
@@ -47,10 +48,11 @@ class AbschliessenTest extends AbstractServiceTest {
     Sprechtag morgen = sprechtag(LocalDate.now().plusDays(1), SprechtagStatus.VEROEFFENTLICHT);
     Sprechtag abgesagt = sprechtag(LocalDate.now().minusDays(1), SprechtagStatus.ABGESAGT);
 
-    int anzahl = abschliessen.schliesseVorbeiAb();
+    int anzahl = abschliessen.abschliessenAllPast();
 
     assertThat(anzahl).isZero();
-    assertThat(ladeSprechtag(morgen.id().wert()).status()).isEqualTo(SprechtagStatus.VEROEFFENTLICHT);
-    assertThat(ladeSprechtag(abgesagt.id().wert()).status()).isEqualTo(SprechtagStatus.ABGESAGT);
+    assertThat(ladeSprechtag(morgen.id().value()).status())
+        .isEqualTo(SprechtagStatus.VEROEFFENTLICHT);
+    assertThat(ladeSprechtag(abgesagt.id().value()).status()).isEqualTo(SprechtagStatus.ABGESAGT);
   }
 }

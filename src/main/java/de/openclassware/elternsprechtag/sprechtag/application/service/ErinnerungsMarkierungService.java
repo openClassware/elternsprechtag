@@ -1,9 +1,9 @@
 package de.openclassware.elternsprechtag.sprechtag.application.service;
 
 import de.openclassware.elternsprechtag.sprechtag.application.port.out.Termine;
-import de.openclassware.elternsprechtag.sprechtag.domain.BuchungErinnert;
 import de.openclassware.elternsprechtag.sprechtag.domain.BuchungId;
-import de.openclassware.elternsprechtag.sprechtag.domain.Ereignis;
+import de.openclassware.elternsprechtag.sprechtag.domain.BuchungReminded;
+import de.openclassware.elternsprechtag.sprechtag.domain.DomainEvent;
 import de.openclassware.elternsprechtag.sprechtag.domain.Termin;
 import java.time.LocalDateTime;
 import java.util.Optional;
@@ -33,16 +33,18 @@ class ErinnerungsMarkierungService {
   Optional<BuchungId> markiere(BuchungId buchungId, LocalDateTime jetzt) {
     Termin termin =
         termine
-            .ladeZuBuchung(buchungId)
-            .orElseThrow(() -> new IllegalStateException("Buchung ohne Termin: " + buchungId.wert()));
-    if (!termin.erinnereBuchung(buchungId, jetzt)) {
+            .loadByBuchung(buchungId)
+            .orElseThrow(
+                () ->
+                    new IllegalStateException("Buchung ohne Termin: " + buchungId.value()));
+    if (!termin.remindBuchung(buchungId, jetzt)) {
       // Zwischen Lesen des Read-Modells und Laden des Aggregats storniert, oder ein anderer Lauf
       // war schneller — kein Fehler.
       return Optional.empty();
     }
-    termine.speichere(termin);
-    for (Ereignis ereignis : termin.ereignisseAbholen()) {
-      if (ereignis instanceof BuchungErinnert erinnert) {
+    termine.save(termin);
+    for (DomainEvent ereignis : termin.pullDomainEvents()) {
+      if (ereignis instanceof BuchungReminded erinnert) {
         return Optional.of(erinnert.buchung());
       }
     }

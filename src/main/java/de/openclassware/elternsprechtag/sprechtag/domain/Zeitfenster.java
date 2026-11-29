@@ -4,21 +4,20 @@ import java.time.LocalTime;
 import java.util.Objects;
 
 /**
- * Von wann bis wann ein Sprechtag läuft — beides Pflicht, das Ende nach dem Beginn. Ein Sprechtag
- * ohne Dauer ist keiner, und ohne diese Zusicherung ließe sich die Slot-Berechnung nicht sinnvoll
- * beenden.
+ * From when to when a Sprechtag runs — both required, the end after the start. A Sprechtag without
+ * duration is none, and without this assurance the Slot calculation could not be ended sensibly.
  *
- * <p>Anders als {@link Zeitraum} trägt das Zeitfenster kein Datum: Es beschreibt den Tagesabschnitt,
- * das Datum steht am Sprechtag.
+ * <p>Unlike {@link TimeRange}, the Zeitfenster carries no date: it describes the section of the
+ * day, the date stands at the Sprechtag.
  */
-public record Zeitfenster(LocalTime beginn, LocalTime ende) {
+public record Zeitfenster(LocalTime start, LocalTime end) {
 
   public Zeitfenster {
-    Objects.requireNonNull(beginn, "beginn");
-    Objects.requireNonNull(ende, "ende");
-    if (!ende.isAfter(beginn)) {
+    Objects.requireNonNull(start, "start");
+    Objects.requireNonNull(end, "end");
+    if (!end.isAfter(start)) {
       throw new IllegalArgumentException(
-          "Das Ende muss nach dem Beginn liegen: " + beginn + " – " + ende);
+          "The end must lie after the start: " + start + " – " + end);
     }
   }
 }

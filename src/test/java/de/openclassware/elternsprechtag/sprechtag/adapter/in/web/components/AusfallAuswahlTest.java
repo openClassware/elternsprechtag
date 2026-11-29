@@ -2,8 +2,8 @@ package de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.EntfallenLassen.SlotZeile;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.EntfallenLassen.SlotZustand;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.RecordAusfall.SlotRow;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.RecordAusfall.SlotState;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.UUID;
@@ -16,17 +16,22 @@ import org.junit.jupiter.api.Test;
  */
 class AusfallAuswahlTest {
 
-  private static SlotZeile frei(LocalTime zeit) {
-    return new SlotZeile(UUID.randomUUID(), zeit, SlotZustand.FREI, null, null, null);
+  private static SlotRow frei(LocalTime zeit) {
+    return new SlotRow(UUID.randomUUID(), zeit, SlotState.BUCHBAR, null, null, null);
   }
 
-  private static SlotZeile gebucht(LocalTime zeit, String familie) {
-    return new SlotZeile(
-        UUID.randomUUID(), zeit, SlotZustand.GEBUCHT, "Kind " + familie, "Eltern " + familie, familie);
+  private static SlotRow gebucht(LocalTime zeit, String familie) {
+    return new SlotRow(
+        UUID.randomUUID(),
+        zeit,
+        SlotState.VERGEBEN,
+        "Kind " + familie,
+        "Eltern " + familie,
+        familie);
   }
 
-  private static SlotZeile entfallen(LocalTime zeit) {
-    return new SlotZeile(UUID.randomUUID(), zeit, SlotZustand.ENTFALLEN, null, null, null);
+  private static SlotRow entfallen(LocalTime zeit) {
+    return new SlotRow(UUID.randomUUID(), zeit, SlotState.ENTFALLEN, null, null, null);
   }
 
   @Test
@@ -40,7 +45,7 @@ class AusfallAuswahlTest {
 
   @Test
   void toggle_waehltUndWiderruft() {
-    SlotZeile slot = frei(LocalTime.of(14, 0));
+    SlotRow slot = frei(LocalTime.of(14, 0));
     AusfallAuswahl auswahl = new AusfallAuswahl(List.of(slot));
 
     auswahl.toggle(slot);
@@ -54,7 +59,7 @@ class AusfallAuswahlTest {
 
   @Test
   void toggle_entfallenerSlot_bleibtUnberuehrt() {
-    SlotZeile slot = entfallen(LocalTime.of(14, 0));
+    SlotRow slot = entfallen(LocalTime.of(14, 0));
     AusfallAuswahl auswahl = new AusfallAuswahl(List.of(slot));
 
     auswahl.toggle(slot);
@@ -65,9 +70,9 @@ class AusfallAuswahlTest {
 
   @Test
   void waehleAlle_waehltNurWaehlbareSlots() {
-    SlotZeile freierSlot = frei(LocalTime.of(14, 0));
-    SlotZeile gebuchterSlot = gebucht(LocalTime.of(14, 15), "mueller@example.com");
-    SlotZeile entfallenerSlot = entfallen(LocalTime.of(14, 30));
+    SlotRow freierSlot = frei(LocalTime.of(14, 0));
+    SlotRow gebuchterSlot = gebucht(LocalTime.of(14, 15), "mueller@example.com");
+    SlotRow entfallenerSlot = entfallen(LocalTime.of(14, 30));
     AusfallAuswahl auswahl = new AusfallAuswahl(List.of(freierSlot, gebuchterSlot, entfallenerSlot));
 
     auswahl.waehleAlle();
@@ -80,7 +85,7 @@ class AusfallAuswahlTest {
 
   @Test
   void waehleKeine_leertDieAuswahl() {
-    SlotZeile slot = frei(LocalTime.of(14, 0));
+    SlotRow slot = frei(LocalTime.of(14, 0));
     AusfallAuswahl auswahl = new AusfallAuswahl(List.of(slot));
     auswahl.waehleAlle();
 
@@ -91,9 +96,9 @@ class AusfallAuswahlTest {
 
   @Test
   void anzahlKinder_zweiSlotsDerselbenFamilie_zaehlenAlsEine() {
-    SlotZeile ersterSlot = gebucht(LocalTime.of(14, 0), "mueller@example.com");
-    SlotZeile zweiterSlot = gebucht(LocalTime.of(14, 15), "mueller@example.com");
-    SlotZeile andereFamilie = gebucht(LocalTime.of(14, 30), "schmidt@example.com");
+    SlotRow ersterSlot = gebucht(LocalTime.of(14, 0), "mueller@example.com");
+    SlotRow zweiterSlot = gebucht(LocalTime.of(14, 15), "mueller@example.com");
+    SlotRow andereFamilie = gebucht(LocalTime.of(14, 30), "schmidt@example.com");
     AusfallAuswahl auswahl =
         new AusfallAuswahl(List.of(ersterSlot, zweiterSlot, andereFamilie));
 
@@ -106,7 +111,7 @@ class AusfallAuswahlTest {
 
   @Test
   void anzahlKinder_freierSlotOhneEmpfaengerSchluessel_zaehltNicht() {
-    SlotZeile slot = frei(LocalTime.of(14, 0));
+    SlotRow slot = frei(LocalTime.of(14, 0));
     AusfallAuswahl auswahl = new AusfallAuswahl(List.of(slot));
 
     auswahl.toggle(slot);
@@ -117,8 +122,8 @@ class AusfallAuswahlTest {
 
   @Test
   void gewaehlteTerminIds_liefertGenauDieAusgewaehlten() {
-    SlotZeile a = frei(LocalTime.of(14, 0));
-    SlotZeile b = frei(LocalTime.of(14, 15));
+    SlotRow a = frei(LocalTime.of(14, 0));
+    SlotRow b = frei(LocalTime.of(14, 15));
     AusfallAuswahl auswahl = new AusfallAuswahl(List.of(a, b));
 
     auswahl.toggle(a);

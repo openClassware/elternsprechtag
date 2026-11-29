@@ -1,11 +1,11 @@
 package de.openclassware.elternsprechtag.sprechtag.adapter.out.persistence;
 
-import de.openclassware.elternsprechtag.sprechtag.application.port.out.BuchungsAnsichten;
+import de.openclassware.elternsprechtag.sprechtag.application.port.out.BuchungQueries;
+import de.openclassware.elternsprechtag.sprechtag.domain.Availability;
 import de.openclassware.elternsprechtag.sprechtag.domain.BuchungId;
-import de.openclassware.elternsprechtag.sprechtag.domain.Buchungsstatus;
-import de.openclassware.elternsprechtag.sprechtag.domain.Mailart;
+import de.openclassware.elternsprechtag.sprechtag.domain.BuchungStatus;
+import de.openclassware.elternsprechtag.sprechtag.domain.MailType;
 import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagId;
-import de.openclassware.elternsprechtag.sprechtag.domain.Verfuegbarkeit;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
@@ -25,7 +25,7 @@ import org.springframework.stereotype.Component;
  */
 @RequiredArgsConstructor
 @Component
-class BuchungsAnsichtenJdbcAdapter implements BuchungsAnsichten {
+class BuchungsAnsichtenJdbcAdapter implements BuchungQueries {
 
   /**
    * „Aktive Buchungen dieses Sprechtags" — dieselbe Einschränkung in drei Statements. Einmal
@@ -149,12 +149,12 @@ class BuchungsAnsichtenJdbcAdapter implements BuchungsAnsichten {
   private final NamedParameterJdbcTemplate jdbc;
 
   @Override
-  public List<AuswertungsZeile> buchungenFuerAuswertung(SprechtagId sprechtag) {
+  public List<AuswertungRow> buchungenForAuswertung(SprechtagId sprechtag) {
     return jdbc.query(
         BUCHUNGEN_FUER_AUSWERTUNG,
-        Map.of("sprechtagId", sprechtag.wert()),
+        Map.of("sprechtagId", sprechtag.value()),
         (rs, zeile) ->
-            new AuswertungsZeile(
+            new AuswertungRow(
                 rs.getObject("buchung_id", UUID.class),
                 rs.getObject("lehrkraft_id", UUID.class),
                 rs.getString("lehrkraft_name"),
@@ -165,8 +165,8 @@ class BuchungsAnsichtenJdbcAdapter implements BuchungsAnsichten {
                 rs.getString("fach_name"),
                 rs.getString("eltern_name"),
                 rs.getString("notiz"),
-                Buchungsstatus.STORNIERT.name().equals(rs.getString("status")),
-                Verfuegbarkeit.ENTFAELLT.name().equals(rs.getString("verfuegbarkeit")),
+                BuchungStatus.STORNIERT.name().equals(rs.getString("status")),
+                Availability.ENTFAELLT.name().equals(rs.getString("verfuegbarkeit")),
                 zeitpunkt(rs.getTimestamp("anonymisiert_am"))));
   }
 
@@ -175,24 +175,26 @@ class BuchungsAnsichtenJdbcAdapter implements BuchungsAnsichten {
   }
 
   @Override
-  public List<BelegZeile> belege(List<BuchungId> buchungen) {
+  public List<ReceiptRow> receipts(List<BuchungId> buchungen) {
     if (buchungen.isEmpty()) {
       // Ein leeres IN wäre kein gültiges SQL — und ohne Buchung gibt es ohnehin nichts zu belegen.
       return List.of();
     }
-    List<UUID> ids = buchungen.stream().map(BuchungId::wert).toList();
+    List<UUID> ids = buchungen.stream().map(BuchungId::value).toList();
     return jdbc.query(BELEGE, Map.of("ids", ids), BuchungsAnsichtenJdbcAdapter::beleg);
   }
 
   @Override
-  public List<BelegZeile> aktiveBelege(SprechtagId sprechtag) {
+  public List<ReceiptRow> activeReceipts(SprechtagId sprechtag) {
     return jdbc.query(
-        AKTIVE_BELEGE, Map.of("sprechtagId", sprechtag.wert()), BuchungsAnsichtenJdbcAdapter::beleg);
+        AKTIVE_BELEGE,
+        Map.of("sprechtagId", sprechtag.value()),
+        BuchungsAnsichtenJdbcAdapter::beleg);
   }
 
-  private static BelegZeile beleg(ResultSet rs, int zeile) throws SQLException {
-    return new BelegZeile(
-        BuchungId.von(rs.getObject("buchung_id", UUID.class)),
+  private static ReceiptRow beleg(ResultSet rs, int zeile) throws SQLException {
+    return new ReceiptRow(
+        BuchungId.of(rs.getObject("buchung_id", UUID.class)),
         rs.getObject("sprechtag_id", UUID.class),
         rs.getTimestamp("startzeit").toLocalDateTime().toLocalTime(),
         rs.getString("lehrkraft_name"),
@@ -205,29 +207,29 @@ class BuchungsAnsichtenJdbcAdapter implements BuchungsAnsichten {
   }
 
   @Override
-  public long zaehleAktiveEmpfaenger(SprechtagId sprechtag) {
+  public long countActiveEmpfaenger(SprechtagId sprechtag) {
     Long anzahl =
         jdbc.queryForObject(
-            ANZAHL_AKTIVE_EMPFAENGER, Map.of("sprechtagId", sprechtag.wert()), Long.class);
+            ANZAHL_AKTIVE_EMPFAENGER, Map.of("sprechtagId", sprechtag.value()), Long.class);
     return anzahl == null ? 0L : anzahl;
   }
 
   @Override
-  public List<BuchungId> aktiveUnerinnerteBuchungen(SprechtagId sprechtag) {
+  public List<BuchungId> activeBuchungenWithoutErinnerung(SprechtagId sprechtag) {
     return jdbc.query(
         AKTIVE_UNERINNERTE_BUCHUNGEN,
-        Map.of("sprechtagId", sprechtag.wert()),
-        (rs, zeile) -> BuchungId.von(rs.getObject("buchung_id", UUID.class)));
+        Map.of("sprechtagId", sprechtag.value()),
+        (rs, zeile) -> BuchungId.of(rs.getObject("buchung_id", UUID.class)));
   }
 
   @Override
-  public List<NichtErreichtZeile> nichtErreicht(SprechtagId sprechtag) {
+  public List<NotReachedRow> notReached(SprechtagId sprechtag) {
     return jdbc.query(
         NICHT_ERREICHT_EINES_SPRECHTAGS,
-        Map.of("sprechtagId", sprechtag.wert()),
+        Map.of("sprechtagId", sprechtag.value()),
         (rs, zeile) ->
-            new NichtErreichtZeile(
-                Mailart.valueOf(rs.getString("art")),
+            new NotReachedRow(
+                MailType.valueOf(rs.getString("art")),
                 rs.getTimestamp("zeitpunkt").toLocalDateTime(),
                 rs.getString("eltern_email"),
                 rs.getString("schueler_name"),
@@ -236,7 +238,7 @@ class BuchungsAnsichtenJdbcAdapter implements BuchungsAnsichten {
   }
 
   @Override
-  public Map<UUID, Integer> nichtErreichtJeSprechtag() {
+  public Map<UUID, Integer> notReachedBySprechtag() {
     Map<UUID, Integer> anzahlen = new HashMap<>();
     jdbc.query(
         NICHT_ERREICHT_JE_SPRECHTAG,

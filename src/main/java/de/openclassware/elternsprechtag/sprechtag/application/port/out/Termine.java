@@ -8,56 +8,61 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Aggregat-Repository des Termins: lädt und speichert ganze Aggregate samt ihrer Buchungen — der
- * Schreibweg in die Datenbank. Read-Modelle gehen den anderen Weg, über die Query-Ports.
+ * Aggregate repository of the Termin: loads and saves whole aggregates together with their
+ * Buchungen — the write path into the database. Read models go the other way, through the query
+ * ports.
  */
 public interface Termine {
 
-  Optional<Termin> lade(TerminId id);
+  Optional<Termin> load(TerminId id);
 
   /**
-   * Das Termin-Aggregat, zu dem diese Buchung gehört. Die Buchung ist innere Entity und hat kein
-   * eigenes Repository — wer sie ändern will, braucht ihren Root. Die Oberfläche kennt von einer
-   * Buchungszeile nur deren Id; den Weg zurück zum Aggregat geht dieser Port.
+   * The Termin aggregate this Buchung belongs to. The Buchung is an inner entity and has no
+   * repository of its own — whoever wants to change it needs its root. Of a Buchung row the user
+   * interface only knows its id; the way back to the aggregate goes through this port.
    */
-  Optional<Termin> ladeZuBuchung(BuchungId buchung);
+  Optional<Termin> loadByBuchung(BuchungId buchung);
 
   /**
-   * Schreibt das ganze Aggregat. Gibt nichts zurück: Der Aufrufer behält bewusst das Aggregat in der
-   * Hand, das er verändert hat — samt seiner noch nicht abgeholten Ereignisse.
+   * Writes the whole aggregate. Returns nothing: the caller deliberately keeps the aggregate they
+   * changed in their hands — together with its domain events not pulled yet.
    *
-   * <p><b>Ein Aggregat ist nach dem Speichern verbraucht.</b> Der Adapter hebt die Version in der
-   * Datenbank, das Aggregat trägt sie unveränderlich; sein Stand ist damit veraltet. Ein zweites
-   * {@code speichere} derselben Instanz meldet deshalb einen Versionskonflikt, auch wenn niemand
-   * dazwischengekommen ist. Wer nach dem Speichern weiterarbeiten will, lädt neu.
+   * <p><b>An aggregate is used up after saving.</b> The adapter raises the version in the database,
+   * the aggregate carries it immutably; its state is thereby outdated. A second {@code save} of the
+   * same instance therefore reports a version conflict, even if nobody came in between. Whoever
+   * wants to go on working after saving loads anew.
    *
-   * <p>Das ist Absicht und nicht bloß Sparsamkeit: Ein Aggregat, das seine Version selbst
-   * fortschreibt, verwischt, wer die Wahrheit über den gespeicherten Stand hält. Der Aufruf ist
-   * dadurch unbequemer, aber eindeutig.
+   * <p>That is intention and not mere economy: an aggregate that carries its version forward itself
+   * blurs who holds the truth about the stored state. The call is thereby less convenient, but
+   * unambiguous.
    *
-   * @throws org.springframework.dao.OptimisticLockingFailureException wenn der Termin seit dem Laden
-   *     verändert wurde
+   * @throws org.springframework.dao.OptimisticLockingFailureException if the Termin has been
+   *     changed since loading
    */
-  void speichere(Termin termin);
+  void save(Termin termin);
 
-  /** Speichert mehrere frische Aggregate — die Materialisierung beim Veröffentlichen. */
-  void speichereAlle(List<Termin> termine);
-
-  /** Ob für diesen Sprechtag schon materialisiert wurde. Macht die Materialisierung idempotent. */
-  boolean existierenFuer(SprechtagId sprechtag);
+  /** Saves several fresh aggregates — the creating of the Termine at the Veröffentlichen. */
+  void saveAll(List<Termin> termine);
 
   /**
-   * Ob an diesem Sprechtag jemals gebucht wurde — stornierte Buchungen zählen mit: Benachrichtigt
-   * wurde trotzdem. Die Antwort entscheidet, ob sich die Veröffentlichung noch zurücknehmen lässt.
+   * Whether the Termine for this Sprechtag have already been created. Makes their creation
+   * idempotent.
    */
-  boolean wurdeGebucht(SprechtagId sprechtag);
+  boolean existFor(SprechtagId sprechtag);
 
   /**
-   * Verwirft die materialisierten Termine eines Sprechtags — der Gegenzug zur Materialisierung, wenn
-   * eine Veröffentlichung zurückgenommen wird.
-   *
-   * <p>Ausdrücklich nur für Termine ohne Buchung: Ob das zutrifft, entscheidet der Use Case über
-   * {@link #wurdeGebucht(SprechtagId)}, bevor er hierher kommt.
+   * Whether a Buchung was ever made at this Sprechtag — stornierte Buchungen count too: the
+   * Benachrichtigung went out all the same. The answer decides whether the Veröffentlichung can
+   * still be taken back.
    */
-  void entferneFuer(SprechtagId sprechtag);
+  boolean wasGebucht(SprechtagId sprechtag);
+
+  /**
+   * Discards the created Termine of a Sprechtag — the countermove to their creation when a
+   * Veröffentlichung is taken back.
+   *
+   * <p>Expressly only for Termine without a Buchung: whether that holds is decided by the use case
+   * through {@link #wasGebucht(SprechtagId)} before it comes here.
+   */
+  void deleteFor(SprechtagId sprechtag);
 }

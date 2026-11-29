@@ -3,7 +3,7 @@ package de.openclassware.elternsprechtag.sprechtag.application.service;
 import de.openclassware.elternsprechtag.sprechtag.application.port.out.Sprechtage;
 import de.openclassware.elternsprechtag.sprechtag.application.port.out.Termine;
 import de.openclassware.elternsprechtag.sprechtag.domain.Aufbewahrungsfrist;
-import de.openclassware.elternsprechtag.sprechtag.domain.Pseudonymisierung;
+import de.openclassware.elternsprechtag.sprechtag.domain.Pseudonymization;
 import de.openclassware.elternsprechtag.sprechtag.domain.Sprechtag;
 import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagId;
 import de.openclassware.elternsprechtag.sprechtag.domain.Termin;
@@ -29,13 +29,13 @@ class AnonymisierungsSchrittService {
 
   /** Ersetzt die Familien aller Buchungen eines Termins. Ein zweites Mal überschreibt nur erneut. */
   @Transactional(propagation = Propagation.REQUIRES_NEW)
-  void anonymisiereTermin(TerminId id, Pseudonymisierung pseudonyme, LocalDateTime jetzt) {
+  void anonymisiereTermin(TerminId id, Pseudonymization pseudonyme, LocalDateTime jetzt) {
     Termin termin =
         termine
-            .lade(id)
-            .orElseThrow(() -> new IllegalStateException("Termin nicht gefunden: " + id.wert()));
-    if (termin.anonymisiere(pseudonyme, jetzt)) {
-      termine.speichere(termin);
+            .load(id)
+            .orElseThrow(() -> new IllegalStateException("Termin nicht gefunden: " + id.value()));
+    if (termin.anonymisieren(pseudonyme, jetzt)) {
+      termine.save(termin);
     }
   }
 
@@ -48,12 +48,14 @@ class AnonymisierungsSchrittService {
   boolean vermerkeAnonymisierung(SprechtagId id, Aufbewahrungsfrist frist, LocalDateTime jetzt) {
     Sprechtag sprechtag =
         sprechtage
-            .lade(id)
-            .orElseThrow(() -> new IllegalStateException("Sprechtag nicht gefunden: " + id.wert()));
-    if (!sprechtag.vermerkeAnonymisierung(frist, jetzt)) {
+            .load(id)
+            .orElseThrow(
+                () ->
+                    new IllegalStateException("Sprechtag nicht gefunden: " + id.value()));
+    if (!sprechtag.recordAnonymisierung(frist, jetzt)) {
       return false;
     }
-    sprechtage.speichere(sprechtag);
+    sprechtage.save(sprechtag);
     return true;
   }
 }

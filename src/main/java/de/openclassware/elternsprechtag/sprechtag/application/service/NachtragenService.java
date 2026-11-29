@@ -3,7 +3,7 @@ package de.openclassware.elternsprechtag.sprechtag.application.service;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Nachtragen;
 import de.openclassware.elternsprechtag.sprechtag.domain.Familie;
 import de.openclassware.elternsprechtag.sprechtag.domain.Sprechtag;
-import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagNichtVeroeffentlichtException;
+import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagNotVeroeffentlichtException;
 import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagStatus;
 import de.openclassware.elternsprechtag.sprechtag.domain.Termin;
 import java.util.List;
@@ -32,7 +32,7 @@ class NachtragenService implements Nachtragen {
 
   @Override
   @Transactional
-  public int trageNach(NachtragsAnfrage anfrage) {
+  public int nachtragen(NachtragenRequest anfrage) {
     Familie familie =
         new Familie(anfrage.elternName(), anfrage.schuelerName(), anfrage.elternEmail());
     List<BuchungsVorgangService.Wunsch> wuensche = wuensche(anfrage.wuensche());
@@ -46,13 +46,13 @@ class NachtragenService implements Nachtragen {
   private void pruefeVeroeffentlicht(List<BuchungsVorgangService.Wunsch> wuensche) {
     for (Sprechtag sprechtag : vorgang.sprechtageDer(wuensche)) {
       if (sprechtag.status() != SprechtagStatus.VEROEFFENTLICHT) {
-        throw new SprechtagNichtVeroeffentlichtException(
+        throw new SprechtagNotVeroeffentlichtException(
             "Nachtrag nur an einem veröffentlichten Sprechtag, nicht bei " + sprechtag.status());
       }
     }
   }
 
-  private static List<BuchungsVorgangService.Wunsch> wuensche(List<NachtragsWunsch> wuensche) {
+  private static List<BuchungsVorgangService.Wunsch> wuensche(List<NachtragenWunsch> wuensche) {
     return wuensche.stream()
         .map(
             wunsch ->

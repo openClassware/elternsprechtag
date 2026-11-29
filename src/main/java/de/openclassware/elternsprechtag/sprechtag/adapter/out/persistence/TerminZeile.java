@@ -1,6 +1,6 @@
 package de.openclassware.elternsprechtag.sprechtag.adapter.out.persistence;
 
-import de.openclassware.elternsprechtag.sprechtag.domain.Verfuegbarkeit;
+import de.openclassware.elternsprechtag.sprechtag.domain.Availability;
 import java.time.LocalDateTime;
 import java.util.LinkedHashSet;
 import java.util.Set;
@@ -22,7 +22,7 @@ import org.springframework.data.relational.core.mapping.Table;
  * seiner Buchungen und ist damit genau der Mechanismus, auf den der Buchungsvorgang baut (ADR 0005).
  *
  * <p>Die Id wird nicht von der Datenbank erzeugt — die Domäne vergibt sie
- * ({@code TerminId.neu()}). Spring Data erkennt eine neue Zeile deshalb an {@code version == 0}.
+ * ({@code TerminId.generate()}). Spring Data erkennt eine neue Zeile deshalb an {@code version == 0}.
  * Beim Speichern schreibt Spring Data JDBC die Kind-Zeilen neu (Delete-and-Insert); weil die Ids von
  * außen kommen, bleiben sie über wiederholtes Speichern stabil — Voraussetzung dafür, dass die
  * Bestätigungsmail sie nach dem Commit noch findet.
@@ -38,7 +38,7 @@ class TerminZeile {
   @Id private UUID id;
   private LocalDateTime startzeit;
   private LocalDateTime endzeit;
-  private Verfuegbarkeit verfuegbarkeit;
+  private Availability verfuegbarkeit;
   @Version private long version;
   private UUID lehrerId;
   private UUID sprechtagId;

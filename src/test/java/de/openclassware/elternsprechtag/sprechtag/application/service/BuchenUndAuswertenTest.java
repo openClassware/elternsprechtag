@@ -9,16 +9,16 @@ import static org.assertj.core.api.Assertions.tuple;
 import de.openclassware.elternsprechtag.SprechtagKontextTestConfig;
 import de.openclassware.elternsprechtag.sprechtag.domain.Sprechtag;
 import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagStatus;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Auswerten.BuchungsZeile;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Auswerten.LehrkraftPlan;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Auswerten.SprechtagAuswertung;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchen.BuchungsAnfrage;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewAuswertung.BuchungRow;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewAuswertung.LehrkraftPlan;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewAuswertung.SprechtagAuswertung;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchen.BuchungRequest;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchen.BuchungsWunsch;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchungsoptionen.LehrkraftOption;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewBuchungOptions.LehrkraftOption;
 import de.openclassware.elternsprechtag.sprechtag.domain.Buchung;
 import de.openclassware.elternsprechtag.sprechtag.domain.Notiz;
 import de.openclassware.elternsprechtag.sprechtag.domain.Termin;
-import de.openclassware.elternsprechtag.sprechtag.domain.TerminBelegtException;
+import de.openclassware.elternsprechtag.sprechtag.domain.TerminVergebenException;
 import de.openclassware.elternsprechtag.sprechtag.domain.ZeitkonfliktException;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -55,16 +55,16 @@ class BuchenUndAuswertenTest extends AbstractServiceTest {
         persistSprechtag(
             "Frühling", DATE, LocalTime.of(14, 0), LocalTime.of(15, 0), 15,
             SprechtagStatus.ENTWURF, klasse);
-    veroeffentlichen.veroeffentliche(sprechtag.id().wert());
+    veroeffentlichen.veroeffentlichen(sprechtag.id().value());
     return new Fixture(sprechtag, klasse, lehrauftrag, lehrkraft);
   }
 
-  private BuchungsAnfrage anfrage(UUID lehrauftrag, Termin... termine) {
+  private BuchungRequest anfrage(UUID lehrauftrag, Termin... termine) {
     List<BuchungsWunsch> wuensche =
         Arrays.stream(termine)
-            .map(t -> new BuchungsWunsch(lehrauftrag, t.id().wert(), "Bitte pünktlich"))
+            .map(t -> new BuchungsWunsch(lehrauftrag, t.id().value(), "Bitte pünktlich"))
             .toList();
-    return new BuchungsAnfrage(
+    return new BuchungRequest(
         "Eltern Müller", "Kind Müller", "eltern.mueller@example.com", wuensche);
   }
 
@@ -73,7 +73,7 @@ class BuchenUndAuswertenTest extends AbstractServiceTest {
     Fixture f = publishedSprechtag();
 
     List<LehrkraftOption> optionen =
-        buchungsoptionen.ladeLehrkraftOptionen(f.sprechtag().id().wert(), f.klasse());
+        buchungsoptionen.loadLehrkraftOptions(f.sprechtag().id().value(), f.klasse());
 
     assertThat(optionen).hasSize(1);
     LehrkraftOption option = optionen.get(0);
@@ -90,10 +90,10 @@ class BuchenUndAuswertenTest extends AbstractServiceTest {
     buchen.buchen(anfrage(f.lehrauftrag(), termin));
 
     List<LehrkraftOption> optionen =
-        buchungsoptionen.ladeLehrkraftOptionen(f.sprechtag().id().wert(), f.klasse());
+        buchungsoptionen.loadLehrkraftOptions(f.sprechtag().id().value(), f.klasse());
 
     assertThat(optionen.get(0).slots())
-        .filteredOn(slot -> slot.terminId().equals(termin.id().wert()))
+        .filteredOn(slot -> slot.terminId().equals(termin.id().value()))
         .singleElement()
         .satisfies(slot -> assertThat(slot.buchbar()).isFalse());
   }
@@ -102,14 +102,14 @@ class BuchenUndAuswertenTest extends AbstractServiceTest {
   void ladeLehrkraftOptionen_entfallenerSlot_istNichtWaehlbar() {
     Fixture f = publishedSprechtag();
     Termin termin = alleTermine().get(0);
-    termin.lassEntfallen();
-    termine.speichere(termin);
+    termin.markEntfallen();
+    termine.save(termin);
 
     List<LehrkraftOption> optionen =
-        buchungsoptionen.ladeLehrkraftOptionen(f.sprechtag().id().wert(), f.klasse());
+        buchungsoptionen.loadLehrkraftOptions(f.sprechtag().id().value(), f.klasse());
 
     assertThat(optionen.get(0).slots())
-        .filteredOn(slot -> slot.terminId().equals(termin.id().wert()))
+        .filteredOn(slot -> slot.terminId().equals(termin.id().value()))
         .singleElement()
         .satisfies(slot -> assertThat(slot.buchbar()).isFalse());
   }
@@ -124,10 +124,10 @@ class BuchenUndAuswertenTest extends AbstractServiceTest {
     assertThat(gebucht).isEqualTo(1);
     assertThat(alleBuchungen()).hasSize(1);
     Buchung persisted = alleBuchungen().get(0);
-    assertThat(persisted.istAktiv()).isTrue();
+    assertThat(persisted.isActive()).isTrue();
     assertThat(persisted.familie().elternName()).isEqualTo("Eltern Müller");
     assertThat(persisted.familie().email()).isEqualTo("eltern.mueller@example.com");
-    assertThat(termine.lade(termin.id()).orElseThrow().istBuchbar()).isFalse();
+    assertThat(termine.load(termin.id()).orElseThrow().isBuchbar()).isFalse();
   }
 
   @Test
@@ -136,10 +136,10 @@ class BuchenUndAuswertenTest extends AbstractServiceTest {
 
     buchen.buchen(anfrage(f.lehrauftrag(), alleTermine().get(0)));
 
-    assertThat(alleBuchungen().get(0).ziel())
+    assertThat(alleBuchungen().get(0).buchungsziel())
         .satisfies(
             ziel -> {
-              assertThat(ziel.herkunft().wert()).isEqualTo(f.lehrauftrag());
+              assertThat(ziel.origin().value()).isEqualTo(f.lehrauftrag());
               assertThat(ziel.lehrkraftName()).isEqualTo("Anna Berg");
               assertThat(ziel.lehrkraftKuerzel()).isEqualTo("BER");
               assertThat(ziel.klasse()).isEqualTo("5a");
@@ -166,24 +166,24 @@ class BuchenUndAuswertenTest extends AbstractServiceTest {
     List<Termin> frei = alleTermine();
 
     buchen.buchen(
-        new BuchungsAnfrage(
+        new BuchungRequest(
             "Eltern Müller",
             "Kind Müller",
             "eltern.mueller@example.com",
             List.of(
                 new BuchungsWunsch(
-                    f.lehrauftrag(), frei.get(0).id().wert(), "Erstes Anliegen"),
+                    f.lehrauftrag(), frei.get(0).id().value(), "Erstes Anliegen"),
                 new BuchungsWunsch(
-                    f.lehrauftrag(), frei.get(1).id().wert(), "Zweites Anliegen"))));
+                    f.lehrauftrag(), frei.get(1).id().value(), "Zweites Anliegen"))));
 
     assertThat(alleTermine())
-        .filteredOn(termin -> termin.aktiveBuchung().isPresent())
+        .filteredOn(termin -> termin.activeBuchung().isPresent())
         .extracting(
-            termin -> termin.id().wert(),
-            termin -> termin.aktiveBuchung().orElseThrow().notiz().map(Notiz::text).orElse(null))
+            termin -> termin.id().value(),
+            termin -> termin.activeBuchung().orElseThrow().notiz().map(Notiz::text).orElse(null))
         .containsExactlyInAnyOrder(
-            tuple(frei.get(0).id().wert(), "Erstes Anliegen"),
-            tuple(frei.get(1).id().wert(), "Zweites Anliegen"));
+            tuple(frei.get(0).id().value(), "Erstes Anliegen"),
+            tuple(frei.get(1).id().value(), "Zweites Anliegen"));
   }
 
   @Test
@@ -192,11 +192,11 @@ class BuchenUndAuswertenTest extends AbstractServiceTest {
     Termin termin = alleTermine().get(0);
 
     buchen.buchen(
-        new BuchungsAnfrage(
+        new BuchungRequest(
             "Eltern Müller",
             "Kind Müller",
             "eltern.mueller@example.com",
-            List.of(new BuchungsWunsch(f.lehrauftrag(), termin.id().wert(), null))));
+            List.of(new BuchungsWunsch(f.lehrauftrag(), termin.id().value(), null))));
 
     assertThat(alleBuchungen().get(0).notiz()).isEmpty();
   }
@@ -210,8 +210,8 @@ class BuchenUndAuswertenTest extends AbstractServiceTest {
 
     assertThat(gebucht).isEqualTo(2);
     assertThat(alleBuchungen()).hasSize(2);
-    assertThat(termine.lade(frei.get(0).id()).orElseThrow().istBuchbar()).isFalse();
-    assertThat(termine.lade(frei.get(1).id()).orElseThrow().istBuchbar()).isFalse();
+    assertThat(termine.load(frei.get(0).id()).orElseThrow().isBuchbar()).isFalse();
+    assertThat(termine.load(frei.get(1).id()).orElseThrow().isBuchbar()).isFalse();
   }
 
   @Test
@@ -220,9 +220,9 @@ class BuchenUndAuswertenTest extends AbstractServiceTest {
     Termin termin = alleTermine().get(0);
     buchen.buchen(anfrage(f.lehrauftrag(), termin));
 
-    Termin veraltet = termine.lade(termin.id()).orElseThrow();
+    Termin veraltet = termine.load(termin.id()).orElseThrow();
     assertThatThrownBy(() -> buchen.buchen(anfrage(f.lehrauftrag(), veraltet)))
-        .isInstanceOf(TerminBelegtException.class);
+        .isInstanceOf(TerminVergebenException.class);
     assertThat(alleBuchungen()).hasSize(1);
   }
 
@@ -234,17 +234,17 @@ class BuchenUndAuswertenTest extends AbstractServiceTest {
     Termin second = frei.get(1);
     // Zweiter Slot wird zwischenzeitlich vergeben — von einer anderen Familie.
     buchen.buchen(
-        new BuchungsAnfrage(
+        new BuchungRequest(
             "Eltern Schmidt",
             "Kind Schmidt",
             "schmidt@example.com",
-            List.of(new BuchungsWunsch(f.lehrauftrag(), second.id().wert(), null))));
+            List.of(new BuchungsWunsch(f.lehrauftrag(), second.id().value(), null))));
 
     assertThatThrownBy(() -> buchen.buchen(anfrage(f.lehrauftrag(), first, second)))
-        .isInstanceOf(TerminBelegtException.class);
+        .isInstanceOf(TerminVergebenException.class);
 
     // Kronjuwel: der bereits verarbeitete erste Slot wurde zurückgerollt, keine Buchung übrig.
-    assertThat(termine.lade(first.id()).orElseThrow().istBuchbar())
+    assertThat(termine.load(first.id()).orElseThrow().isBuchbar())
         .as("erster Slot muss nach Rollback wieder buchbar sein")
         .isTrue();
     assertThat(alleBuchungen()).hasSize(1);
@@ -267,15 +267,15 @@ class BuchenUndAuswertenTest extends AbstractServiceTest {
     assertThatThrownBy(
             () ->
                 buchen.buchen(
-                    new BuchungsAnfrage(
+                    new BuchungRequest(
                         "Eltern Müller",
                         "Kind Müller",
                         "eltern.mueller@example.com",
                         List.of(
                             new BuchungsWunsch(
-                                f.bergAuftrag(), bergUmVierzehnUhr.id().wert(), null),
+                                f.bergAuftrag(), bergUmVierzehnUhr.id().value(), null),
                             new BuchungsWunsch(
-                                f.adlerAuftrag(), adlerUmVierzehnUhr.id().wert(), null)))))
+                                f.adlerAuftrag(), adlerUmVierzehnUhr.id().value(), null)))))
         .isInstanceOf(ZeitkonfliktException.class);
 
     assertThat(alleBuchungen()).isEmpty();
@@ -289,14 +289,14 @@ class BuchenUndAuswertenTest extends AbstractServiceTest {
 
     int gebucht =
         buchen.buchen(
-            new BuchungsAnfrage(
+            new BuchungRequest(
                 "Eltern Müller",
                 "Kind Müller",
                 "eltern.mueller@example.com",
                 List.of(
-                    new BuchungsWunsch(f.bergAuftrag(), bergUmVierzehnUhr.id().wert(), null),
+                    new BuchungsWunsch(f.bergAuftrag(), bergUmVierzehnUhr.id().value(), null),
                     new BuchungsWunsch(
-                        f.adlerAuftrag(), adlerUmViertelNachVierzehn.id().wert(), null))));
+                        f.adlerAuftrag(), adlerUmViertelNachVierzehn.id().value(), null))));
 
     assertThat(gebucht).isEqualTo(2);
     assertThat(alleBuchungen()).hasSize(2);
@@ -311,11 +311,13 @@ class BuchenUndAuswertenTest extends AbstractServiceTest {
 
     int gebucht =
         buchen.buchen(
-            new BuchungsAnfrage(
+            new BuchungRequest(
                 "Eltern Schmidt",
                 "Kind Schmidt",
                 "schmidt@example.com",
-                List.of(new BuchungsWunsch(f.adlerAuftrag(), adlerUmVierzehnUhr.id().wert(), null))));
+                List.of(
+                    new BuchungsWunsch(
+                        f.adlerAuftrag(), adlerUmVierzehnUhr.id().value(), null))));
 
     assertThat(gebucht).isEqualTo(1);
     assertThat(alleBuchungen()).hasSize(2);
@@ -342,23 +344,23 @@ class BuchenUndAuswertenTest extends AbstractServiceTest {
         persistSprechtag(
             "Frühling", DATE, LocalTime.of(14, 0), LocalTime.of(15, 0), 15,
             SprechtagStatus.ENTWURF, klasse);
-    veroeffentlichen.veroeffentliche(sprechtag.id().wert());
+    veroeffentlichen.veroeffentlichen(sprechtag.id().value());
     return new AuswertungFixture(sprechtag, klasse, berg, bergAuftrag, adler, adlerAuftrag);
   }
 
   private void book(
       UUID auftrag, Termin termin, String eltern, String schueler, String notiz) {
     buchen.buchen(
-        new BuchungsAnfrage(
+        new BuchungRequest(
             eltern,
             schueler,
             "eltern@example.com",
-            List.of(new BuchungsWunsch(auftrag, termin.id().wert(), notiz))));
+            List.of(new BuchungsWunsch(auftrag, termin.id().value(), notiz))));
   }
 
   private LehrkraftPlan planOf(SprechtagAuswertung auswertung, UUID lehrkraft) {
-    return auswertung.plaene().stream()
-        .filter(plan -> plan.lehrerId().equals(lehrkraft))
+    return auswertung.plans().stream()
+        .filter(plan -> plan.lehrkraftId().equals(lehrkraft))
         .findFirst()
         .orElseThrow();
   }
@@ -367,12 +369,13 @@ class BuchenUndAuswertenTest extends AbstractServiceTest {
   void werteAus_returnsAllParticipatingTeachers_sortedByNachname() {
     AuswertungFixture f = publishedSprechtagWithTwoTeachers();
 
-    SprechtagAuswertung auswertung = auswerten.werteAus(f.sprechtag().id().wert()).orElseThrow();
+    SprechtagAuswertung auswertung =
+        auswerten.viewAuswertung(f.sprechtag().id().value()).orElseThrow();
 
-    assertThat(auswertung.titel()).isEqualTo("Frühling");
-    assertThat(auswertung.datum()).isEqualTo(DATE);
-    assertThat(auswertung.plaene())
-        .extracting(LehrkraftPlan::anzeigeName)
+    assertThat(auswertung.title()).isEqualTo("Frühling");
+    assertThat(auswertung.date()).isEqualTo(DATE);
+    assertThat(auswertung.plans())
+        .extracting(LehrkraftPlan::displayName)
         .containsExactly("Carl Adler", "Anna Berg");
   }
 
@@ -381,11 +384,12 @@ class BuchenUndAuswertenTest extends AbstractServiceTest {
     AuswertungFixture f = publishedSprechtagWithTwoTeachers();
     book(f.bergAuftrag(), termineVon(f.berg()).get(0), "Eltern A", "Kind A", "n");
 
-    SprechtagAuswertung auswertung = auswerten.werteAus(f.sprechtag().id().wert()).orElseThrow();
+    SprechtagAuswertung auswertung =
+        auswerten.viewAuswertung(f.sprechtag().id().value()).orElseThrow();
 
     LehrkraftPlan adler = planOf(auswertung, f.adler());
-    assertThat(adler.anzahl()).isZero();
-    assertThat(adler.zeilen()).isEmpty();
+    assertThat(adler.count()).isZero();
+    assertThat(adler.rows()).isEmpty();
   }
 
   @Test
@@ -396,11 +400,12 @@ class BuchenUndAuswertenTest extends AbstractServiceTest {
     book(f.bergAuftrag(), bergSlots.get(1), "Eltern B", "Kind B", "n2");
     storniere(buchung -> buchung.familie().schuelerName().equals("Kind A"));
 
-    SprechtagAuswertung auswertung = auswerten.werteAus(f.sprechtag().id().wert()).orElseThrow();
+    SprechtagAuswertung auswertung =
+        auswerten.viewAuswertung(f.sprechtag().id().value()).orElseThrow();
 
     LehrkraftPlan berg = planOf(auswertung, f.berg());
-    assertThat(berg.anzahl()).isEqualTo(1);
-    assertThat(berg.zeilen()).extracting(BuchungsZeile::schuelerName).containsExactly("Kind B");
+    assertThat(berg.count()).isEqualTo(1);
+    assertThat(berg.rows()).extracting(BuchungRow::schuelerName).containsExactly("Kind B");
   }
 
   @Test
@@ -409,10 +414,11 @@ class BuchenUndAuswertenTest extends AbstractServiceTest {
     Termin slot = termineVon(f.berg()).get(0); // 14:00
     book(f.bergAuftrag(), slot, "Eltern Müller", "Lukas Müller", "Leistung besprechen");
 
-    SprechtagAuswertung auswertung = auswerten.werteAus(f.sprechtag().id().wert()).orElseThrow();
+    SprechtagAuswertung auswertung =
+        auswerten.viewAuswertung(f.sprechtag().id().value()).orElseThrow();
 
-    BuchungsZeile zeile = planOf(auswertung, f.berg()).zeilen().get(0);
-    assertThat(zeile.startzeit()).isEqualTo(LocalTime.of(14, 0));
+    BuchungRow zeile = planOf(auswertung, f.berg()).rows().get(0);
+    assertThat(zeile.startTime()).isEqualTo(LocalTime.of(14, 0));
     assertThat(zeile.schuelerName()).isEqualTo("Lukas Müller");
     assertThat(zeile.klasse()).isEqualTo("5a");
     assertThat(zeile.fach()).isEqualTo("Deutsch");
@@ -427,9 +433,10 @@ class BuchenUndAuswertenTest extends AbstractServiceTest {
     // Der kommende Import lässt Lehraufträge verschwinden; die Buchung hält ihren Stand selbst.
     jdbc.update("delete from lehrauftrag where id = ?", f.bergAuftrag());
 
-    SprechtagAuswertung auswertung = auswerten.werteAus(f.sprechtag().id().wert()).orElseThrow();
+    SprechtagAuswertung auswertung =
+        auswerten.viewAuswertung(f.sprechtag().id().value()).orElseThrow();
 
-    BuchungsZeile zeile = planOf(auswertung, f.berg()).zeilen().get(0);
+    BuchungRow zeile = planOf(auswertung, f.berg()).rows().get(0);
     assertThat(zeile.klasse()).isEqualTo("5a");
     assertThat(zeile.fach()).isEqualTo("Deutsch");
   }
@@ -440,27 +447,28 @@ class BuchenUndAuswertenTest extends AbstractServiceTest {
 
     // Ein Submit an beide Lehrkräfte — jeder Wunsch trägt seine eigene Notiz.
     buchen.buchen(
-        new BuchungsAnfrage(
+        new BuchungRequest(
             "Eltern Müller",
             "Lukas Müller",
             "eltern@example.com",
             List.of(
                 new BuchungsWunsch(
                     f.bergAuftrag(),
-                    termineVon(f.berg()).get(0).id().wert(),
+                    termineVon(f.berg()).get(0).id().value(),
                     "Nur für Berg"),
                 new BuchungsWunsch(
                     f.adlerAuftrag(),
-                    termineVon(f.adler()).get(1).id().wert(),
+                    termineVon(f.adler()).get(1).id().value(),
                     "Nur für Adler"))));
 
-    SprechtagAuswertung auswertung = auswerten.werteAus(f.sprechtag().id().wert()).orElseThrow();
+    SprechtagAuswertung auswertung =
+        auswerten.viewAuswertung(f.sprechtag().id().value()).orElseThrow();
 
-    assertThat(planOf(auswertung, f.berg()).zeilen())
-        .extracting(BuchungsZeile::notiz)
+    assertThat(planOf(auswertung, f.berg()).rows())
+        .extracting(BuchungRow::notiz)
         .containsExactly("Nur für Berg");
-    assertThat(planOf(auswertung, f.adler()).zeilen())
-        .extracting(BuchungsZeile::notiz)
+    assertThat(planOf(auswertung, f.adler()).rows())
+        .extracting(BuchungRow::notiz)
         .containsExactly("Nur für Adler");
   }
 
@@ -473,10 +481,11 @@ class BuchenUndAuswertenTest extends AbstractServiceTest {
     book(f.bergAuftrag(), slots.get(0), "E1", "K1", "n"); // 14:00
     book(f.bergAuftrag(), slots.get(1), "E2", "K2", "n"); // 14:15
 
-    SprechtagAuswertung auswertung = auswerten.werteAus(f.sprechtag().id().wert()).orElseThrow();
+    SprechtagAuswertung auswertung =
+        auswerten.viewAuswertung(f.sprechtag().id().value()).orElseThrow();
 
-    assertThat(planOf(auswertung, f.berg()).zeilen())
-        .extracting(BuchungsZeile::startzeit)
+    assertThat(planOf(auswertung, f.berg()).rows())
+        .extracting(BuchungRow::startTime)
         .containsExactly(LocalTime.of(14, 0), LocalTime.of(14, 15), LocalTime.of(14, 30));
   }
 
@@ -488,23 +497,25 @@ class BuchenUndAuswertenTest extends AbstractServiceTest {
     book(f.bergAuftrag(), bergSlots.get(1), "E2", "K2", "n");
     book(f.adlerAuftrag(), termineVon(f.adler()).get(0), "E3", "K3", "n");
 
-    SprechtagAuswertung auswertung = auswerten.werteAus(f.sprechtag().id().wert()).orElseThrow();
+    SprechtagAuswertung auswertung =
+        auswerten.viewAuswertung(f.sprechtag().id().value()).orElseThrow();
 
-    assertThat(planOf(auswertung, f.berg()).anzahl()).isEqualTo(2);
-    assertThat(planOf(auswertung, f.adler()).anzahl()).isEqualTo(1);
+    assertThat(planOf(auswertung, f.berg()).count()).isEqualTo(2);
+    assertThat(planOf(auswertung, f.adler()).count()).isEqualTo(1);
   }
 
   @Test
   void werteAus_entfalleneAnzahl_zaehltNurEntfalleneTermineDieserLehrkraft() {
     AuswertungFixture f = publishedSprechtagWithTwoTeachers();
     List<Termin> bergSlots = termineVon(f.berg());
-    entfallenLassen.entfallenLassen(
-        List.of(bergSlots.get(0).id().wert(), bergSlots.get(1).id().wert()));
+    entfallenLassen.recordAusfall(
+        List.of(bergSlots.get(0).id().value(), bergSlots.get(1).id().value()));
 
-    SprechtagAuswertung auswertung = auswerten.werteAus(f.sprechtag().id().wert()).orElseThrow();
+    SprechtagAuswertung auswertung =
+        auswerten.viewAuswertung(f.sprechtag().id().value()).orElseThrow();
 
-    assertThat(planOf(auswertung, f.berg()).entfalleneAnzahl()).isEqualTo(2);
-    assertThat(planOf(auswertung, f.adler()).entfalleneAnzahl()).isZero();
+    assertThat(planOf(auswertung, f.berg()).entfallenCount()).isEqualTo(2);
+    assertThat(planOf(auswertung, f.adler()).entfallenCount()).isZero();
   }
 
   @Test
@@ -512,14 +523,15 @@ class BuchenUndAuswertenTest extends AbstractServiceTest {
     AuswertungFixture f = publishedSprechtagWithTwoTeachers();
     List<Termin> bergSlots = termineVon(f.berg());
     book(f.bergAuftrag(), bergSlots.get(0), "Eltern A", "Kind A", "n");
-    entfallenLassen.entfallenLassen(bergSlots.stream().map(t -> t.id().wert()).toList());
+    entfallenLassen.recordAusfall(bergSlots.stream().map(t -> t.id().value()).toList());
 
-    SprechtagAuswertung auswertung = auswerten.werteAus(f.sprechtag().id().wert()).orElseThrow();
+    SprechtagAuswertung auswertung =
+        auswerten.viewAuswertung(f.sprechtag().id().value()).orElseThrow();
 
     LehrkraftPlan berg = planOf(auswertung, f.berg());
-    assertThat(berg.anzahl()).isZero();
-    assertThat(berg.zeilen()).isEmpty();
-    assertThat(berg.entfalleneAnzahl()).isEqualTo(bergSlots.size());
+    assertThat(berg.count()).isZero();
+    assertThat(berg.rows()).isEmpty();
+    assertThat(berg.entfallenCount()).isEqualTo(bergSlots.size());
   }
 
   @Test
@@ -528,33 +540,35 @@ class BuchenUndAuswertenTest extends AbstractServiceTest {
     Termin gebucht = termineVon(f.berg()).get(0);
     Termin entfallen = termineVon(f.berg()).get(1);
     book(f.bergAuftrag(), gebucht, "Eltern Müller", "Lukas Müller", "n");
-    entfallenLassen.entfallenLassen(List.of(entfallen.id().wert()));
+    entfallenLassen.recordAusfall(List.of(entfallen.id().value()));
     // Der kommende Import lässt Lehraufträge verschwinden; die Auswertung bleibt trotzdem stabil.
     jdbc.update("delete from lehrauftrag where id = ?", f.bergAuftrag());
 
-    SprechtagAuswertung auswertung = auswerten.werteAus(f.sprechtag().id().wert()).orElseThrow();
+    SprechtagAuswertung auswertung =
+        auswerten.viewAuswertung(f.sprechtag().id().value()).orElseThrow();
 
-    assertThat(planOf(auswertung, f.berg()).entfalleneAnzahl()).isEqualTo(1);
+    assertThat(planOf(auswertung, f.berg()).entfallenCount()).isEqualTo(1);
   }
 
   @Test
   void werteAus_sprechtagWithoutAnyBooking_returnsAllTeachersWithZero() {
     AuswertungFixture f = publishedSprechtagWithTwoTeachers();
 
-    SprechtagAuswertung auswertung = auswerten.werteAus(f.sprechtag().id().wert()).orElseThrow();
+    SprechtagAuswertung auswertung =
+        auswerten.viewAuswertung(f.sprechtag().id().value()).orElseThrow();
 
-    assertThat(auswertung.plaene()).hasSize(2);
-    assertThat(auswertung.plaene())
+    assertThat(auswertung.plans()).hasSize(2);
+    assertThat(auswertung.plans())
         .allSatisfy(
             plan -> {
-              assertThat(plan.anzahl()).isZero();
-              assertThat(plan.zeilen()).isEmpty();
+              assertThat(plan.count()).isZero();
+              assertThat(plan.rows()).isEmpty();
             });
   }
 
   @Test
   void werteAus_unknownSprechtag_returnsEmpty() {
-    assertThat(auswerten.werteAus(UUID.randomUUID())).isEmpty();
+    assertThat(auswerten.viewAuswertung(UUID.randomUUID())).isEmpty();
   }
 
   @Test

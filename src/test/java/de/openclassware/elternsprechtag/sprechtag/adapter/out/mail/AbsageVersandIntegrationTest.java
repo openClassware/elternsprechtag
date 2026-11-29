@@ -9,7 +9,7 @@ import de.openclassware.elternsprechtag.sprechtag.domain.Sprechtag;
 import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagStatus;
 import de.openclassware.elternsprechtag.sprechtag.domain.Termin;
 import de.openclassware.elternsprechtag.sprechtag.adapter.out.mail.BenachrichtigungSender.Nachricht;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchen.BuchungsAnfrage;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchen.BuchungRequest;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchen.BuchungsWunsch;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -70,17 +70,17 @@ class AbsageVersandIntegrationTest extends AbstractServiceTest {
         persistSprechtag(
             "Frühling", DATE, LocalTime.of(14, 0), LocalTime.of(15, 0), 15,
             SprechtagStatus.ENTWURF, klasse);
-    veroeffentlichen.veroeffentliche(sprechtag.id().wert());
+    veroeffentlichen.veroeffentlichen(sprechtag.id().value());
     return new Fixture(sprechtag, lehrauftrag);
   }
 
   private void book(UUID auftrag, Termin termin, String email) {
     buchen.buchen(
-        new BuchungsAnfrage(
+        new BuchungRequest(
             "Eltern " + email,
             "Kind " + email,
             email,
-            List.of(new BuchungsWunsch(auftrag, termin.id().wert(), "n"))));
+            List.of(new BuchungsWunsch(auftrag, termin.id().value(), "n"))));
   }
 
   @Test
@@ -92,7 +92,7 @@ class AbsageVersandIntegrationTest extends AbstractServiceTest {
     // Die Bestätigungsmails der Buchungen sind nicht Gegenstand dieses Tests.
     sender.reset();
 
-    absagen.sageAb(f.sprechtag().id().wert());
+    absagen.absagen(f.sprechtag().id().value());
 
     assertThat(sender.empfangen)
         .extracting(Nachricht::empfaenger)
@@ -112,10 +112,10 @@ class AbsageVersandIntegrationTest extends AbstractServiceTest {
   void absage_withoutBookings_sendsNothingAndStands() {
     Fixture f = publishedSprechtag();
 
-    absagen.sageAb(f.sprechtag().id().wert());
+    absagen.absagen(f.sprechtag().id().value());
 
     assertThat(sender.empfangen).isEmpty();
-    assertThat(ladeSprechtag(f.sprechtag().id().wert()).status())
+    assertThat(ladeSprechtag(f.sprechtag().id().value()).status())
         .isEqualTo(SprechtagStatus.ABGESAGT);
   }
 
@@ -128,10 +128,10 @@ class AbsageVersandIntegrationTest extends AbstractServiceTest {
     sender.reset();
     sender.scheitertFuer.add("fehlerhaft@example.com");
 
-    absagen.sageAb(f.sprechtag().id().wert());
+    absagen.absagen(f.sprechtag().id().value());
 
     // Absage ist committet und bleibt, der Fehler bei einer Adresse stoppt die übrigen nicht.
-    assertThat(ladeSprechtag(f.sprechtag().id().wert()).status())
+    assertThat(ladeSprechtag(f.sprechtag().id().value()).status())
         .isEqualTo(SprechtagStatus.ABGESAGT);
     assertThat(sender.empfangen)
         .extracting(Nachricht::empfaenger)
@@ -144,7 +144,7 @@ class AbsageVersandIntegrationTest extends AbstractServiceTest {
     book(f.lehrauftrag(), alleTermine().get(0), "eltern@example.com");
     sender.reset();
 
-    abschliessen.schliesseVorbeiAb();
+    abschliessen.abschliessenAllPast();
 
     assertThat(sender.empfangen).isEmpty();
   }

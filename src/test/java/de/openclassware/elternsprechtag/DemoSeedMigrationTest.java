@@ -3,14 +3,14 @@ package de.openclassware.elternsprechtag;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Auswerten;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Auswerten.BuchungsZeile;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Auswerten.LehrkraftPlan;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Auswerten.NichtErreicht;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Auswerten.SprechtagAuswertung;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Sprechtagszugang;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Sprechtagszugang.Zugangsstand;
-import de.openclassware.elternsprechtag.sprechtag.domain.Mailart;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.OpenZugangsLink;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.OpenZugangsLink.Zugangsstand;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewAuswertung;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewAuswertung.BuchungRow;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewAuswertung.LehrkraftPlan;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewAuswertung.NotReached;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewAuswertung.SprechtagAuswertung;
+import de.openclassware.elternsprechtag.sprechtag.domain.MailType;
 import java.time.LocalTime;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -42,8 +42,8 @@ import org.springframework.test.context.ActiveProfiles;
 class DemoSeedMigrationTest {
 
   @Autowired private JdbcTemplate jdbcTemplate;
-  @Autowired private Sprechtagszugang sprechtagszugang;
-  @Autowired private Auswerten auswerten;
+  @Autowired private OpenZugangsLink sprechtagszugang;
+  @Autowired private ViewAuswertung auswerten;
 
   @Test
   void migrationskettePlusSeedErgibtDieDemoStammdaten() {
@@ -73,15 +73,15 @@ class DemoSeedMigrationTest {
   /** Jede Seite, die ein Elternlink zeigen kann — die Anwender-Doku fotografiert sie alle. */
   @Test
   void dieElternlinksDerDemoZeigenJedenZugangsstand() {
-    assertThat(sprechtagszugang.oeffne("demo-aktiv").orElseThrow().stand())
+    assertThat(sprechtagszugang.open("demo-aktiv").orElseThrow().zugangsstand())
         .isEqualTo(Zugangsstand.BUCHBAR);
-    assertThat(sprechtagszugang.oeffne("demo-anmeldung-beendet").orElseThrow().stand())
+    assertThat(sprechtagszugang.open("demo-anmeldung-beendet").orElseThrow().zugangsstand())
         .isEqualTo(Zugangsstand.ANMELDUNG_BEENDET);
-    assertThat(sprechtagszugang.oeffne("demo-abgeschlossen").orElseThrow().stand())
+    assertThat(sprechtagszugang.open("demo-abgeschlossen").orElseThrow().zugangsstand())
         .isEqualTo(Zugangsstand.VORBEI);
-    assertThat(sprechtagszugang.oeffne("demo-abgesagt").orElseThrow().stand())
+    assertThat(sprechtagszugang.open("demo-abgesagt").orElseThrow().zugangsstand())
         .isEqualTo(Zugangsstand.ABGESAGT);
-    assertThat(sprechtagszugang.oeffne("demo-entwurf").orElseThrow().stand())
+    assertThat(sprechtagszugang.open("demo-entwurf").orElseThrow().zugangsstand())
         .isEqualTo(Zugangsstand.NICHT_VERFUEGBAR);
   }
 
@@ -125,20 +125,22 @@ class DemoSeedMigrationTest {
   @Test
   void derSprechtagMitBeendeterAnmeldungZeigtAusfallUndNichtErreichteFamilie() {
     SprechtagAuswertung auswertung =
-        auswerten.werteAus(UUID.fromString("00000000-0000-0000-0005-000000000002")).orElseThrow();
+        auswerten
+            .viewAuswertung(UUID.fromString("00000000-0000-0000-0005-000000000002"))
+            .orElseThrow();
 
     LehrkraftPlan wagner =
-        auswertung.plaene().stream()
+        auswertung.plans().stream()
             .filter(plan -> plan.kuerzel().equals("WAG"))
             .findFirst()
             .orElseThrow();
-    assertThat(wagner.entfalleneAnzahl()).isEqualTo(8);
+    assertThat(wagner.entfallenCount()).isEqualTo(8);
     assertThat(wagner.stornierte()).singleElement().matches(zeile -> zeile.entfallen());
 
-    assertThat(auswertung.nichtErreicht())
+    assertThat(auswertung.notReached())
         .singleElement()
-        .extracting(NichtErreicht::art, NichtErreicht::schuelerName, NichtErreicht::email)
-        .containsExactly(Mailart.AUSFALL, "Lina Vogel", "vogel@exmaple.org");
+        .extracting(NotReached::type, NotReached::schuelerName, NotReached::email)
+        .containsExactly(MailType.AUSFALL, "Lina Vogel", "vogel@exmaple.org");
   }
 
   /**
@@ -149,25 +151,27 @@ class DemoSeedMigrationTest {
   @Test
   void derSprechtagMitBeendeterAnmeldungFuelltEinTagesplanBlatt() {
     SprechtagAuswertung auswertung =
-        auswerten.werteAus(UUID.fromString("00000000-0000-0000-0005-000000000002")).orElseThrow();
+        auswerten
+            .viewAuswertung(UUID.fromString("00000000-0000-0000-0005-000000000002"))
+            .orElseThrow();
 
     LehrkraftPlan krause =
-        auswertung.plaene().stream()
+        auswertung.plans().stream()
             .filter(plan -> plan.kuerzel().equals("KRA"))
             .findFirst()
             .orElseThrow();
-    assertThat(krause.zeilen())
-        .extracting(BuchungsZeile::startzeit, BuchungsZeile::schuelerName)
+    assertThat(krause.rows())
+        .extracting(BuchungRow::startTime, BuchungRow::schuelerName)
         .containsExactly(
             tuple(LocalTime.of(15, 0), "Noah Hartmann"),
             tuple(LocalTime.of(15, 30), "Sophie Lange"),
             tuple(LocalTime.of(16, 15), "Elias Brandt"));
-    assertThat(krause.zeilen()).anyMatch(zeile -> zeile.notiz() != null);
+    assertThat(krause.rows()).anyMatch(zeile -> zeile.notiz() != null);
 
-    assertThat(auswertung.plaene())
+    assertThat(auswertung.plans())
         .filteredOn(
             plan ->
-                plan.zeilen().stream()
+                plan.rows().stream()
                     .anyMatch(zeile -> zeile.elternName().equals("Jens Hartmann")))
         .hasSize(2);
   }
@@ -181,11 +185,13 @@ class DemoSeedMigrationTest {
   @Test
   void derAbgeschlosseneSprechtagZeigtEntfernteAngabenUndEineStornierteBuchung() {
     SprechtagAuswertung auswertung =
-        auswerten.werteAus(UUID.fromString("00000000-0000-0000-0005-000000000003")).orElseThrow();
+        auswerten
+            .viewAuswertung(UUID.fromString("00000000-0000-0000-0005-000000000003"))
+            .orElseThrow();
 
     assertThat(auswertung.anonymisiertAm()).isNull();
-    assertThat(auswertung.plaene())
-        .flatExtracting(LehrkraftPlan::zeilen)
+    assertThat(auswertung.plans())
+        .flatExtracting(LehrkraftPlan::rows)
         .filteredOn(zeile -> zeile.anonymisiertAm() != null)
         .singleElement()
         .satisfies(
@@ -194,7 +200,7 @@ class DemoSeedMigrationTest {
               assertThat(zeile.notiz()).isNull();
             });
 
-    assertThat(auswertung.plaene())
+    assertThat(auswertung.plans())
         .flatExtracting(LehrkraftPlan::stornierte)
         .singleElement()
         .satisfies(

@@ -1,12 +1,12 @@
 package de.openclassware.elternsprechtag.sprechtag.application.service;
 
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Auswerten;
-import de.openclassware.elternsprechtag.sprechtag.application.port.out.BuchungsAnsichten;
-import de.openclassware.elternsprechtag.sprechtag.application.port.out.BuchungsAnsichten.AuswertungsZeile;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewAuswertung;
+import de.openclassware.elternsprechtag.sprechtag.application.port.out.BuchungQueries;
+import de.openclassware.elternsprechtag.sprechtag.application.port.out.BuchungQueries.AuswertungRow;
 import de.openclassware.elternsprechtag.sprechtag.application.port.out.Lehrauftraege;
-import de.openclassware.elternsprechtag.sprechtag.application.port.out.Lehrauftraege.LehrauftragDaten;
-import de.openclassware.elternsprechtag.sprechtag.application.port.out.SprechtagAnsichten;
-import de.openclassware.elternsprechtag.sprechtag.application.port.out.TerminAnsichten;
+import de.openclassware.elternsprechtag.sprechtag.application.port.out.Lehrauftraege.LehrauftragData;
+import de.openclassware.elternsprechtag.sprechtag.application.port.out.SprechtagQueries;
+import de.openclassware.elternsprechtag.sprechtag.application.port.out.TerminQueries;
 import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagId;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -33,42 +33,42 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @RequiredArgsConstructor
 @Service
-class AuswertenService implements Auswerten {
+class AuswertenService implements ViewAuswertung {
 
-  private final SprechtagAnsichten sprechtagAnsichten;
+  private final SprechtagQueries sprechtagAnsichten;
   private final Lehrauftraege lehrauftraege;
-  private final BuchungsAnsichten buchungsAnsichten;
-  private final TerminAnsichten terminAnsichten;
+  private final BuchungQueries buchungsAnsichten;
+  private final TerminQueries terminAnsichten;
 
   @Override
   @Transactional(readOnly = true)
-  public Optional<SprechtagAuswertung> werteAus(UUID sprechtagId) {
-    SprechtagId id = SprechtagId.von(sprechtagId);
-    Optional<SprechtagAnsichten.Kopf> gefunden = sprechtagAnsichten.kopf(id);
+  public Optional<SprechtagAuswertung> viewAuswertung(UUID sprechtagId) {
+    SprechtagId id = SprechtagId.of(sprechtagId);
+    Optional<SprechtagQueries.Header> gefunden = sprechtagAnsichten.header(id);
     if (gefunden.isEmpty()) {
       return Optional.empty();
     }
-    SprechtagAnsichten.Kopf kopf = gefunden.get();
+    SprechtagQueries.Header kopf = gefunden.get();
 
     Map<UUID, Integer> entfalleneJeLehrkraft = new LinkedHashMap<>();
-    for (TerminAnsichten.EntfalleneZeile zeile : terminAnsichten.entfalleneJeLehrkraft(id)) {
-      entfalleneJeLehrkraft.put(zeile.lehrkraftId(), zeile.anzahl());
+    for (TerminQueries.EntfallenRow zeile : terminAnsichten.entfalleneByLehrkraft(id)) {
+      entfalleneJeLehrkraft.put(zeile.lehrkraftId(), zeile.count());
     }
 
     // Die Query liefert bereits chronologisch; die Gruppierung erhält die Reihenfolge, sodass jede
     // Zeilenliste sortiert bleibt. Geltende und stornierte Buchungen landen in getrennten Listen —
     // gezählt wird nur, was gilt (Issue #129).
-    Map<UUID, List<BuchungsZeile>> zeilenJeLehrkraft = new LinkedHashMap<>();
-    Map<UUID, List<BuchungsZeile>> stornierteJeLehrkraft = new LinkedHashMap<>();
-    Map<UUID, AuswertungsZeile> ersteZeileJeLehrkraft = new LinkedHashMap<>();
-    for (AuswertungsZeile roh : buchungsAnsichten.buchungenFuerAuswertung(id)) {
+    Map<UUID, List<BuchungRow>> zeilenJeLehrkraft = new LinkedHashMap<>();
+    Map<UUID, List<BuchungRow>> stornierteJeLehrkraft = new LinkedHashMap<>();
+    Map<UUID, AuswertungRow> ersteZeileJeLehrkraft = new LinkedHashMap<>();
+    for (AuswertungRow roh : buchungsAnsichten.buchungenForAuswertung(id)) {
       ersteZeileJeLehrkraft.putIfAbsent(roh.lehrkraftId(), roh);
       (roh.storniert() ? stornierteJeLehrkraft : zeilenJeLehrkraft)
           .computeIfAbsent(roh.lehrkraftId(), k -> new ArrayList<>())
           .add(
-              new BuchungsZeile(
+              new BuchungRow(
                   roh.buchungId(),
-                  roh.startzeit(),
+                  roh.startTime(),
                   roh.schuelerName(),
                   roh.klasse(),
                   roh.fach(),
@@ -82,15 +82,15 @@ class AuswertenService implements Auswerten {
     List<LehrkraftPlan> plaene = new ArrayList<>();
     // Beteiligt ist, wer einen Lehrauftrag in einer teilnehmenden Klasse hat — deshalb erscheint
     // auch, wer keine Buchung hat.
-    for (LehrauftragDaten lehrkraft :
+    for (LehrauftragData lehrkraft :
         Lehrkraftauswahl.jeLehrkraft(lehrauftraege, kopf.klasseIds())) {
-      UUID lehrerId = lehrkraft.lehrkraft().wert();
-      List<BuchungsZeile> zeilen = zeilenJeLehrkraft.getOrDefault(lehrerId, List.of());
+      UUID lehrerId = lehrkraft.lehrkraft().value();
+      List<BuchungRow> zeilen = zeilenJeLehrkraft.getOrDefault(lehrerId, List.of());
       plaene.add(
           new LehrkraftPlan(
               lehrerId,
               lehrkraft.kuerzel(),
-              lehrkraft.anzeigeName(),
+              lehrkraft.displayName(),
               zeilen.size(),
               entfalleneJeLehrkraft.getOrDefault(lehrerId, 0),
               zeilen,
@@ -102,10 +102,10 @@ class AuswertenService implements Auswerten {
     // eines Sprechtags soll nicht davon abhängen, was die Stammdaten heute sagen. Name und Kürzel
     // stammen aus der Buchung selbst, und diese Pläne stehen am Ende — einen Nachnamen, nach dem
     // sich einsortieren ließe, gibt der eingefrorene Anzeigename nicht her.
-    for (Map.Entry<UUID, AuswertungsZeile> uebrig : ersteZeileJeLehrkraft.entrySet()) {
+    for (Map.Entry<UUID, AuswertungRow> uebrig : ersteZeileJeLehrkraft.entrySet()) {
       UUID lehrerId = uebrig.getKey();
-      AuswertungsZeile eingefroren = uebrig.getValue();
-      List<BuchungsZeile> zeilen = zeilenJeLehrkraft.getOrDefault(lehrerId, List.of());
+      AuswertungRow eingefroren = uebrig.getValue();
+      List<BuchungRow> zeilen = zeilenJeLehrkraft.getOrDefault(lehrerId, List.of());
       plaene.add(
           new LehrkraftPlan(
               lehrerId,
@@ -120,21 +120,21 @@ class AuswertenService implements Auswerten {
         kopf.anonymisiertAm() == null ? null : kopf.anonymisiertAm().toLocalDate();
     return Optional.of(
         new SprechtagAuswertung(
-            kopf.titel(), kopf.datum(), kopf.status(), anonymisiertAm, plaene, nichtErreicht(id)));
+            kopf.title(), kopf.date(), kopf.status(), anonymisiertAm, plaene, nichtErreicht(id)));
   }
 
   /** Die Query liefert bereits je Nachricht eine Zeile — hier wird nur übersetzt. */
-  private List<NichtErreicht> nichtErreicht(SprechtagId id) {
-    return buchungsAnsichten.nichtErreicht(id).stream()
+  private List<NotReached> nichtErreicht(SprechtagId id) {
+    return buchungsAnsichten.notReached(id).stream()
         .map(
             zeile ->
-                new NichtErreicht(
-                    zeile.art(),
-                    zeile.zeitpunkt(),
+                new NotReached(
+                    zeile.type(),
+                    zeile.timestamp(),
                     zeile.elternEmail(),
                     zeile.schuelerName(),
                     zeile.klasse(),
-                    zeile.elternNamen()))
+                    zeile.elternNames()))
         .toList();
   }
 }

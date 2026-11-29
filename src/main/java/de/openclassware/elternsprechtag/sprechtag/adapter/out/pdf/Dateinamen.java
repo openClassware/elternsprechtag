@@ -1,7 +1,7 @@
 package de.openclassware.elternsprechtag.sprechtag.adapter.out.pdf;
 
-import de.openclassware.elternsprechtag.sprechtag.application.port.out.Tagesplandruck.Blatt;
-import de.openclassware.elternsprechtag.sprechtag.application.port.out.Tagesplandruck.Kopf;
+import de.openclassware.elternsprechtag.sprechtag.application.port.out.TagesplanPrinter.Header;
+import de.openclassware.elternsprechtag.sprechtag.application.port.out.TagesplanPrinter.Sheet;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -39,16 +39,16 @@ final class Dateinamen {
 
   private Dateinamen() {}
 
-  static String plan(Kopf kopf, Blatt blatt, LocalDateTime stand) {
+  static String plan(Header kopf, Sheet blatt, LocalDateTime stand) {
     String lehrkraft = bereinigt(blatt.kuerzel());
     if (lehrkraft.isEmpty()) {
-      lehrkraft = bereinigt(blatt.anzeigeName());
+      lehrkraft = bereinigt(blatt.displayName());
     }
-    return verbinde(stand.format(STAND), bereinigt(kopf.titel()), lehrkraft) + ".pdf";
+    return verbinde(stand.format(STAND), bereinigt(kopf.title()), lehrkraft) + ".pdf";
   }
 
-  static String plaene(Kopf kopf, String wort, LocalDateTime stand) {
-    return verbinde(stand.format(STAND), bereinigt(kopf.titel()), bereinigt(wort)) + ".zip";
+  static String plaene(Header kopf, String wort, LocalDateTime stand) {
+    return verbinde(stand.format(STAND), bereinigt(kopf.title()), bereinigt(wort)) + ".zip";
   }
 
   /**

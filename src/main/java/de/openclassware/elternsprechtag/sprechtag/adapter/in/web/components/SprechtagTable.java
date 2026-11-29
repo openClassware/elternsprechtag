@@ -10,8 +10,8 @@ import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.router.RouterLink;
 import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagStatus;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Sprechtagsuebersicht.Datenfrist;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Sprechtagsuebersicht.SprechtagZeile;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewSprechtagOverview.Datenfrist;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewSprechtagOverview.SprechtagRow;
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.AuswertungView;
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.EditSprechtagView;
 import java.util.List;
@@ -23,7 +23,7 @@ public class SprechtagTable extends Div {
 
   /**
    * Display order of the status actions offered in the row menu. Angeboten wird nur, was
-   * {@link SprechtagStatus#waehlbareUebergaenge()} hergibt — und selbst das nur als Vorschlag: Ob
+   * {@link SprechtagStatus#selectableTransitions()} hergibt — und selbst das nur als Vorschlag: Ob
    * der Weg wirklich gangbar ist, entscheidet das Aggregat beim Klick. Den Abschluss gibt es hier
    * nicht; ihn stellt der Tagesjob fest (#166).
    */
@@ -34,17 +34,17 @@ public class SprechtagTable extends Div {
           SprechtagStatus.ABGESAGT);
 
   private final Div body = new Div();
-  private final BiConsumer<SprechtagZeile, SprechtagStatus> onStatusChange;
-  private final Consumer<SprechtagZeile> onDuplicate;
-  private final Consumer<SprechtagZeile> onShare;
-  private final Consumer<SprechtagZeile> onDelete;
+  private final BiConsumer<SprechtagRow, SprechtagStatus> onStatusChange;
+  private final Consumer<SprechtagRow> onDuplicate;
+  private final Consumer<SprechtagRow> onShare;
+  private final Consumer<SprechtagRow> onDelete;
 
   public SprechtagTable(
-      List<SprechtagZeile> sprechtage,
-      BiConsumer<SprechtagZeile, SprechtagStatus> onStatusChange,
-      Consumer<SprechtagZeile> onDuplicate,
-      Consumer<SprechtagZeile> onShare,
-      Consumer<SprechtagZeile> onDelete) {
+      List<SprechtagRow> sprechtage,
+      BiConsumer<SprechtagRow, SprechtagStatus> onStatusChange,
+      Consumer<SprechtagRow> onDuplicate,
+      Consumer<SprechtagRow> onShare,
+      Consumer<SprechtagRow> onDelete) {
     this.onStatusChange = onStatusChange;
     this.onDuplicate = onDuplicate;
     this.onShare = onShare;
@@ -55,7 +55,7 @@ public class SprechtagTable extends Div {
     setSprechtage(sprechtage);
   }
 
-  public void setSprechtage(List<SprechtagZeile> sprechtage) {
+  public void setSprechtage(List<SprechtagRow> sprechtage) {
     body.removeAll();
     if (sprechtage.isEmpty()) {
       body.add(createEmptyState());
@@ -98,11 +98,11 @@ public class SprechtagTable extends Div {
     return empty;
   }
 
-  private Component createRow(SprechtagZeile sprechtag) {
+  private Component createRow(SprechtagRow sprechtag) {
     Div row = new Div();
     row.addClassName("sprechtag-table__row");
     row.add(
-        new DateBadge(sprechtag.datum()),
+        new DateBadge(sprechtag.date()),
         createTitle(sprechtag),
         createTime(sprechtag),
         createKlassen(sprechtag),
@@ -111,19 +111,19 @@ public class SprechtagTable extends Div {
     return row;
   }
 
-  private Component createTitle(SprechtagZeile sprechtag) {
+  private Component createTitle(SprechtagRow sprechtag) {
     Div title = new Div();
     title.addClassName("sprechtag-table__title-cell");
 
     Div name = new Div();
     name.addClassName("sprechtag-table__title");
-    name.setText(sprechtag.titel());
+    name.setText(sprechtag.title());
     title.add(name);
 
-    if (sprechtag.ort() != null && !sprechtag.ort().isBlank()) {
+    if (sprechtag.location() != null && !sprechtag.location().isBlank()) {
       Div location = new Div();
       location.addClassName("sprechtag-table__location");
-      location.add(VaadinIcon.MAP_MARKER.create(), new Span(sprechtag.ort()));
+      location.add(VaadinIcon.MAP_MARKER.create(), new Span(sprechtag.location()));
       title.add(location);
     }
 
@@ -131,7 +131,7 @@ public class SprechtagTable extends Div {
       title.add(createDatenfrist(sprechtag.datenfrist()));
     }
 
-    if (sprechtag.nichtErreicht() > 0) {
+    if (sprechtag.notReached() > 0) {
       title.add(createNichtErreicht(sprechtag));
     }
 
@@ -142,11 +142,11 @@ public class SprechtagTable extends Div {
    * Der Hinweis auf Nachrichten, die ihre Familie nicht erreicht haben (Issue #110) — ruhig wie die
    * Datenfrist, aber ein Link: Die Liste zum Abtelefonieren steht in der Auswertung.
    */
-  private Component createNichtErreicht(SprechtagZeile sprechtag) {
+  private Component createNichtErreicht(SprechtagRow sprechtag) {
     String text =
-        sprechtag.nichtErreicht() == 1
+        sprechtag.notReached() == 1
             ? getTranslation("manage-sprechtag.nicht-erreicht.one")
-            : getTranslation("manage-sprechtag.nicht-erreicht.other", sprechtag.nichtErreicht());
+            : getTranslation("manage-sprechtag.nicht-erreicht.other", sprechtag.notReached());
     RouterLink link = new RouterLink(AuswertungView.class, sprechtag.id().toString());
     link.addClassName("sprechtag-table__nicht-erreicht");
     link.add(VaadinIcon.ENVELOPE_O.create(), new Span(text));
@@ -160,13 +160,13 @@ public class SprechtagTable extends Div {
   private Component createDatenfrist(Datenfrist datenfrist) {
     Div hinweis = new Div();
     hinweis.addClassName("sprechtag-table__datenfrist");
-    String datum = Formats.dateLong(datenfrist.datum());
-    switch (datenfrist.art()) {
-      case VERFUEGBAR_BIS ->
+    String datum = Formats.dateLong(datenfrist.date());
+    switch (datenfrist.type()) {
+      case AVAILABLE_UNTIL ->
           hinweis.add(
               VaadinIcon.TIMER.create(),
               new Span(getTranslation("manage-sprechtag.datenfrist.verfuegbar-bis", datum)));
-      case ENTFERNT_AM -> {
+      case REMOVED_ON -> {
         hinweis.addClassName("sprechtag-table__datenfrist--entfernt");
         hinweis.add(
             VaadinIcon.ERASER.create(),
@@ -176,23 +176,23 @@ public class SprechtagTable extends Div {
     return hinweis;
   }
 
-  private Component createTime(SprechtagZeile sprechtag) {
+  private Component createTime(SprechtagRow sprechtag) {
     Div time = new Div();
     time.addClassName("sprechtag-table__time");
     time.add(
         VaadinIcon.CLOCK.create(),
-        new Span(Formats.time(sprechtag.beginn()) + "–" + Formats.time(sprechtag.ende())));
+        new Span(Formats.time(sprechtag.start()) + "–" + Formats.time(sprechtag.end())));
     return time;
   }
 
-  private Component createKlassen(SprechtagZeile sprechtag) {
+  private Component createKlassen(SprechtagRow sprechtag) {
     Span klassen = new Span();
     klassen.addClassName("sprechtag-table__klassen");
     klassen.setText(String.join(", ", sprechtag.klassen()));
     return klassen;
   }
 
-  private Component createMenu(SprechtagZeile sprechtag) {
+  private Component createMenu(SprechtagRow sprechtag) {
     Div menu = new Div();
     menu.addClassName("sprechtag-table__menu");
     menu.add(VaadinIcon.ELLIPSIS_DOTS_V.create());
@@ -218,7 +218,7 @@ public class SprechtagTable extends Div {
     }
 
     for (SprechtagStatus target : TRANSITION_ORDER) {
-      if (sprechtag.status().waehlbareUebergaenge().contains(target)) {
+      if (sprechtag.status().selectableTransitions().contains(target)) {
         contextMenu.addItem(
             createMenuItemContent(iconFor(target), labelKeyFor(target)),
             event -> onStatusChange.accept(sprechtag, target));
@@ -261,11 +261,11 @@ public class SprechtagTable extends Div {
     return content;
   }
 
-  private void navigateToEdit(SprechtagZeile sprechtag) {
+  private void navigateToEdit(SprechtagRow sprechtag) {
     getUI().ifPresent(ui -> ui.navigate(EditSprechtagView.ROUTE + "/" + sprechtag.id()));
   }
 
-  private void navigateToAuswertung(SprechtagZeile sprechtag) {
+  private void navigateToAuswertung(SprechtagRow sprechtag) {
     getUI().ifPresent(ui -> ui.navigate(AuswertungView.ROUTE + "/" + sprechtag.id()));
   }
 }

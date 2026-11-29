@@ -10,7 +10,7 @@ import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.router.Route;
 import de.openclassware.elternsprechtag.security.Roles;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Sprechtagsuebersicht.SprechtagZeile;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewSprechtagOverview.SprechtagRow;
 import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagStatus;
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.Breadcrumb;
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.CancelSprechtagDialog;
@@ -35,7 +35,7 @@ public class ManageSprechtagView extends Div {
   private final TextField search;
   private final Div filterRow;
 
-  private List<SprechtagZeile> sprechtage;
+  private List<SprechtagRow> sprechtage;
   private SprechtagFilterBar filterBar;
   private SprechtagStatus statusFilter;
 
@@ -99,39 +99,39 @@ public class ManageSprechtagView extends Div {
     applyFilters();
   }
 
-  private void onStatusChange(SprechtagZeile sprechtag, SprechtagStatus newStatus) {
+  private void onStatusChange(SprechtagRow sprechtag, SprechtagStatus newStatus) {
     if (newStatus == SprechtagStatus.ABGESAGT) {
       long betroffene = presenter.zaehleBetroffeneKinder(sprechtag.id());
       new CancelSprechtagDialog(
-              sprechtag.titel(), betroffene, () -> applyStatusChange(sprechtag, newStatus))
+              sprechtag.title(), betroffene, () -> applyStatusChange(sprechtag, newStatus))
           .open();
       return;
     }
     applyStatusChange(sprechtag, newStatus);
   }
 
-  private void applyStatusChange(SprechtagZeile sprechtag, SprechtagStatus newStatus) {
+  private void applyStatusChange(SprechtagRow sprechtag, SprechtagStatus newStatus) {
     presenter
         .wechsleStatus(sprechtag.id(), newStatus)
         .forEach(meldung -> SprechtagMeldungen.zeige(this, meldung));
     reload();
   }
 
-  private void onDuplicate(SprechtagZeile sprechtag) {
+  private void onDuplicate(SprechtagRow sprechtag) {
     UUID copyId = presenter.duplicate(sprechtag.id());
     getUI().ifPresent(ui -> ui.navigate(EditSprechtagView.ROUTE + "/" + copyId));
   }
 
-  private void onDelete(SprechtagZeile sprechtag) {
-    new DeleteSprechtagDialog(sprechtag.titel(), () -> applyDelete(sprechtag)).open();
+  private void onDelete(SprechtagRow sprechtag) {
+    new DeleteSprechtagDialog(sprechtag.title(), () -> applyDelete(sprechtag)).open();
   }
 
-  private void applyDelete(SprechtagZeile sprechtag) {
+  private void applyDelete(SprechtagRow sprechtag) {
     presenter.loesche(sprechtag.id()).forEach(meldung -> SprechtagMeldungen.zeige(this, meldung));
     reload();
   }
 
-  private void onShare(SprechtagZeile sprechtag) {
+  private void onShare(SprechtagRow sprechtag) {
     new ShareLinkDialog(presenter.elternlink(sprechtag.accessToken())).open();
   }
 

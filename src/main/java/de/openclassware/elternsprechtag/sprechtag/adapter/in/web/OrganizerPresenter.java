@@ -1,8 +1,8 @@
 package de.openclassware.elternsprechtag.sprechtag.adapter.in.web;
 
 import com.vaadin.flow.spring.security.AuthenticationContext;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Sprechtagsuebersicht;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Sprechtagsuebersicht.SprechtagZeile;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewSprechtagOverview;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewSprechtagOverview.SprechtagRow;
 import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagStatus;
 import java.util.EnumSet;
 import java.util.List;
@@ -18,10 +18,10 @@ class OrganizerPresenter {
       EnumSet.of(SprechtagStatus.VEROEFFENTLICHT, SprechtagStatus.ENTWURF);
 
   private final AuthenticationContext authenticationContext;
-  private final Sprechtagsuebersicht uebersicht;
+  private final ViewSprechtagOverview uebersicht;
 
   /** View-Model der Organizer-Übersicht: alles, was der View zum Rendern braucht — ohne Logik im View. */
-  record OrganizerModel(String username, List<SprechtagZeile> upcoming) {
+  record OrganizerModel(String username, List<SprechtagRow> upcoming) {
     boolean hasUpcoming() {
       return !upcoming.isEmpty();
     }
@@ -35,8 +35,8 @@ class OrganizerPresenter {
     return authenticationContext.getPrincipalName().orElse("?");
   }
 
-  private List<SprechtagZeile> activeAndDraftSprechtage() {
-    return uebersicht.alle().stream()
+  private List<SprechtagRow> activeAndDraftSprechtage() {
+    return uebersicht.all().stream()
         .filter(sprechtag -> AKTIVE_STATUS.contains(sprechtag.status()))
         .toList();
   }

@@ -8,9 +8,9 @@ import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Span;
 import de.openclassware.elternsprechtag.sprechtag.adapter.Formats;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.EntfallenLassen.Angebot;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.EntfallenLassen.SlotZeile;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.EntfallenLassen.SlotZustand;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.RecordAusfall.Offer;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.RecordAusfall.SlotRow;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.RecordAusfall.SlotState;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -33,8 +33,8 @@ public class AusfallDialog extends Dialog {
   private final Span summary = new Span();
   private final Button confirm = new Button();
 
-  public AusfallDialog(String lehrkraftName, Angebot angebot, Consumer<List<UUID>> onConfirm) {
-    List<SlotZeile> slots = angebot.slots();
+  public AusfallDialog(String lehrkraftName, Offer angebot, Consumer<List<UUID>> onConfirm) {
+    List<SlotRow> slots = angebot.slots();
     this.auswahl = new AusfallAuswahl(slots);
     setHeaderTitle(getTranslation("auswertung.ausfall.title"));
     addClassName("ausfall-dialog");
@@ -107,7 +107,7 @@ public class AusfallDialog extends Dialog {
 
   private void render() {
     rows.removeAll();
-    for (SlotZeile slot : auswahl.slots()) {
+    for (SlotRow slot : auswahl.slots()) {
       rows.add(createRow(slot));
     }
     summary.setText(
@@ -117,7 +117,7 @@ public class AusfallDialog extends Dialog {
     confirm.setEnabled(auswahl.hatAuswahl());
   }
 
-  private Div createRow(SlotZeile slot) {
+  private Div createRow(SlotRow slot) {
     Div row = new Div();
     row.addClassName("ausfall-dialog__row");
 
@@ -129,7 +129,7 @@ public class AusfallDialog extends Dialog {
           render();
         });
 
-    Span zeit = new Span(Formats.time(slot.zeit()));
+    Span zeit = new Span(Formats.time(slot.time()));
     zeit.addClassName("ausfall-dialog__zeit");
 
     Span zustand = new Span(zustandsText(slot));
@@ -139,11 +139,11 @@ public class AusfallDialog extends Dialog {
     return row;
   }
 
-  private String zustandsText(SlotZeile slot) {
-    if (slot.zustand() == SlotZustand.ENTFALLEN) {
+  private String zustandsText(SlotRow slot) {
+    if (slot.state() == SlotState.ENTFALLEN) {
       return getTranslation("auswertung.ausfall.zustand.entfallen");
     }
-    if (slot.zustand() == SlotZustand.GEBUCHT) {
+    if (slot.state() == SlotState.VERGEBEN) {
       return getTranslation("auswertung.ausfall.zustand.gebucht") + " · " + slot.schuelerName();
     }
     return getTranslation("auswertung.ausfall.zustand.frei");

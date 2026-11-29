@@ -31,7 +31,7 @@ class ZustellungenJdbcAdapter implements Zustellungen {
   private final NamedParameterJdbcTemplate jdbc;
 
   @Override
-  public void speichere(List<Zustellung> zustellungen) {
+  public void save(List<Zustellung> zustellungen) {
     if (zustellungen.isEmpty()) {
       return;
     }
@@ -40,10 +40,10 @@ class ZustellungenJdbcAdapter implements Zustellungen {
             .map(
                 zustellung ->
                     new MapSqlParameterSource()
-                        .addValue("buchungId", zustellung.buchung().wert())
-                        .addValue("art", zustellung.art().name())
-                        .addValue("ergebnis", zustellung.ergebnis().name())
-                        .addValue("zeitpunkt", Timestamp.valueOf(zustellung.zeitpunkt())))
+                        .addValue("buchungId", zustellung.buchung().value())
+                        .addValue("art", zustellung.type().name())
+                        .addValue("ergebnis", zustellung.result().name())
+                        .addValue("zeitpunkt", Timestamp.valueOf(zustellung.timestamp())))
             .toArray(SqlParameterSource[]::new);
     jdbc.batchUpdate(UPSERT, zeilen);
   }

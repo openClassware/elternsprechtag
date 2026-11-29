@@ -1,45 +1,46 @@
 package de.openclassware.elternsprechtag.sprechtag.application.port.out;
 
-import de.openclassware.elternsprechtag.sprechtag.domain.Anlass;
 import de.openclassware.elternsprechtag.sprechtag.domain.BuchungId;
+import de.openclassware.elternsprechtag.sprechtag.domain.Reason;
 import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagId;
-import de.openclassware.elternsprechtag.sprechtag.domain.Zustellergebnis;
+import de.openclassware.elternsprechtag.sprechtag.domain.ZustellungResult;
 import java.util.List;
 
 /**
- * Ausgang für die Nachrichten an die Familien. Der Adapter dahinter formuliert, bündelt je Kind an
- * einer Adresse (ADR 0007) und versendet — und meldet je Nachricht zurück, welche Buchungen sie trug
- * und wie sie ausging (Issue #110). Was daraus festgehalten wird, entscheidet der Use Case.
+ * Exit for the messages to the Familien. The adapter behind it words, bundles per Schüler at one
+ * address (ADR 0007) and sends — and reports back per message which Buchungen it carried and how it
+ * turned out (Issue #110). What of it is recorded is decided by the use case.
  *
- * <p>Jede Methode ist best-effort: Ein Fehlschlag bei einer Nachricht hält die übrigen nicht auf und
- * wirft nicht, sondern steht als {@link Zustellergebnis#FEHLGESCHLAGEN} im Ergebnis. Eine Nachricht,
- * die gar nicht erst entstehen konnte (der Sprechtag ist inzwischen verschwunden), fehlt im Ergebnis.
+ * <p>Every method is best-effort: a failure of one message does not hold up the others and does not
+ * throw, but stands as {@link ZustellungResult#FEHLGESCHLAGEN} in the result. A message that could
+ * not come into being in the first place (the Sprechtag has disappeared in the meantime) is missing
+ * from the result.
  */
 public interface Benachrichtigungen {
 
-  /** Bestätigt die Buchungen eines Vorgangs mit einer Nachricht an die dort hinterlegte Adresse. */
-  List<Versand> bestaetige(List<BuchungId> buchungen, Anlass anlass);
+  /** Confirms the Buchungen of an operation with one message to the address stored there. */
+  List<Dispatch> sendBuchungsbestaetigung(List<BuchungId> buchungen, Reason reason);
 
-  /** Erinnert an diese Buchungen — je Sprechtag, Adresse und Kind eine Nachricht. */
-  List<Versand> erinnere(List<BuchungId> buchungen);
+  /** Sends an Erinnerung of these Buchungen — one message per Sprechtag, address and Schüler. */
+  List<Dispatch> sendErinnerung(List<BuchungId> buchungen);
 
-  /** Meldet die Absage an alle aktiven Buchungen dieses Sprechtags, je Adresse und Kind einmal. */
-  List<Versand> sageAb(SprechtagId sprechtag);
+  /** Sends the Absage to all active Buchungen of this Sprechtag, once per address and Schüler. */
+  List<Dispatch> sendAbsage(SprechtagId sprechtag);
 
   /**
-   * Meldet den Ausfall dieser (eben entfallenen) Buchungen — je Sprechtag, Adresse und Kind eine
-   * Nachricht. Ist {@code nachbuchbar}, führt die Nachricht über den Elternlink zurück in die
-   * Buchung.
+   * Reports the Ausfall of these Buchungen (which just became entfallen) — one message per
+   * Sprechtag, address and Schüler. If {@code nachbuchbar}, the message leads back into the Buchung
+   * through the Zugangs-Link.
    */
-  List<Versand> meldeAusfall(List<BuchungId> buchungen, boolean nachbuchbar);
+  List<Dispatch> sendAusfall(List<BuchungId> buchungen, boolean nachbuchbar);
 
   /**
-   * Eine Nachricht: die Buchungen, die sie trug, und ihr Ausgang. Ihr Ergebnis gilt für jede dieser
+   * A message: the Buchungen it carried and its outcome. Its result holds for every one of these
    * Buchungen.
    */
-  record Versand(List<BuchungId> buchungen, Zustellergebnis ergebnis) {
+  record Dispatch(List<BuchungId> buchungen, ZustellungResult result) {
 
-    public Versand {
+    public Dispatch {
       buchungen = List.copyOf(buchungen);
     }
   }

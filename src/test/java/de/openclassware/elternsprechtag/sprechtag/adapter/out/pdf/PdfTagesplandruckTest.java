@@ -2,10 +2,10 @@ package de.openclassware.elternsprechtag.sprechtag.adapter.out.pdf;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Drucken.Datei;
-import de.openclassware.elternsprechtag.sprechtag.application.port.out.Tagesplandruck.Blatt;
-import de.openclassware.elternsprechtag.sprechtag.application.port.out.Tagesplandruck.Kopf;
-import de.openclassware.elternsprechtag.sprechtag.application.port.out.Tagesplandruck.Zeile;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.PrintTagesplan.PrintedFile;
+import de.openclassware.elternsprechtag.sprechtag.application.port.out.TagesplanPrinter.Header;
+import de.openclassware.elternsprechtag.sprechtag.application.port.out.TagesplanPrinter.Row;
+import de.openclassware.elternsprechtag.sprechtag.application.port.out.TagesplanPrinter.Sheet;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.time.LocalDate;
@@ -30,31 +30,32 @@ import org.openpdf.text.pdf.parser.PdfTextExtractor;
 class PdfTagesplandruckTest {
 
   private static final LocalDateTime STAND = LocalDateTime.of(2026, 10, 2, 14, 37);
-  private static final Kopf KOPF =
-      new Kopf("Herbstsprechtag", LocalDate.of(2026, 11, 12), "Aula Nordbau", null);
+  private static final Header KOPF =
+      new Header("Herbstsprechtag", LocalDate.of(2026, 11, 12), "Aula Nordbau", null);
   private static final String PDF_MUELLER = "2026-10-02_1437_Herbstsprechtag_MÜL.pdf";
 
   private final PdfTagesplandruck druck = new PdfTagesplandruck();
 
-  private static Zeile gebucht(LocalTime zeit, String schueler, String eltern, String notiz) {
-    return new Zeile(zeit, false, schueler, "5a", "Deutsch", eltern, notiz, null);
+  private static Row gebucht(LocalTime zeit, String schueler, String eltern, String notiz) {
+    return new Row(zeit, false, schueler, "5a", "Deutsch", eltern, notiz, null);
   }
 
-  private static Zeile frei(LocalTime zeit) {
-    return new Zeile(zeit, true, null, null, null, null, null, null);
+  private static Row frei(LocalTime zeit) {
+    return new Row(zeit, true, null, null, null, null, null, null);
   }
 
-  private static Blatt mueller(Zeile... zeilen) {
-    return new Blatt("MÜL", "Müller, Anna", List.of(zeilen));
+  private static Sheet mueller(Row... zeilen) {
+    return new Sheet("MÜL", "Müller, Anna", List.of(zeilen));
   }
 
   /** Der Text des einen PDFs im ZIP — für die Tests, die nur ein Blatt drucken. */
-  private String einzigesBlatt(Blatt blatt) throws IOException {
+  private String einzigesBlatt(Sheet blatt) throws IOException {
     return einzigesBlatt(KOPF, blatt);
   }
 
-  private String einzigesBlatt(Kopf kopf, Blatt blatt) throws IOException {
-    Map<String, byte[]> eintraege = entpacke(druck.gebuendelt(kopf, List.of(blatt), STAND).inhalt());
+  private String einzigesBlatt(Header kopf, Sheet blatt) throws IOException {
+    Map<String, byte[]> eintraege =
+        entpacke(druck.printBundle(kopf, List.of(blatt), STAND).content());
     assertThat(eintraege).hasSize(1);
     return text(eintraege.values().iterator().next());
   }
@@ -79,16 +80,16 @@ class PdfTagesplandruckTest {
 
   @Test
   void ohneOrt_entfaelltDieOrtsangabe() throws IOException {
-    Kopf ohneOrt = new Kopf("Herbstsprechtag", LocalDate.of(2026, 11, 12), null, null);
+    Header ohneOrt = new Header("Herbstsprechtag", LocalDate.of(2026, 11, 12), null, null);
 
     assertThat(einzigesBlatt(ohneOrt, mueller())).contains("Herbstsprechtag").doesNotContain("Ort:");
   }
 
   @Test
   void entfernteAngaben_zeigenDenVermerkStattDerNotiz() throws IOException {
-    Blatt blatt =
+    Sheet blatt =
         mueller(
-            new Zeile(LocalTime.of(15, 0), false, "Schüler 1", "5a", "D", "Eltern 1", null,
+            new Row(LocalTime.of(15, 0), false, "Schüler 1", "5a", "D", "Eltern 1", null,
                 LocalDate.of(2026, 9, 30)));
 
     // Der Vermerk bricht in der schmalen Notizspalte um.
@@ -99,8 +100,8 @@ class PdfTagesplandruckTest {
 
   @Test
   void anonymisierterSprechtag_erklaertDiePlatzhalter() throws IOException {
-    Kopf anonymisiert =
-        new Kopf("Herbstsprechtag", LocalDate.of(2026, 11, 12), null, LocalDate.of(2027, 3, 1));
+    Header anonymisiert =
+        new Header("Herbstsprechtag", LocalDate.of(2026, 11, 12), null, LocalDate.of(2027, 3, 1));
 
     assertThat(einzigesBlatt(anonymisiert, mueller()))
         .contains("Personenbezogene Angaben am 1. März 2027 entfernt");
@@ -113,14 +114,14 @@ class PdfTagesplandruckTest {
 
   @Test
   void namenAusserhalbVonWinAnsi_kommenUnversehrtAufsBlatt() throws IOException {
-    Blatt blatt = mueller(gebucht(LocalTime.of(15, 0), "Ayşe Yılmaz", "Łukasz Wójcik", null));
+    Sheet blatt = mueller(gebucht(LocalTime.of(15, 0), "Ayşe Yılmaz", "Łukasz Wójcik", null));
 
     assertThat(einzigesBlatt(blatt)).contains("Ayşe Yılmaz", "Łukasz Wójcik");
   }
 
   @Test
   void vieleZeilen_brechenUmMitKopfzeileUndSeitenzahlAufJederSeite() throws IOException {
-    Zeile[] zeilen =
+    Row[] zeilen =
         IntStream.range(0, 30)
             .mapToObj(
                 i ->
@@ -129,9 +130,9 @@ class PdfTagesplandruckTest {
                         "Kind " + i,
                         "Eltern " + i,
                         "Eine längere Notiz, die in ihrer Zelle umbrechen muss, Nummer " + i))
-            .toArray(Zeile[]::new);
+            .toArray(Row[]::new);
     byte[] pdf =
-        entpacke(druck.gebuendelt(KOPF, List.of(mueller(zeilen)), STAND).inhalt())
+        entpacke(druck.printBundle(KOPF, List.of(mueller(zeilen)), STAND).content())
             .get(PDF_MUELLER);
 
     PdfReader leser = new PdfReader(pdf);
@@ -149,17 +150,17 @@ class PdfTagesplandruckTest {
 
   @Test
   void zip_enthaeltJeBlattEinPdf_auchEinLeeres() throws IOException {
-    Blatt berg = new Blatt("BER", "Berg, Tom", List.of());
+    Sheet berg = new Sheet("BER", "Berg, Tom", List.of());
 
-    Datei datei =
-        druck.gebuendelt(
+    PrintedFile datei =
+        druck.printBundle(
             KOPF,
             List.of(mueller(gebucht(LocalTime.of(15, 0), "Lena Schmidt", "Petra", null)), berg),
             STAND);
 
     assertThat(datei.name()).isEqualTo("2026-10-02_1437_Herbstsprechtag_Tagesplaene.zip");
-    assertThat(datei.medientyp()).isEqualTo("application/zip");
-    Map<String, byte[]> eintraege = entpacke(datei.inhalt());
+    assertThat(datei.mediaType()).isEqualTo("application/zip");
+    Map<String, byte[]> eintraege = entpacke(datei.content());
     assertThat(eintraege.keySet())
         .containsExactly(PDF_MUELLER, "2026-10-02_1437_Herbstsprechtag_BER.pdf");
     assertThat(text(eintraege.get("2026-10-02_1437_Herbstsprechtag_BER.pdf")))
@@ -168,15 +169,15 @@ class PdfTagesplandruckTest {
 
   @Test
   void zip_machtDoppelteNamenEindeutig() throws IOException {
-    Datei datei = druck.gebuendelt(KOPF, List.of(mueller(), mueller()), STAND);
+    PrintedFile datei = druck.printBundle(KOPF, List.of(mueller(), mueller()), STAND);
 
-    assertThat(entpacke(datei.inhalt()).keySet())
+    assertThat(entpacke(datei.content()).keySet())
         .containsExactly(PDF_MUELLER, "2026-10-02_1437_Herbstsprechtag_MÜL-2.pdf");
   }
 
   @Test
   void dateiname_ohneKuerzel_nimmtDenNamen() {
-    Blatt ohneKuerzel = new Blatt(null, "Kramer, Jan", List.of());
+    Sheet ohneKuerzel = new Sheet(null, "Kramer, Jan", List.of());
 
     assertThat(Dateinamen.plan(KOPF, ohneKuerzel, STAND))
         .isEqualTo("2026-10-02_1437_Herbstsprechtag_Kramer-Jan.pdf");
@@ -185,8 +186,8 @@ class PdfTagesplandruckTest {
   @Test
   void dateinamen_kuerzenDenTitelUndErsetzenUnzulaessiges() {
     String langerTitel = "Elternsprechtag: Jahrgänge 5/6 * Schuljahr 2026/27 — zweiter Termin";
-    Kopf kopf = new Kopf(langerTitel, LocalDate.of(2026, 11, 12), null, null);
-    Blatt blatt = new Blatt("Ö", "Egal", List.of());
+    Header kopf = new Header(langerTitel, LocalDate.of(2026, 11, 12), null, null);
+    Sheet blatt = new Sheet("Ö", "Egal", List.of());
 
     String name = Dateinamen.plan(kopf, blatt, STAND);
 

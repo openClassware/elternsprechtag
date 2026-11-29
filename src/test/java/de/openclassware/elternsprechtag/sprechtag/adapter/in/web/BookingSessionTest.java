@@ -3,8 +3,8 @@ package de.openclassware.elternsprechtag.sprechtag.adapter.in.web;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchen.BuchungsWunsch;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchungsoptionen.LehrkraftOption;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchungsoptionen.SlotOption;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewBuchungOptions.LehrkraftOption;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewBuchungOptions.SlotOption;
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.BookingSession.SlotState;
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.BookingSession.Verfuegbarkeit;
 import java.time.LocalTime;
@@ -87,7 +87,7 @@ class BookingSessionTest {
     assertThat(session.hatAuswahl()).isTrue();
 
     // Derselbe Termin ist jetzt belegt -> Auswahl muss verworfen werden.
-    SlotOption belegt = new SlotOption(frei.terminId(), frei.zeit(), false);
+    SlotOption belegt = new SlotOption(frei.terminId(), frei.time(), false);
     session.reload(List.of(lehrkraftMitId(a, belegt)));
 
     assertThat(session.hatAuswahl()).isFalse();
@@ -258,7 +258,7 @@ class BookingSessionTest {
     // A ist zwischenzeitlich vergeben, B bleibt frei.
     session.reload(
         List.of(
-            lehrkraftMitId(a, new SlotOption(aSlot.terminId(), aSlot.zeit(), false)),
+            lehrkraftMitId(a, new SlotOption(aSlot.terminId(), aSlot.time(), false)),
             lehrkraftMitId(b, bSlot)));
 
     assertThat(session.notiz(a.lehrauftragId())).isEmpty();
@@ -324,9 +324,9 @@ class BookingSessionTest {
   private static LehrkraftOption lehrkraftMitId(LehrkraftOption vorlage, SlotOption... slots) {
     return new LehrkraftOption(
         vorlage.lehrauftragId(),
-        vorlage.lehrerId(),
+        vorlage.lehrkraftId(),
         vorlage.kuerzel(),
-        vorlage.lehrerName(),
+        vorlage.lehrkraftName(),
         vorlage.faecher(),
         List.of(slots));
   }

@@ -6,39 +6,39 @@ import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagId;
 import java.util.Optional;
 
 /**
- * Aggregat-Repository des Sprechtags: lädt und speichert ganze Aggregate — der Schreibweg in die
- * Datenbank. Read-Modelle gehen den anderen Weg, über {@link SprechtagAnsichten}.
+ * Aggregate repository of the Sprechtag: loads and saves whole aggregates — the write path into the
+ * database. Read models go the other way, through {@link SprechtagQueries}.
  */
 public interface Sprechtage {
 
-  Optional<Sprechtag> lade(SprechtagId id);
+  Optional<Sprechtag> load(SprechtagId id);
 
   /**
-   * Der Sprechtag hinter einem Elternlink. Gehört hierher und nicht zu den Ansichten: Der Zugang
-   * entscheidet, ob überhaupt gebucht werden darf, und diese Frage wird am Aggregat beantwortet.
+   * The Sprechtag behind a Zugangs-Link. Belongs here and not to the queries: the access decides
+   * whether a Buchung may be made at all, and this question is answered at the aggregate.
    */
-  Optional<Sprechtag> ladeNachAccessToken(AccessToken token);
+  Optional<Sprechtag> loadByAccessToken(AccessToken token);
 
   /**
-   * Schreibt das ganze Aggregat. Gibt nichts zurück: Der Aufrufer behält das Aggregat in der Hand,
-   * das er verändert hat — samt seiner noch nicht abgeholten Ereignisse.
+   * Writes the whole aggregate. Returns nothing: the caller keeps the aggregate they changed in
+   * their hands — together with its domain events not pulled yet.
    *
-   * <p><b>Ein Aggregat ist nach dem Speichern verbraucht</b> (wie bei {@link Termine}): Der Adapter
-   * hebt die Version in der Datenbank, das Aggregat trägt sie unveränderlich. Wer weiterarbeiten
-   * will, lädt neu.
+   * <p><b>An aggregate is used up after saving</b> (as with {@link Termine}): the adapter raises
+   * the version in the database, the aggregate carries it immutably. Whoever wants to go on working
+   * loads anew.
    *
-   * @throws org.springframework.dao.OptimisticLockingFailureException wenn der Sprechtag seit dem
-   *     Laden verändert wurde
+   * @throws org.springframework.dao.OptimisticLockingFailureException if the Sprechtag has been
+   *     changed since loading
    */
-  void speichere(Sprechtag sprechtag);
+  void save(Sprechtag sprechtag);
 
   /**
-   * Entfernt das ganze Aggregat — nur für den Entwurf, ob er einer ist, entscheidet vorher das
-   * Aggregat. Wie {@link #speichere} gegen die geladene Version geprüft: Was seit dem Laden
-   * veröffentlicht oder geändert wurde, bleibt stehen.
+   * Deletes the whole aggregate — only for the Entwurf; whether it is one is decided by the
+   * aggregate beforehand. Checked against the loaded version like {@link #save}: what has been
+   * veröffentlicht or changed since loading stays.
    *
-   * @throws org.springframework.dao.OptimisticLockingFailureException wenn der Sprechtag seit dem
-   *     Laden verändert oder entfernt wurde
+   * @throws org.springframework.dao.OptimisticLockingFailureException if the Sprechtag has been
+   *     changed or deleted since loading
    */
-  void entferne(Sprechtag sprechtag);
+  void delete(Sprechtag sprechtag);
 }

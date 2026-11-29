@@ -7,8 +7,8 @@ import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import de.openclassware.elternsprechtag.sprechtag.adapter.Formats;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchungsoptionen.LehrkraftOption;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchungsoptionen.SlotOption;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewBuchungOptions.LehrkraftOption;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewBuchungOptions.SlotOption;
 
 /**
  * Eine Zeile der Auswahl-Zusammenfassung: Lehrkraft mit Uhrzeit, ihre Fächer und, sofern
@@ -62,7 +62,7 @@ public class AuswahlZeile extends Div {
     main.addClassName("elternsprechtag-view__summary-main");
     main.setText(
         getTranslation(
-            "elternsprechtag.summary.row", lehrkraft.lehrerName(), Formats.time(slot.zeit())));
+            "elternsprechtag.summary.row", lehrkraft.lehrkraftName(), Formats.time(slot.time())));
 
     Div sub = new Div();
     sub.addClassName("elternsprechtag-view__summary-sub");

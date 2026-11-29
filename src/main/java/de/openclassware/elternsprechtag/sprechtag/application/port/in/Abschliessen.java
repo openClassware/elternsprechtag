@@ -1,17 +1,17 @@
 package de.openclassware.elternsprechtag.sprechtag.application.port.in;
 
 /**
- * Use Case: Sprechtage abschließen — sie haben stattgefunden, die Auswertung bleibt lesbar. Einen
- * Handabschluss gibt es nicht (#166).
+ * Use case: abschließen Sprechtage — they have taken place, the Auswertung stays readable. There is
+ * no Abschluss by hand (#166).
  */
 public interface Abschliessen {
 
   /**
-   * Ein Lauf des täglichen Abschluss-Schedulers (Issue #124): schließt jeden veröffentlichten
-   * Sprechtag ab, dessen Endzeit verstrichen ist. „Der Nachmittag ist vorbei" stellt die Maschine
-   * fest, nicht der Organizer.
+   * One run of the daily Abschluss scheduler (Issue #124): closes every veröffentlichter Sprechtag
+   * whose end time has passed. "The afternoon is over" is established by the machine, not by the
+   * Organizer.
    *
-   * @return wie viele Sprechtage in diesem Lauf abgeschlossen wurden
+   * @return how many Sprechtage were abgeschlossen in this run
    */
-  int schliesseVorbeiAb();
+  int abschliessenAllPast();
 }

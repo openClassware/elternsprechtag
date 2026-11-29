@@ -1,6 +1,6 @@
 package de.openclassware.elternsprechtag.sprechtag.adapter.out.persistence;
 
-import de.openclassware.elternsprechtag.sprechtag.domain.Buchungsstatus;
+import de.openclassware.elternsprechtag.sprechtag.domain.BuchungStatus;
 import java.time.LocalDateTime;
 import java.util.UUID;
 import lombok.AllArgsConstructor;
@@ -33,7 +33,7 @@ class BuchungZeile {
 
   @Id private UUID id;
   private LocalDateTime erstelltAm;
-  private Buchungsstatus status;
+  private BuchungStatus status;
   private String schuelerName;
   private String elternName;
   private String elternEmail;

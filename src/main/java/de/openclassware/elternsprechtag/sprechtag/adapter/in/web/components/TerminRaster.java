@@ -5,7 +5,7 @@ import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import de.openclassware.elternsprechtag.sprechtag.adapter.Formats;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchungsoptionen.SlotOption;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewBuchungOptions.SlotOption;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -68,7 +68,7 @@ public class TerminRaster extends Div {
       SlotOption slot, SlotZustand zustand, Consumer<SlotOption> onSelect, Runnable onDeselect) {
     Div slotEl = new Div();
     slotEl.addClassName("elternsprechtag-view__slot");
-    slotEl.add(new Span(Formats.time(slot.zeit())));
+    slotEl.add(new Span(Formats.time(slot.time())));
 
     switch (zustand) {
       case BELEGT -> slotEl.addClassName("elternsprechtag-view__slot--belegt");

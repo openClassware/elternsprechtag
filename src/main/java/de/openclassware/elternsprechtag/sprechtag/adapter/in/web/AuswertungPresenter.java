@@ -1,22 +1,22 @@
 package de.openclassware.elternsprechtag.sprechtag.adapter.in.web;
 
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.AngabenEntfernen;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Auswerten;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Auswerten.BuchungsZeile;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Auswerten.LehrkraftPlan;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Auswerten.NichtErreicht;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Auswerten.SprechtagAuswertung;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Drucken;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Drucken.Datei;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.EntfallenLassen;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.EntfallenLassen.Ergebnis;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.EntfallenLassen.Angebot;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewAuswertung;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewAuswertung.BuchungRow;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewAuswertung.LehrkraftPlan;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewAuswertung.NotReached;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewAuswertung.SprechtagAuswertung;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.PrintTagesplan;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.PrintTagesplan.PrintedFile;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.RecordAusfall;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.RecordAusfall.Result;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.RecordAusfall.Offer;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Stornieren;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Umbuchen;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Umbuchen.SlotOption;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Umbuchen.UmbuchAnfrage;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.Umbuchen.UmbuchenRequest;
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.SprechtagMeldungen.Meldung;
-import de.openclassware.elternsprechtag.sprechtag.domain.Mailart;
+import de.openclassware.elternsprechtag.sprechtag.domain.MailType;
 import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagStatus;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -31,15 +31,15 @@ import org.springframework.stereotype.Component;
 @Component
 class AuswertungPresenter {
 
-  private final Auswerten auswerten;
+  private final ViewAuswertung auswerten;
   private final Stornieren stornieren;
   private final Umbuchen umbuchen;
-  private final EntfallenLassen entfallenLassen;
+  private final RecordAusfall entfallenLassen;
   private final AngabenEntfernen angabenEntfernen;
-  private final Drucken drucken;
+  private final PrintTagesplan drucken;
 
   Optional<SprechtagAuswertung> werteAus(UUID sprechtagId) {
-    return auswerten.werteAus(sprechtagId);
+    return auswerten.viewAuswertung(sprechtagId);
   }
 
   /**
@@ -68,7 +68,7 @@ class AuswertungPresenter {
   /**
    * Ob die Ansicht die Sammelaktion „Lehrkraft fällt aus" anbietet. Dieselbe Bedingung wie beim
    * Storno und aus demselben Grund: Verbindlich ist sie ohnehin erst im
-   * {@code EntfallenLassen}-Use-Case — die Route ist per URL für jeden Status erreichbar.
+   * {@code RecordAusfall}-Use-Case — die Route ist per URL für jeden Status erreichbar.
    */
   boolean darfAusfallErfassen(SprechtagAuswertung auswertung) {
     return auswertung.status() == SprechtagStatus.VEROEFFENTLICHT;
@@ -90,12 +90,12 @@ class AuswertungPresenter {
    * Die Arbeitsliste „Nicht erreicht" (Issue #110). Leer heißt: kein Block — auch dann nicht, wenn
    * der Sprechtag schon anonymisiert ist; anonymisierte Buchungen führt die Liste ohnehin nicht.
    */
-  List<NichtErreicht> nichtErreicht(SprechtagAuswertung auswertung) {
-    return auswertung.nichtErreicht();
+  List<NotReached> nichtErreicht(SprechtagAuswertung auswertung) {
+    return auswertung.notReached();
   }
 
   /** Der i18n-Schlüssel, unter dem die Liste eine Nachrichtenart nennt. */
-  String nachrichtSchluessel(Mailart art) {
+  String nachrichtSchluessel(MailType art) {
     return switch (art) {
       case BESTAETIGUNG -> "auswertung.nicht-erreicht.art.bestaetigung";
       case ERINNERUNG -> "auswertung.nicht-erreicht.art.erinnerung";
@@ -118,14 +118,14 @@ class AuswertungPresenter {
    * und an einem veröffentlichten Sprechtag nur für eine stornierte Buchung — eine geltende Zusage
    * läuft dort über das Storno mit entfernten Angaben. Verbindlich prüft der Termin.
    */
-  boolean darfAngabenEntfernen(SprechtagAuswertung auswertung, BuchungsZeile zeile) {
+  boolean darfAngabenEntfernen(SprechtagAuswertung auswertung, BuchungRow zeile) {
     return hatAktionsspalte(auswertung)
         && zeile.anonymisiertAm() == null
         && (zeile.storniert() || auswertung.status() != SprechtagStatus.VEROEFFENTLICHT);
   }
 
   /** Ob diese Zeile Storno und Umbuchen anbietet — nur eine geltende Zusage, nur veröffentlicht. */
-  boolean darfStornieren(SprechtagAuswertung auswertung, BuchungsZeile zeile) {
+  boolean darfStornieren(SprechtagAuswertung auswertung, BuchungRow zeile) {
     return darfStornieren(auswertung) && !zeile.storniert();
   }
 
@@ -133,7 +133,7 @@ class AuswertungPresenter {
    * Der Vermerk „Angaben entfernt am …" an der Zeile. Nach dem Anonymisierungs-Lauf erklärt der
    * Hinweis über der Tabelle alles, der Vermerk an jeder Zeile wäre nur Wiederholung.
    */
-  Optional<LocalDate> entferntVermerk(SprechtagAuswertung auswertung, BuchungsZeile zeile) {
+  Optional<LocalDate> entferntVermerk(SprechtagAuswertung auswertung, BuchungRow zeile) {
     if (auswertung.anonymisiertAm() != null) {
       return Optional.empty();
     }
@@ -144,7 +144,7 @@ class AuswertungPresenter {
    * Das Etikett unter der Uhrzeit einer stornierten Zeile: „entfallen", wenn der Ausfall der
    * Lehrkraft sie zurückgenommen hat, sonst „storniert". Eine geltende Zusage trägt keins.
    */
-  Optional<String> zustandsEtikett(BuchungsZeile zeile) {
+  Optional<String> zustandsEtikett(BuchungRow zeile) {
     if (!zeile.storniert()) {
       return Optional.empty();
     }
@@ -154,7 +154,7 @@ class AuswertungPresenter {
 
   /** Ob es den Schalter „Stornierte anzeigen" braucht — nur, wenn es Stornierte gibt. */
   boolean hatStornierte(SprechtagAuswertung auswertung) {
-    return auswertung.plaene().stream().anyMatch(plan -> !plan.stornierte().isEmpty());
+    return auswertung.plans().stream().anyMatch(plan -> !plan.stornierte().isEmpty());
   }
 
   /**
@@ -162,14 +162,14 @@ class AuswertungPresenter {
    * stornierten dazwischen — chronologisch, eine stornierte vor einer späteren Buchung desselben
    * Slots.
    */
-  List<BuchungsZeile> sichtbareZeilen(LehrkraftPlan plan, boolean stornierteAnzeigen) {
+  List<BuchungRow> sichtbareZeilen(LehrkraftPlan plan, boolean stornierteAnzeigen) {
     if (!stornierteAnzeigen || plan.stornierte().isEmpty()) {
-      return plan.zeilen();
+      return plan.rows();
     }
-    List<BuchungsZeile> alle = new ArrayList<>(plan.stornierte());
-    alle.addAll(plan.zeilen());
+    List<BuchungRow> alle = new ArrayList<>(plan.stornierte());
+    alle.addAll(plan.rows());
     // Stabil sortiert: Bei gleicher Startzeit bleibt die stornierte vor der geltenden stehen.
-    alle.sort(Comparator.comparing(BuchungsZeile::startzeit));
+    alle.sort(Comparator.comparing(BuchungRow::startTime));
     return alle;
   }
 
@@ -184,7 +184,7 @@ class AuswertungPresenter {
    */
   Optional<Meldung> storniere(UUID buchungId, boolean angabenEntfernen) {
     try {
-      stornieren.storniere(buchungId, angabenEntfernen);
+      stornieren.stornieren(buchungId, angabenEntfernen);
       return Optional.empty();
     } catch (RuntimeException fehler) {
       return Optional.of(SprechtagMeldungen.zu(fehler));
@@ -204,7 +204,7 @@ class AuswertungPresenter {
    */
   Optional<Meldung> entferneAngaben(UUID buchungId) {
     try {
-      angabenEntfernen.entferne(buchungId);
+      angabenEntfernen.angabenEntfernen(buchungId);
       return Optional.empty();
     } catch (RuntimeException fehler) {
       return Optional.of(SprechtagMeldungen.zu(fehler));
@@ -216,7 +216,7 @@ class AuswertungPresenter {
    * Umbuchen-Dialogs. Reicht nur durch: Die Auswahl trifft {@code Umbuchen} selbst.
    */
   List<SlotOption> freieSlots(UUID buchungId) {
-    return umbuchen.freieSlots(buchungId);
+    return umbuchen.buchbareSlots(buchungId);
   }
 
   /**
@@ -226,7 +226,7 @@ class AuswertungPresenter {
    */
   Optional<Meldung> umbuche(UUID buchungId, UUID neuerTerminId) {
     try {
-      umbuchen.umbuche(new UmbuchAnfrage(buchungId, neuerTerminId));
+      umbuchen.umbuchen(new UmbuchenRequest(buchungId, neuerTerminId));
       return Optional.empty();
     } catch (RuntimeException fehler) {
       return Optional.of(SprechtagMeldungen.zu(fehler));
@@ -238,8 +238,8 @@ class AuswertungPresenter {
    * können — das Angebot des Ausfall-Dialogs. Reicht nur durch: Die Auswahl trifft der Dialog,
    * verbindlich entschieden wird in {@link #entfalleLassen(List)}.
    */
-  Angebot ausfallAngebot(UUID sprechtagId, UUID lehrkraftId) {
-    return entfallenLassen.angebot(sprechtagId, lehrkraftId);
+  Offer ausfallAngebot(UUID sprechtagId, UUID lehrkraftId) {
+    return entfallenLassen.offer(sprechtagId, lehrkraftId);
   }
 
   /**
@@ -249,15 +249,15 @@ class AuswertungPresenter {
    */
   AusfallAusgang entfalleLassen(List<UUID> terminIds) {
     try {
-      return AusfallAusgang.erfolg(entfallenLassen.entfallenLassen(terminIds));
+      return AusfallAusgang.erfolg(entfallenLassen.recordAusfall(terminIds));
     } catch (RuntimeException fehler) {
       return AusfallAusgang.weigerung(SprechtagMeldungen.zu(fehler));
     }
   }
 
   /** Ergebnis der Sammelaktion — entweder das echte Ergebnis oder die Begründung der Weigerung. */
-  record AusfallAusgang(Ergebnis ergebnis, Meldung weigerung) {
-    static AusfallAusgang erfolg(Ergebnis ergebnis) {
+  record AusfallAusgang(Result ergebnis, Meldung weigerung) {
+    static AusfallAusgang erfolg(Result ergebnis) {
       return new AusfallAusgang(ergebnis, null);
     }
 
@@ -280,7 +280,7 @@ class AuswertungPresenter {
     List<LehrkraftPlan> plaene =
         lehrerId == null
             ? alle
-            : alle.stream().filter(plan -> plan.lehrerId().equals(lehrerId)).toList();
+            : alle.stream().filter(plan -> plan.lehrkraftId().equals(lehrerId)).toList();
     Namenssuche suche = Namenssuche.nach(suchbegriff);
     List<LehrkraftPlan> treffer = suche.filtere(plaene, stornierteAnzeigen);
     Optional<String> keinTreffer =
@@ -305,11 +305,11 @@ class AuswertungPresenter {
    * immer der vollständige Tag jeder Lehrkraft.
    */
   boolean darfDrucken(SprechtagAuswertung auswertung) {
-    return !auswertung.plaene().isEmpty();
+    return !auswertung.plans().isEmpty();
   }
 
   /** Reicht den Druck an den Use Case durch — er lädt selbst, frisch aus der Datenbank. */
-  Optional<Datei> drucke(UUID sprechtagId) {
-    return drucken.druckePlaene(sprechtagId);
+  Optional<PrintedFile> drucke(UUID sprechtagId) {
+    return drucken.printTagesplaene(sprechtagId);
   }
 }

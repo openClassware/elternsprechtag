@@ -1,7 +1,7 @@
 package de.openclassware.elternsprechtag.sprechtag.application.service;
 
 import de.openclassware.elternsprechtag.sprechtag.application.port.out.Lehrauftraege;
-import de.openclassware.elternsprechtag.sprechtag.application.port.out.Lehrauftraege.LehrauftragDaten;
+import de.openclassware.elternsprechtag.sprechtag.application.port.out.Lehrauftraege.LehrauftragData;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -27,15 +27,15 @@ final class Lehrkraftauswahl {
    * Die Lehrkräfte dieser Klassen, dedupliziert und nach Nachname sortiert. Mehrere Klassen ergeben
    * eine Liste — eine Lehrkraft, die zwei teilnehmende Klassen unterrichtet, erscheint einmal.
    */
-  static List<LehrauftragDaten> jeLehrkraft(Lehrauftraege lehrauftraege, List<UUID> klasseIds) {
-    Map<UUID, LehrauftragDaten> auftragJeLehrkraft = new LinkedHashMap<>();
+  static List<LehrauftragData> jeLehrkraft(Lehrauftraege lehrauftraege, List<UUID> klasseIds) {
+    Map<UUID, LehrauftragData> auftragJeLehrkraft = new LinkedHashMap<>();
     for (UUID klasseId : klasseIds) {
-      for (LehrauftragDaten auftrag : lehrauftraege.fuerKlasse(klasseId)) {
-        auftragJeLehrkraft.putIfAbsent(auftrag.lehrkraft().wert(), auftrag);
+      for (LehrauftragData auftrag : lehrauftraege.forKlasse(klasseId)) {
+        auftragJeLehrkraft.putIfAbsent(auftrag.lehrkraft().value(), auftrag);
       }
     }
-    List<LehrauftragDaten> auftraege = new ArrayList<>(auftragJeLehrkraft.values());
-    auftraege.sort(Comparator.comparing(LehrauftragDaten::nachname, String.CASE_INSENSITIVE_ORDER));
+    List<LehrauftragData> auftraege = new ArrayList<>(auftragJeLehrkraft.values());
+    auftraege.sort(Comparator.comparing(LehrauftragData::lastName, String.CASE_INSENSITIVE_ORDER));
     return auftraege;
   }
 }

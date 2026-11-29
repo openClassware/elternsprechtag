@@ -1,7 +1,7 @@
 package de.openclassware.elternsprechtag.sprechtag.adapter.out.persistence;
 
-import de.openclassware.elternsprechtag.sprechtag.application.port.out.SprechtagAnsichten;
-import de.openclassware.elternsprechtag.sprechtag.domain.ErinnerungsVorlauf;
+import de.openclassware.elternsprechtag.sprechtag.application.port.out.SprechtagQueries;
+import de.openclassware.elternsprechtag.sprechtag.domain.ErinnerungLeadTime;
 import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagId;
 import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagStatus;
 import java.time.LocalDate;
@@ -25,7 +25,7 @@ import org.springframework.stereotype.Component;
  */
 @RequiredArgsConstructor
 @Component
-class SprechtagAnsichtenJdbcAdapter implements SprechtagAnsichten {
+class SprechtagAnsichtenJdbcAdapter implements SprechtagQueries {
 
   private static final String ZEILEN =
       """
@@ -83,7 +83,7 @@ class SprechtagAnsichtenJdbcAdapter implements SprechtagAnsichten {
   private final NamedParameterJdbcTemplate jdbc;
 
   @Override
-  public List<SprechtagZeile> alle() {
+  public List<SprechtagRow> all() {
     // Zwei Statements statt eines Joins: Der Join vervielfachte jede Kopfzeile je Klasse, und die
     // Klassen sind nur eine Id-Liste. Zwei Abfragen für die ganze Liste, nicht zwei je Zeile.
     Map<UUID, List<UUID>> klassenJeSprechtag = new LinkedHashMap<>();
@@ -100,7 +100,7 @@ class SprechtagAnsichtenJdbcAdapter implements SprechtagAnsichten {
         Map.of(),
         (rs, zeile) -> {
           UUID id = rs.getObject("id", UUID.class);
-          return new SprechtagZeile(
+          return new SprechtagRow(
               id,
               rs.getString("titel"),
               rs.getDate("start_date").toLocalDate(),
@@ -115,8 +115,8 @@ class SprechtagAnsichtenJdbcAdapter implements SprechtagAnsichten {
   }
 
   @Override
-  public Optional<Kopf> kopf(SprechtagId id) {
-    Map<String, Object> parameter = Map.of("id", id.wert());
+  public Optional<Header> header(SprechtagId id) {
+    Map<String, Object> parameter = Map.of("id", id.value());
     // Erst die Klassen, dann der Kopf: So entsteht der Record einmal fertig statt zweimal.
     List<UUID> klasseIds = jdbc.queryForList(KLASSEN_EINES, parameter, UUID.class);
     return jdbc
@@ -124,8 +124,8 @@ class SprechtagAnsichtenJdbcAdapter implements SprechtagAnsichten {
             KOPF,
             parameter,
             (rs, zeile) ->
-                new Kopf(
-                    SprechtagId.von(rs.getObject("id", UUID.class)),
+                new Header(
+                    SprechtagId.of(rs.getObject("id", UUID.class)),
                     rs.getString("titel"),
                     rs.getDate("start_date").toLocalDate(),
                     rs.getString("location"),
@@ -139,30 +139,30 @@ class SprechtagAnsichtenJdbcAdapter implements SprechtagAnsichten {
   }
 
   @Override
-  public List<ErinnerungsKandidat> mitErinnerung() {
+  public List<ErinnerungCandidate> withErinnerung() {
     return jdbc.query(
         MIT_ERINNERUNG,
         Map.of(),
         (rs, zeile) ->
-            new ErinnerungsKandidat(
-                SprechtagId.von(rs.getObject("id", UUID.class)),
+            new ErinnerungCandidate(
+                SprechtagId.of(rs.getObject("id", UUID.class)),
                 rs.getDate("start_date").toLocalDate(),
-                ErinnerungsVorlauf.valueOf(rs.getString("erinnerung_vorlauf"))));
+                ErinnerungLeadTime.valueOf(rs.getString("erinnerung_vorlauf"))));
   }
 
   @Override
-  public List<SprechtagId> abschlussKandidaten(LocalDate heute) {
+  public List<SprechtagId> abschlussCandidates(LocalDate heute) {
     return jdbc.query(
         ABSCHLUSS_KANDIDATEN,
         Map.of("heute", heute),
-        (rs, zeile) -> SprechtagId.von(rs.getObject("id", UUID.class)));
+        (rs, zeile) -> SprechtagId.of(rs.getObject("id", UUID.class)));
   }
 
   @Override
-  public List<SprechtagId> anonymisierungsKandidaten(LocalDate spaetestensAm) {
+  public List<SprechtagId> anonymisierungCandidates(LocalDate spaetestensAm) {
     return jdbc.query(
         ANONYMISIERUNGS_KANDIDATEN,
         Map.of("spaetestensAm", spaetestensAm),
-        (rs, zeile) -> SprechtagId.von(rs.getObject("id", UUID.class)));
+        (rs, zeile) -> SprechtagId.of(rs.getObject("id", UUID.class)));
   }
 }

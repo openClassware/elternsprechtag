@@ -1,9 +1,9 @@
 package de.openclassware.elternsprechtag.sprechtag.adapter.in.event;
 
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Benachrichtigen;
-import de.openclassware.elternsprechtag.sprechtag.domain.AusfallErfasst;
-import de.openclassware.elternsprechtag.sprechtag.domain.BuchungenBestaetigt;
-import de.openclassware.elternsprechtag.sprechtag.domain.ErinnerungFaellig;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.SendBenachrichtigungen;
+import de.openclassware.elternsprechtag.sprechtag.domain.AusfallRecorded;
+import de.openclassware.elternsprechtag.sprechtag.domain.BuchungenConfirmed;
+import de.openclassware.elternsprechtag.sprechtag.domain.ErinnerungDue;
 import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagAbgesagt;
 import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.annotation.Async;
@@ -13,7 +13,7 @@ import org.springframework.transaction.event.TransactionalEventListener;
 
 /**
  * Der Eingang für die gebündelten Vorgangs-Ereignisse: Er reicht jedes an den
- * {@link Benachrichtigen}-Use-Case weiter — erst <em>nach Commit</em>
+ * {@link SendBenachrichtigungen}-Use-Case weiter — erst <em>nach Commit</em>
  * ({@link TransactionPhase#AFTER_COMMIT}), damit der Vorgang festgeschrieben ist, bevor der Versand
  * beginnt (er kann ihn nie zurückrollen), und {@link Async} in einem eigenen Thread, damit
  * Organizer, Eltern und Scheduler sofort weiterkommen, ohne auf den Mailserver zu warten.
@@ -30,29 +30,29 @@ import org.springframework.transaction.event.TransactionalEventListener;
 @Component
 class BenachrichtigungListener {
 
-  private final Benachrichtigen benachrichtigen;
+  private final SendBenachrichtigungen benachrichtigen;
 
   @Async
   @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
-  void onBuchungenBestaetigt(BuchungenBestaetigt ereignis) {
-    benachrichtigen.bestaetige(ereignis);
+  void onBuchungenBestaetigt(BuchungenConfirmed ereignis) {
+    benachrichtigen.sendBuchungsbestaetigung(ereignis);
   }
 
   @Async
   @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
-  void onErinnerungFaellig(ErinnerungFaellig ereignis) {
-    benachrichtigen.erinnere(ereignis);
+  void onErinnerungFaellig(ErinnerungDue ereignis) {
+    benachrichtigen.sendErinnerung(ereignis);
   }
 
   @Async
   @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
   void onSprechtagAbgesagt(SprechtagAbgesagt ereignis) {
-    benachrichtigen.sageAb(ereignis);
+    benachrichtigen.sendAbsage(ereignis);
   }
 
   @Async
   @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
-  void onAusfallErfasst(AusfallErfasst ereignis) {
-    benachrichtigen.meldeAusfall(ereignis);
+  void onAusfallErfasst(AusfallRecorded ereignis) {
+    benachrichtigen.sendAusfall(ereignis);
   }
 }

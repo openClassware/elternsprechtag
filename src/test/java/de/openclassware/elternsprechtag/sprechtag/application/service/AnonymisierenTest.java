@@ -7,13 +7,13 @@ import de.openclassware.elternsprechtag.SprechtagKontextTestConfig;
 import de.openclassware.elternsprechtag.sprechtag.AbstractServiceTest;
 import de.openclassware.elternsprechtag.sprechtag.ServiceTest;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Anonymisieren;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Auswerten.BuchungsZeile;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Auswerten.LehrkraftPlan;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Auswerten.SprechtagAuswertung;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Nachtragen.NachtragsAnfrage;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Nachtragen.NachtragsWunsch;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.Nachtragen.NachtragenRequest;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.Nachtragen.NachtragenWunsch;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewAuswertung.BuchungRow;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewAuswertung.LehrkraftPlan;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewAuswertung.SprechtagAuswertung;
 import de.openclassware.elternsprechtag.sprechtag.domain.Buchung;
-import de.openclassware.elternsprechtag.sprechtag.domain.Buchungsstatus;
+import de.openclassware.elternsprechtag.sprechtag.domain.BuchungStatus;
 import de.openclassware.elternsprechtag.sprechtag.domain.Sprechtag;
 import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagStatus;
 import de.openclassware.elternsprechtag.sprechtag.domain.Termin;
@@ -58,18 +58,18 @@ class AnonymisierenTest extends AbstractServiceTest {
             15,
             SprechtagStatus.ENTWURF,
             klasse);
-    veroeffentlichen.veroeffentliche(sprechtag.id().wert());
+    veroeffentlichen.veroeffentlichen(sprechtag.id().value());
     return new Fixture(sprechtag, lehrauftrag);
   }
 
   /** Über den Organizer-Nachtrag: Er bleibt offen bis zum Abschluss, auch nach dem Datum. */
   private void buche(UUID lehrauftrag, Termin termin, String name) {
-    nachtragen.trageNach(
-        new NachtragsAnfrage(
+    nachtragen.nachtragen(
+        new NachtragenRequest(
             "Eltern " + name,
             "Kind " + name,
             name + "@example.com",
-            List.of(new NachtragsWunsch(lehrauftrag, termin.id().wert(), "Anliegen " + name))));
+            List.of(new NachtragenWunsch(lehrauftrag, termin.id().value(), "Anliegen " + name))));
   }
 
   @Test
@@ -78,9 +78,9 @@ class AnonymisierenTest extends AbstractServiceTest {
     buche(f.lehrauftrag(), alleTermine().get(0), "mueller");
     buche(f.lehrauftrag(), alleTermine().get(1), "schmidt");
     storniere(buchung -> buchung.familie().elternName().equals("Eltern schmidt"));
-    schliesseAb(f.sprechtag().id().wert());
+    schliesseAb(f.sprechtag().id().value());
 
-    int anzahl = anonymisieren.anonymisiere();
+    int anzahl = anonymisieren.anonymisieren();
 
     assertThat(anzahl).isEqualTo(1);
     List<Buchung> buchungen = alleBuchungen();
@@ -95,8 +95,8 @@ class AnonymisierenTest extends AbstractServiceTest {
             });
     assertThat(buchungen)
         .extracting(Buchung::status)
-        .containsExactly(Buchungsstatus.ZUGESAGT, Buchungsstatus.STORNIERT);
-    Sprechtag danach = ladeSprechtag(f.sprechtag().id().wert());
+        .containsExactly(BuchungStatus.ZUGESAGT, BuchungStatus.STORNIERT);
+    Sprechtag danach = ladeSprechtag(f.sprechtag().id().value());
     assertThat(danach.anonymisiertAm()).isPresent();
     // Issue #129: Der Lauf vermerkt auch an jeder Buchung — die Auswertung bietet dort kein
     // „Angaben entfernen" mehr an.
@@ -109,15 +109,15 @@ class AnonymisierenTest extends AbstractServiceTest {
   void anonymisiere_auchDenAbgesagtenSprechtag() {
     Fixture f = veroeffentlichterSprechtag(LocalDate.now().minusDays(31));
     buche(f.lehrauftrag(), alleTermine().get(0), "mueller");
-    absagen.sageAb(f.sprechtag().id().wert());
+    absagen.absagen(f.sprechtag().id().value());
 
-    int anzahl = anonymisieren.anonymisiere();
+    int anzahl = anonymisieren.anonymisieren();
 
     assertThat(anzahl).isEqualTo(1);
     assertThat(alleBuchungen())
         .singleElement()
         .satisfies(b -> assertThat(b.familie().email()).isEqualTo(EMAIL));
-    assertThat(ladeSprechtag(f.sprechtag().id().wert()).anonymisiertAm()).isPresent();
+    assertThat(ladeSprechtag(f.sprechtag().id().value()).anonymisiertAm()).isPresent();
   }
 
   /**
@@ -128,19 +128,19 @@ class AnonymisierenTest extends AbstractServiceTest {
   void anonymisiere_nachAbbruchVorDemVermerk_wiederholtDerNaechsteLaufDenSprechtag() {
     Fixture f = veroeffentlichterSprechtag(LocalDate.now().minusDays(31));
     buche(f.lehrauftrag(), alleTermine().get(0), "mueller");
-    schliesseAb(f.sprechtag().id().wert());
-    anonymisieren.anonymisiere();
+    schliesseAb(f.sprechtag().id().value());
+    anonymisieren.anonymisieren();
     // Der Abbruch zwischen letztem Termin und Vermerk, nachgestellt: Termine anonymisiert, kein
     // Vermerk. Der Stand ist anders nicht herzustellen, ohne einen Fehler einzuschleusen.
     jdbc.update("update sprechtage set anonymisiert_am = null");
 
-    int anzahl = anonymisieren.anonymisiere();
+    int anzahl = anonymisieren.anonymisieren();
 
     assertThat(anzahl).isEqualTo(1);
     assertThat(alleBuchungen())
         .singleElement()
         .satisfies(b -> assertThat(b.familie().elternName()).matches("Eltern-[0-9a-f]{8}-001"));
-    assertThat(ladeSprechtag(f.sprechtag().id().wert()).anonymisiertAm()).isPresent();
+    assertThat(ladeSprechtag(f.sprechtag().id().value()).anonymisiertAm()).isPresent();
   }
 
   /** Solange die Frist läuft, trägt die Auswertung keinen Vermerk — sie soll keinen Hinweis zeigen. */
@@ -148,13 +148,14 @@ class AnonymisierenTest extends AbstractServiceTest {
   void werteAus_vorAblaufDerFrist_ohneAnonymisierungsdatum() {
     Fixture f = veroeffentlichterSprechtag(LocalDate.now().minusDays(29));
     buche(f.lehrauftrag(), alleTermine().get(0), "mueller");
-    schliesseAb(f.sprechtag().id().wert());
-    anonymisieren.anonymisiere();
+    schliesseAb(f.sprechtag().id().value());
+    anonymisieren.anonymisieren();
 
-    SprechtagAuswertung auswertung = auswerten.werteAus(f.sprechtag().id().wert()).orElseThrow();
+    SprechtagAuswertung auswertung =
+        auswerten.viewAuswertung(f.sprechtag().id().value()).orElseThrow();
 
     assertThat(auswertung.anonymisiertAm()).isNull();
-    assertThat(auswertung.plaene().get(0).zeilen())
+    assertThat(auswertung.plans().get(0).rows())
         .singleElement()
         .satisfies(zeile -> assertThat(zeile.elternName()).isEqualTo("Eltern mueller"));
   }
@@ -169,32 +170,32 @@ class AnonymisierenTest extends AbstractServiceTest {
     Fixture f = veroeffentlichterSprechtag(LocalDate.now().minusDays(31));
     buche(f.lehrauftrag(), alleTermine().get(0), "mueller");
     buche(f.lehrauftrag(), alleTermine().get(2), "schmidt");
-    entfallenLassen.entfallenLassen(List.of(alleTermine().get(3).id().wert()));
-    schliesseAb(f.sprechtag().id().wert());
-    UUID sprechtagId = f.sprechtag().id().wert();
-    SprechtagAuswertung vorher = auswerten.werteAus(sprechtagId).orElseThrow();
-    assertThat(vorher.plaene().get(0).entfalleneAnzahl()).isEqualTo(1);
+    entfallenLassen.recordAusfall(List.of(alleTermine().get(3).id().value()));
+    schliesseAb(f.sprechtag().id().value());
+    UUID sprechtagId = f.sprechtag().id().value();
+    SprechtagAuswertung vorher = auswerten.viewAuswertung(sprechtagId).orElseThrow();
+    assertThat(vorher.plans().get(0).entfallenCount()).isEqualTo(1);
 
-    anonymisieren.anonymisiere();
+    anonymisieren.anonymisieren();
 
-    SprechtagAuswertung nachher = auswerten.werteAus(sprechtagId).orElseThrow();
+    SprechtagAuswertung nachher = auswerten.viewAuswertung(sprechtagId).orElseThrow();
     LocalDate tagDesLaufs = ladeSprechtag(sprechtagId).anonymisiertAm().orElseThrow().toLocalDate();
     assertThat(nachher.anonymisiertAm()).isEqualTo(tagDesLaufs);
-    assertThat(nachher.plaene())
+    assertThat(nachher.plans())
         .extracting(
-            LehrkraftPlan::lehrerId,
-            LehrkraftPlan::anzahl,
-            LehrkraftPlan::entfalleneAnzahl,
-            p -> p.zeilen().size())
+            LehrkraftPlan::lehrkraftId,
+            LehrkraftPlan::count,
+            LehrkraftPlan::entfallenCount,
+            p -> p.rows().size())
         .containsExactlyElementsOf(
-            vorher.plaene().stream()
-                .map(p -> tuple(p.lehrerId(), p.anzahl(), p.entfalleneAnzahl(), p.zeilen().size()))
+            vorher.plans().stream()
+                .map(p -> tuple(p.lehrkraftId(), p.count(), p.entfallenCount(), p.rows().size()))
                 .toList());
-    assertThat(nachher.plaene().get(0).zeilen())
-        .extracting(BuchungsZeile::startzeit, BuchungsZeile::klasse, BuchungsZeile::fach)
+    assertThat(nachher.plans().get(0).rows())
+        .extracting(BuchungRow::startTime, BuchungRow::klasse, BuchungRow::fach)
         .containsExactly(
             tuple(LocalTime.of(14, 0), "5a", "Deutsch"), tuple(LocalTime.of(14, 30), "5a", "Deutsch"));
-    assertThat(nachher.plaene().get(0).zeilen())
+    assertThat(nachher.plans().get(0).rows())
         .allSatisfy(
             zeile -> {
               assertThat(zeile.elternName()).matches("Eltern-[0-9a-f]{8}-00[12]");
@@ -207,11 +208,11 @@ class AnonymisierenTest extends AbstractServiceTest {
   void anonymisiere_zweiterLauf_laesstDenErledigtenSprechtagStehen() {
     Fixture f = veroeffentlichterSprechtag(LocalDate.now().minusDays(31));
     buche(f.lehrauftrag(), alleTermine().get(0), "mueller");
-    schliesseAb(f.sprechtag().id().wert());
-    anonymisieren.anonymisiere();
+    schliesseAb(f.sprechtag().id().value());
+    anonymisieren.anonymisieren();
     String pseudonym = alleBuchungen().get(0).familie().elternName();
 
-    int anzahl = anonymisieren.anonymisiere();
+    int anzahl = anonymisieren.anonymisieren();
 
     assertThat(anzahl).isZero();
     assertThat(alleBuchungen().get(0).familie().elternName()).isEqualTo(pseudonym);

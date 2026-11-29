@@ -4,28 +4,28 @@ import de.openclassware.elternsprechtag.schulorganisation.application.port.in.Ma
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Absagen;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.AngabenEntfernen;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Abschliessen;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Anlegen;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Auswerten;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Bearbeiten;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.CreateSprechtag;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewAuswertung;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.EditSprechtag;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchen;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchungsoptionen;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Duplizieren;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.EntfallenLassen;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Erinnern;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Klassenauswahl;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewBuchungOptions;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.DuplicateSprechtag;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.RecordAusfall;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.SendErinnerungen;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.SelectKlassen;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Loeschen;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Nachtragen;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Sprechtagsuebersicht;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Sprechtagszugang;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewSprechtagOverview;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.OpenZugangsLink;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Stornieren;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Umbuchen;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Veroeffentlichen;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.ZurueckAufEntwurf;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.RevertToEntwurf;
 import de.openclassware.elternsprechtag.sprechtag.application.port.out.Sprechtage;
 import de.openclassware.elternsprechtag.sprechtag.application.port.out.Termine;
 import de.openclassware.elternsprechtag.sprechtag.domain.Anmeldefrist;
 import de.openclassware.elternsprechtag.sprechtag.domain.Buchung;
-import de.openclassware.elternsprechtag.sprechtag.domain.ErinnerungsVorlauf;
+import de.openclassware.elternsprechtag.sprechtag.domain.ErinnerungLeadTime;
 import de.openclassware.elternsprechtag.sprechtag.domain.KlasseId;
 import de.openclassware.elternsprechtag.sprechtag.domain.LehrkraftId;
 import de.openclassware.elternsprechtag.sprechtag.domain.Schulkontakt;
@@ -81,26 +81,26 @@ public abstract class AbstractServiceTest {
 
   @Autowired protected Termine termine;
 
-  @Autowired protected Anlegen anlegen;
-  @Autowired protected Bearbeiten bearbeiten;
-  @Autowired protected Duplizieren duplizieren;
+  @Autowired protected CreateSprechtag anlegen;
+  @Autowired protected EditSprechtag bearbeiten;
+  @Autowired protected DuplicateSprechtag duplizieren;
   @Autowired protected Loeschen loeschen;
   @Autowired protected Veroeffentlichen veroeffentlichen;
   @Autowired protected Absagen absagen;
   @Autowired protected Abschliessen abschliessen;
-  @Autowired protected ZurueckAufEntwurf zurueckAufEntwurf;
-  @Autowired protected Klassenauswahl klassenauswahl;
-  @Autowired protected Sprechtagsuebersicht sprechtagsuebersicht;
-  @Autowired protected Sprechtagszugang sprechtagszugang;
+  @Autowired protected RevertToEntwurf zurueckAufEntwurf;
+  @Autowired protected SelectKlassen klassenauswahl;
+  @Autowired protected ViewSprechtagOverview sprechtagsuebersicht;
+  @Autowired protected OpenZugangsLink sprechtagszugang;
 
   @Autowired protected Buchen buchen;
   @Autowired protected Nachtragen nachtragen;
   @Autowired protected Stornieren stornieren;
   @Autowired protected Umbuchen umbuchen;
-  @Autowired protected Auswerten auswerten;
-  @Autowired protected Buchungsoptionen buchungsoptionen;
-  @Autowired protected Erinnern erinnern;
-  @Autowired protected EntfallenLassen entfallenLassen;
+  @Autowired protected ViewAuswertung auswerten;
+  @Autowired protected ViewBuchungOptions buchungsoptionen;
+  @Autowired protected SendErinnerungen erinnern;
+  @Autowired protected RecordAusfall entfallenLassen;
   @Autowired protected AngabenEntfernen angabenEntfernen;
 
   /** Nur zum Aufräumen und um Aggregate der Reihe nach einzusammeln — nie für Zusicherungen. */
@@ -134,13 +134,13 @@ public abstract class AbstractServiceTest {
   /** Alle Termin-Aggregate der Datenbank, chronologisch. */
   protected List<Termin> alleTermine() {
     return jdbc.queryForList("select id from termin order by startzeit", UUID.class).stream()
-        .map(id -> termine.lade(TerminId.von(id)).orElseThrow())
+        .map(id -> termine.load(TerminId.of(id)).orElseThrow())
         .toList();
   }
 
   /** Die Termine genau dieser Lehrkraft, chronologisch. */
   protected List<Termin> termineVon(UUID lehrkraftId) {
-    LehrkraftId lehrkraft = LehrkraftId.von(lehrkraftId);
+    LehrkraftId lehrkraft = LehrkraftId.of(lehrkraftId);
     return alleTermine().stream().filter(termin -> termin.lehrkraft().equals(lehrkraft)).toList();
   }
 
@@ -151,9 +151,9 @@ public abstract class AbstractServiceTest {
   protected void storniere(Predicate<Buchung> treffer) {
     for (Termin termin : alleTermine()) {
       for (Buchung buchung : termin.buchungen()) {
-        if (buchung.istAktiv() && treffer.test(buchung)) {
-          termin.storniere(buchung.id());
-          termine.speichere(termin);
+        if (buchung.isActive() && treffer.test(buchung)) {
+          termin.stornieren(buchung.id());
+          termine.save(termin);
           return;
         }
       }
@@ -213,7 +213,7 @@ public abstract class AbstractServiceTest {
       SprechtagStatus status,
       UUID... klassen) {
     return persistSprechtag(
-        titel, ort, datum, beginn, ende, slotMinuten, status, ErinnerungsVorlauf.KEINE, klassen);
+        titel, ort, datum, beginn, ende, slotMinuten, status, ErinnerungLeadTime.KEINE, klassen);
   }
 
   /** Wie oben, mit Erinnerungsvorlauf — den braucht nur der Erinnerungs-Scheduler. */
@@ -225,42 +225,42 @@ public abstract class AbstractServiceTest {
       LocalTime ende,
       int slotMinuten,
       SprechtagStatus status,
-      ErinnerungsVorlauf erinnerungsVorlauf,
+      ErinnerungLeadTime erinnerungsVorlauf,
       UUID... klassen) {
     Sprechtag sprechtag =
-        Sprechtag.entwirf(
+        Sprechtag.createEntwurf(
             titel,
             ort,
             null,
-            Schulkontakt.von(SCHULKONTAKT),
+            Schulkontakt.of(SCHULKONTAKT),
             datum,
             new Zeitfenster(beginn, ende),
-            Slotdauer.vonMinuten(slotMinuten),
-            Arrays.stream(klassen).map(KlasseId::von).toList(),
+            Slotdauer.ofMinutes(slotMinuten),
+            Arrays.stream(klassen).map(KlasseId::of).toList(),
             erinnerungsVorlauf,
-            Anmeldefrist.STANDARD);
+            Anmeldefrist.DEFAULT);
     switch (status) {
       case ENTWURF -> {}
-      case VEROEFFENTLICHT -> sprechtag.veroeffentliche();
+      case VEROEFFENTLICHT -> sprechtag.veroeffentlichen();
       case ABGESAGT -> {
-        sprechtag.veroeffentliche();
-        sprechtag.sageAb();
+        sprechtag.veroeffentlichen();
+        sprechtag.absagen();
       }
       case ABGESCHLOSSEN -> {
-        sprechtag.veroeffentliche();
-        sprechtag.schliesseAbWennVorbei(sprechtag.endzeit().plusMinutes(1));
+        sprechtag.veroeffentlichen();
+        sprechtag.abschliessenIfPast(sprechtag.endTime().plusMinutes(1));
       }
     }
     // Die Ereignisse der Fixture gehören niemandem: Sie sind nicht der Vorgang, den der Test prüft.
-    sprechtag.ereignisseAbholen();
-    sprechtage.speichere(sprechtag);
+    sprechtag.pullDomainEvents();
+    sprechtage.save(sprechtag);
     return sprechtag;
   }
 
   /** Der gespeicherte Stand eines Sprechtags — nach jedem Schreiben neu zu laden. */
   protected Sprechtag ladeSprechtag(UUID id) {
     return sprechtage
-        .lade(SprechtagId.von(id))
+        .load(SprechtagId.of(id))
         .orElseThrow();
   }
 
@@ -270,9 +270,9 @@ public abstract class AbstractServiceTest {
    */
   protected void schliesseAb(UUID id) {
     Sprechtag sprechtag = ladeSprechtag(id);
-    if (!sprechtag.schliesseAbWennVorbei(sprechtag.endzeit().plusMinutes(1))) {
+    if (!sprechtag.abschliessenIfPast(sprechtag.endTime().plusMinutes(1))) {
       throw new IllegalStateException("Nicht abschließbar im Status " + sprechtag.status());
     }
-    sprechtage.speichere(sprechtag);
+    sprechtage.save(sprechtag);
   }
 }

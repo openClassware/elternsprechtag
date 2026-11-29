@@ -1,6 +1,6 @@
 package de.openclassware.elternsprechtag.sprechtag.adapter.out.mail;
 
-import de.openclassware.elternsprechtag.sprechtag.application.port.out.BuchungsAnsichten.BelegZeile;
+import de.openclassware.elternsprechtag.sprechtag.application.port.out.BuchungQueries.ReceiptRow;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -18,9 +18,9 @@ import java.util.UUID;
 record Empfaenger(UUID sprechtagId, String elternEmail, String schuelerName, String klasse) {
 
   /** Gruppiert die Belege je Empfänger, in der Reihenfolge ihres ersten Auftretens. */
-  static Map<Empfaenger, List<BelegZeile>> gruppiere(List<BelegZeile> zeilen) {
-    Map<Empfaenger, List<BelegZeile>> gruppen = new LinkedHashMap<>();
-    for (BelegZeile zeile : zeilen) {
+  static Map<Empfaenger, List<ReceiptRow>> gruppiere(List<ReceiptRow> zeilen) {
+    Map<Empfaenger, List<ReceiptRow>> gruppen = new LinkedHashMap<>();
+    for (ReceiptRow zeile : zeilen) {
       gruppen
           .computeIfAbsent(
               new Empfaenger(

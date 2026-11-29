@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import de.openclassware.elternsprechtag.SprechtagKontextTestConfig;
 import de.openclassware.elternsprechtag.sprechtag.AbstractServiceTest;
 import de.openclassware.elternsprechtag.sprechtag.ServiceTest;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchen.BuchungsAnfrage;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchen.BuchungRequest;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchen.BuchungsWunsch;
 import de.openclassware.elternsprechtag.sprechtag.domain.Sprechtag;
 import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagStatus;
@@ -74,19 +74,20 @@ class StornoOhneVersandTest extends AbstractServiceTest {
             15,
             SprechtagStatus.ENTWURF,
             klasse);
-    veroeffentlichen.veroeffentliche(sprechtag.id().wert());
+    veroeffentlichen.veroeffentlichen(sprechtag.id().value());
     Termin termin = alleTermine().get(0);
     buchen.buchen(
-        new BuchungsAnfrage(
+        new BuchungRequest(
             "Eltern Müller",
             "Lukas Müller",
             "eltern.mueller@example.com",
-            List.of(new BuchungsWunsch(lehrauftrag, termin.id().wert(), null))));
+            List.of(new BuchungsWunsch(lehrauftrag, termin.id().value(), null))));
     // Die Bestätigungsmail der Buchung ist nicht Gegenstand dieses Tests.
     sender.reset();
-    UUID buchung = termine.lade(termin.id()).orElseThrow().aktiveBuchung().orElseThrow().id().wert();
+    UUID buchung =
+        termine.load(termin.id()).orElseThrow().activeBuchung().orElseThrow().id().value();
 
-    stornieren.storniere(buchung, false);
+    stornieren.stornieren(buchung, false);
 
     assertThat(sender.versucht).isEmpty();
     assertThat(sender.empfangen).isEmpty();

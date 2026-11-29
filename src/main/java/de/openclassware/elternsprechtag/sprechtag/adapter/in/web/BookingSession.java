@@ -1,8 +1,8 @@
 package de.openclassware.elternsprechtag.sprechtag.adapter.in.web;
 
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchen.BuchungsWunsch;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchungsoptionen.LehrkraftOption;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchungsoptionen.SlotOption;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewBuchungOptions.LehrkraftOption;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewBuchungOptions.SlotOption;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -180,7 +180,7 @@ class BookingSession {
     // Konflikt: derselbe Zeitpunkt ist bereits für eine andere Lehrkraft gewählt.
     for (Map.Entry<UUID, Wahl> entry : selection.entrySet()) {
       if (!entry.getKey().equals(activeLehrkraft.lehrauftragId())
-          && entry.getValue().slot().zeit().equals(slot.zeit())) {
+          && entry.getValue().slot().time().equals(slot.time())) {
         return SlotState.KONFLIKT;
       }
     }

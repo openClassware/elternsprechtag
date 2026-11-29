@@ -9,74 +9,77 @@ import java.time.LocalTime;
 import org.junit.jupiter.api.Test;
 
 /**
- * Der Wertebereich der Anmeldefrist (Issue #122): 0 bis 28 Tage vor dem Sprechtag. Die Obergrenze
- * fängt den Tippfehler ab — 40 statt 4 schlösse die Anmeldung wochenlang vorher.
+ * The value range of the Anmeldefrist (Issue #122): 0 to 28 days before the Sprechtag. The upper
+ * limit catches the typing error — 40 instead of 4 would close the Anmeldung weeks too early.
  */
 class AnmeldefristTest {
 
-  private static final LocalDate DATUM = LocalDate.of(2026, 3, 24);
-  private static final LocalTime BEGINN = LocalTime.of(15, 0);
+  private static final LocalDate DATE = LocalDate.of(2026, 3, 24);
+  private static final LocalTime START = LocalTime.of(15, 0);
 
   @Test
-  void amTagSelbst_istErlaubt() {
-    assertThat(Anmeldefrist.vonTagen(0).tageVorher()).isZero();
+  void onTheDayItself_isAllowed() {
+    assertThat(Anmeldefrist.ofDays(0).daysBefore()).isZero();
   }
 
   @Test
-  void vierWochenVorher_istErlaubt() {
-    assertThat(Anmeldefrist.vonTagen(28).tageVorher()).isEqualTo(28);
+  void fourWeeksBefore_isAllowed() {
+    assertThat(Anmeldefrist.ofDays(28).daysBefore()).isEqualTo(28);
   }
 
   @Test
-  void nachDemSprechtag_gibtEsNicht() {
-    assertThatThrownBy(() -> Anmeldefrist.vonTagen(-1))
+  void afterTheSprechtag_doesNotExist() {
+    assertThatThrownBy(() -> Anmeldefrist.ofDays(-1))
         .isInstanceOf(IllegalArgumentException.class);
   }
 
   @Test
-  void mehrAlsVierWochenVorher_gibtEsNicht() {
-    assertThatThrownBy(() -> Anmeldefrist.vonTagen(29))
+  void moreThanFourWeeksBefore_doesNotExist() {
+    assertThatThrownBy(() -> Anmeldefrist.ofDays(29))
         .isInstanceOf(IllegalArgumentException.class);
   }
 
-  /** Dieselbe Grenze, an der die Formularvalidierung fragt, bevor der Konstruktor wirft. */
+  /** The same limit the form validation asks at before the constructor throws. */
   @Test
-  void istZulaessig_folgtDemKonstruktor() {
-    assertThat(Anmeldefrist.istZulaessig(0)).isTrue();
-    assertThat(Anmeldefrist.istZulaessig(28)).isTrue();
-    assertThat(Anmeldefrist.istZulaessig(-1)).isFalse();
-    assertThat(Anmeldefrist.istZulaessig(29)).isFalse();
+  void isAllowed_followsTheConstructor() {
+    assertThat(Anmeldefrist.isAllowed(0)).isTrue();
+    assertThat(Anmeldefrist.isAllowed(28)).isTrue();
+    assertThat(Anmeldefrist.isAllowed(-1)).isFalse();
+    assertThat(Anmeldefrist.isAllowed(29)).isFalse();
   }
 
   @Test
-  void standardIstDerVortag() {
-    assertThat(Anmeldefrist.STANDARD.tageVorher()).isEqualTo(1);
+  void defaultIsTheDayBefore() {
+    assertThat(Anmeldefrist.DEFAULT.daysBefore()).isEqualTo(1);
   }
 
   @Test
-  void letzterTagIstDasDatumMinusDieTage() {
-    assertThat(Anmeldefrist.vonTagen(4).letzterTagFuer(DATUM)).isEqualTo(LocalDate.of(2026, 3, 20));
+  void lastDayIsTheDateMinusTheDays() {
+    assertThat(Anmeldefrist.ofDays(4).lastDayFor(DATE)).isEqualTo(LocalDate.of(2026, 3, 20));
   }
 
-  /** Ab 1 zählt der letzte Tag ganz — der Schluss ist die Mitternacht danach. */
+  /** From 1 on, the last day counts in full — the Anmeldeschluss is the midnight after it. */
   @Test
-  void abEinemTag_schliesstDieAnmeldungMitDemEndeDesLetztenTags() {
-    assertThat(Anmeldefrist.vonTagen(4).anmeldeschlussFuer(DATUM, BEGINN))
+  void fromOneDay_anmeldungClosesAtTheEndOfTheLastDay() {
+    assertThat(Anmeldefrist.ofDays(4).anmeldeschlussFor(DATE, START))
         .isEqualTo(LocalDateTime.of(2026, 3, 21, 0, 0));
-    assertThat(Anmeldefrist.vonTagen(1).anmeldeschlussFuer(DATUM, BEGINN))
-        .isEqualTo(DATUM.atStartOfDay());
+    assertThat(Anmeldefrist.ofDays(1).anmeldeschlussFor(DATE, START))
+        .isEqualTo(DATE.atStartOfDay());
   }
 
-  /** Issue #118 — bei 0 stünden sonst am Tag selbst Slots zur Wahl, die schon begonnen haben. */
+  /**
+   * Issue #118 — at 0, Slots that have already started would otherwise be selectable on the day
+   * itself.
+   */
   @Test
-  void beiNull_schliesstDieAnmeldungMitDemBeginn() {
-    assertThat(Anmeldefrist.vonTagen(0).anmeldeschlussFuer(DATUM, BEGINN))
-        .isEqualTo(DATUM.atTime(BEGINN));
+  void atZero_anmeldungClosesAtTheStart() {
+    assertThat(Anmeldefrist.ofDays(0).anmeldeschlussFor(DATE, START))
+        .isEqualTo(DATE.atTime(START));
   }
 
   @Test
-  void nurBeiNull_schliesstDieAnmeldungMitDemBeginn() {
-    assertThat(Anmeldefrist.vonTagen(0).schliesstMitBeginn()).isTrue();
-    assertThat(Anmeldefrist.vonTagen(1).schliesstMitBeginn()).isFalse();
+  void onlyAtZero_anmeldungClosesAtTheStart() {
+    assertThat(Anmeldefrist.ofDays(0).closesAtStart()).isTrue();
+    assertThat(Anmeldefrist.ofDays(1).closesAtStart()).isFalse();
   }
 }

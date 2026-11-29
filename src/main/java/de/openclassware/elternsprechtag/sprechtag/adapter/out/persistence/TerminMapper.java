@@ -10,7 +10,7 @@ import de.openclassware.elternsprechtag.sprechtag.domain.Notiz;
 import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagId;
 import de.openclassware.elternsprechtag.sprechtag.domain.Termin;
 import de.openclassware.elternsprechtag.sprechtag.domain.TerminId;
-import de.openclassware.elternsprechtag.sprechtag.domain.Zeitraum;
+import de.openclassware.elternsprechtag.sprechtag.domain.TimeRange;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -32,29 +32,29 @@ final class TerminMapper {
             .sorted(Comparator.comparing(BuchungZeile::getErstelltAm))
             .map(TerminMapper::zuBuchung)
             .toList();
-    return Termin.rekonstruiere(
-        TerminId.von(zeile.getId()),
-        SprechtagId.von(zeile.getSprechtagId()),
-        LehrkraftId.von(zeile.getLehrerId()),
-        new Zeitraum(zeile.getStartzeit(), zeile.getEndzeit()),
+    return Termin.reconstitute(
+        TerminId.of(zeile.getId()),
+        SprechtagId.of(zeile.getSprechtagId()),
+        LehrkraftId.of(zeile.getLehrerId()),
+        new TimeRange(zeile.getStartzeit(), zeile.getEndzeit()),
         zeile.getVerfuegbarkeit(),
         zeile.getVersion(),
         buchungen);
   }
 
   private static Buchung zuBuchung(BuchungZeile zeile) {
-    return Buchung.rekonstruiere(
-        BuchungId.von(zeile.getId()),
+    return Buchung.reconstitute(
+        BuchungId.of(zeile.getId()),
         zeile.getErstelltAm(),
         new Familie(zeile.getElternName(), zeile.getSchuelerName(), zeile.getElternEmail()),
         new Buchungsziel(
-            LehrauftragId.von(zeile.getLehrauftragId()),
-            LehrkraftId.von(zeile.getLehrkraftId()),
+            LehrauftragId.of(zeile.getLehrauftragId()),
+            LehrkraftId.of(zeile.getLehrkraftId()),
             zeile.getLehrkraftName(),
             zeile.getLehrkraftKuerzel(),
             zeile.getKlasseName(),
             zeile.getFachName()),
-        Notiz.vielleicht(zeile.getNotiz()).orElse(null),
+        Notiz.ofNullable(zeile.getNotiz()).orElse(null),
         zeile.getStatus(),
         zeile.getErinnerungVersendetAm(),
         zeile.getAnonymisiertAm());
@@ -66,33 +66,33 @@ final class TerminMapper {
       buchungen.add(zuZeile(buchung));
     }
     return new TerminZeile(
-        termin.id().wert(),
-        termin.zeitraum().beginn(),
-        termin.zeitraum().ende(),
-        termin.verfuegbarkeit(),
+        termin.id().value(),
+        termin.timeRange().start(),
+        termin.timeRange().end(),
+        termin.availability(),
         termin.version(),
-        termin.lehrkraft().wert(),
-        termin.sprechtag().wert(),
+        termin.lehrkraft().value(),
+        termin.sprechtag().value(),
         buchungen);
   }
 
   private static BuchungZeile zuZeile(Buchung buchung) {
-    Buchungsziel ziel = buchung.ziel();
+    Buchungsziel ziel = buchung.buchungsziel();
     return new BuchungZeile(
-        buchung.id().wert(),
-        buchung.erstelltAm(),
+        buchung.id().value(),
+        buchung.createdAt(),
         buchung.status(),
         buchung.familie().schuelerName(),
         buchung.familie().elternName(),
         buchung.familie().email(),
         buchung.notiz().map(Notiz::text).orElse(null),
-        ziel.herkunft().wert(),
-        ziel.lehrkraft().wert(),
+        ziel.origin().value(),
+        ziel.lehrkraft().value(),
         ziel.lehrkraftName(),
         ziel.lehrkraftKuerzel(),
         ziel.klasse(),
         ziel.fach(),
-        buchung.erinnerungVersendetAm().orElse(null),
+        buchung.erinnerungSentAt().orElse(null),
         buchung.anonymisiertAm().orElse(null));
   }
 }

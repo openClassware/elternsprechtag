@@ -1,10 +1,10 @@
 package de.openclassware.elternsprechtag.sprechtag.application.service;
 
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Sprechtagsuebersicht;
-import de.openclassware.elternsprechtag.sprechtag.application.port.out.BuchungsAnsichten;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewSprechtagOverview;
+import de.openclassware.elternsprechtag.sprechtag.application.port.out.BuchungQueries;
 import de.openclassware.elternsprechtag.sprechtag.application.port.out.Klassen;
-import de.openclassware.elternsprechtag.sprechtag.application.port.out.Klassen.KlasseDaten;
-import de.openclassware.elternsprechtag.sprechtag.application.port.out.SprechtagAnsichten;
+import de.openclassware.elternsprechtag.sprechtag.application.port.out.Klassen.KlasseData;
+import de.openclassware.elternsprechtag.sprechtag.application.port.out.SprechtagQueries;
 import de.openclassware.elternsprechtag.sprechtag.domain.Aufbewahrungsfrist;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -32,33 +32,33 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @RequiredArgsConstructor
 @Service
-class SprechtagsuebersichtService implements Sprechtagsuebersicht {
+class SprechtagsuebersichtService implements ViewSprechtagOverview {
 
-  private final SprechtagAnsichten ansichten;
-  private final BuchungsAnsichten buchungsAnsichten;
+  private final SprechtagQueries ansichten;
+  private final BuchungQueries buchungsAnsichten;
   private final Klassen klassen;
   private final Aufbewahrungsfrist frist;
 
   @Override
   @Transactional(readOnly = true)
-  public List<SprechtagZeile> alle() {
+  public List<SprechtagRow> all() {
     Map<UUID, String> namen = new LinkedHashMap<>();
-    for (KlasseDaten klasse : klassen.alle()) {
+    for (KlasseData klasse : klassen.all()) {
       namen.put(klasse.id(), klasse.name());
     }
 
-    Map<UUID, Integer> nichtErreicht = buchungsAnsichten.nichtErreichtJeSprechtag();
+    Map<UUID, Integer> nichtErreicht = buchungsAnsichten.notReachedBySprechtag();
 
-    List<SprechtagZeile> zeilen = new ArrayList<>();
-    for (SprechtagAnsichten.SprechtagZeile roh : ansichten.alle()) {
+    List<SprechtagRow> zeilen = new ArrayList<>();
+    for (SprechtagQueries.SprechtagRow roh : ansichten.all()) {
       zeilen.add(
-          new SprechtagZeile(
+          new SprechtagRow(
               roh.id(),
-              roh.titel(),
-              roh.datum(),
-              roh.beginn(),
-              roh.ende(),
-              roh.ort(),
+              roh.title(),
+              roh.date(),
+              roh.start(),
+              roh.end(),
+              roh.location(),
               roh.status(),
               roh.accessToken(),
               // Der Port liefert die Klassen bereits alphabetisch; die Auswahl daraus erhält die
@@ -78,15 +78,15 @@ class SprechtagsuebersichtService implements Sprechtagsuebersicht {
    * beginnt. Umgesprungen wird erst mit dem Vermerk des Laufs; ein abgebrochener Lauf hat keinen
    * gesetzt und warnt deshalb weiter.
    */
-  private Datenfrist datenfrist(SprechtagAnsichten.SprechtagZeile roh) {
+  private Datenfrist datenfrist(SprechtagQueries.SprechtagRow roh) {
     return switch (roh.status()) {
       case ENTWURF, VEROEFFENTLICHT -> null;
       case ABGESCHLOSSEN, ABGESAGT ->
           roh.anonymisiertAm() != null
-              ? new Datenfrist(Datenfrist.Art.ENTFERNT_AM, roh.anonymisiertAm().toLocalDate())
+              ? new Datenfrist(Datenfrist.Type.REMOVED_ON, roh.anonymisiertAm().toLocalDate())
               : new Datenfrist(
-                  Datenfrist.Art.VERFUEGBAR_BIS,
-                  frist.verfuegbarBis(roh.datum().atTime(roh.ende())));
+                  Datenfrist.Type.AVAILABLE_UNTIL,
+                  frist.availableUntil(roh.date().atTime(roh.end())));
     };
   }
 }
