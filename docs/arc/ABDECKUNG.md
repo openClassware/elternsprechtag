@@ -284,7 +284,7 @@ in Phase 3.
 | Ort ändert sich kurzfristig | Eltern | — | darf fehlen | `location` bleibt änderbar; die Buchungsseite zeigt den aktuellen Stand, eine Nachricht geht nicht raus |
 | Ersatztermin wird automatisch zugeteilt | Eltern | — | bewusst nein | fehlt |
 | Double-Opt-In der Eltern-Adresse | Eltern | — | bewusst nein | fehlt |
-| Lehrkraft meldet ihren Ausfall selbst | Lehrkraft | — | bewusst nein | fehlt; `Lehrer` ist reines Stammdatum, kein Login |
+| Lehrkraft meldet ihren Ausfall selbst | Lehrkraft | — | bewusst nein | fehlt; `Lehrkraft` ist reines Stammdatum, kein Login |
 | Absage rückgängig machen | Organizer | — | bewusst nein | `ABGESAGT` ist Endzustand — das Aggregat weist jeden weiteren Übergang ab |
 
 ### Anmerkungen
@@ -428,7 +428,7 @@ Lehrkraft bekommt ihren Plan als Datei, nicht als Login.
 ### Anmerkungen
 
 **Der PDF-Export ersetzt den Lehrkraft-Zugang vollständig.** Der Versand geschieht außerhalb der App
-(Mail, Cloud, Chat) — `Lehrer` hat bewusst kein Mailfeld, und eines einzuführen hieße, einen
+(Mail, Cloud, Chat) — `Lehrkraft` hat bewusst kein Mailfeld, und eines einzuführen hieße, einen
 Verteilerkanal zu betreiben, für den es keinen Anlass gibt. Wer einer einzelnen Person nachreicht,
 nimmt ihre Datei aus dem ZIP.
 

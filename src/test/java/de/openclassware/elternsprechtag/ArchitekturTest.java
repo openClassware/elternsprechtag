@@ -13,7 +13,7 @@ import com.tngtech.archunit.core.importer.ImportOption;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.router.ParentLayout;
 import com.vaadin.flow.router.Route;
-import de.openclassware.elternsprechtag.schulorganisation.domain.Aggregat;
+import de.openclassware.elternsprechtag.schulorganisation.domain.Aggregate;
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.layouts.MainLayout;
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.layouts.SeitenLayout;
 import de.openclassware.elternsprechtag.sprechtag.domain.AggregateRoot;
@@ -78,11 +78,11 @@ class ArchitekturTest {
         .areAssignableTo(AggregateRoot.class)
         .or()
         .areDeclaredInClassesThat()
-        .areAssignableTo(Aggregat.class)
+        .areAssignableTo(Aggregate.class)
         .should()
         .haveRawType(assignableTo(AggregateRoot.class))
         .orShould()
-        .haveRawType(assignableTo(Aggregat.class))
+        .haveRawType(assignableTo(Aggregate.class))
         .as("Über eine Aggregat-Grenze führt eine typisierte Id, keine Objektnavigation")
         .check(klassen);
   }

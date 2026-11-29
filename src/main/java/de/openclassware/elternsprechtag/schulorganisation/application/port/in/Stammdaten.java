@@ -5,74 +5,73 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Die Leseseite dieses Kontexts nach außen — <b>der einzige Weg</b>, auf dem der Sprechtag-Kontext
- * Stammdaten erreicht (ADR 0003, per ArchUnit geprüft).
+ * The read side of this context to the outside — <b>the only way</b> for the Sprechtag context to
+ * reach Stammdaten (ADR 0003, checked by ArchUnit).
  *
- * <p>Dieser Kontext hat keinen Web-Adapter: Alles mit Oberfläche gehört dem Sprechtag. Was hier
- * steht, ist deshalb genau das, was drüben gebraucht wird, und nichts darüber hinaus — eine Abfrage
- * auf Vorrat wäre eine Zusage, die niemand einlöst.
+ * <p>This context has no web adapter: everything with a user interface belongs to the Sprechtag.
+ * What stands here is therefore exactly what is needed over there, and nothing beyond it — a query
+ * kept in stock would be a promise nobody redeems.
  *
- * <p>Die Grenze geht durch Java, nicht durch SQL: <b>Kein Statement joint über sie</b>. Wer Slots
- * und Lehrkräfte zusammen zeigen will, holt beides einzeln und fügt es im Use Case zusammen.
+ * <p>The boundary goes through Java, not through SQL: <b>no statement joins across it</b>. Whoever
+ * wants to show Slots and Lehrkräfte together fetches both separately and puts them together in the
+ * use case.
  *
- * <p>Ids sind hier bewusst nackte {@link UUID}s statt typisierter Ids: Die typisierten Ids beider
- * Kontexte sind verschiedene Typen für denselben Begriff, und einer von beiden über die Grenze
- * gereicht wäre genau die geteilte Abhängigkeit, die es nicht geben soll.
+ * <p>Ids are deliberately bare {@link UUID}s here instead of typed ids: the typed ids of the two
+ * contexts are different types for the same term, and passing one of them across the boundary would
+ * be exactly the shared dependency that must not exist.
  */
 public interface Stammdaten {
 
   /**
-   * Die aktiven Lehraufträge einer Klasse, nach Fachname aufsteigend — je Eintrag die Lehrkraft und
-   * ihr Fach.
+   * The active Lehraufträge of a Klasse, ascending by Fach name — per entry the Lehrkraft and their
+   * Fach.
    *
-   * <p>Daraus beantwortet der Sprechtag-Kontext beides, wonach er fragt: <em>welche Lehrkräfte</em>
-   * an einer Klasse hängen (je Lehrkraft der erste Eintrag) und <em>welche Fächer</em> eine
-   * Lehrkraft dort unterrichtet (alle ihre Einträge). Zwei getrennte Abfragen dafür wären zweimal
-   * dieselbe Zeilenmenge, einmal je Blickrichtung gefaltet — und die Faltung gehört dorthin, wo
-   * entschieden wird, was angezeigt wird.
+   * <p>From this the Sprechtag context answers both things it asks for: <em>which Lehrkräfte</em>
+   * are attached to a Klasse (the first entry per Lehrkraft) and <em>which Fächer</em> a Lehrkraft
+   * teaches there (all their entries). Two separate queries for that would be the same set of rows
+   * twice, folded once per viewing direction — and the folding belongs where it is decided what is
+   * displayed.
    *
-   * <p><b>Offen für den Import:</b> Stillgelegte fallen hier heraus, auch mitten in einem bereits
-   * veröffentlichten Sprechtag. Die Termine einer so stillgelegten Lehrkraft blieben dann
-   * materialisiert, verschwänden aber aus der Buchungsansicht — ihre freien Slots wären nicht mehr
-   * buchbar. Heute kann das nicht passieren, weil niemand etwas stilllegt; was beim Stilllegen
-   * während eines laufenden Sprechtags geschehen soll, wird mit dem Import entschieden (#140).
+   * <p><b>Open for the import:</b> stillgelegte ones drop out here, even in the middle of a
+   * Sprechtag that is already veröffentlicht. The Termine of a Lehrkraft stillgelegt this way would
+   * then stay created, but would disappear from the Buchung view — their free Slots would no longer
+   * be buchbar. Today this cannot happen, because nobody carries out a Stilllegen; what should
+   * happen on Stilllegen during a running Sprechtag will be decided with the import (#140).
    */
-  List<LehrauftragSchnappschuss> lehrauftraegeEinerKlasse(UUID klasseId);
+  List<LehrauftragSnapshot> lehrauftraegeByKlasse(UUID klasseId);
 
   /**
-   * Der Schnappschuss eines Lehrauftrags — das, was eine Buchung als Buchungsziel einfriert.
+   * The snapshot of a Lehrauftrag — what a Buchung freezes as its Buchungsziel.
    *
-   * <p>Liefert ihn <b>auch stillgelegt</b>: Eine Auswertung des letzten Schuljahrs muss lesbar
-   * bleiben, auch wenn es den Lehrauftrag im Angebot nicht mehr gibt.
+   * <p>Returns it <b>even when stillgelegt</b>: an Auswertung of the last school year must stay
+   * readable, even if the Lehrauftrag is no longer on offer.
    */
-  Optional<LehrauftragSchnappschuss> lehrauftrag(UUID lehrauftragId);
+  Optional<LehrauftragSnapshot> lehrauftrag(UUID lehrauftragId);
 
-  /** Die Klassen, aus denen ein Sprechtag wählen kann — aktiv, nach Namen aufsteigend. */
-  List<KlasseOption> waehlbareKlassen();
+  /** The Klassen a Sprechtag can select from — active, ascending by name. */
+  List<KlasseOption> selectableKlassen();
 
   /**
-   * Alle Klassen, <b>auch stillgelegte</b>, nach Namen aufsteigend.
+   * All Klassen, <b>including stillgelegte</b>, ascending by name.
    *
-   * <p>Die zweite Klassenliste ist kein Duplikat, sondern der Unterschied zwischen „was darf ein
-   * neuer Sprechtag einladen" und „wie heißt die Klasse, die dieser Sprechtag eingeladen hat". Ohne
-   * sie risse das Stilllegen einer Klasse einem bereits veröffentlichten Sprechtag den Namen weg —
-   * in der Übersicht des Organizers und in der Klassenauswahl der Eltern.
+   * <p>The second list of Klassen is no duplicate but the difference between "what may a new
+   * Sprechtag invite" and "what is the Klasse called that this Sprechtag has invited". Without it,
+   * the Stilllegen of a Klasse would tear the name away from an already
+   * veröffentlichter Sprechtag — in the Organizer's overview and in the Eltern's
+   * selection of the Klasse.
    */
-  List<KlasseOption> alleKlassen();
+  List<KlasseOption> allKlassen();
 
-  /**
-   * Ein Lehrauftrag mit den aufgelösten Namen. Flach: Der fremde Kontext bekommt Text, keine
-   * Aggregate.
-   */
-  record LehrauftragSchnappschuss(
+  /** A Lehrauftrag with the resolved names. Flat: the foreign context gets text, no aggregates. */
+  record LehrauftragSnapshot(
       UUID id,
       UUID lehrkraftId,
       String kuerzel,
-      String vorname,
-      String nachname,
+      String firstName,
+      String lastName,
       String klasse,
       String fach) {}
 
-  /** Eine wählbare Klasse — Id und Anzeigename, mehr braucht keine Ansicht. */
+  /** A selectable Klasse — id and display name, no view needs more. */
   record KlasseOption(UUID id, String name) {}
 }

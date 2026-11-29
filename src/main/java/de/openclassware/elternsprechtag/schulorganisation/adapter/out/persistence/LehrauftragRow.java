@@ -8,15 +8,16 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.annotation.Version;
+import org.springframework.data.relational.core.mapping.Column;
 import org.springframework.data.relational.core.mapping.Table;
 
 /**
- * Persistenzmodell des Lehrauftrags. Siehe {@link LehrkraftZeile} für die gemeinsamen Festlegungen.
+ * Persistence model of the Lehrauftrag. See {@link LehrkraftRow} for the common conventions.
  *
- * <p>Die drei Verweise stehen als nackte Fremdschlüssel-Spalten da und nicht als
- * {@code AggregateReference}: Spring Data JDBC würde daraus keine andere SQL-Anweisung machen, und
- * die Typisierung liegt ohnehin im Aggregat. {@code lehrer_id} heißt so, weil die Tabelle
- * {@code lehrer} heißt.
+ * <p>The three references stand here as bare foreign key columns and not as
+ * {@code AggregateReference}: Spring Data JDBC would not make a different SQL statement out of it,
+ * and the typing lies in the aggregate anyway. {@code lehrer_id} is called that because the table
+ * is called {@code lehrer}.
  */
 @Table("lehrauftrag")
 @Getter
@@ -24,10 +25,13 @@ import org.springframework.data.relational.core.mapping.Table;
 @NoArgsConstructor
 @AllArgsConstructor
 @EqualsAndHashCode(of = "id")
-class LehrauftragZeile {
+class LehrauftragRow {
 
   @Id private UUID id;
-  private UUID lehrerId;
+
+  @Column("lehrer_id")
+  private UUID lehrkraftId;
+
   private UUID klasseId;
   private UUID fachId;
   private boolean stillgelegt;

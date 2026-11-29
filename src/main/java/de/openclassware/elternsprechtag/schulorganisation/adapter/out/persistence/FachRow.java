@@ -8,31 +8,29 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.annotation.Version;
+import org.springframework.data.relational.core.mapping.Column;
 import org.springframework.data.relational.core.mapping.Table;
 
 /**
- * Persistenzmodell der Lehrkraft.
+ * Persistence model of the Fach. See {@link LehrkraftRow} for the common conventions.
  *
- * <p>Die Tabelle heißt {@code lehrer} und bleibt es: Sie stammt aus der Zeit vor dem Umbau, und ein
- * Umbenennen brächte eine Migration über eine Tabelle mit Fremdschlüsseln, ohne dass irgendjemand
- * außerhalb dieser Klasse davon etwas hätte. Nach außen heißt sie überall <b>Lehrkraft</b>
- * (siehe {@code docs/contexts/schulorganisation/GLOSSARY.md}).
- *
- * <p>Die Id vergibt die Domäne, nicht die Datenbank; Spring Data erkennt eine neue Zeile an
- * {@code version == 0} (ADR 0004).
+ * <p>The column is called {@code short_name}, the field {@code kuerzel} as in the domain — the
+ * {@code @Column} carries the difference.
  */
-@Table("lehrer")
+@Table("faecher")
 @Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @EqualsAndHashCode(of = "id")
-class LehrkraftZeile {
+class FachRow {
 
   @Id private UUID id;
-  private String vorname;
-  private String nachname;
+  private String name;
+
+  @Column("short_name")
   private String kuerzel;
+
   private boolean stillgelegt;
   @Version private long version;
 }

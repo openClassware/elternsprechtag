@@ -22,12 +22,13 @@ heißt teils zweierlei (`BookingSession` neben `Buchungsvorgang`, `CancelSprecht
 ### Was deutsch ist
 
 - **Glossarbegriff** ist, was in einem `GLOSSARY.md` (beide Kontexte) oder in `GLOSSARY-MAP.md`
-  **definiert** ist: als Überschrift, fett, als Code oder unter „Sprachgebrauch". Bloßer Fließtext
-  zählt nicht: `datum` → `date`, `ort` → `location`, `beginn` → `start`. `Zeitfenster`, `Rahmen`,
-  `Slot`, `Ausfall` und `Stammdaten` bleiben.
+  **definiert** ist: als Überschrift, fett, als Code oder unter „Sprachgebrauch". Definiert ist nur,
+  was ein Eintrag **einführt**; bloße Betonung und Verweise auf Klassen oder Methoden zählen nicht.
+  Auch Fließtext zählt nicht: `datum` → `date`, `ort` → `location`, `beginn` → `start`.
+  `Zeitfenster`, `Rahmen`, `Slot`, `Ausfall` und `Stammdaten` bleiben.
 - **Glossarverben** bleiben deutsch: buchen, stornieren, umbuchen, nachtragen, nachbuchen, absagen,
-  veröffentlichen, stilllegen, anonymisieren, löschen. Alle anderen Verben sind englisch
-  (`change…`, `is…`, `require…`, `load`, `save`).
+  veröffentlichen, abschließen, stilllegen, erteilen, anonymisieren, löschen. Alle anderen Verben
+  sind englisch (`change…`, `is…`, `require…`, `load`, `save`).
 - Domänentypen **ohne Definition** (`Ereignis`, `Zeitraum`, `Verfuegbarkeit`, `Anlass`, `Mailart`,
   `Zustellergebnis`, `Pflichttext`, `Aggregat`) werden übersetzt, z. B. `DomainEvent`, `TimeRange`,
   `Availability`.
@@ -99,7 +100,7 @@ heißt teils zweierlei (`BookingSession` neben `Buchungsvorgang`, `CancelSprecht
   - Gemischte Namen (`isStorniert`, `BuchungNotFoundException`) sind Absicht und lesen sich
     ungewohnt.
   - Bis die letzte Scheibe durch ist, stehen alte und neue Namen nebeneinander.
-  - Wer im Glossar etwas fett setzt oder streicht, ändert, was im Code deutsch heißt.
+  - Wer im Glossar einen Begriff einführt oder streicht, ändert, was im Code deutsch heißt.
   - Java-Feld und Spalte heißen nach der Umstellung stellenweise verschieden.
 - **Abgrenzung:** UI und Anwender-Doku bleiben deutsch. Datenbank, Konfiguration und Verhalten
   ändern sich nicht.

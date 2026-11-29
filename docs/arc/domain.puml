@@ -36,8 +36,8 @@ package "schulorganisation" <<Rectangle>> {
 
   class Lehrkraft <<Aggregat-Root>> {
     + id! : LehrkraftId
-    + vorname! : String
-    + nachname! : String
+    + firstName! : String
+    + lastName! : String
     + kuerzel! : String
     + stillgelegt! : boolean
   }

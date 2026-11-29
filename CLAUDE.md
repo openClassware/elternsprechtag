@@ -62,9 +62,11 @@ Alles Fachliche gehört in einen der beiden Kontexte. Die Grenze zwischen ihnen 
 `BuchungNotFoundException`) — [ADR 0008](docs/adr/0008-code-englisch-glossarbegriffe-deutsch.md).
 
 - **Glossarbegriff** ist, was in einem `GLOSSARY.md` oder in `GLOSSARY-MAP.md` **definiert** ist:
-  Überschrift, fett, Code oder „Sprachgebrauch". Fließtext zählt nicht (`date`, nicht `datum`).
+  Überschrift, fett, Code oder „Sprachgebrauch" — sofern der Eintrag den Begriff **einführt**. Bloße
+  Betonung, Verweise auf Klassen oder Methoden und Fließtext zählen nicht (`date`, nicht `datum`).
 - **Glossarverben** bleiben deutsch: buchen, stornieren, umbuchen, nachtragen, nachbuchen, absagen,
-  veröffentlichen, stilllegen, anonymisieren, löschen. Alle anderen Verben sind englisch.
+  veröffentlichen, abschließen, stilllegen, erteilen, anonymisieren, löschen. Alle anderen Verben
+  sind englisch.
 - Methoden im **Infinitiv** (`stornieren`), Ereignisse und Zustände im **Partizip**
   (`BuchungStorniert`, `isStorniert`).
 - Zusammensetzungen **Wort für Wort**, ohne Fugen-s vor einem englischen Wort (`BuchungRequest`);
