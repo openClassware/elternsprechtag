@@ -4,4 +4,4 @@
 --
 -- What it creates does not matter — needed is solely the entry in the history table that a
 -- subsequent run without this directory finds as "future".
-CREATE TABLE spaetere_schemaversion (id uuid PRIMARY KEY);
+CREATE TABLE later_schema_version (id uuid PRIMARY KEY);

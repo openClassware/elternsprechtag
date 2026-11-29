@@ -54,7 +54,7 @@ class DatabaseAfterRollbackTest {
     Flyway withFuture =
         Flyway.configure()
             .dataSource(dataSource)
-            .locations("classpath:db/migration", "classpath:db/zukunft")
+            .locations("classpath:db/migration", "classpath:db/future")
             .cleanDisabled(false)
             .load();
     withFuture.clean();

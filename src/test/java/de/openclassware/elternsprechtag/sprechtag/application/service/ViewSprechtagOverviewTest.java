@@ -79,7 +79,7 @@ class ViewSprechtagOverviewTest extends AbstractServiceTest {
    * Aufbewahrungsfrist.
    */
   @Test
-  void abgeschlossenBeforeTheRun_namesTheLastDayOfTheFrist() {
+  void abgeschlossenBeforeTheRun_namesTheLastDayOfTheAufbewahrungsfrist() {
     LocalDate date = LocalDate.now().minusDays(10);
     Fixture f = veroeffentlichterSprechtag(date);
     buchen(f.lehrauftrag(), allTermine().get(0), "mueller");
@@ -96,7 +96,7 @@ class ViewSprechtagOverviewTest extends AbstractServiceTest {
    * the same.
    */
   @Test
-  void abgesagtBeforeTheRun_namesTheLastDayOfTheFrist() {
+  void abgesagtBeforeTheRun_namesTheLastDayOfTheAufbewahrungsfrist() {
     LocalDate date = LocalDate.now().minusDays(10);
     Fixture f = veroeffentlichterSprechtag(date);
     buchen(f.lehrauftrag(), allTermine().get(0), "mueller");
