@@ -230,8 +230,8 @@ Eigenschaften, die zur Domäne gehören (nicht nur zur Technik):
   fallen — man kann nicht an zwei Tischen gleichzeitig sitzen. Die Regel wird beim Speichern
   durchgesetzt (`Buchen`-Use-Case, `ZeitkonfliktException`) und gilt innerhalb eines
   Buchungsvorgangs;
-  `BookingSession` zeigt sie zusätzlich vorab an, damit Eltern gar nicht erst in den Konflikt
-  laufen.
+  `BuchungsvorgangSession` zeigt sie zusätzlich vorab an, damit Eltern gar nicht erst in den
+  Konflikt laufen.
 - **Die Buchung hält alles fest, was sie bezeugt.** Weder die Familie noch das Buchungsziel sind
   Verweise: Beides steht an der Buchung selbst, mit dem Stand vom Buchungszeitpunkt. Eine Buchung
   bleibt dadurch vollständig lesbar, auch wenn sich die Stammdaten später ändern.
