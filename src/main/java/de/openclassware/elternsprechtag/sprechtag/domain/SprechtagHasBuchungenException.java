@@ -5,8 +5,8 @@ package de.openclassware.elternsprechtag.sprechtag.domain;
  *
  * <p>The way back deletes the created Termine — with Buchungen on them that would be a silent loss
  * of data, and the affected Familien would never learn of it. Whoever can no longer hold a
- * Sprechtag with Buchungen has to absagen it: that way sends Benachrichtigungen (`ABDECKUNG.md` Z.
- * 92).
+ * Sprechtag with Buchungen has to absagen it: that way sends Benachrichtigungen (`ABDECKUNG.md`
+ * line 92).
  */
 public class SprechtagHasBuchungenException extends RuntimeException {
 

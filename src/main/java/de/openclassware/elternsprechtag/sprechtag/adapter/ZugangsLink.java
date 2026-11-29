@@ -7,7 +7,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * The one place that builds the Zugangs-Link of a Sprechtag (Issue #109) — from the configured
- * public base URL and the access token. The link to share in the user interface and the link in the
+ * public base URL and the Access-Token. The link to share in the user interface and the link in the
  * Ausfall mail are thereby the same; the Organizer sees in advance what the Familien get.
  *
  * <p>Deliberately not from {@code window.location.origin}: the Organizer possibly sits in the
@@ -32,7 +32,7 @@ public class ZugangsLink {
     this.baseUrl = check(publicUrl);
   }
 
-  /** The absolute Zugangs-Link for this access token. */
+  /** The absolute Zugangs-Link for this Access-Token. */
   public String urlFor(String accessToken) {
     return baseUrl + "/" + PATH + "/" + accessToken;
   }
@@ -58,7 +58,10 @@ public class ZugangsLink {
     }
     String scheme = uri.getScheme();
     boolean webAddress = "http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme);
-    if (!webAddress || uri.getHost() == null || uri.getQuery() != null || uri.getFragment() != null) {
+    if (!webAddress
+        || uri.getHost() == null
+        || uri.getQuery() != null
+        || uri.getFragment() != null) {
       throw unusable(value);
     }
     while (value.endsWith("/")) {

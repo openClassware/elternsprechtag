@@ -13,7 +13,7 @@ public interface Veroeffentlichen {
   /**
    * How many Termine came into being in doing so. {@code 0} is no error, but worth a message: then
    * none of the selected Klassen has a Lehrauftrag, the Sprechtag is veröffentlicht and empty all
-   * the same (`ABDECKUNG.md` Z. 94).
+   * the same (`ABDECKUNG.md` line 94).
    *
    * <p>{@code anmeldungAlreadyBeendet} likewise: the Anmeldeschluss has already passed, Eltern
    * cannot make a Buchung through the link (Issue #122). It is veröffentlicht all the same — a

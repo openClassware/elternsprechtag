@@ -117,7 +117,11 @@ class BuchungsbestaetigungService {
               LOCALE,
               buchungsbestaetigung.sprechtagTitle(),
               Formats.dateLong(buchungsbestaetigung.date()));
-      sender.send(new Message(buchungsbestaetigung.empfaenger(), subject, buildText(buchungsbestaetigung, reason)));
+      sender.send(
+          new Message(
+              buchungsbestaetigung.empfaenger(),
+              subject,
+              buildText(buchungsbestaetigung, reason)));
       return List.of(new Dispatch(buchungen, ZustellungResult.ABGESCHICKT));
     } catch (RuntimeException e) {
       // Best-effort: neither a delivery problem nor an error while wording (missing text building
@@ -133,7 +137,8 @@ class BuchungsbestaetigungService {
    * Buchungsvorgang share address, Schüler and Sprechtag; they are derived from the first row. The
    * header comes from a second port — no join across the boundary of the aggregates.
    */
-  private Buchungsbestaetigung toBuchungsbestaetigung(List<ReceiptRow> rows, SprechtagQueries.Header header) {
+  private Buchungsbestaetigung toBuchungsbestaetigung(
+      List<ReceiptRow> rows, SprechtagQueries.Header header) {
     ReceiptRow first = rows.get(0);
     List<TerminPosition> termine = new ArrayList<>();
     for (ReceiptRow row : rows) {
@@ -198,7 +203,8 @@ class BuchungsbestaetigungService {
     // A paragraph of its own with a label of its own — the Schulkontakt is free text of several
     // lines and fits into no running sentence. It is mandatory from the Entwurf on, so it cannot be
     // missing here.
-    paragraphs.add(i18n.getTranslation("buchung.mail.schulkontakt", LOCALE, b.schulkontakt().trim()));
+    paragraphs.add(
+        i18n.getTranslation("buchung.mail.schulkontakt", LOCALE, b.schulkontakt().trim()));
     paragraphs.add(i18n.getTranslation("buchung.mail.closing", LOCALE, properties.getSchoolname()));
     return String.join("\n\n", paragraphs);
   }

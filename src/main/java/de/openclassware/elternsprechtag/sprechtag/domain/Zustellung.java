@@ -9,8 +9,8 @@ import java.util.Objects;
  *
  * <p>An aggregate of its own and no inner entity of the {@link Buchung}: the dispatch writes back
  * asynchronously after the commit, exactly when the Organizer goes on working on the same {@link
- * Termin}. Inside the Termin, every record would raise its version and in case of a conflict would
- * cost either the action of the Organizer or the record — for a state for which the Termin protects
+ * Termin}. Inside the Termin, every remark would raise its version and in case of a conflict would
+ * cost either the action of the Organizer or the remark — for a state for which the Termin protects
  * no invariant. The two are connected through the {@link BuchungId}.
  *
  * <p>Carries no personal Angaben; the Anonymisierung does not have to touch it.

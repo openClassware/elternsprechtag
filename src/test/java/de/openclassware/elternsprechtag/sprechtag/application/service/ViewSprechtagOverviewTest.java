@@ -139,8 +139,8 @@ class ViewSprechtagOverviewTest extends AbstractServiceTest {
   }
 
   /**
-   * A run that aborts before the mark has already anonymisiert the Termine — the list nevertheless
-   * only switches with the mark and keeps warning until then.
+   * A run that aborts before the remark has already anonymisiert the Termine — the list
+   * nevertheless only switches with the remark and keeps warning until then.
    */
   @Test
   void afterAnAbortedRun_keepsWarning() {
@@ -149,7 +149,7 @@ class ViewSprechtagOverviewTest extends AbstractServiceTest {
     buchen(f.lehrauftrag(), allTermine().get(0), "mueller");
     abschliessen(f.sprechtag().id().value());
     anonymisieren.anonymisieren();
-    // The abort between last Termin and mark, re-enacted as in AnonymisierenTest.
+    // The abort between last Termin and remark, re-enacted as in AnonymisierenTest.
     jdbc.update("update sprechtage set anonymisiert_am = null");
 
     SprechtagRow row = rowOf(f.sprechtag().id().value());

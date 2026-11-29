@@ -47,12 +47,14 @@ final class SprechtagMessages {
     }
   }
 
-  /** A veröffentlichter Sprechtag without a single Termin (`ABDECKUNG.md` Z. 94). */
+  /** A veröffentlichter Sprechtag without a single Termin (`ABDECKUNG.md` line 94). */
   static Message withoutTermine() {
     return Message.notice("sprechtag.notice.no-termine");
   }
 
-  /** Veröffentlicht, but the Anmeldeschluss is already past — the Zugangs-Link does not book. */
+  /**
+   * Veröffentlicht, but the Anmeldeschluss is already past — the Zugangs-Link accepts no Buchung.
+   */
   static Message anmeldungAlreadyBeendet() {
     return Message.notice("sprechtag.notice.anmeldung-beendet");
   }

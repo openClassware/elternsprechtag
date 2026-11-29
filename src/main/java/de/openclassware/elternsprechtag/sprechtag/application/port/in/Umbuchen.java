@@ -9,12 +9,12 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Use case: the Organizer moves an existing Buchung to another buchbarer Slot <b>of the same
- * Lehrkraft</b> — Storno and new Buchung in one go (ADR 0005), so that the Familie never stands
- * there without a Termin. Only the time of day changes: Familie, Notiz and the frozen Buchungsziel
- * move unchanged from the old into the new Buchung, without another look into the Schulorganisation
- * — that way the Umbuchen also works for a Buchung on a Lehrauftrag stillgelegt in the meantime. A
- * change of the Lehrkraft is expressly <b>no</b> Umbuchen.
+ * Use case: an existing Buchung is umgebucht by the Organizer to another buchbarer Slot <b>of the
+ * same Lehrkraft</b> — Storno and new Buchung in one go (ADR 0005), so that the Familie never
+ * stands there without a Termin. Only the time of day changes: Familie, Notiz and the frozen
+ * Buchungsziel move unchanged from the old into the new Buchung, without another look into the
+ * Schulorganisation — that way the Umbuchen also works for a Buchung on a Lehrauftrag stillgelegt
+ * in the meantime. A change of the Lehrkraft is expressly <b>no</b> Umbuchen.
  */
 public interface Umbuchen {
 
@@ -34,7 +34,7 @@ public interface Umbuchen {
    * unchanged. At the end publishes exactly one {@link
    * de.openclassware.elternsprechtag.sprechtag.domain.BuchungenConfirmed} with the reason {@link
    * de.openclassware.elternsprechtag.sprechtag.domain.Reason#UMBUCHUNG} — the Familie gets a mail
-   * that names the change, not the previous confirmation of receipt.
+   * that names the change, not the previous Buchungsbestätigung.
    *
    * @return the id of the new Buchung
    * @throws BuchungNotFoundException if the old Buchung does not exist
@@ -49,6 +49,6 @@ public interface Umbuchen {
   /** A buchbarer Slot of the same Lehrkraft in the Umbuchen dialog. */
   record SlotOption(UUID terminId, LocalTime time) {}
 
-  /** Which Buchung is to be moved to which Slot of the same Lehrkraft. */
+  /** Which Buchung is to be umgebucht to which Slot of the same Lehrkraft. */
   record UmbuchenRequest(UUID buchungId, UUID newTerminId) {}
 }

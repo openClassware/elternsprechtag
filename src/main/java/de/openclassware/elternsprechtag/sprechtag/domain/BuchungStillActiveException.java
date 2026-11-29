@@ -5,7 +5,7 @@ package de.openclassware.elternsprechtag.sprechtag.domain;
  *
  * <p>That would leave a ghost Termin behind: the Lehrkraft expects "Eltern-3f9a-001", nobody comes,
  * and no other Familie gets the Slot either. Before the Sprechtag a deletion request is therefore a
- * Storno with removed Angaben — first stornieren, then remove.
+ * Storno with entfernte Angaben — first stornieren, then entfernen.
  */
 public class BuchungStillActiveException extends RuntimeException {
 

@@ -22,7 +22,7 @@ public interface AngabenEntfernen {
    *
    * @throws BuchungNotFoundException if the Buchung does not exist
    * @throws BuchungStillActiveException if it still holds at a veröffentlichter Sprechtag — there
-   *     the deletion request is a Storno with removed Angaben ({@link Stornieren})
+   *     the deletion request is a Storno with entfernte Angaben ({@link Stornieren})
    */
   void angabenEntfernen(UUID buchungId);
 }

@@ -152,7 +152,8 @@ class ErinnerungDispatchIntegrationTest extends AbstractServiceTest {
   @Test
   void buchungNotYetDue_sendsNothing() {
     Fixture f =
-        veroeffentlichterSprechtag("Aula", LocalDate.now().plusDays(2), ErinnerungLeadTime.DREI_TAGE);
+        veroeffentlichterSprechtag(
+            "Aula", LocalDate.now().plusDays(2), ErinnerungLeadTime.DREI_TAGE);
     buchen(f.lehrauftrag(), "eltern@example.com", allTermine().get(0));
     sender.reset();
 

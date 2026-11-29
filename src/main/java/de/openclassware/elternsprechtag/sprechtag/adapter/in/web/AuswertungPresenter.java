@@ -44,8 +44,8 @@ class AuswertungPresenter {
 
   /**
    * Whether the view offers a Storno action per row. Only at a veröffentlichter Sprechtag:
-   * afterwards "buchbar again" is a lie, because nobody books any more, and a demand for deletion
-   * after the Sprechtag is Anonymisierung, not Storno.
+   * afterwards "buchbar again" is a lie, because nobody makes a Buchung any more, and a demand for
+   * deletion after the Sprechtag is Anonymisierung, not Storno.
    *
    * <p>The decision lies here and not in the view — that one only renders what it gets. It is
    * binding only in the use case anyway: the route is reachable by URL for every status.
@@ -115,8 +115,8 @@ class AuswertungPresenter {
 
   /**
    * Whether this row offers "Angaben entfernen" (Issue #129): as long as its Angaben are still
-   * there, and at a veröffentlichter Sprechtag only for a stornierte Buchung — a valid commitment
-   * goes there through the Storno with removed Angaben. The binding check is made by the Termin.
+   * there, and at a veröffentlichter Sprechtag only for a stornierte Buchung — a valid Zusage goes
+   * there through the Storno with entfernte Angaben. The binding check is made by the Termin.
    */
   boolean canAngabenEntfernen(SprechtagAuswertung auswertung, BuchungRow row) {
     return hasActionColumn(auswertung)
@@ -124,14 +124,14 @@ class AuswertungPresenter {
         && (row.storniert() || auswertung.status() != SprechtagStatus.VEROEFFENTLICHT);
   }
 
-  /** Whether this row offers Storno and Umbuchen — only a valid commitment, only veröffentlicht. */
+  /** Whether this row offers Storno and Umbuchen — only a valid Zusage, only veröffentlicht. */
   boolean canStornieren(SprechtagAuswertung auswertung, BuchungRow row) {
     return canStornieren(auswertung) && !row.storniert();
   }
 
   /**
-   * The note "Angaben entfernt am …" at the row. After the Anonymisierung run the notice above the
-   * table explains everything, the note at every row would only be repetition.
+   * The remark "Angaben entfernt am …" at the row. After the Anonymisierung run the notice above
+   * the table explains everything, the remark at every row would only be repetition.
    */
   Optional<LocalDate> angabenEntferntNote(SprechtagAuswertung auswertung, BuchungRow row) {
     if (auswertung.anonymisiertAm() != null) {
@@ -142,7 +142,7 @@ class AuswertungPresenter {
 
   /**
    * The label below the time of a stornierte row: "entfallen" if the Ausfall of the Lehrkraft has
-   * taken it back, otherwise "storniert". A valid commitment carries none.
+   * taken it back, otherwise "storniert". A valid Zusage carries none.
    */
   Optional<String> stateLabelKey(BuchungRow row) {
     if (!row.storniert()) {
@@ -158,7 +158,7 @@ class AuswertungPresenter {
   }
 
   /**
-   * The rows of a plan as the view shows them: the valid commitments, on demand with the stornierte
+   * The rows of a plan as the view shows them: the valid Zusagen, on demand with the stornierte
    * ones in between — chronological, a stornierte one before a later Buchung of the same Slot.
    */
   List<BuchungRow> visibleRows(LehrkraftPlan plan, boolean stornierteVisible) {
@@ -190,7 +190,7 @@ class AuswertungPresenter {
     }
   }
 
-  /** The i18n key of the success message — with removed Angaben it says so. */
+  /** The i18n key of the success message — with entfernte Angaben it says so. */
   String stornoSuccessKey(boolean angabenEntfernen) {
     return angabenEntfernen
         ? "auswertung.storno.success-angaben-entfernt"

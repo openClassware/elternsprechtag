@@ -175,7 +175,8 @@ final class TagesplanPdf {
     Phrase notiz =
         row.anonymisiertAm() != null
             ? new Phrase(
-                translate("auswertung.row.angaben-entfernt", Formats.dateLong(row.anonymisiertAm())),
+                translate(
+                    "auswertung.row.angaben-entfernt", Formats.dateLong(row.anonymisiertAm())),
                 remark)
             : new Phrase(emptyIfNull(row.notiz()), text);
     table.addCell(contentCell(notiz));

@@ -360,7 +360,7 @@ class TerminTest {
     assertThat(termin.pullDomainEvents()).isEmpty();
   }
 
-  /** Before the Sprechtag it would mean a ghost Termin: first stornieren, then remove. */
+  /** Before the Sprechtag it would mean a ghost Termin: first stornieren, then entfernen. */
   @Test
   void angabenEntfernen_activeBuchungAtVeroeffentlichterSprechtag_isRejected() {
     Termin termin = buchbarerTermin();
@@ -423,7 +423,7 @@ class TerminTest {
         .isInstanceOf(BuchungNotFoundException.class);
   }
 
-  /** The nightly run records at every Buchung; one removed earlier keeps its point in time. */
+  /** The nightly run records at every Buchung; one entfernt earlier keeps its point in time. */
   @Test
   void anonymisieren_recordsTheTimestamp_andKeepsAnEarlierOne() {
     Termin termin = buchbarerTermin();

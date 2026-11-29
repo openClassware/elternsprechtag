@@ -110,7 +110,8 @@ class NameSearchTest {
   void stornierteMatches_countsAcrossAllPlans() {
     LehrkraftPlan a =
         plan("Frau A", List.of(), List.of(storniert("Lena Müller", "X"), storniert("Tom", "Y")));
-    LehrkraftPlan b = plan("Herr B", List.of(row("Lena Müller", "X")), List.of(storniert("Z", "Müller")));
+    LehrkraftPlan b =
+        plan("Herr B", List.of(row("Lena Müller", "X")), List.of(storniert("Z", "Müller")));
 
     assertThat(NameSearch.of("Müller").stornierteMatches(List.of(a, b))).isEqualTo(2);
   }

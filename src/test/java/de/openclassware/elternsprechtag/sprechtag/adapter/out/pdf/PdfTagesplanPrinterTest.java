@@ -82,7 +82,9 @@ class PdfTagesplanPrinterTest {
   void withoutLocation_theLocationIsOmitted() throws IOException {
     Header withoutLocation = new Header("Herbstsprechtag", LocalDate.of(2026, 11, 12), null, null);
 
-    assertThat(onlySheet(withoutLocation, mueller())).contains("Herbstsprechtag").doesNotContain("Ort:");
+    assertThat(onlySheet(withoutLocation, mueller()))
+        .contains("Herbstsprechtag")
+        .doesNotContain("Ort:");
   }
 
   @Test

@@ -14,9 +14,9 @@ import org.junit.jupiter.api.Test;
 /**
  * The invariants of the Sprechtag — plain JUnit, without Spring and without a database.
  *
- * <p>That is the point of the aggregate: the five open {@code muss} cases from `ABDECKUNG.md` (Z.
- * 87–89, 92, 93) all had the same cause — there was no object that enforces the rule, and thereby
- * no place where it could be checked either. Now there are both.
+ * <p>That is the point of the aggregate: the five open {@code muss} cases from `ABDECKUNG.md`
+ * (lines 87–89, 92, 93) all had the same cause — there was no object that enforces the rule, and
+ * thereby no place where it could be checked either. Now there are both.
  */
 class SprechtagTest {
 
@@ -85,7 +85,7 @@ class SprechtagTest {
   @Nested
   class Rahmen {
 
-    /** `ABDECKUNG.md` Z. 87 — changing Zeitfenster or Slotdauer after the Veröffentlichen. */
+    /** `ABDECKUNG.md` line 87 — changing Zeitfenster or Slotdauer after the Veröffentlichen. */
     @Test
     void changingTheZeitfensterAfterVeroeffentlichen_isLocked() {
       Sprechtag sprechtag = veroeffentlicht();
@@ -103,7 +103,7 @@ class SprechtagTest {
       assertThat(sprechtag.zeitfenster()).isEqualTo(AFTERNOON);
     }
 
-    /** `ABDECKUNG.md` Z. 87 — the same for the Slotdauer. */
+    /** `ABDECKUNG.md` line 87 — the same for the Slotdauer. */
     @Test
     void changingTheSlotdauerAfterVeroeffentlichen_isLocked() {
       Sprechtag sprechtag = veroeffentlicht();
@@ -128,7 +128,7 @@ class SprechtagTest {
           .isInstanceOf(RahmenFrozenException.class);
     }
 
-    /** `ABDECKUNG.md` Z. 88 — adding a Klasse after the Veröffentlichen. */
+    /** `ABDECKUNG.md` line 88 — adding a Klasse after the Veröffentlichen. */
     @Test
     void addingAKlasseAfterVeroeffentlichen_isLocked() {
       Sprechtag sprechtag = veroeffentlicht();
@@ -143,8 +143,8 @@ class SprechtagTest {
     }
 
     /**
-     * `ABDECKUNG.md` Z. 89 — removing a Klasse whose Eltern have made a Buchung. A Buchung is only
-     * made after the Veröffentlichen; the same lock therefore covers the case as well.
+     * `ABDECKUNG.md` line 89 — removing a Klasse whose Eltern have made a Buchung. A Buchung is
+     * only made after the Veröffentlichen; the same lock therefore covers the case as well.
      */
     @Test
     void removingAKlasseAfterVeroeffentlichen_isLocked() {
@@ -205,7 +205,7 @@ class SprechtagTest {
   class Details {
 
     /**
-     * `ABDECKUNG.md` Z. 90 — title, location and notice text stay allowed after the
+     * `ABDECKUNG.md` line 90 — title, location and notice text stay allowed after the
      * Veröffentlichen.
      */
     @Test
@@ -238,7 +238,7 @@ class SprechtagTest {
       assertThat(entwurf().accessToken()).isNotEqualTo(entwurf().accessToken());
     }
 
-    /** `ABDECKUNG.md` Z. 93 — an abgesagter Sprechtag is not revived through "Speichern". */
+    /** `ABDECKUNG.md` line 93 — an abgesagter Sprechtag is not revived through "Speichern". */
     @Test
     void abgesagterSprechtagIsNoLongerEdited() {
       Sprechtag sprechtag = veroeffentlicht();
@@ -387,7 +387,10 @@ class SprechtagTest {
       assertThat(sprechtag.isAnmeldungBeendet(sprechtag.anmeldeschluss())).isTrue();
     }
 
-    /** Even after the end time — until the daily job closes it, it stays "Anmeldung beendet". */
+    /**
+     * Even after the end time — until the daily job sets it abgeschlossen, it stays "Anmeldung
+     * beendet".
+     */
     @Test
     void afterTheEndTime_anmeldungIsBeendetUntilTheAbschluss() {
       Sprechtag sprechtag = veroeffentlicht();
@@ -477,7 +480,7 @@ class SprechtagTest {
       assertThatThrownBy(sprechtag::veroeffentlichen).isInstanceOf(StatusTransitionException.class);
     }
 
-    /** `ABDECKUNG.md` Z. 91 — veröffentlicht too early, no Buchung yet. */
+    /** `ABDECKUNG.md` line 91 — veröffentlicht too early, no Buchung yet. */
     @Test
     void revertToEntwurfWithoutBuchung_isAllowed() {
       Sprechtag sprechtag = veroeffentlicht();
@@ -487,7 +490,7 @@ class SprechtagTest {
       assertThat(sprechtag.status()).isEqualTo(SprechtagStatus.ENTWURF);
     }
 
-    /** `ABDECKUNG.md` Z. 92 — back to Entwurf although a Buchung was made. */
+    /** `ABDECKUNG.md` line 92 — back to Entwurf although a Buchung was made. */
     @Test
     void revertToEntwurfWithBuchung_refersToTheAbsage() {
       Sprechtag sprechtag = veroeffentlicht();
@@ -509,7 +512,7 @@ class SprechtagTest {
   }
 
   /**
-   * `ABDECKUNG.md` Z. 431 — the Sprechtag closes itself (abschließen) after its end time has
+   * `ABDECKUNG.md` line 431 — the Sprechtag becomes abgeschlossen by itself after its end time has
    * passed.
    */
   @Nested
@@ -559,8 +562,8 @@ class SprechtagTest {
   }
 
   /**
-   * `ABDECKUNG.md` Z. 433–434 — the Aufbewahrungsfrist runs from the end time, not from the change
-   * of status, and also applies to the abgesagter Sprechtag (Issue #126).
+   * `ABDECKUNG.md` lines 433–434 — the Aufbewahrungsfrist runs from the end time, not from the
+   * change of status, and also applies to the abgesagter Sprechtag (Issue #126).
    */
   @Nested
   class Anonymisierung {
@@ -607,7 +610,7 @@ class SprechtagTest {
     }
 
     /**
-     * An Entwurf has never carried Buchungen — and stays changeable: a record on it would survive a
+     * An Entwurf has never carried Buchungen — and stays changeable: a remark on it would survive a
      * new date and would later keep the run away from real Buchungen.
      */
     @Test
@@ -682,7 +685,7 @@ class SprechtagTest {
       assertThat(slots.get(3).start()).isEqualTo(DATE.atTime(14, 45));
     }
 
-    /** `ABDECKUNG.md` Z. 96 — a remaining Slot that no longer fully fits is dropped. */
+    /** `ABDECKUNG.md` line 96 — a remaining Slot that no longer fully fits is dropped. */
     @Test
     void remainingSlotThatNoLongerFullyFitsIsDropped() {
       Sprechtag sprechtag = entwurf();
@@ -789,7 +792,7 @@ class SprechtagTest {
           .isInstanceOf(IllegalArgumentException.class);
     }
 
-    /** `ABDECKUNG.md` Z. 95 — an empty Slotdauer does not get through in the first place. */
+    /** `ABDECKUNG.md` line 95 — an empty Slotdauer does not get through in the first place. */
     @Test
     void slotdauerMustBePositive() {
       assertThatThrownBy(() -> Slotdauer.ofMinutes(0)).isInstanceOf(IllegalArgumentException.class);

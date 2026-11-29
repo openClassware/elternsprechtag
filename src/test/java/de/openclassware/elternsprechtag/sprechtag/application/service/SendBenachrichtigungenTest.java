@@ -156,7 +156,7 @@ class SendBenachrichtigungenTest extends AbstractServiceTest {
   }
 
   @Test
-  void removedAngaben_takeTheEntryOffTheList() {
+  void entfernteAngaben_takeTheEntryOffTheList() {
     Fixture f = veroeffentlichterSprechtag();
     Termin termin = allTermine().get(0);
     buchen(f.lehrauftrag(), termin, "Lena Müller", "mueller@example.com");

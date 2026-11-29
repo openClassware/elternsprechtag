@@ -91,7 +91,9 @@ class FileBenachrichtigungSenderTest {
 
   private static String subject(Path file) {
     try {
-      return Files.readAllLines(file, StandardCharsets.UTF_8).get(1).substring("Betreff: ".length());
+      return Files.readAllLines(file, StandardCharsets.UTF_8)
+          .get(1)
+          .substring("Betreff: ".length());
     } catch (IOException e) {
       throw new AssertionError(e);
     }

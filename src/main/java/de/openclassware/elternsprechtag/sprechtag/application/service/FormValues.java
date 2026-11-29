@@ -20,8 +20,8 @@ import java.util.stream.Collectors;
  *
  * <p>Here lies the boundary at which "some {@code Integer}" becomes a {@link Slotdauer} — and with
  * it the place where an empty input fails instead of surfacing later as a {@code
- * NullPointerException} (`ABDECKUNG.md` Z. 95). The messages are a fallback for the way around the
- * form validation; normally the binder catches these cases.
+ * NullPointerException} (`ABDECKUNG.md` line 95). The messages are a fallback for the way around
+ * the form validation; normally the binder catches these cases.
  */
 final class FormValues {
 

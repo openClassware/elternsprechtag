@@ -68,9 +68,9 @@ class StornierenService implements Stornieren {
     }
 
     // The aggregate's stornieren is idempotent — it has no reason to complain about a second call.
-    // Here there is one: after the Storno another Familie may have gebucht the Slot, and a second
-    // click from an old browser tab should not silently pass over that. Therefore only what is the
-    // active Buchung right now is storniert.
+    // Here there is one: after the Storno another Familie may hold a Buchung of the Slot, and a
+    // second click from an old browser tab should not silently pass over that. Therefore only what
+    // is the active Buchung right now is storniert.
     Optional<Buchung> active = termin.activeBuchung();
     if (active.isEmpty() || !active.get().id().equals(id)) {
       throw new BuchungAlreadyStorniertException(
@@ -79,8 +79,8 @@ class StornierenService implements Stornieren {
 
     termin.stornieren(id);
     if (angabenEntfernen) {
-      // The same aggregate, the same transaction: storniert without removed Angaben does not exist
-      // as an intermediate state if the Familie demanded the deletion (Issue #129).
+      // The same aggregate, the same transaction: storniert without entfernte Angaben does not
+      // exist as an intermediate state if the Familie demanded the deletion (Issue #129).
       termin.angabenEntfernen(id, pseudonymProvider.newRun(), LocalDateTime.now(), true);
     }
     try {

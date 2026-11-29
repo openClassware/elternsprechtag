@@ -36,8 +36,8 @@ import org.springframework.context.annotation.Import;
  * it loads and puts together itself — Lehrkräfte from the Schulorganisation, Slots and Buchungen
  * that hold from the query port.
  *
- * <p>What the sheet looks like is checked by {@code PdfTagesplanPrinterTest} without Spring; here it
- * is about which Slots and which Lehrkräfte end up on it.
+ * <p>What the sheet looks like is checked by {@code PdfTagesplanPrinterTest} without Spring; here
+ * it is about which Slots and which Lehrkräfte end up on it.
  */
 @ServiceTest
 @Import(SprechtagContextTestConfig.class)

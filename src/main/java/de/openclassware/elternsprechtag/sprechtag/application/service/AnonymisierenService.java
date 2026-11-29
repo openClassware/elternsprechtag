@@ -21,8 +21,8 @@ import org.springframework.stereotype.Service;
  * decision is made at the aggregate.
  *
  * <p>Per Sprechtag, its Termine are anonymisiert and saved <em>first</em>, <em>afterwards</em> it
- * gets the {@code anonymisiertAm} mark. If a Termin fails, the mark is left out and the next run
- * repeats the whole Sprechtag — Pseudonyme that have already been put in are merely overwritten
+ * gets the {@code anonymisiertAm} remark. If a Termin fails, the remark is left out and the next
+ * run repeats the whole Sprechtag — Pseudonyme that have already been put in are merely overwritten
  * once more. The run is therefore idempotent without a transaction ever comprising more than one
  * aggregate ({@link AnonymisierungStepService}).
  *
@@ -51,7 +51,8 @@ class AnonymisierenService implements Anonymisieren {
     int anonymisiert = 0;
     LocalDate latestDate = aufbewahrungsfrist.latestDateExpiredBy(now.toLocalDate());
     for (SprechtagId id : sprechtagQueries.anonymisierungCandidates(latestDate)) {
-      // Without the mark the Sprechtag stays due — in both error cases the next run tries it again.
+      // Without the remark the Sprechtag stays due — in both error cases the next run tries it
+      // again.
       try {
         if (sprechtagAnonymisieren(id, pseudonyme, now)) {
           anonymisiert++;

@@ -102,7 +102,7 @@ public final class Buchung {
    * recorded by the {@link Zustellung}.
    *
    * <p>No dispatch for a Buchung that has already had its Erinnerung or is storniert (Issue #107,
-   * `ABDECKUNG.md` Z. 250): both report {@code false} without touching the timestamp.
+   * `ABDECKUNG.md` line 250): both report {@code false} without touching the timestamp.
    */
   boolean remind(LocalDateTime now) {
     if (status != BuchungStatus.ZUGESAGT || erinnerungSentAt != null) {
@@ -118,7 +118,7 @@ public final class Buchung {
    * for {@link Termin}. Status, Buchungsziel and timestamps stay — they are the utilization, not
    * the person.
    *
-   * <p>A second call only overwrites the Pseudonym once more; the record {@code anonymisiertAm}
+   * <p>A second call only overwrites the Pseudonym once more; the remark {@code anonymisiertAm}
    * keeps the first point in time — that is when the Angaben were dropped.
    */
   void anonymisieren(Familie replacement, LocalDateTime now) {

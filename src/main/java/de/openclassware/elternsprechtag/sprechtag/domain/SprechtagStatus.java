@@ -6,10 +6,10 @@ import java.util.Set;
 /**
  * The lifecycle of a Sprechtag. The allowed transitions stand here <b>once</b> and are enforced by
  * the aggregate — before, only an enum method knew them, and a second write path ("Speichern" with
- * a target status) went past it (`ABDECKUNG.md` Z. 93).
+ * a target status) went past it (`ABDECKUNG.md` line 93).
  *
  * <p>The way back {@code VEROEFFENTLICHT -> ENTWURF} is allowed, but only as long as nobody has
- * made a Buchung; that is decided by the aggregate, not by this table (`ABDECKUNG.md` Z. 91 f.).
+ * made a Buchung; that is decided by the aggregate, not by this table (`ABDECKUNG.md` lines 91–92).
  *
  * <p>The table is the whole lifecycle, not the menu of the Organizer: {@code ABGESCHLOSSEN} is only
  * reached by the daily job. What the Organizer can select themselves is said by {@link

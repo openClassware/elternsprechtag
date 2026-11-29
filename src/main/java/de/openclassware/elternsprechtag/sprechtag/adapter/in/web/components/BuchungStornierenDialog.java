@@ -14,7 +14,7 @@ import java.util.function.Consumer;
  * recognizes the Buchung on the telephone.
  *
  * <p>The checkbox "Angaben der Familie entfernen" is the demand for deletion before the Sprechtag
- * (Issue #129) — deliberately not ticked in advance: they are removed on demand, not at every
+ * (Issue #129) — deliberately not ticked in advance: they are entfernt on demand, not at every
  * Storno.
  *
  * <p>Pure display component on the model of {@link SprechtagAbsagenDialog}: finished values in, the
@@ -25,7 +25,7 @@ public class BuchungStornierenDialog extends Dialog {
 
   /**
    * @param time already formatted — the time comes in through the central formatter place
-   * @param onConfirm gets whether the Angaben of the Familie are to be removed along with it
+   * @param onConfirm gets whether the Angaben of the Familie are to be entfernt along with it
    */
   public BuchungStornierenDialog(
       String schuelerName, String time, String lehrkraft, Consumer<Boolean> onConfirm) {

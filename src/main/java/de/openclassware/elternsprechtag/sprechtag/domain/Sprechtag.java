@@ -165,7 +165,7 @@ public final class Sprechtag extends AggregateRoot {
 
   /**
    * Changes what describes the Sprechtag. Stays allowed after the Veröffentlichen (`ABDECKUNG.md`
-   * Z. 90) — a corrected room or an added notice reaches the Eltern through the same link. The
+   * line 90) — a corrected room or an added notice reaches the Eltern through the same link. The
    * Access-Token deliberately does not go along — it never changes (#117).
    *
    * @throws StatusTransitionException on an abgesagter or abgeschlossener Sprechtag
@@ -220,7 +220,7 @@ public final class Sprechtag extends AggregateRoot {
    * The counterpart of {@link #acceptsElternBuchungen} for the veröffentlichter Sprechtag: the
    * {@link #anmeldeschluss()} has been reached (Issue #123). There is deliberately no check of the
    * end time here — it stays that way even after the Sprechtag, until {@link #abschliessenIfPast}
-   * closes it. Entwurf, abgesagt and abgeschlossen are never "Anmeldung beendet".
+   * sets it abgeschlossen. Entwurf, abgesagt and abgeschlossen are never "Anmeldung beendet".
    */
   public boolean isAnmeldungBeendet(LocalDateTime now) {
     return status == SprechtagStatus.VEROEFFENTLICHT && !now.isBefore(anmeldeschluss());
@@ -284,7 +284,7 @@ public final class Sprechtag extends AggregateRoot {
   }
 
   /**
-   * Closes the Sprechtag (abschließen) as soon as its end time has passed — the daily job (Issue
+   * Sets the Sprechtag abgeschlossen as soon as its end time has passed — the daily job (Issue
    * #124). That is the only way to {@link SprechtagStatus#ABGESCHLOSSEN}: the Abschluss is a fact,
    * not a manual action — and therefore needs no way back either (#166).
    *
@@ -307,7 +307,7 @@ public final class Sprechtag extends AggregateRoot {
    * Aufbewahrungsfrist.
    *
    * <p>The only exception is the Entwurf: it has never carried Buchungen and stays changeable. A
-   * record on it would survive a new date and would later keep the run away from real Buchungen.
+   * remark on it would survive a new date and would later keep the run away from real Buchungen.
    */
   public boolean isAnonymisierungDue(Aufbewahrungsfrist aufbewahrungsfrist, LocalDateTime now) {
     return status != SprechtagStatus.ENTWURF
@@ -320,7 +320,7 @@ public final class Sprechtag extends AggregateRoot {
    * <em>after</em> it has anonymisiert and saved every Termin — if it aborts before that, the
    * Sprechtag stays due and the next run repeats it.
    *
-   * @return whether the record was set; {@code false} if {@link #isAnonymisierungDue} does not hold
+   * @return whether the remark was set; {@code false} if {@link #isAnonymisierungDue} does not hold
    *     — a point in time already set stays
    */
   public boolean recordAnonymisierung(Aufbewahrungsfrist aufbewahrungsfrist, LocalDateTime now) {
@@ -333,7 +333,7 @@ public final class Sprechtag extends AggregateRoot {
 
   /**
    * Takes the Veröffentlichung back — for the Sprechtag that was veröffentlicht too early
-   * (`ABDECKUNG.md` Z. 91). The created Termine thereby lose their basis; removing them is up to
+   * (`ABDECKUNG.md` line 91). The created Termine thereby lose their basis; removing them is up to
    * the use case.
    *
    * <p>Whether a Buchung was made the Sprechtag does not know — that stands in the Termin
@@ -376,7 +376,7 @@ public final class Sprechtag extends AggregateRoot {
   /**
    * The time ranges of the conversations as they are created at the Veröffentlichen — one per Slot,
    * chronological. A remaining Slot that no longer fully fits into the Zeitfenster is dropped
-   * (`ABDECKUNG.md` Z. 96).
+   * (`ABDECKUNG.md` line 96).
    *
    * <p>The calculation stands here and not in the use case: it is the actual meaning of date,
    * Zeitfenster and Slotdauer — and the reason why these three are fixed afterwards.
@@ -477,8 +477,8 @@ public final class Sprechtag extends AggregateRoot {
 
   /**
    * The point in time at which the Sprechtag is over: its date at the end time of the Zeitfenster.
-   * From here on the daily job closes it (#124), from here on the Aufbewahrungsfrist runs too
-   * (#126).
+   * From here on the daily job sets it abgeschlossen (#124), from here on the Aufbewahrungsfrist
+   * runs too (#126).
    */
   public LocalDateTime endTime() {
     return date.atTime(zeitfenster.end());

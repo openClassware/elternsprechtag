@@ -146,7 +146,9 @@ class AnmeldeschlussTest extends AbstractServiceTest {
     assertThat(opened.anmeldungUntilStart()).isTrue();
   }
 
-  /** Issue #123 — the page "Anmeldung beendet" names the contact the Organizer has maintained. */
+  /**
+   * Issue #123 — the page "Anmeldung beendet" names the Schulkontakt the Organizer has maintained.
+   */
   @Test
   void open_afterAnmeldeschluss_isBeendetWithTheMaintainedSchulkontakt() {
     Fixture f = veroeffentlicht(2);
@@ -184,7 +186,8 @@ class AnmeldeschlussTest extends AbstractServiceTest {
   }
 
   /**
-   * Issue #131 — "vorbei" follows the Abschluss, not the clock; the contact remains the statement.
+   * Issue #131 — "vorbei" follows the Abschluss, not the clock; the Schulkontakt remains the
+   * statement.
    */
   @Test
   void open_ofAnAbgeschlossener_isVorbeiWithTheMaintainedSchulkontakt() {

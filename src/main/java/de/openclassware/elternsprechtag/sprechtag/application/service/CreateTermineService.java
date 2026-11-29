@@ -61,7 +61,7 @@ class CreateTermineService implements CreateTermine {
     List<TimeRange> slots = sprechtag.slots();
     if (lehrkraefte.isEmpty() || slots.isEmpty()) {
       // No error, but no Sprechtag either at which anything could be gebucht. The caller reports it
-      // to the Organizer (`ABDECKUNG.md` Z. 94).
+      // to the Organizer (`ABDECKUNG.md` line 94).
       return 0;
     }
 

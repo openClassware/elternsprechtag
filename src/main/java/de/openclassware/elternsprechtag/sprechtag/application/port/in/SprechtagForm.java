@@ -51,7 +51,7 @@ public class SprechtagForm {
    *
    * <p>Without it only the refusal <em>after</em> submitting would remain — the Organizer would
    * thereby also lose their permitted text changes, because the transaction rolls back as a whole.
-   * `ABDECKUNG.md` Z. 87 demands "gesperrt", not "abgewiesen".
+   * `ABDECKUNG.md` line 87 demands "gesperrt", not "abgewiesen".
    */
   private boolean rahmenFrozen;
 

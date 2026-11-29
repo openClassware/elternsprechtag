@@ -139,7 +139,7 @@ class BuchungsvorgangService {
         gebucht.addAll(createdBuchungen(termin));
       }
     } catch (OptimisticLockingFailureException conflict) {
-      // Two Familien have gebucht the same Slot at the same time — the same case to the domain.
+      // The same Slot was gebucht by two Familien at the same time — the same case to the domain.
       throw new TerminVergebenException("A selected Termin has just become vergeben.");
     }
     if (!gebucht.isEmpty()) {

@@ -114,7 +114,7 @@ public class ElternsprechtagView extends Div implements HasUrlParameter<String> 
     return header;
   }
 
-  /** Single card holding the Sprechtag head plus all booking steps and the footer. */
+  /** Single card holding the Sprechtag head plus all Buchung steps and the footer. */
   private Component createBuchungCard(PublicSprechtag sprechtag) {
     this.sprechtag = sprechtag;
     session.reset(List.of());
@@ -137,7 +137,7 @@ public class ElternsprechtagView extends Div implements HasUrlParameter<String> 
   /**
    * After the Anmeldeschluss (#123), after the Sprechtag and after the Absage (#131): which
    * Sprechtag is meant and, as the main statement, the Schulkontakt. No location, no Klassen, no
-   * Lehrkräfte, no information on Buchungen. The texts are chosen by the presenter.
+   * Lehrkräfte, no information on Buchungen. The texts are selected by the presenter.
    */
   private Component createHinweisseite(
       PublicSprechtag sprechtag, ElternsprechtagPresenter.Hinweisseite texts) {
@@ -156,12 +156,12 @@ public class ElternsprechtagView extends Div implements HasUrlParameter<String> 
     Paragraph contactIntro = new Paragraph(getTranslation(texts.contactKey()));
     contactIntro.addClassName("elternsprechtag-view__hinweisseite-text");
 
-    // Line breaks of the maintained contact are kept — through CSS (pre-line), not through <br>.
-    Div contact = new Div();
-    contact.addClassName("elternsprechtag-view__schulkontakt");
-    contact.setText(sprechtag.schulkontakt());
+    // Line breaks of the maintained Schulkontakt are kept — by CSS (pre-line), not by <br>.
+    Div schulkontakt = new Div();
+    schulkontakt.addClassName("elternsprechtag-view__schulkontakt");
+    schulkontakt.setText(sprechtag.schulkontakt());
 
-    body.add(notice, contactIntro, contact);
+    body.add(notice, contactIntro, schulkontakt);
     card.add(title, createHead(sprechtag, false, false), body);
     return card;
   }
@@ -383,12 +383,12 @@ public class ElternsprechtagView extends Div implements HasUrlParameter<String> 
   private Component createLehrkraftCard(LehrkraftOption lehrkraft) {
     boolean selected =
         session.isActive(lehrkraft) || session.isSelected(lehrkraft.lehrauftragId());
-    SlotOption chosen = session.selectedSlot(lehrkraft.lehrauftragId());
+    SlotOption selectedSlot = session.selectedSlot(lehrkraft.lehrauftragId());
     return new LehrkraftCard(
         lehrkraft,
         selected,
         session.availability(lehrkraft) != BuchungsvorgangSession.Availability.BUCHBAR,
-        chosen,
+        selectedSlot,
         () -> {
           session.setActive(lehrkraft);
           refreshLehrkraefte();
@@ -560,7 +560,7 @@ public class ElternsprechtagView extends Div implements HasUrlParameter<String> 
   private record Angaben(String schueler, String klasseName, String eltern, String email) {}
 
   /**
-   * Confirmation card in the style of the Buchung page: success banner, Sprechtag head, recipient,
+   * Confirmation card in the style of the Buchung page: success banner, Sprechtag head, Empfänger,
    * Termine.
    */
   private void showConfirmation(int count, Angaben angaben) {
@@ -597,13 +597,13 @@ public class ElternsprechtagView extends Div implements HasUrlParameter<String> 
   private Component createConfirmBody(Angaben angaben, int count) {
     Div body = new Div();
     body.addClassName("elternsprechtag-view__body");
-    body.add(createRecipient(angaben), createGebuchteTermine(count));
+    body.add(createEmpfaenger(angaben), createGebuchteTermine(count));
     return body;
   }
 
-  private Component createRecipient(Angaben angaben) {
-    Div recipient = new Div();
-    recipient.addClassName("elternsprechtag-view__confirm-recipient");
+  private Component createEmpfaenger(Angaben angaben) {
+    Div empfaenger = new Div();
+    empfaenger.addClassName("elternsprechtag-view__confirm-recipient");
 
     Div forLine = new Div();
     forLine.addClassName("elternsprechtag-view__confirm-for");
@@ -620,8 +620,8 @@ public class ElternsprechtagView extends Div implements HasUrlParameter<String> 
     mailLine.addClassName("elternsprechtag-view__confirm-mail");
     mailLine.setText(getTranslation("elternsprechtag.confirm.mail", angaben.email()));
 
-    recipient.add(forLine, elternLine, mailLine);
-    return recipient;
+    empfaenger.add(forLine, elternLine, mailLine);
+    return empfaenger;
   }
 
   private Component createGebuchteTermine(int count) {

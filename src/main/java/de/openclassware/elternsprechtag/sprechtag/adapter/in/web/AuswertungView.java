@@ -409,8 +409,8 @@ public class AuswertungView extends Div implements HasUrlParameter<String> {
     lehrkraftFilter.setClearButtonVisible(true);
     lehrkraftFilter.setItemLabelGenerator(LehrkraftPlan::displayName);
     lehrkraftFilter.addValueChangeListener(event -> onFilterChange(event.getValue()));
-    // Stornierte Buchungen stand in the plan only on demand — there, to remove their Angaben when
-    // the Familie demands it (Issue #129). Without stornierte ones the toggle does not exist.
+    // Stornierte Buchungen stand in the plan only on demand — there, to entfernen their Angaben
+    // when the Familie demands it (Issue #129). Without stornierte ones the toggle does not exist.
     stornierteToggle.setLabel(getTranslation("auswertung.stornierte.label"));
     stornierteToggle.addClassName("auswertung__stornierte-toggle");
     stornierteToggle.setVisible(false);
@@ -601,16 +601,16 @@ public class AuswertungView extends Div implements HasUrlParameter<String> {
   }
 
   /**
-   * The Notiz — or, if the Angaben are removed, the note on it. The Notiz is empty then anyway, and
-   * the note explains the placeholders in the same row.
+   * The Notiz — or, if the Angaben are entfernt, the remark on it. The Notiz is empty then anyway,
+   * and the remark explains the placeholders in the same row.
    */
   private Component createNotizCell(BuchungRow buchungRow) {
-    Optional<String> note =
+    Optional<String> remark =
         presenter
             .angabenEntferntNote(auswertung, buchungRow)
             .map(date -> getTranslation("auswertung.row.angaben-entfernt", Formats.dateLong(date)));
-    if (note.isPresent()) {
-      Span cell = cell(note.get(), "auswertung__cell--notiz");
+    if (remark.isPresent()) {
+      Span cell = cell(remark.get(), "auswertung__cell--notiz");
       cell.addClassName("auswertung__cell--removed");
       return cell;
     }

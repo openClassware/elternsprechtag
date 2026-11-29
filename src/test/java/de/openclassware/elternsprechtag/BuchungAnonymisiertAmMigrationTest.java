@@ -76,7 +76,8 @@ class BuchungAnonymisiertAmMigrationTest {
         klasse,
         fach);
 
-    insertBuchung(jdbc, sprechtag(jdbc, "herbst", RUN), lehrkraft, lehrauftrag, ANONYMISIERTE_BUCHUNG);
+    insertBuchung(
+        jdbc, sprechtag(jdbc, "herbst", RUN), lehrkraft, lehrauftrag, ANONYMISIERTE_BUCHUNG);
     insertBuchung(jdbc, sprechtag(jdbc, "fruehling", null), lehrkraft, lehrauftrag, OPEN_BUCHUNG);
   }
 

@@ -19,7 +19,8 @@ class ZugangsLinkTest {
   void urlFor_buildsTheAbsoluteLinkFromAddressAndToken() {
     ZugangsLink link = new ZugangsLink("https://elternsprechtag.schule.de");
 
-    assertThat(link.urlFor("Ab3x")).isEqualTo("https://elternsprechtag.schule.de/elternsprechtag/Ab3x");
+    assertThat(link.urlFor("Ab3x"))
+        .isEqualTo("https://elternsprechtag.schule.de/elternsprechtag/Ab3x");
   }
 
   @Test
@@ -33,7 +34,8 @@ class ZugangsLinkTest {
   void urlFor_subpathAndPort_arePreserved() {
     ZugangsLink link = new ZugangsLink("http://localhost:8080/sprechtag");
 
-    assertThat(link.urlFor("Ab3x")).isEqualTo("http://localhost:8080/sprechtag/elternsprechtag/Ab3x");
+    assertThat(link.urlFor("Ab3x"))
+        .isEqualTo("http://localhost:8080/sprechtag/elternsprechtag/Ab3x");
   }
 
   @ParameterizedTest
