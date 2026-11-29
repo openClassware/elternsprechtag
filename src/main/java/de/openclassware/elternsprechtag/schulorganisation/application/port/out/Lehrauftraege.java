@@ -5,22 +5,22 @@ import de.openclassware.elternsprechtag.schulorganisation.domain.LehrauftragId;
 import java.util.Optional;
 
 /**
- * Aggregat-Repository der Lehraufträge. Siehe {@link Lehrkraefte} für die gemeinsamen Zusagen.
+ * Aggregate repository of the Lehraufträge. See {@link Lehrkraefte} for the common guarantees.
  *
- * <p>Nicht zu verwechseln mit dem gleichnamigen Port des Sprechtag-Kontexts: Der liest, was dieser
- * Kontext über seinen {@code port/in} herausgibt. Hier wird geschrieben.
+ * <p>Not to be confused with the port of the same name in the Sprechtag context: that one reads
+ * what this context hands out through its {@code port/in}. Here is where writing happens.
  */
 public interface Lehrauftraege {
 
   Optional<Lehrauftrag> load(LehrauftragId id);
 
   /**
-   * Schreibt das Aggregat.
+   * Writes the aggregate.
    *
-   * @throws org.springframework.dao.DuplicateKeyException wenn es das Tripel (Lehrkraft, Klasse,
-   *     Fach) unter den <b>aktiven</b> Lehraufträgen schon gibt — die Eindeutigkeit steht als
-   *     Teil-Index in der Datenbank, nicht als Invariante im Aggregat. Stillgelegte Lehraufträge
-   *     stehen ihr nicht im Weg: Dasselbe Tripel darf im nächsten Schuljahr wieder erteilt werden.
+   * @throws org.springframework.dao.DuplicateKeyException if the triple (Lehrkraft, Klasse, Fach)
+   *     already exists among the <b>active</b> Lehraufträge — the uniqueness stands as a partial
+   *     index in the database, not as an invariant in the aggregate. Stillgelegte Lehraufträge do
+   *     not stand in its way: the same triple may be erteilt again in the next school year.
    */
   void save(Lehrauftrag lehrauftrag);
 }

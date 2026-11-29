@@ -11,12 +11,11 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Component;
 
 /**
- * Der Leseweg: handgeschriebenes SQL über die Stammdaten-Tabellen, vorbei an den Aggregaten
- * (ADR 0004).
+ * The read path: handwritten SQL over the Stammdaten tables, past the aggregates (ADR 0004).
  *
- * <p>Die Joins hier laufen alle <b>innerhalb</b> dieses Kontexts — Lehrauftrag, Lehrkraft, Klasse
- * und Fach liegen alle in ihm. Über die Kontextgrenze joint nichts; was der Sprechtag zusätzlich
- * braucht, fügt er in Java zusammen (ADR 0003).
+ * <p>The joins here all run <b>inside</b> this context — Lehrauftrag, Lehrkraft, Klasse and Fach
+ * all lie in it. Nothing joins across the context boundary; whatever the Sprechtag needs in
+ * addition it puts together in Java (ADR 0003).
  */
 @RequiredArgsConstructor
 @Component
@@ -40,9 +39,9 @@ class StammdatenQueriesJdbcAdapter implements StammdatenQueries {
   private static final String BY_ID = LEHRAUFTRAG + " where la.id = :id";
 
   /**
-   * Stillgelegt heißt: nimmt an nichts Neuem mehr teil. Die Bedingung gilt für alle vier beteiligten
-   * Datensätze — eine stillgelegte Lehrkraft steht auch dann nicht zur Wahl, wenn ihr Lehrauftrag
-   * noch aktiv ist.
+   * Stillgelegt means: takes part in nothing new any more. The condition applies to all four
+   * records involved — a stillgelegte Lehrkraft is not selectable even if their Lehrauftrag is
+   * still active.
    */
   private static final String BY_KLASSE =
       LEHRAUFTRAG

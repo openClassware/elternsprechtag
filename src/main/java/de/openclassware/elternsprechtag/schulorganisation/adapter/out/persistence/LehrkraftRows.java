@@ -4,7 +4,7 @@ import java.util.UUID;
 import org.springframework.data.repository.CrudRepository;
 
 /**
- * Spring-Data-JDBC-Repository des Lehrkraft-Aggregats: ein Repository je Aggregat-Wurzel. Nur
- * innerhalb des Persistenz-Adapters sichtbar — nach außen gilt der Port.
+ * Spring Data JDBC repository of the Lehrkraft aggregate: one repository per aggregate root.
+ * Visible only inside the persistence adapter; to the outside, the port is what counts.
  */
 interface LehrkraftRows extends CrudRepository<LehrkraftRow, UUID> {}

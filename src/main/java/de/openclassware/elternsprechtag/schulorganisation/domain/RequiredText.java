@@ -1,12 +1,12 @@
 package de.openclassware.elternsprechtag.schulorganisation.domain;
 
 /**
- * Die eine Stelle für die Prüfung, die alle vier Stammdaten-Aggregate teilen: ein Pflichtfeld ist
- * weder {@code null} noch leer noch nur Leerraum, und es wird getrimmt gespeichert.
+ * The one place for the check that all four Stammdaten aggregates share: a required field is
+ * neither {@code null} nor empty nor just whitespace, and it is stored trimmed.
  *
- * <p>Getrimmt, weil Stammdaten aus einem Import kommen werden und dessen Quelle über Leerzeichen am
- * Rand nichts aussagt — ein Fach „ Deutsch" und ein Fach „Deutsch" sind dasselbe Fach, und die
- * Eindeutigkeit in der Datenbank soll das auch so sehen.
+ * <p>Trimmed, because Stammdaten will come from an import and its source says nothing about
+ * whitespace at the edges — a Fach " Deutsch" and a Fach "Deutsch" are the same Fach, and the
+ * uniqueness in the database should see it that way too.
  */
 final class RequiredText {
 
@@ -14,7 +14,7 @@ final class RequiredText {
 
   static String require(String value, String field) {
     if (value == null || value.isBlank()) {
-      throw new IllegalArgumentException(field + " ist eine Pflichtangabe");
+      throw new IllegalArgumentException(field + " is required");
     }
     return value.trim();
   }

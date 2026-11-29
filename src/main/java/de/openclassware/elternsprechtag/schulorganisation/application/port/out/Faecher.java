@@ -4,7 +4,7 @@ import de.openclassware.elternsprechtag.schulorganisation.domain.Fach;
 import de.openclassware.elternsprechtag.schulorganisation.domain.FachId;
 import java.util.Optional;
 
-/** Aggregat-Repository der Fächer. Siehe {@link Lehrkraefte} für die gemeinsamen Zusagen. */
+/** Aggregate repository of the Fächer. See {@link Lehrkraefte} for the common guarantees. */
 public interface Faecher {
 
   Optional<Fach> load(FachId id);

@@ -10,7 +10,7 @@ import org.springframework.data.annotation.Id;
 import org.springframework.data.annotation.Version;
 import org.springframework.data.relational.core.mapping.Table;
 
-/** Persistenzmodell der Klasse. Siehe {@link LehrkraftRow} für die gemeinsamen Festlegungen. */
+/** Persistence model of the Klasse. See {@link LehrkraftRow} for the common conventions. */
 @Table("klassen")
 @Getter
 @Setter

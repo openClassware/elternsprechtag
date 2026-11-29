@@ -10,12 +10,12 @@ import de.openclassware.elternsprechtag.schulorganisation.domain.Lehrkraft;
 import de.openclassware.elternsprechtag.schulorganisation.domain.LehrkraftId;
 
 /**
- * Übersetzt in beide Richtungen zwischen den Stammdaten-Aggregaten und ihren Persistenzmodellen.
- * Die einzige Stelle, an der beide Formen einander sehen — daran hängt, dass die Domäne nichts von
- * Spring Data weiß.
+ * Translates in both directions between the Stammdaten aggregates and their persistence models. The
+ * only place where both forms see each other — that is what the domain knowing nothing about Spring
+ * Data hangs on.
  *
- * <p>Alle vier Aggregate in einem Mapper, weil jede Übersetzung drei Zeilen lang ist und vier
- * Dateien nur denselben Import-Block viermal trügen.
+ * <p>All four aggregates in one mapper, because each translation is three lines long and four files
+ * would only carry the same import block four times.
  */
 final class StammdatenMapper {
 

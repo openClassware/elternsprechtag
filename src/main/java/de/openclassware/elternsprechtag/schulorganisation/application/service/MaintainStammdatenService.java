@@ -20,13 +20,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Führt die Schreibvorgänge der Stammdatenpflege aus: laden, das Aggregat entscheiden lassen,
- * speichern.
+ * Carries out the write operations of maintaining the Stammdaten: load, let the aggregate decide,
+ * save.
  *
- * <p>Jede Methode fasst genau ein Aggregat an. Das ist keine Bescheidenheit, sondern die Regel: Ein
- * Vorgang, der zwei Wurzeln in einer Transaktion änderte, bräuchte eine Begründung wie ADR 0005 —
- * und hier gibt es keine. Ein Lehrauftrag prüft deshalb auch nicht nach, ob es seine Lehrkraft
- * wirklich gibt; das tun die Fremdschlüssel der Datenbank.
+ * <p>Every method touches exactly one aggregate. That is not modesty but the rule: an operation
+ * that changed two roots in one transaction would need a justification like ADR 0005 — and there is
+ * none here. A Lehrauftrag therefore does not check either whether its Lehrkraft really exists; the
+ * foreign keys of the database do that.
  */
 @RequiredArgsConstructor
 @Service
@@ -143,6 +143,6 @@ class MaintainStammdatenService implements MaintainStammdaten {
   }
 
   private static StammdatumNotFoundException notFound(String type, UUID id) {
-    return new StammdatumNotFoundException(type + " nicht gefunden: " + id);
+    return new StammdatumNotFoundException(type + " not found: " + id);
   }
 }

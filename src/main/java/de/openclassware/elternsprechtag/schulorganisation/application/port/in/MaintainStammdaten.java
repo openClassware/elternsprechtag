@@ -3,21 +3,21 @@ package de.openclassware.elternsprechtag.schulorganisation.application.port.in;
 import java.util.UUID;
 
 /**
- * Die Schreibseite dieses Kontexts: Stammdaten anlegen, aktualisieren, stilllegen.
+ * The write side of this context: create, update, stilllegen Stammdaten.
  *
- * <p><b>Heute ruft sie im Betrieb niemand.</b> Sie ist die Naht, an der der Stammdaten-Import
- * andocken wird — der Import selbst gehört nicht zu diesem Ticket (#140), seine Abgleichregeln
- * (Wiedererkennung über eine Fremd-Id, Umgang mit Datensätzen, die im nächsten Export fehlen) werden
- * entschieden, wenn Quellsystem und Format bekannt sind. Dass die Naht trotzdem jetzt entsteht, hat
- * einen Grund: Sie legt fest, dass Stammdaten <em>stillgelegt</em> und nicht gelöscht werden, und
- * diese Entscheidung soll nicht der Import treffen.
+ * <p><b>Today nobody calls it in operation.</b> It is the seam where the Stammdaten import will
+ * dock — the import itself does not belong to this ticket (#140), its matching rules (recognition
+ * by a foreign id, handling of records missing from the next export) will be decided once source
+ * system and format are known. That the seam comes into being now all the same has a reason: it
+ * lays down that Stammdaten are <em>stillgelegt</em> and not deleted, and that decision should not
+ * be made by the import.
  *
- * <p>Bis dahin sind die Service-Tests ihr einziger Aufrufer — sie legen ihre Stammdaten über diese
- * Ports an, sodass der Weg nicht unbenutzt und damit ungeprüft bleibt.
+ * <p>Until then the service tests are its only caller — they create their Stammdaten through these
+ * ports, so that the way does not stay unused and thereby unchecked.
  *
- * <p><b>Warum es kein {@code updateLehrauftrag} gibt:</b> Ein Lehrauftrag ist sein Tripel aus
- * Lehrkraft, Klasse und Fach. Ein anderes Tripel ist ein anderer Lehrauftrag — der alte wird
- * stillgelegt, der neue erteilt. Siehe {@code Lehrauftrag}.
+ * <p><b>Why there is no {@code updateLehrauftrag}:</b> a Lehrauftrag is its triple of Lehrkraft,
+ * Klasse and Fach. A different triple is a different Lehrauftrag — the old one is stillgelegt, the
+ * new one erteilt. See {@code Lehrauftrag}.
  */
 public interface MaintainStammdaten {
 
@@ -25,13 +25,14 @@ public interface MaintainStammdaten {
 
   /**
    * @throws de.openclassware.elternsprechtag.schulorganisation.domain.StammdatumNotFoundException
-   *     wenn es die Lehrkraft nicht gibt
-   * @throws de.openclassware.elternsprechtag.schulorganisation.domain.StammdatumStillgelegtException
-   *     wenn sie stillgelegt ist
+   *     if the Lehrkraft does not exist
+   * @throws
+   *     de.openclassware.elternsprechtag.schulorganisation.domain.StammdatumStillgelegtException if
+   *     they are stillgelegt
    */
   void updateLehrkraft(UUID id, String firstName, String lastName, String kuerzel);
 
-  /** Nimmt die Lehrkraft aus dem Angebot, ohne sie zu löschen. Zweimal aufgerufen: unverändert. */
+  /** Takes the Lehrkraft off the offer without deleting them. Called twice: unchanged. */
   void lehrkraftStilllegen(UUID id);
 
   UUID createKlasse(String name);
@@ -46,9 +47,7 @@ public interface MaintainStammdaten {
 
   void fachStilllegen(UUID id);
 
-  /**
-   * @throws org.springframework.dao.DuplicateKeyException wenn es das Tripel schon gibt
-   */
+  /** @throws org.springframework.dao.DuplicateKeyException if the triple already exists */
   UUID lehrauftragErteilen(UUID lehrkraftId, UUID klasseId, UUID fachId);
 
   void lehrauftragStilllegen(UUID id);

@@ -1,16 +1,16 @@
 package de.openclassware.elternsprechtag.schulorganisation.domain;
 
 /**
- * Markiert die Aggregat-Wurzeln dieses Kontexts. Sie tragen keine gemeinsame Basisklasse: Anders als
- * im Sprechtag-Kontext meldet hier kein Aggregat Ereignisse — Stammdaten ändern sich, ohne dass
- * jemand darauf reagieren müsste.
+ * Marks the aggregate roots of this context. They carry no common base class: unlike in the
+ * Sprechtag context, no aggregate raises domain events here — Stammdaten change without anyone
+ * having to react to it.
  *
- * <p>Die Marke ist trotzdem kein Selbstzweck. An ihr hängt die Architekturregel „Aggregate
- * referenzieren einander ausschließlich über typisierte Ids" ({@code ArchitekturTest}), und sie
- * beantwortet beim Lesen die Frage, wo eine Aggregat-Grenze verläuft — in einem Kontext, dessen vier
- * Wurzeln sonst wie vier Tabellenzeilen aussähen.
+ * <p>The marker is no end in itself, though. The architecture rule "aggregates reference each other
+ * exclusively through typed ids" ({@code ArchitekturTest}) hangs on it, and it answers, while
+ * reading, the question of where an aggregate boundary runs — in a context whose four roots would
+ * otherwise look like four table rows.
  *
- * <p>Bewusst <b>nicht</b> der {@code AggregateRoot} des Sprechtag-Kontexts: Über die Kontextgrenze
- * geht keine gemeinsame Oberklasse, sonst wäre die Grenze keine (ADR 0003).
+ * <p>Deliberately <b>not</b> the {@code AggregateRoot} of the Sprechtag context: no common
+ * supertype crosses the context boundary, otherwise the boundary would be none (ADR 0003).
  */
 public interface Aggregate {}

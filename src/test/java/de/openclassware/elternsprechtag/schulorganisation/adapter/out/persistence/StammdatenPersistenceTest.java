@@ -22,18 +22,18 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 
 /**
- * Die Persistenz des Schulorganisations-Kontexts: die vier Aggregate über ihre Ports und den
- * Query-Port daneben.
+ * The persistence of the Schulorganisation context: the four aggregates through their ports and the
+ * query port next to them.
  *
- * <p>Die Fragen sind dieselben wie bei den Aggregaten der ersten beiden Scheiben — trägt das
- * Mapping hin und zurück, greift das optimistische Sperren, hält die Datenbank die Regel, die das
- * Aggregat bewusst nicht hält. Die letzte ist hier die eigentliche: Die Eindeutigkeit je (Lehrkraft,
- * Klasse, Fach) steht <b>nur</b> als Constraint in V6, und was nur in der Datenbank steht, ist genau
- * das, was ein Test beweisen muss.
+ * <p>The questions are the same as for the aggregates of the first two slices — does the mapping
+ * hold there and back, does the optimistic lock take effect, does the database keep the rule the
+ * aggregate deliberately does not keep. The last one is the real one here: the uniqueness per
+ * (Lehrkraft, Klasse, Fach) stands <b>only</b> as a constraint in V6, and what stands only in the
+ * database is exactly what a test has to prove.
  */
 @DataJdbcTest
-// Gegen die konfigurierte Postgres testen statt gegen eine untergeschobene Datenbank — Mapping und
-// Constraints sollen gegen dasselbe Schema laufen wie im Betrieb.
+// Test against the configured Postgres instead of a substituted database — mapping and constraints
+// should run against the same schema as in operation.
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @ImportAutoConfiguration(FlywayAutoConfiguration.class)
 @ActiveProfiles("test")
@@ -71,9 +71,9 @@ class StammdatenPersistenceTest {
   }
 
   /**
-   * Der erste INSERT hebt die Version von 0 auf 1. Daran hängt mehr als eine Zahl: Spring Data JDBC
-   * leitet „ist die Zeile neu?" aus {@code version == 0} ab — bliebe sie stehen, liefe das zweite
-   * Speichern in einen INSERT und damit in den Primärschlüssel (siehe V6).
+   * The first INSERT raises the version from 0 to 1. More than a number hangs on that: Spring Data
+   * JDBC derives "is the row new?" from {@code version == 0} — if it stayed put, the second save
+   * would run into an INSERT and thereby into the primary key (see V6).
    */
   @Test
   void savingRaisesTheVersion() {
@@ -135,7 +135,7 @@ class StammdatenPersistenceTest {
     assertThat(loaded.fach()).isEqualTo(auftrag.fach());
   }
 
-  /** Die Regel, die das Aggregat bewusst nicht kennt — hier steht sie auf dem Prüfstand. */
+  /** The rule the aggregate deliberately does not know — here it is put to the test. */
   @Test
   void sameTripleCannotBeErteiltTwice() {
     Lehrauftrag auftrag = lehrauftragErteilen("Anna", "Berg", "BER", "5a", "Deutsch", "D");
@@ -148,9 +148,9 @@ class StammdatenPersistenceTest {
   }
 
   /**
-   * Die Gegenprobe, und der Grund für den Teil-Index: Klassennamen wiederholen sich jedes Jahr.
-   * Spannte die Eindeutigkeit über alle Zeilen, wäre „Berg unterrichtet Deutsch in der 5a" nach dem
-   * ersten Stilllegen für immer verbrannt — und aus dem Stilllegen führt bewusst kein Weg zurück.
+   * The cross-check, and the reason for the partial index: names of Klassen repeat every year. If
+   * the uniqueness spanned all rows, "Berg teaches Deutsch in the 5a" would be burned forever after
+   * the first Stilllegen — and deliberately no way leads back out of Stilllegen.
    */
   @Test
   void sameTripleCanBeErteiltAgainAfterStilllegen() {
@@ -187,8 +187,8 @@ class StammdatenPersistenceTest {
   }
 
   /**
-   * Stillgelegt heißt „nimmt an nichts Neuem mehr teil" — und zwar unabhängig davon, welcher der
-   * vier beteiligten Datensätze stillgelegt wurde.
+   * Stillgelegt means "takes part in nothing new any more" — regardless of which of the four
+   * records involved was stillgelegt.
    */
   @Test
   void stillgelegteLehrkraftIsNoLongerSelectable() {
@@ -201,9 +201,9 @@ class StammdatenPersistenceTest {
   }
 
   /**
-   * Der Gegenfall, und der wichtigere: Eine Buchung beruft sich auf ihren Lehrauftrag. Verschwände
-   * er mit dem Stilllegen aus der Einzelabfrage, wäre die Auswertung des letzten Schuljahrs nicht
-   * mehr lesbar.
+   * The opposite case, and the more important one: a Buchung refers to its Lehrauftrag. If it
+   * disappeared from the single query with Stilllegen, the Auswertung of the last school year would
+   * no longer be readable.
    */
   @Test
   void stillgelegterLehrauftragStaysIndividuallyAvailable() {

@@ -1,6 +1,6 @@
 package de.openclassware.elternsprechtag.schulorganisation.domain;
 
-/** Ein Stammdatum, auf das sich ein Aufruf beruft, gibt es nicht (mehr). */
+/** A Stammdatum that a call refers to does not exist (any more). */
 public class StammdatumNotFoundException extends RuntimeException {
 
   public StammdatumNotFoundException(String message) {

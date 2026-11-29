@@ -8,11 +8,11 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 /**
- * Die Regeln der vier Stammdaten-Aggregate — plain JUnit, ohne Spring und ohne Datenbank.
+ * The rules of the four Stammdaten aggregates — plain JUnit, without Spring and without a database.
  *
- * <p>Vier Wurzeln in einer Testklasse, weil sie dieselben zwei Regeln tragen (Pflichtangaben,
- * stillgelegt ist endgültig) und getrennte Dateien nur dieselbe Prüfung viermal buchstabierten.
- * Was sich je Aggregat unterscheidet, steht in der jeweiligen {@code @Nested}-Klasse.
+ * <p>Four roots in one test class, because they carry the same two rules (required values,
+ * stillgelegt is final) and separate files would only spell out the same check four times. What
+ * differs per aggregate stands in the respective {@code @Nested} class.
  */
 class StammdatenTest {
 
@@ -163,9 +163,9 @@ class StammdatenTest {
     }
 
     /**
-     * Die Eindeutigkeit je (Lehrkraft, Klasse, Fach) ist ausdrücklich <b>keine</b> Invariante dieses
-     * Aggregats: Sie spannt über alle Lehraufträge, und ein Aggregat, das sie prüfen wollte, müsste
-     * dafür alle laden. Sie steht als Constraint in der Datenbank (Issue #140).
+     * The uniqueness per (Lehrkraft, Klasse, Fach) is expressly <b>not</b> an invariant of this
+     * aggregate: it spans all Lehraufträge, and an aggregate that wanted to check it would have to
+     * load all of them. It stands as a constraint in the database (issue #140).
      */
     @Test
     void doesNotKnowTheUniqueness() {
@@ -199,7 +199,10 @@ class StammdatenTest {
       assertThat(lehrkraft.version()).isEqualTo(7L);
     }
 
-    /** Rekonstruieren prüft keine Übergänge — sonst käme ein stillgelegter Datensatz nie zurück. */
+    /**
+     * Reconstituting checks no transitions — otherwise a stillgelegter record would never come
+     * back.
+     */
     @Test
     void alsoComesBackStillgelegt() {
       Lehrkraft lehrkraft =

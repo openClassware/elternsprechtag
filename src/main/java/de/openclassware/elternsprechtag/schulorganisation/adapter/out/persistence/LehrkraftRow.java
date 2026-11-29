@@ -12,14 +12,14 @@ import org.springframework.data.relational.core.mapping.Column;
 import org.springframework.data.relational.core.mapping.Table;
 
 /**
- * Persistenzmodell der Lehrkraft.
+ * Persistence model of the Lehrkraft.
  *
- * <p>Die Tabelle heißt {@code lehrer} und bleibt es: Sie stammt aus der Zeit vor dem Umbau, und ein
- * Umbenennen brächte eine Migration über eine Tabelle mit Fremdschlüsseln, ohne dass irgendjemand
- * außerhalb dieser Klasse davon etwas hätte. Nach außen heißt sie überall <b>Lehrkraft</b>
- * (siehe {@code docs/contexts/schulorganisation/GLOSSARY.md}).
+ * <p>The table is called {@code lehrer} and stays that way: it dates from before the restructuring,
+ * and renaming it would bring a migration over a table with foreign keys without anyone outside
+ * this class getting anything out of it. To the outside it is called <b>Lehrkraft</b> everywhere
+ * (see {@code docs/contexts/schulorganisation/GLOSSARY.md}).
  *
- * <p>Die Id vergibt die Domäne, nicht die Datenbank; Spring Data erkennt eine neue Zeile an
+ * <p>The id is assigned by the domain, not by the database; Spring Data recognizes a new row by
  * {@code version == 0} (ADR 0004).
  */
 @Table("lehrer")
@@ -31,6 +31,7 @@ import org.springframework.data.relational.core.mapping.Table;
 class LehrkraftRow {
 
   @Id private UUID id;
+
   @Column("vorname")
   private String firstName;
 

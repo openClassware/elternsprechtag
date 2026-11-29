@@ -5,43 +5,41 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Der Leseweg in die Datenbank: handgeschriebenes SQL über die Stammdaten-Tabellen, vorbei an den
- * Aggregaten (ADR 0003/0004).
+ * The read path into the database: handwritten SQL over the Stammdaten tables, past the aggregates
+ * (ADR 0003/0004).
  *
- * <p>Vier Aggregate einzeln zu laden, um einen Lehrauftrag mit Namen zu zeigen, wären vier Abfragen
- * für eine Zeile Text. Der Preis dieses zweiten Wegs ist, dass die Read-Modelle veralten dürfen —
- * hier ohne Folgen: Wer auf ihrer Grundlage bucht, prüft beim Schreiben ohnehin erneut am Termin-
- * Aggregat, und das Buchungsziel wird im selben Moment eingefroren.
+ * <p>Loading four aggregates individually to show one Lehrauftrag with names would be four queries
+ * for one line of text. The price of this second way is that the read models may be outdated —
+ * without consequences here: whoever makes a Buchung based on them checks again at the Termin
+ * aggregate when writing anyway, and the Buchungsziel is frozen in the same moment.
  */
 public interface StammdatenQueries {
 
   /**
-   * Die aktiven Lehraufträge einer Klasse, nach Fachname aufsteigend. Unbekannte oder stillgelegte
-   * Klasse: leere Liste.
+   * The active Lehraufträge of a Klasse, ascending by Fach name. Unknown or stillgelegte Klasse:
+   * empty list.
    */
   List<LehrauftragData> lehrauftraegeByKlasse(UUID klasseId);
 
   /**
-   * Ein einzelner Lehrauftrag, <b>auch wenn er stillgelegt ist</b>. Auf ihn beruft sich eine
-   * Buchung, und eine Buchung muss lesbar bleiben, nachdem der Lehrauftrag aus dem Angebot genommen
-   * wurde.
+   * A single Lehrauftrag, <b>even if it is stillgelegt</b>. A Buchung refers to it, and a Buchung
+   * must stay readable after the Lehrauftrag has been taken off the offer.
    */
   Optional<LehrauftragData> lehrauftrag(UUID lehrauftragId);
 
-  /** Die aktiven Klassen, nach Namen aufsteigend. */
+  /** The active Klassen, ascending by name. */
   List<KlasseData> activeKlassen();
 
   /**
-   * Alle Klassen, <b>auch stillgelegte</b>, nach Namen aufsteigend — um den Namen einer Klasse
-   * aufzulösen, die an einem bestehenden Sprechtag teilnimmt. Eine stillgelegte Klasse steht nicht
-   * mehr zur Wahl, aber ein Sprechtag, der sie schon eingeladen hat, muss sie weiter benennen
-   * können.
+   * All Klassen, <b>including stillgelegte</b>, ascending by name — to resolve the name of a Klasse
+   * that takes part in an existing Sprechtag. A stillgelegte Klasse is no longer selectable, but a
+   * Sprechtag that has already invited it must be able to go on naming it.
    */
   List<KlasseData> allKlassen();
 
   /**
-   * Ein Lehrauftrag, flach und ohne Objektgraph — so, wie ihn ein fremder Kontext braucht. Vorname
-   * und Nachname stehen getrennt, weil die Auswertung nach Nachname sortiert.
+   * A Lehrauftrag, flat and without an object graph — the way a foreign context needs it. First
+   * name and last name are kept apart because the Auswertung sorts by last name.
    */
   record LehrauftragData(
       UUID id,

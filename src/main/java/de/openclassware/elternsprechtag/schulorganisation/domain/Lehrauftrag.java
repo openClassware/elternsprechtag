@@ -3,27 +3,27 @@ package de.openclassware.elternsprechtag.schulorganisation.domain;
 import java.util.Objects;
 
 /**
- * Die Verknüpfung <b>Lehrkraft × Klasse × Fach</b> — „Frau Berg unterrichtet Deutsch in der 5a".
- * Aggregat-Wurzel und im Sprechtag-Kontext das Ziel einer Buchung.
+ * The combination <b>Lehrkraft × Klasse × Fach</b> — "Frau Berg teaches Deutsch in the 5a". An
+ * aggregate root and, in the Sprechtag context, the target of a Buchung.
  *
- * <p>Die drei Verweise stehen als typisierte Ids darin, nicht als Objekte: Ein Lehrauftrag lässt
- * sich laden, ohne drei weitere Aggregate mitzuladen, und keine Änderung an einer Lehrkraft
- * durchdringt versehentlich ihre Lehraufträge (ADR 0003).
+ * <p>The three references are held as typed ids, not as objects: a Lehrauftrag can be loaded
+ * without loading three further aggregates along with it, and no change to a Lehrkraft accidentally
+ * reaches through to its Lehraufträge (ADR 0003).
  *
- * <p>Er hat keine {@code rename}-Methode, und das ist kein Versehen: Ein Lehrauftrag <em>ist</em>
- * sein Tripel. Wechselt einer der drei Verweise, ist es ein anderer Lehrauftrag — der alte wird
- * stillgelegt, der neue erteilt. Alles andere hieße, den Auftrag „Deutsch in der 5a" still in „Mathe
- * in der 7b" zu verwandeln, während Buchungen auf ihn zeigen.
+ * <p>It has no {@code rename} method, and that is no oversight: a Lehrauftrag <em>is</em> its
+ * triple. If one of the three references changes, it is a different Lehrauftrag — the old one is
+ * stillgelegt, the new one erteilt. Anything else would mean silently turning the assignment
+ * "Deutsch in the 5a" into "Mathe in the 7b" while Buchungen point to it.
  *
- * <p>Die <b>Eindeutigkeit je Tripel</b> ist bewusst keine Invariante hier, sondern ein
- * Datenbank-Constraint: Sie spannt über alle Lehraufträge, und ein Aggregat, das sie prüfen wollte,
- * müsste dafür alle laden.
+ * <p><b>Uniqueness per triple</b> is deliberately not an invariant here but a database constraint:
+ * it spans all Lehraufträge, and an aggregate that wanted to check it would have to load all of
+ * them.
  */
 public final class Lehrauftrag implements Aggregate {
 
   private final LehrauftragId id;
 
-  /** Siehe {@link Lehrkraft#version()}. */
+  /** See {@link Lehrkraft#version()}. */
   private final long version;
 
   private final LehrkraftId lehrkraft;
@@ -46,14 +46,12 @@ public final class Lehrauftrag implements Aggregate {
     this.stillgelegt = stillgelegt;
   }
 
-  /** Ein neuer Lehrauftrag. */
+  /** A new Lehrauftrag. */
   public static Lehrauftrag erteilen(LehrkraftId lehrkraft, KlasseId klasse, FachId fach) {
     return new Lehrauftrag(LehrauftragId.generate(), 0L, lehrkraft, klasse, fach, false);
   }
 
-  /**
-   * Setzt einen gespeicherten Lehrauftrag unverändert wieder zusammen — für den Persistenz-Adapter.
-   */
+  /** Puts a stored Lehrauftrag back together unchanged — for the persistence adapter. */
   public static Lehrauftrag reconstitute(
       LehrauftragId id,
       long version,
@@ -65,9 +63,9 @@ public final class Lehrauftrag implements Aggregate {
   }
 
   /**
-   * Nimmt den Lehrauftrag aus dem Angebot. Bestehende Buchungen bleiben lesbar, weil sie ihr
-   * Buchungsziel kopiert haben (#138) — genau das ist die Voraussetzung dafür, dass hier überhaupt
-   * etwas stillgelegt werden darf.
+   * Takes the Lehrauftrag off the offer. Existing Buchungen stay readable because they have copied
+   * their Buchungsziel (#138) — exactly that is the precondition for anything being allowed to be
+   * stillgelegt here at all.
    */
   public void stilllegen() {
     this.stillgelegt = true;

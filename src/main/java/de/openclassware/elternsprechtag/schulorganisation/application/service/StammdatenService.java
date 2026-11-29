@@ -12,15 +12,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Beantwortet die Fragen, die der Sprechtag-Kontext an die Schulorganisation stellt — und sonst
- * nichts.
+ * Answers the questions the Sprechtag context asks the Schulorganisation — and nothing else.
  *
- * <p>Er entscheidet wenig und reicht viel durch, und das ist hier die richtige Menge: Die Abfragen
- * sind reine Leseabfragen, ihre Regeln (welche Datensätze zählen als aktiv, in welcher Reihenfolge)
- * stehen im SQL des Query-Adapters. Was dieser Use Case leistet, ist die <em>Grenze</em> — er
- * übersetzt die Read-Modelle dieses Kontexts in die Records seines Eingangs-Ports, damit von innen
- * nichts nach außen durchschlägt. Fiele er weg, hinge der fremde Kontext an einem Port, der
- * ausdrücklich der Persistenz gehört.
+ * <p>It decides little and passes much through, and that is the right amount here: the queries are
+ * pure read queries, their rules (which records count as active, in which order) stand in the SQL
+ * of the query adapter. What this use case provides is the <em>boundary</em> — it translates the
+ * read models of this context into the records of its inbound port, so that nothing from the inside
+ * shows through to the outside. If it were dropped, the foreign context would hang on a port that
+ * expressly belongs to the persistence.
  */
 @RequiredArgsConstructor
 @Service

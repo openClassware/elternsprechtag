@@ -1,12 +1,12 @@
 package de.openclassware.elternsprechtag.schulorganisation.domain;
 
 /**
- * Ein stillgelegtes Stammdatum wird nicht mehr geändert.
+ * A stillgelegtes Stammdatum is no longer changed.
  *
- * <p>Stilllegen ist das Gegenstück zum Löschen: Der Datensatz bleibt, weil ältere Buchungen und
- * Auswertungen ihn bezeugen, aber er nimmt an nichts Neuem mehr teil. Ließe er sich danach noch
- * umbenennen, wäre unklar, welchen Stand eine Auswertung eigentlich zeigt — und der spätere Import
- * bekäme einen Weg, stillgelegte Datensätze unbemerkt wiederzubeleben.
+ * <p>Stilllegen is the counterpart to Löschen: the record stays, because older Buchungen and
+ * Auswertungen bear witness to it, but it takes part in nothing new any more. If it could still be
+ * renamed afterwards, it would be unclear which state an Auswertung actually shows — and the later
+ * import would get a way to revive stillgelegte records unnoticed.
  */
 public class StammdatumStillgelegtException extends RuntimeException {
 

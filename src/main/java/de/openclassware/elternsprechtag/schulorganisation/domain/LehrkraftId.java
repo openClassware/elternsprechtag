@@ -4,12 +4,12 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * Typisierte Identität. Aggregate referenzieren einander ausschließlich über solche Ids, nie über
- * Objektnavigation (ADR 0003). Die Domäne vergibt sie selbst — nicht die Datenbank (ADR 0004).
+ * Typed identity. Aggregates reference each other exclusively through such ids, never by object
+ * navigation (ADR 0003). The domain assigns them itself, not the database (ADR 0004).
  *
- * <p>Namensgleich zur {@code LehrkraftId} des Sprechtag-Kontexts und trotzdem ein eigener Typ: Der
- * andere Kontext hat seine eigene Sicht auf denselben Begriff, und ein geteilter Typ wäre eine
- * geteilte Abhängigkeit.
+ * <p>Shares its name with the {@code LehrkraftId} of the Sprechtag context and is a type of its own
+ * all the same: the other context has its own view of the same term, and a shared type would be a
+ * shared dependency.
  */
 public record LehrkraftId(UUID value) {
 

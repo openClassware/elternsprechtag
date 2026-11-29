@@ -12,10 +12,10 @@ import org.springframework.data.relational.core.mapping.Column;
 import org.springframework.data.relational.core.mapping.Table;
 
 /**
- * Persistenzmodell des Fachs. Siehe {@link LehrkraftRow} für die gemeinsamen Festlegungen.
+ * Persistence model of the Fach. See {@link LehrkraftRow} for the common conventions.
  *
- * <p>Das Feld heißt {@code kuerzel} nach der Spalte {@code short_name} — in der Domäne heißt
- * dasselbe {@code kuerzel}. Genau solche Übersetzungen sind der Zweck des Mappers.
+ * <p>The column is called {@code short_name}, the field {@code kuerzel} as in the domain — the
+ * {@code @Column} carries the difference.
  */
 @Table("faecher")
 @Getter
@@ -27,6 +27,7 @@ class FachRow {
 
   @Id private UUID id;
   private String name;
+
   @Column("short_name")
   private String kuerzel;
 

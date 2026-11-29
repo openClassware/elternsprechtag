@@ -5,24 +5,23 @@ import static de.openclassware.elternsprechtag.schulorganisation.domain.Required
 import java.util.Objects;
 
 /**
- * Die Person, mit der am Sprechtag gesprochen wird — Aggregat-Wurzel über ihren Namen und ihr
- * Kürzel.
+ * The person one talks to at the Sprechtag — an aggregate root over their name and their Kürzel.
  *
- * <p>Sie ist Stammdatum, kein Benutzer: Lehrkräfte haben kein Login, und dieses Aggregat trägt
- * deshalb nichts, was nach einem Konto aussieht (siehe „Auth" in {@code CLAUDE.md}).
+ * <p>They are a Stammdatum, not a user: Lehrkräfte have no login, and this aggregate therefore
+ * carries nothing that looks like an account (see "Auth" in {@code CLAUDE.md}).
  *
- * <p>Ihre Lehraufträge gehören nicht dazu. Ein {@link Lehrauftrag} ist eine eigene Wurzel und
- * verweist per {@link LehrkraftId} hierher — die Lehrkraft kennt sie nicht (ADR 0003). Das ist nicht
- * nur Formsache: Der spätere Stammdaten-Import ändert Namen und Lehraufträge unabhängig
- * voneinander.
+ * <p>Their Lehraufträge do not belong here. A {@link Lehrauftrag} is a root of its own and refers
+ * here by {@link LehrkraftId} — the Lehrkraft does not know them (ADR 0003). That is not just a
+ * formality: the later Stammdaten import changes names and Lehraufträge independently of each
+ * other.
  */
 public final class Lehrkraft implements Aggregate {
 
   private final LehrkraftId id;
 
   /**
-   * Der Stand des optimistischen Sperrens, wie er geladen wurde. {@code 0} heißt „noch nie
-   * gespeichert". Das Aggregat zählt nicht selbst hoch — das tut der Persistenz-Adapter (ADR 0004).
+   * The state of the optimistic lock as it was loaded. {@code 0} means "never saved yet". The
+   * aggregate does not count up itself — the persistence adapter does that (ADR 0004).
    */
   private final long version;
 
@@ -40,21 +39,21 @@ public final class Lehrkraft implements Aggregate {
       boolean stillgelegt) {
     this.id = Objects.requireNonNull(id, "id");
     this.version = version;
-    this.firstName = require(firstName, "Vorname");
-    this.lastName = require(lastName, "Nachname");
+    this.firstName = require(firstName, "First name");
+    this.lastName = require(lastName, "Last name");
     this.kuerzel = require(kuerzel, "Kürzel");
     this.stillgelegt = stillgelegt;
   }
 
-  /** Eine neue Lehrkraft. */
+  /** A new Lehrkraft. */
   public static Lehrkraft create(String firstName, String lastName, String kuerzel) {
     return new Lehrkraft(LehrkraftId.generate(), 0L, firstName, lastName, kuerzel, false);
   }
 
   /**
-   * Setzt eine gespeicherte Lehrkraft unverändert wieder zusammen — für den Persistenz-Adapter.
-   * Prüft keine Übergänge: Eine stillgelegte Lehrkraft muss zurückkommen können, sonst ließe sich
-   * keine alte Auswertung mehr lesen.
+   * Puts a stored Lehrkraft back together unchanged — for the persistence adapter. Checks no
+   * transitions: a stillgelegte Lehrkraft must be able to come back, otherwise no old Auswertung
+   * could be read any more.
    */
   public static Lehrkraft reconstitute(
       LehrkraftId id,
@@ -66,20 +65,20 @@ public final class Lehrkraft implements Aggregate {
     return new Lehrkraft(id, version, firstName, lastName, kuerzel, stillgelegt);
   }
 
-  /** Namen und Kürzel korrigieren — Heirat, Tippfehler, ein neues Kürzel nach Kollision. */
+  /** Correct names and Kürzel — marriage, typo, a new Kürzel after a collision. */
   public void rename(String firstName, String lastName, String kuerzel) {
     if (stillgelegt) {
       throw new StammdatumStillgelegtException(
-          "Stillgelegte Lehrkraft lässt sich nicht mehr ändern: " + this.kuerzel);
+          "Stillgelegte Lehrkraft can no longer be changed: " + this.kuerzel);
     }
-    this.firstName = require(firstName, "Vorname");
-    this.lastName = require(lastName, "Nachname");
+    this.firstName = require(firstName, "First name");
+    this.lastName = require(lastName, "Last name");
     this.kuerzel = require(kuerzel, "Kürzel");
   }
 
   /**
-   * Nimmt die Lehrkraft aus dem laufenden Betrieb, ohne sie zu löschen. Zweimal stilllegen ist kein
-   * Fehler — der spätere Import darf denselben Abgleich wiederholen, ohne dass es knallt.
+   * Takes the Lehrkraft out of current operation without deleting them. Stilllegen twice is no
+   * error — the later import may repeat the same matching without anything blowing up.
    */
   public void stilllegen() {
     this.stillgelegt = true;
@@ -109,7 +108,7 @@ public final class Lehrkraft implements Aggregate {
     return stillgelegt;
   }
 
-  /** Wie die Oberfläche die Lehrkraft nennt. */
+  /** What the user interface calls the Lehrkraft. */
   public String displayName() {
     return firstName + " " + lastName;
   }
