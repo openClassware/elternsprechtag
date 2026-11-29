@@ -18,7 +18,7 @@ unten ihren Block im Katalog, Phase 1 ihre Seite unter *Betrieb*.
 Stufe tragen dieselbe Annahme — dass kein Ernstfall bevorsteht. Fällt sie, fallen sie gemeinsam.
 
 Die Begriffe (Sprechtag, Termin, Buchung, Lehrauftrag, Organizer, Access-Token) kommen aus den
-beiden Glossaren, auf die [`CONTEXT-MAP.md`](../../CONTEXT-MAP.md) verweist; die Architekturregeln
+beiden Glossaren, auf die [`GLOSSARY-MAP.md`](../../GLOSSARY-MAP.md) verweist; die Architekturregeln
 aus [`ARCHITECTURE.md`](ARCHITECTURE.md). Beides wird von hier **verwiesen, nicht wiederholt**.
 
 Entstanden aus der Wayfinder-Karte
@@ -158,7 +158,7 @@ Missbrauchsfall neu bewerten. Das ist einer von zwei Einträgen dieses Dokuments
 Aufbau verlangen; der andere ist der Handabschluss in Phase 6.
 
 **Missbrauch des Links — bewusst nein.** Wer den Link hat, darf buchen; das Token ist der gesamte
-Zugangsschutz und laut `docs/contexts/sprechtag/CONTEXT.md` eine bewusste Entscheidung. Personenbezogene Daten gibt die
+Zugangsschutz und laut `docs/contexts/sprechtag/GLOSSARY.md` eine bewusste Entscheidung. Personenbezogene Daten gibt die
 Elternsicht dabei nicht preis — `Buchungsoptionen.SlotOption` trägt nur Termin-Id, Uhrzeit und ein
 `belegt`-Flag. Festzuhalten bleibt: Gegen mutwilliges Blockieren hat der Organizer kein
 Mittel außer der Absage des ganzen Sprechtags.
@@ -242,7 +242,7 @@ technisch am optimistischen Locking über `@Version` auf `Termin` hängt (siehe
 **Geschwisterkinder — bewusst zurückgestellt; neu zu bewerten, sobald sie real auftreten.** Der
 Fall ist real und wäre über einen Buchungsvorgang für mehrere Kinder abbildbar. Vorerst bleibt es
 bei einem Kind je Vorgang. Folge, die hier stehen muss: Die Domänenregel „kein Zeitkonflikt" aus
-`docs/contexts/sprechtag/CONTEXT.md` ist damit nur *innerhalb* eines Vorgangs durchgesetzt. Eltern können für zwei Kinder
+`docs/contexts/sprechtag/GLOSSARY.md` ist damit nur *innerhalb* eines Vorgangs durchgesetzt. Eltern können für zwei Kinder
 dieselbe Uhrzeit buchen; bemerken kann das niemand, auch der Organizer nicht, weil die Auswertung
 nach Lehrkraft gruppiert und nicht nach Familie.
 

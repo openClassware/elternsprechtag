@@ -1,7 +1,7 @@
 # Context Map — Elternsprechtag
 
 Das Projekt hat **zwei fachliche Kontexte**. Diese Datei sagt, welche es gibt, wo sie liegen und
-wie sie zueinander stehen. Das Vokabular selbst steht je Kontext in dessen `CONTEXT.md`.
+wie sie zueinander stehen. Das Vokabular selbst steht je Kontext in dessen `GLOSSARY.md`.
 
 Wer hier landet, weil er einen Begriff sucht: Er steht in genau einem der beiden Glossare — und
 welches, entscheidet die Frage „wer besitzt diesen Begriff", nicht „wo wird er angezeigt".
@@ -10,8 +10,8 @@ welches, entscheidet die Frage „wer besitzt diesen Begriff", nicht „wo wird 
 
 | Kontext              | Glossar                                                                  | Code                                                    |
 |----------------------|--------------------------------------------------------------------------|---------------------------------------------------------|
-| **Sprechtag**        | [`docs/contexts/sprechtag/CONTEXT.md`](docs/contexts/sprechtag/CONTEXT.md)               | `…/elternsprechtag/sprechtag/`         |
-| **Schulorganisation**| [`docs/contexts/schulorganisation/CONTEXT.md`](docs/contexts/schulorganisation/CONTEXT.md) | `…/elternsprechtag/schulorganisation/` |
+| **Sprechtag**        | [`docs/contexts/sprechtag/GLOSSARY.md`](docs/contexts/sprechtag/GLOSSARY.md)               | `…/elternsprechtag/sprechtag/`         |
+| **Schulorganisation**| [`docs/contexts/schulorganisation/GLOSSARY.md`](docs/contexts/schulorganisation/GLOSSARY.md) | `…/elternsprechtag/schulorganisation/` |
 
 **Sprechtag** ist der Kontext des Ablaufs: Ein Sprechtag wird angelegt, veröffentlicht, Eltern
 buchen Termine, der Organizer wertet aus. Alles mit Oberfläche gehört hierher.

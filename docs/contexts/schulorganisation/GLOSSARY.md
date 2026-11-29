@@ -1,8 +1,8 @@
 # Domänen-Kontext — Schulorganisation
 
 Das Vokabular der **Stammdaten**: wer unterrichtet was in welcher Klasse. Der zweite der beiden
-Kontexte des Projekts — die Übersicht steht in [`CONTEXT-MAP.md`](../../../CONTEXT-MAP.md), der
-andere Kontext in [`../sprechtag/CONTEXT.md`](../sprechtag/CONTEXT.md).
+Kontexte des Projekts — die Übersicht steht in [`GLOSSARY-MAP.md`](../../../GLOSSARY-MAP.md), der
+andere Kontext in [`../sprechtag/GLOSSARY.md`](../sprechtag/GLOSSARY.md).
 
 **Was hier _nicht_ steht:** Architekturregeln stehen in
 [`docs/arc/ARCHITECTURE.md`](../../arc/ARCHITECTURE.md), die Kurzfassung in
@@ -82,7 +82,7 @@ Stilllegen ist das Gegenstück zum Löschen, und es ist die tragende Entscheidun
   und eine stillgelegte Klasse behält ihren Namen an dem Sprechtag, der sie bereits eingeladen hat.
 
 Dass das überhaupt geht, hängt daran, dass eine **Buchung ihr Ziel einfriert** (siehe
-`CONTEXT-MAP.md`). Ohne das dürfte hier nichts stillgelegt werden.
+`GLOSSARY-MAP.md`). Ohne das dürfte hier nichts stillgelegt werden.
 
 Zweimal stilllegen ist kein Fehler — der Import darf denselben Abgleich wiederholen. Einen Weg
 zurück gibt es nicht: Was wieder gebraucht wird, wird neu angelegt. Die Eindeutigkeit des
