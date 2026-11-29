@@ -13,7 +13,7 @@ const ABSAGE = [
 	'der Sprechtag muss leider abgesagt werden.',
 ].join('\n');
 
-test('reads recipient, subject and text', () => {
+test('reads Empfänger, subject and text', () => {
 	assert.deepEqual(parseMail(ABSAGE), {
 		to: 'mueller@example.org',
 		subject: 'Sprechtag „Frühjahr“ am 12. März 2027 abgesagt',

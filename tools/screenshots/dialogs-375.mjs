@@ -20,7 +20,7 @@ await page.waitForTimeout(1500);
 
 for (const width of [375, 640, 1024]) {
   await page.setViewportSize({ width, height: width === 375 ? 667 : 900 });
-  for (const [name, pattern] of [["share", /link|teilen/i], ["cancel", /absagen/i]]) {
+  for (const [name, pattern] of [["share", /link|teilen/i], ["absagen", /absagen/i]]) {
     await page.goto("http://localhost:8080/sprechtage", { waitUntil: "networkidle" });
     await page.waitForTimeout(1200);
     await openMenuItem(page, pattern);

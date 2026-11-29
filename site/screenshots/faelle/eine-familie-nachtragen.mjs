@@ -2,7 +2,7 @@
 // address of their own. The toggle exists only with a configured Stellvertreteradresse — that one is
 // set by the docs instance (.github/actions/docs-site). Nothing is ever nachgetragen.
 
-/** The active Sprechtag from the demo seed. */
+/** The veröffentlichter Sprechtag from the demo seed. */
 const SPRECHTAG = 'Elternsprechtag Klassen 5 und 6';
 
 export default async function ({ page, baseUrl, photo, settle }) {

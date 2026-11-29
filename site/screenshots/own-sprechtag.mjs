@@ -35,8 +35,8 @@ async function selectInMenu(page, row, entry) {
 }
 
 /**
- * Cleans up what an aborted run has left behind under this title: an Entwurf is gelöscht, an active
- * Sprechtag abgesagt. After that there are at most abgesagte ones left.
+ * Cleans up what an aborted run has left behind under this title: an Entwurf is gelöscht, a
+ * veröffentlichter Sprechtag abgesagt. After that there are at most abgesagte ones left.
  */
 async function cleanUp(page, toolkit, title) {
 	for (;;) {

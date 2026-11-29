@@ -1,7 +1,7 @@
 // Einen Sprechtag absagen: the confirmation dialog with the number of affected Schüler. The run
 // aborts in the dialog — nothing is ever abgesagt, the demo seed stays unchanged.
 
-/** The active Sprechtag from the demo seed that has Buchungen. */
+/** The veröffentlichter Sprechtag from the demo seed that has Buchungen. */
 const SPRECHTAG = 'Elternsprechtag Klassen 5 und 6';
 
 export default async function ({ page, baseUrl, photo, settle }) {

@@ -1,8 +1,8 @@
 // Die Buchungen eines Sprechtags einsehen: the filter row of the Auswertung with "Stornierte
 // anzeigen" switched on and the block of a Lehrkraft in which a stornierte row stands. The toggle
-// exists only because the demo seed has a stornierte Buchung at the active Sprechtag.
+// exists only because the demo seed has a stornierte Buchung at the veröffentlichter Sprechtag.
 
-/** The active Sprechtag from the demo seed. */
+/** The veröffentlichter Sprechtag from the demo seed. */
 const SPRECHTAG = 'Elternsprechtag Klassen 5 und 6';
 
 /** The Lehrkraft with whom the demo seed has a stornierte Buchung. */

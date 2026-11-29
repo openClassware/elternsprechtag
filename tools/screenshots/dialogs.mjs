@@ -77,7 +77,7 @@ try {
   await page.goto(`${baseUrl}/sprechtage`, { waitUntil: "networkidle" });
   await settle(page);
   await openMenuItem(page, /absagen/i);
-  await shot(page, `dialog-cancel${suffix}`, false);
+  await shot(page, `dialog-absagen${suffix}`, false);
   console.log("Overflow Absage dialog:", await dialogOverflow(page));
 } finally {
   await browser.close();

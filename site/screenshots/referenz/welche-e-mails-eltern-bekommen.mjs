@@ -62,7 +62,7 @@ export default async function (toolkit) {
 	// Ausfall of a Lehrkraft — while the Anmeldung is running, with the link back into the Buchung …
 	await recordAusfall('Stefan Koch', 'ausfall');
 
-	// … and after the Anmeldeschluss without it. The longer period closes the Anmeldung immediately.
+	// … and after the Anmeldeschluss without it. The longer Anmeldefrist closes the Anmeldung immediately.
 	await page.goto(`${baseUrl}/sprechtag/${sprechtag.id}`, { waitUntil: 'networkidle' });
 	await settle(page);
 	await setField(page.getByLabel('Anmeldefrist (Tage vor dem Sprechtag)', { exact: true }), '3');

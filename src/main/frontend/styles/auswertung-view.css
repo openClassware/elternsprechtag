@@ -480,7 +480,7 @@
         justify-content: flex-start;
     }
 
-    /* A row without an action — for example with Angaben already removed — should not pull an
+    /* A row without an action — for example with Angaben already entfernt — should not pull an
        empty third line into the card. */
     .auswertung__cell--action:empty {
         display: none;
