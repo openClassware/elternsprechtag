@@ -9,8 +9,8 @@ import java.time.format.TextStyle;
 import java.util.Locale;
 
 /**
- * Zentrale, Deutsch-lokalisierte Datums-/Zeit-Formatierung für die UI. Einzige Stelle für
- * Anzeige-Formatter — nicht inline duplizieren (siehe ARCHITECTURE.md, Abschnitt i18n).
+ * Central date and time formatting for the user interface, localized to German. The only place for
+ * display formatters — do not duplicate them inline (see ARCHITECTURE.md, section i18n).
  */
 public final class Formats {
 
@@ -25,27 +25,27 @@ public final class Formats {
   private static final DateTimeFormatter WEEKDAY_DATE_SHORT =
       DateTimeFormatter.ofPattern("EEE, dd.MM.", LOCALE);
 
-  /** Uhrzeit als {@code HH:mm}. */
+  /** Time of day as {@code HH:mm}. */
   public static String time(LocalTime time) {
     return time.format(TIME);
   }
 
-  /** Ausführliches Datum, z. B. „20. Juli 2026". */
+  /** Long date, e.g. "20. Juli 2026". */
   public static String dateLong(LocalDate date) {
     return date.format(DATE_LONG);
   }
 
-  /** Datum und Uhrzeit, z. B. „02.10.2026, 14:37" — der Stand auf einem gedruckten Blatt. */
+  /** Date and time, e.g. "02.10.2026, 14:37" — the as-of on a printed sheet. */
   public static String dateTimeShort(LocalDateTime dateTime) {
     return dateTime.format(DATE_TIME_SHORT);
   }
 
-  /** Kurzes Datum mit Wochentag, z. B. „Mo., 20.07.". */
+  /** Short date with the day of the week, e.g. "Mo., 20.07.". */
   public static String weekdayDateShort(LocalDate date) {
     return date.format(WEEKDAY_DATE_SHORT);
   }
 
-  /** Kurzer Monatsname, z. B. „Jul.". */
+  /** Short name of the month, e.g. "Jul.". */
   public static String monthShort(LocalDate date) {
     return date.getMonth().getDisplayName(TextStyle.SHORT, LOCALE);
   }

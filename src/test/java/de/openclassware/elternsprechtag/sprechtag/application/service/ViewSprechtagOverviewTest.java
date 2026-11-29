@@ -2,7 +2,7 @@ package de.openclassware.elternsprechtag.sprechtag.application.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import de.openclassware.elternsprechtag.SprechtagKontextTestConfig;
+import de.openclassware.elternsprechtag.SprechtagContextTestConfig;
 import de.openclassware.elternsprechtag.sprechtag.AbstractServiceTest;
 import de.openclassware.elternsprechtag.sprechtag.ServiceTest;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Anonymisieren;
@@ -28,7 +28,7 @@ import org.springframework.context.annotation.Import;
  * the date calculation stand without Spring in {@code SprechtagTest}.
  */
 @ServiceTest
-@Import(SprechtagKontextTestConfig.class)
+@Import(SprechtagContextTestConfig.class)
 class ViewSprechtagOverviewTest extends AbstractServiceTest {
 
   @Autowired private Anonymisieren anonymisieren;

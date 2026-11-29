@@ -36,7 +36,7 @@ Die Abhängigkeit ist **einseitig**: Der Sprechtag liest Stammdaten, die Schulor
 Sprechtagen nichts. Wer das umdrehen wollte, müsste erst erklären, warum eine Klasse wissen sollte,
 an welchen Sprechtagen sie teilnimmt.
 
-Drei Regeln halten die Grenze — alle drei stehen als ArchUnit-Test im Build (`ArchitekturTest`),
+Drei Regeln halten die Grenze — alle drei stehen als ArchUnit-Test im Build (`ArchitectureTest`),
 nicht nur hier:
 
 1. **Nur über `port/in`.** Der Sprechtag ruft die Use-Case-Ports der Schulorganisation. Ihre

@@ -24,26 +24,26 @@ class LegalLinksTest {
   @Test
   void onlyImprint_onlyItsLink() {
     assertThat(LegalLinks.of(IMPRINT, null))
-        .containsExactly(new LegalLink(LegalLinks.IMPRESSUM, IMPRINT));
+        .containsExactly(new LegalLink(LegalLinks.IMPRINT, IMPRINT));
   }
 
   @Test
   void onlyPrivacyPolicy_onlyItsLink() {
     assertThat(LegalLinks.of(null, PRIVACY_POLICY))
-        .containsExactly(new LegalLink(LegalLinks.DATENSCHUTZERKLAERUNG, PRIVACY_POLICY));
+        .containsExactly(new LegalLink(LegalLinks.PRIVACY_POLICY, PRIVACY_POLICY));
   }
 
   @Test
   void both_inFixedOrderImprintFirst() {
     assertThat(LegalLinks.of(IMPRINT, PRIVACY_POLICY))
         .containsExactly(
-            new LegalLink(LegalLinks.IMPRESSUM, IMPRINT),
-            new LegalLink(LegalLinks.DATENSCHUTZERKLAERUNG, PRIVACY_POLICY));
+            new LegalLink(LegalLinks.IMPRINT, IMPRINT),
+            new LegalLink(LegalLinks.PRIVACY_POLICY, PRIVACY_POLICY));
   }
 
   @Test
   void address_isTrimmed() {
     assertThat(LegalLinks.of("  " + IMPRINT + " ", null))
-        .containsExactly(new LegalLink(LegalLinks.IMPRESSUM, IMPRINT));
+        .containsExactly(new LegalLink(LegalLinks.IMPRINT, IMPRINT));
   }
 }

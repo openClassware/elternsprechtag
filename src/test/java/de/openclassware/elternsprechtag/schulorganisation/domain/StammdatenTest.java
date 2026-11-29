@@ -145,11 +145,11 @@ class StammdatenTest {
 
     @Test
     void refersToLehrkraftKlasseAndFach() {
-      Lehrauftrag auftrag = Lehrauftrag.erteilen(lehrkraft, klasse, fach);
+      Lehrauftrag lehrauftrag = Lehrauftrag.erteilen(lehrkraft, klasse, fach);
 
-      assertThat(auftrag.lehrkraft()).isEqualTo(lehrkraft);
-      assertThat(auftrag.klasse()).isEqualTo(klasse);
-      assertThat(auftrag.fach()).isEqualTo(fach);
+      assertThat(lehrauftrag.lehrkraft()).isEqualTo(lehrkraft);
+      assertThat(lehrauftrag.klasse()).isEqualTo(klasse);
+      assertThat(lehrauftrag.fach()).isEqualTo(fach);
     }
 
     @Test
@@ -177,11 +177,11 @@ class StammdatenTest {
 
     @Test
     void canBeStillgelegt() {
-      Lehrauftrag auftrag = Lehrauftrag.erteilen(lehrkraft, klasse, fach);
+      Lehrauftrag lehrauftrag = Lehrauftrag.erteilen(lehrkraft, klasse, fach);
 
-      auftrag.stilllegen();
+      lehrauftrag.stilllegen();
 
-      assertThat(auftrag.isStillgelegt()).isTrue();
+      assertThat(lehrauftrag.isStillgelegt()).isTrue();
     }
   }
 

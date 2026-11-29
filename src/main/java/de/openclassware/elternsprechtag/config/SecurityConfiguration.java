@@ -20,9 +20,9 @@ public class SecurityConfiguration {
 
   @Bean
   public SecurityFilterChain securityFilterChain(HttpSecurity http) {
-    // Statische Bilder sind anonym erreichbar — das Hintergrundbild der Login-Seite wird
-    // gebraucht, bevor überhaupt jemand angemeldet ist. Muss vor der Vaadin-Konfiguration
-    // stehen, die mit `anyRequest().authenticated()` abschließt.
+    // Static images can be reached anonymously — the background image of the login page is needed
+    // before anybody is logged in at all. Has to stand before the Vaadin configuration, which
+    // closes with `anyRequest().authenticated()`.
     http.authorizeHttpRequests(auth -> auth.requestMatchers("/images/**").permitAll());
 
     http.with(

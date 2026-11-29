@@ -15,69 +15,69 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 
 /**
- * V11 trägt den Anonymisierungs-Zeitpunkt an bestehende Buchungen nach (Issue #129): Was der Lauf
- * aus #126 schon anonymisiert hat, bekäme sonst in der Auswertung noch „Angaben entfernen"
- * angeboten.
+ * V11 adds the timestamp of the Anonymisierung to existing Buchungen (Issue #129): what the run
+ * from #126 has already anonymisiert would otherwise still be offered "Angaben entfernen" in the
+ * Auswertung.
  *
- * <p>Wie {@link DatenbankNachRollbackTest} stellt der Test den Zustand selbst her: Er migriert
- * eine leere Test-Datenbank nur bis V10, legt dort Altbestand an und lässt dann den regulären
- * Flyway dieses Kontextes den Rest einspielen.
+ * <p>Like {@link DatabaseAfterRollbackTest}, the test creates the state itself: it migrates an
+ * empty test database only up to V10, creates existing data there and then has the regular Flyway
+ * of this context apply the rest.
  */
 @SpringBootTest
 @ActiveProfiles("test")
 class BuchungAnonymisiertAmMigrationTest {
 
   private static final UUID ANONYMISIERTE_BUCHUNG = UUID.randomUUID();
-  private static final UUID OFFENE_BUCHUNG = UUID.randomUUID();
-  private static final LocalDateTime LAUF = LocalDateTime.of(2026, 9, 1, 1, 0);
+  private static final UUID OPEN_BUCHUNG = UUID.randomUUID();
+  private static final LocalDateTime RUN = LocalDateTime.of(2026, 9, 1, 1, 0);
 
   @Autowired private DataSource dataSource;
 
-  /** Der reguläre Flyway dieses Kontextes: Suchpfade und Validierungsregeln der Anwendung. */
+  /** The regular Flyway of this context: search paths and validation rules of the application. */
   @Autowired private Flyway flyway;
 
   @Test
-  void v11_uebernimmtDenZeitpunktDesSprechtagsNurFuerDessenBuchungen() {
-    bisV10MitAltbestand();
+  void v11_takesOverTheTimestampOfTheSprechtagOnlyForItsBuchungen() {
+    migrateToV10WithExistingData();
 
     flyway.migrate();
 
     JdbcTemplate jdbc = new JdbcTemplate(dataSource);
-    assertThat(anonymisiertAm(jdbc, ANONYMISIERTE_BUCHUNG)).isEqualTo(LAUF);
-    assertThat(anonymisiertAm(jdbc, OFFENE_BUCHUNG)).isNull();
+    assertThat(anonymisiertAm(jdbc, ANONYMISIERTE_BUCHUNG)).isEqualTo(RUN);
+    assertThat(anonymisiertAm(jdbc, OPEN_BUCHUNG)).isNull();
   }
 
-  /** Hinterlässt eine leere Datenbank auf dem aktuellen Stand — sie überlebt den Testlauf sonst. */
+  /** Leaves behind an empty database at the current state — otherwise it outlives the test run. */
   @AfterEach
-  void aufraeumen() {
-    frischerFlyway().load().clean();
+  void cleanUp() {
+    freshFlyway().load().clean();
     flyway.migrate();
   }
 
-  private void bisV10MitAltbestand() {
-    Flyway bisV10 = frischerFlyway().target("10").load();
-    bisV10.clean();
-    bisV10.migrate();
+  private void migrateToV10WithExistingData() {
+    Flyway upToV10 = freshFlyway().target("10").load();
+    upToV10.clean();
+    upToV10.migrate();
 
     JdbcTemplate jdbc = new JdbcTemplate(dataSource);
     UUID fach = UUID.randomUUID();
     UUID klasse = UUID.randomUUID();
-    UUID lehrer = UUID.randomUUID();
+    UUID lehrkraft = UUID.randomUUID();
     UUID lehrauftrag = UUID.randomUUID();
     jdbc.update("insert into faecher (id, name, short_name) values (?, 'Deutsch', 'D')", fach);
     jdbc.update("insert into klassen (id, name) values (?, '5a')", klasse);
     jdbc.update(
         "insert into lehrer (id, vorname, nachname, kuerzel) values (?, 'Anna', 'Berg', 'BER')",
-        lehrer);
+        lehrkraft);
     jdbc.update(
         "insert into lehrauftrag (id, lehrer_id, klasse_id, fach_id) values (?, ?, ?, ?)",
         lehrauftrag,
-        lehrer,
+        lehrkraft,
         klasse,
         fach);
 
-    buchungAn(jdbc, sprechtag(jdbc, "herbst", LAUF), lehrer, lehrauftrag, ANONYMISIERTE_BUCHUNG);
-    buchungAn(jdbc, sprechtag(jdbc, "fruehling", null), lehrer, lehrauftrag, OFFENE_BUCHUNG);
+    insertBuchung(jdbc, sprechtag(jdbc, "herbst", RUN), lehrkraft, lehrauftrag, ANONYMISIERTE_BUCHUNG);
+    insertBuchung(jdbc, sprechtag(jdbc, "fruehling", null), lehrkraft, lehrauftrag, OPEN_BUCHUNG);
   }
 
   private static UUID sprechtag(JdbcTemplate jdbc, String token, LocalDateTime anonymisiertAm) {
@@ -97,8 +97,8 @@ class BuchungAnonymisiertAmMigrationTest {
     return id;
   }
 
-  private static void buchungAn(
-      JdbcTemplate jdbc, UUID sprechtag, UUID lehrer, UUID lehrauftrag, UUID buchung) {
+  private static void insertBuchung(
+      JdbcTemplate jdbc, UUID sprechtag, UUID lehrkraft, UUID lehrauftrag, UUID buchung) {
     UUID termin = UUID.randomUUID();
     jdbc.update(
         """
@@ -106,7 +106,7 @@ class BuchungAnonymisiertAmMigrationTest {
         values (?, timestamp '2026-07-20 14:00', timestamp '2026-07-20 14:15', 'VERFUEGBAR', 1, ?, ?)
         """,
         termin,
-        lehrer,
+        lehrkraft,
         sprechtag);
     jdbc.update(
         """
@@ -119,7 +119,7 @@ class BuchungAnonymisiertAmMigrationTest {
         buchung,
         lehrauftrag,
         termin,
-        lehrer);
+        lehrkraft);
   }
 
   private static LocalDateTime anonymisiertAm(JdbcTemplate jdbc, UUID buchung) {
@@ -127,7 +127,7 @@ class BuchungAnonymisiertAmMigrationTest {
         "select anonymisiert_am from buchungen where id = ?", LocalDateTime.class, buchung);
   }
 
-  private FluentConfiguration frischerFlyway() {
+  private FluentConfiguration freshFlyway() {
     return Flyway.configure()
         .dataSource(dataSource)
         .locations("classpath:db/migration")

@@ -2,10 +2,10 @@ package de.openclassware.elternsprechtag.sprechtag.adapter.out.mail;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import de.openclassware.elternsprechtag.SprechtagKontextTestConfig;
+import de.openclassware.elternsprechtag.SprechtagContextTestConfig;
 import de.openclassware.elternsprechtag.sprechtag.AbstractServiceTest;
 import de.openclassware.elternsprechtag.sprechtag.ServiceTest;
-import de.openclassware.elternsprechtag.sprechtag.adapter.out.mail.BenachrichtigungSender.Nachricht;
+import de.openclassware.elternsprechtag.sprechtag.adapter.out.mail.BenachrichtigungSender.Message;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchen.BuchungRequest;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchen.BuchungsWunsch;
 import de.openclassware.elternsprechtag.sprechtag.domain.ErinnerungLeadTime;
@@ -28,20 +28,21 @@ import org.springframework.scheduling.annotation.AsyncConfigurer;
 import org.springframework.scheduling.annotation.EnableAsync;
 
 /**
- * End-to-End der Erinnerungs-Naht (Issue #107): Ein Lauf des Erinnerungs-Schedulers löst nach
- * Commit den Versand aus. Angetrieben über {@code sendErinnerungen.sendErinnerungen()}, beobachtet
- * am {@link BenachrichtigungSender}-Port — Event-Klasse, Listener-Verdrahtung und die interne
- * Gruppierung nach Familie bleiben dem Test bewusst unbekannt. Der {@code @Async}-Executor ist ein
- * {@link SyncTaskExecutor}, damit die {@code AFTER_COMMIT}-Verarbeitung ohne Timing beobachtbar ist.
+ * End-to-end of the Erinnerung seam (Issue #107): a run of the Erinnerung scheduler triggers the
+ * dispatch after the commit. Driven through {@code sendErinnerungen.sendErinnerungen()}, observed
+ * at the {@link BenachrichtigungSender} port — event class, listener wiring and the internal
+ * grouping by Familie deliberately stay unknown to the test. The {@code @Async} executor is a
+ * {@link SyncTaskExecutor}, so that the {@code AFTER_COMMIT} processing can be observed without
+ * timing.
  */
 @ServiceTest
 @Import({
-  SprechtagKontextTestConfig.Kern.class,
-  SprechtagKontextTestConfig.Ereigniseingang.class,
-  MailVersandTestConfig.class,
-  ErinnerungVersandIntegrationTest.SyncAsyncConfig.class
+  SprechtagContextTestConfig.Core.class,
+  SprechtagContextTestConfig.EventIngress.class,
+  MailDispatchTestConfig.class,
+  ErinnerungDispatchIntegrationTest.SyncAsyncConfig.class
 })
-class ErinnerungVersandIntegrationTest extends AbstractServiceTest {
+class ErinnerungDispatchIntegrationTest extends AbstractServiceTest {
 
   @TestConfiguration
   @EnableAsync
@@ -62,34 +63,34 @@ class ErinnerungVersandIntegrationTest extends AbstractServiceTest {
   private record Fixture(Sprechtag sprechtag, UUID lehrauftrag) {}
 
   private Fixture veroeffentlichterSprechtag(
-      String ort, LocalDate datum, ErinnerungLeadTime vorlauf) {
+      String location, LocalDate date, ErinnerungLeadTime leadTime) {
     UUID klasse = persistKlasse("5a");
     UUID lehrkraft = persistLehrkraft("Anna", "Berg", "BER");
     UUID lehrauftrag = persistLehrauftrag(lehrkraft, klasse, persistFach("Deutsch", "D"));
     Sprechtag sprechtag =
         persistSprechtag(
             "Frühling",
-            ort,
-            datum,
+            location,
+            date,
             LocalTime.of(14, 0),
             LocalTime.of(15, 0),
             15,
             SprechtagStatus.ENTWURF,
-            vorlauf,
+            leadTime,
             klasse);
     veroeffentlichen.veroeffentlichen(sprechtag.id().value());
     return new Fixture(sprechtag, lehrauftrag);
   }
 
-  private void buche(UUID lehrauftrag, String email, Termin... termine) {
-    buche(lehrauftrag, "Karl Kind", email, termine);
+  private void buchen(UUID lehrauftrag, String email, Termin... termine) {
+    buchen(lehrauftrag, "Karl Kind", email, termine);
   }
 
-  private void buche(UUID lehrauftrag, String kind, String email, Termin... termine) {
+  private void buchen(UUID lehrauftrag, String schuelerName, String email, Termin... termine) {
     buchen.buchen(
         new BuchungRequest(
             "Elke Elternteil",
-            kind,
+            schuelerName,
             email,
             Arrays.stream(termine)
                 .map(t -> new BuchungsWunsch(lehrauftrag, t.id().value(), null))
@@ -97,79 +98,79 @@ class ErinnerungVersandIntegrationTest extends AbstractServiceTest {
   }
 
   @Test
-  void faelligeBuchung_afterCommit_sendetEineErinnerung() {
+  void dueBuchung_afterCommit_sendsOneErinnerung() {
     Fixture f =
         veroeffentlichterSprechtag("Aula", LocalDate.now().plusDays(1), ErinnerungLeadTime.EIN_TAG);
-    buche(f.lehrauftrag(), "eltern@example.com", allTermine().get(0));
+    buchen(f.lehrauftrag(), "eltern@example.com", allTermine().get(0));
     sender.reset();
 
     sendErinnerungen.sendErinnerungen();
 
-    assertThat(sender.empfangen).hasSize(1);
-    Nachricht nachricht = sender.empfangen.get(0);
-    assertThat(nachricht.empfaenger()).isEqualTo("eltern@example.com");
-    assertThat(nachricht.betreff()).contains("Frühling");
-    assertThat(nachricht.text())
+    assertThat(sender.received).hasSize(1);
+    Message message = sender.received.get(0);
+    assertThat(message.empfaenger()).isEqualTo("eltern@example.com");
+    assertThat(message.subject()).contains("Frühling");
+    assertThat(message.text())
         .contains("14:00", "Anna Berg", "Deutsch", "Karl Kind", "5a", "Aula", "Gesamtschule Lindenhof");
   }
 
   @Test
-  void zweiTermineDerselbenFamilie_ergebenGenauEineErinnerung() {
+  void twoTermineOfTheSameFamilie_yieldExactlyOneErinnerung() {
     Fixture f =
         veroeffentlichterSprechtag("Aula", LocalDate.now().plusDays(1), ErinnerungLeadTime.EIN_TAG);
     List<Termin> slots = allTermine();
-    buche(f.lehrauftrag(), "eltern@example.com", slots.get(0), slots.get(1));
+    buchen(f.lehrauftrag(), "eltern@example.com", slots.get(0), slots.get(1));
     sender.reset();
 
     sendErinnerungen.sendErinnerungen();
 
-    assertThat(sender.empfangen).hasSize(1);
-    assertThat(sender.empfangen.get(0).text()).contains("14:00", "14:15");
+    assertThat(sender.received).hasSize(1);
+    assertThat(sender.received.get(0).text()).contains("14:00", "14:15");
   }
 
-  /** ADR 0007: Geschwister oder Familien an der Stellvertreteradresse bekommen je eine eigene Mail. */
+  /** ADR 0007: siblings or Familien at the Stellvertreteradresse each get a mail of their own. */
   @Test
-  void zweiKinderAnEinerAdresse_ergebenJeKindEineErinnerung() {
+  void twoSchuelerAtOneAddress_yieldOneErinnerungPerSchueler() {
     Fixture f =
         veroeffentlichterSprechtag("Aula", LocalDate.now().plusDays(1), ErinnerungLeadTime.EIN_TAG);
     List<Termin> slots = allTermine();
-    buche(f.lehrauftrag(), "Lena Müller", "sekretariat@schule.example", slots.get(0));
-    buche(f.lehrauftrag(), "Ben Yilmaz", "sekretariat@schule.example", slots.get(1));
+    buchen(f.lehrauftrag(), "Lena Müller", "sekretariat@schule.example", slots.get(0));
+    buchen(f.lehrauftrag(), "Ben Yilmaz", "sekretariat@schule.example", slots.get(1));
     sender.reset();
 
     sendErinnerungen.sendErinnerungen();
 
-    assertThat(sender.empfangen).hasSize(2);
-    assertThat(sender.empfangen.get(0).text())
+    assertThat(sender.received).hasSize(2);
+    assertThat(sender.received.get(0).text())
         .contains("Kind: Lena Müller (Klasse 5a)", "14:00")
         .doesNotContain("Ben Yilmaz", "14:15");
-    assertThat(sender.empfangen.get(1).text())
+    assertThat(sender.received.get(1).text())
         .contains("Kind: Ben Yilmaz (Klasse 5a)", "14:15")
         .doesNotContain("Lena Müller", "14:00");
   }
 
   @Test
-  void nochNichtFaelligeBuchung_sendetNichts() {
+  void buchungNotYetDue_sendsNothing() {
     Fixture f =
         veroeffentlichterSprechtag("Aula", LocalDate.now().plusDays(2), ErinnerungLeadTime.DREI_TAGE);
-    buche(f.lehrauftrag(), "eltern@example.com", allTermine().get(0));
+    buchen(f.lehrauftrag(), "eltern@example.com", allTermine().get(0));
     sender.reset();
 
     sendErinnerungen.sendErinnerungen();
 
-    assertThat(sender.versucht).isEmpty();
+    assertThat(sender.attempted).isEmpty();
   }
 
   @Test
-  void zweiterLauf_erinnertDieselbeBuchungNichtNochEinmal() {
+  void secondRun_doesNotRemindTheSameBuchungAgain() {
     Fixture f =
         veroeffentlichterSprechtag("Aula", LocalDate.now().plusDays(1), ErinnerungLeadTime.EIN_TAG);
-    buche(f.lehrauftrag(), "eltern@example.com", allTermine().get(0));
+    buchen(f.lehrauftrag(), "eltern@example.com", allTermine().get(0));
     sendErinnerungen.sendErinnerungen();
     sender.reset();
 
     sendErinnerungen.sendErinnerungen();
 
-    assertThat(sender.versucht).isEmpty();
+    assertThat(sender.attempted).isEmpty();
   }
 }

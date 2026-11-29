@@ -35,8 +35,8 @@ class NachtragenPresenter {
   record SprechtagHeader(
       String title,
       LocalDate date,
-      LocalTime beginn,
-      LocalTime ende,
+      LocalTime start,
+      LocalTime end,
       String location,
       String description,
       int slotInMinutes,

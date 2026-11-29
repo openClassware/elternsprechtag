@@ -6,30 +6,32 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Test-Attrappe des {@link BenachrichtigungSender}-Ports: sammelt die übergebenen Nachrichten
- * (Empfänger, Betreff, Text) und kann für einzelne Adressen einen Zustellfehler simulieren, um das
- * Best-effort-Verhalten zu prüfen.
+ * Test fake of the {@link BenachrichtigungSender} port: collects the messages handed over
+ * (Empfänger, subject, text) and can simulate a delivery error for individual addresses in order to
+ * check the best-effort behavior.
  */
 class FakeBenachrichtigungSender implements BenachrichtigungSender {
 
-  final List<Nachricht> empfangen = new ArrayList<>();
-  /** Auch die gescheiterten Zustellungen — damit ein Test „versucht, aber fehlgeschlagen" von
-   * „gar nicht erst versucht" unterscheiden kann. */
-  final List<Nachricht> versucht = new ArrayList<>();
-  final Set<String> scheitertFuer = new HashSet<>();
+  final List<Message> received = new ArrayList<>();
+  /**
+   * The failed deliveries, too — so that a test can distinguish "attempted, but failed" from "not
+   * even attempted".
+   */
+  final List<Message> attempted = new ArrayList<>();
+  final Set<String> failsFor = new HashSet<>();
 
   @Override
-  public void sende(Nachricht nachricht) {
-    versucht.add(nachricht);
-    if (scheitertFuer.contains(nachricht.empfaenger())) {
-      throw new RuntimeException("Zustellung fehlgeschlagen: " + nachricht.empfaenger());
+  public void send(Message message) {
+    attempted.add(message);
+    if (failsFor.contains(message.empfaenger())) {
+      throw new RuntimeException("Zustellung failed: " + message.empfaenger());
     }
-    empfangen.add(nachricht);
+    received.add(message);
   }
 
   void reset() {
-    empfangen.clear();
-    versucht.clear();
-    scheitertFuer.clear();
+    received.clear();
+    attempted.clear();
+    failsFor.clear();
   }
 }

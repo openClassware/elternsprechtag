@@ -5,35 +5,34 @@ import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 
 /**
- * {@link BenachrichtigungSender} mit echtem SMTP-Versand über einen {@link JavaMailSender}. Reiner
- * Transport: baut aus der fertigen {@link Nachricht} eine {@link SimpleMailMessage} (Absender aus
- * {@code elternsprechtag.mail.absender}, reiner Text, kein Anhang) und versendet sie — Betreff und
- * Text formuliert der jeweilige Fachservice. In Produktion die aktive Implementierung, sobald SMTP
- * konfiguriert ist ({@code spring.mail.host}); ohne Konfiguration greift die {@link
- * LoggingBenachrichtigungSender Log-Attrappe} — siehe {@link BenachrichtigungConfig}.
+ * {@link BenachrichtigungSender} with real SMTP dispatch through a {@link JavaMailSender}. Pure
+ * transport: builds a {@link SimpleMailMessage} from the finished {@link Message} (sender from
+ * {@code elternsprechtag.mail.absender}, plain text, no attachment) and sends it — subject and text
+ * are worded by the respective service. The active implementation in production as soon as SMTP is
+ * configured ({@code spring.mail.host}); without configuration the {@link
+ * LoggingBenachrichtigungSender logging stand-in} takes over — see {@link BenachrichtigungConfig}.
  *
- * <p>Ein Zustellfehler wirft eine {@link org.springframework.mail.MailException}
- * (RuntimeException); die aufrufende Kernlogik fängt sie je Nachricht ab und versendet best-effort
- * weiter.
+ * <p>A delivery error throws a {@link org.springframework.mail.MailException} (RuntimeException);
+ * the calling core logic catches it per message and carries on sending best-effort.
  */
 @Slf4j
 class JavaMailBenachrichtigungSender implements BenachrichtigungSender {
 
   private final JavaMailSender mailSender;
-  private final String absender;
+  private final String senderAddress;
 
-  JavaMailBenachrichtigungSender(JavaMailSender mailSender, String absender) {
+  JavaMailBenachrichtigungSender(JavaMailSender mailSender, String senderAddress) {
     this.mailSender = mailSender;
-    this.absender = absender;
+    this.senderAddress = senderAddress;
   }
 
   @Override
-  public void sende(Nachricht nachricht) {
+  public void send(Message message) {
     SimpleMailMessage mail = new SimpleMailMessage();
-    mail.setFrom(absender);
-    mail.setTo(nachricht.empfaenger());
-    mail.setSubject(nachricht.betreff());
-    mail.setText(nachricht.text());
+    mail.setFrom(senderAddress);
+    mail.setTo(message.empfaenger());
+    mail.setSubject(message.subject());
+    mail.setText(message.text());
     mailSender.send(mail);
   }
 }

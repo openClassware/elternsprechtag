@@ -1,4 +1,4 @@
-// Die Mail-Ablage der App lesen: Aufbau wie in `DateiBenachrichtigungSender` (An, Betreff,
+// Die Mail-Ablage der App lesen: Aufbau wie in `FileBenachrichtigungSender` (An, Betreff,
 // Leerzeile, Text). Die Seite zeigt Betreff und Text, die Adresse nicht.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

@@ -144,7 +144,7 @@ public class NachtragenView extends Div implements HasUrlParameter<String> {
         metaItem(VaadinIcon.CALENDAR, Formats.dateLong(sprechtag.date())),
         metaItem(
             VaadinIcon.CLOCK,
-            Formats.time(sprechtag.beginn()) + "–" + Formats.time(sprechtag.ende())));
+            Formats.time(sprechtag.start()) + "–" + Formats.time(sprechtag.end())));
     if (sprechtag.location() != null && !sprechtag.location().isBlank()) {
       meta.add(metaItem(VaadinIcon.MAP_MARKER, sprechtag.location()));
     }

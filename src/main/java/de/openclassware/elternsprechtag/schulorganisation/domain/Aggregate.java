@@ -6,7 +6,7 @@ package de.openclassware.elternsprechtag.schulorganisation.domain;
  * having to react to it.
  *
  * <p>The marker is no end in itself, though. The architecture rule "aggregates reference each other
- * exclusively through typed ids" ({@code ArchitekturTest}) hangs on it, and it answers, while
+ * exclusively through typed ids" ({@code ArchitectureTest}) hangs on it, and it answers, while
  * reading, the question of where an aggregate boundary runs — in a context whose four roots would
  * otherwise look like four table rows.
  *

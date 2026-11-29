@@ -12,47 +12,47 @@ import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 
 /**
- * Der Eingang für die gebündelten Vorgangs-Ereignisse: Er reicht jedes an den
- * {@link SendBenachrichtigungen}-Use-Case weiter — erst <em>nach Commit</em>
- * ({@link TransactionPhase#AFTER_COMMIT}), damit der Vorgang festgeschrieben ist, bevor der Versand
- * beginnt (er kann ihn nie zurückrollen), und {@link Async} in einem eigenen Thread, damit
- * Organizer, Eltern und Scheduler sofort weiterkommen, ohne auf den Mailserver zu warten.
+ * The entrance for the bundled domain events of the use cases: it passes each one on to the {@link
+ * SendBenachrichtigungen} use case — only <em>after the commit</em> ({@link
+ * TransactionPhase#AFTER_COMMIT}), so that the operation is committed before the dispatch begins
+ * (it can never roll it back), and {@link Async} in a thread of its own, so that Organizer, Eltern
+ * and scheduler get on at once without waiting for the mail server.
  *
- * <p>Ein Eingangs-Adapter wie der Scheduler: Er treibt einen Use Case an, statt einen Port zu
- * erfüllen. Bewusst eine eigene Bean, damit der Aufruf über den Spring-Proxy läuft — nur so greift
- * {@code @Async} überhaupt.
+ * <p>An inbound adapter like the scheduler: it drives a use case instead of fulfilling a port.
+ * Deliberately a bean of its own, so that the call goes through the Spring proxy — only then does
+ * {@code @Async} take effect at all.
  *
- * <p>Die feinkörnigen Ereignisse der Aggregate erreichen diese Stelle nie; der Use Case des Vorgangs
- * hat sie abgeholt und zu genau einem Ereignis gebündelt. Eine Familie mit vier Terminen bekommt
- * deshalb eine Mail, nicht vier.
+ * <p>The fine-grained domain events of the aggregates never reach this place; the use case of the
+ * operation has pulled them and bundled them into exactly one domain event. A Familie with four
+ * Termine therefore gets one mail, not four.
  */
 @RequiredArgsConstructor
 @Component
 class BenachrichtigungListener {
 
-  private final SendBenachrichtigungen benachrichtigen;
+  private final SendBenachrichtigungen sendBenachrichtigungen;
 
   @Async
   @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
-  void onBuchungenBestaetigt(BuchungenConfirmed ereignis) {
-    benachrichtigen.sendBuchungsbestaetigung(ereignis);
+  void onBuchungenConfirmed(BuchungenConfirmed domainEvent) {
+    sendBenachrichtigungen.sendBuchungsbestaetigung(domainEvent);
   }
 
   @Async
   @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
-  void onErinnerungFaellig(ErinnerungDue ereignis) {
-    benachrichtigen.sendErinnerung(ereignis);
+  void onErinnerungDue(ErinnerungDue domainEvent) {
+    sendBenachrichtigungen.sendErinnerung(domainEvent);
   }
 
   @Async
   @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
-  void onSprechtagAbgesagt(SprechtagAbgesagt ereignis) {
-    benachrichtigen.sendAbsage(ereignis);
+  void onSprechtagAbgesagt(SprechtagAbgesagt domainEvent) {
+    sendBenachrichtigungen.sendAbsage(domainEvent);
   }
 
   @Async
   @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
-  void onAusfallErfasst(AusfallRecorded ereignis) {
-    benachrichtigen.sendAusfall(ereignis);
+  void onAusfallRecorded(AusfallRecorded domainEvent) {
+    sendBenachrichtigungen.sendAusfall(domainEvent);
   }
 }

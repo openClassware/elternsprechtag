@@ -2,9 +2,9 @@ package de.openclassware.elternsprechtag.sprechtag.adapter.out.mail;
 
 import com.vaadin.flow.i18n.I18NProvider;
 import de.openclassware.elternsprechtag.config.ElternsprechtagProperties;
-import de.openclassware.elternsprechtag.sprechtag.adapter.Elternlink;
+import de.openclassware.elternsprechtag.sprechtag.adapter.ZugangsLink;
 import de.openclassware.elternsprechtag.sprechtag.adapter.Formats;
-import de.openclassware.elternsprechtag.sprechtag.adapter.out.mail.BenachrichtigungSender.Nachricht;
+import de.openclassware.elternsprechtag.sprechtag.adapter.out.mail.BenachrichtigungSender.Message;
 import de.openclassware.elternsprechtag.sprechtag.application.port.out.Benachrichtigungen.Dispatch;
 import de.openclassware.elternsprechtag.sprechtag.application.port.out.BuchungQueries;
 import de.openclassware.elternsprechtag.sprechtag.application.port.out.BuchungQueries.ReceiptRow;
@@ -25,15 +25,15 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 /**
- * Formuliert die Ausfall-Mail der Sammelaktion „Lehrkraft fällt aus" (Issue #156) und übergibt sie
- * als fertige {@link Nachricht} an den {@link BenachrichtigungSender}-Port — Spiegelbild von
- * {@link ErinnerungBenachrichtigungService}. Ausgelöst wird sie über {@link MailBenachrichtigungen}.
+ * Words the Ausfall mail of the bulk action "Lehrkraft fällt aus" (Issue #156) and hands it as a
+ * finished {@link Message} to the {@link BenachrichtigungSender} port — mirror image of {@link
+ * ErinnerungBenachrichtigungService}. It is triggered through {@link MailBenachrichtigungen}.
  *
- * <p>Eine Sammelaktion trifft typischerweise mehrere Familien; die stornierten Buchungen werden
- * deshalb je {@link Empfaenger} gruppiert — ein Kind mit zwei betroffenen Terminen bekommt eine Mail
- * mit zwei Positionen, nicht zwei Mails; Geschwister an derselben Adresse je eine eigene (ADR 0007).
- * Die wiederverwendete Beleg-Query filtert nicht nach Status; sie liefert deshalb auch die gerade
- * stornierten Buchungen.
+ * <p>A bulk action typically hits several Familien; the stornierte Buchungen are therefore grouped
+ * per {@link Empfaenger} — a Schüler with two affected Termine gets one mail with two positions,
+ * not two mails; siblings at the same address each get one of their own (ADR 0007). The reused
+ * receipt query does not filter by status; it therefore also delivers the Buchungen that have just
+ * been storniert.
  */
 @RequiredArgsConstructor
 @Service
@@ -42,122 +42,122 @@ class AusfallBenachrichtigungService {
 
   private static final Locale LOCALE = Locale.GERMANY;
 
-  private final BuchungQueries buchungsAnsichten;
-  private final SprechtagQueries sprechtagAnsichten;
+  private final BuchungQueries buchungQueries;
+  private final SprechtagQueries sprechtagQueries;
   private final BenachrichtigungSender sender;
   private final I18NProvider i18n;
   private final ElternsprechtagProperties properties;
-  private final Elternlink elternlink;
+  private final ZugangsLink zugangsLink;
 
-  /** Ein entfallener Termin dieses Kindes an diesem Sprechtag. */
-  private record AusfallPosition(LocalTime zeit, String lehrkraft, String fach) {}
+  /** An entfallener Termin of this Schüler at this Sprechtag. */
+  private record AusfallPosition(LocalTime time, String lehrkraft, String fach) {}
 
   /**
-   * Benachrichtigt die Familien genau dieser stornierten Buchungen — je Sprechtag, Adresse und Kind
-   * eine Nachricht. Eine leere Id-Liste oder durchweg unbekannte Ids führen zu keinem Sende-Aufruf und
-   * zu keinem Fehler. Best-effort: Scheitert der Sender, wird der Fehler protokolliert, als
-   * {@link ZustellungResult#FEHLGESCHLAGEN} gemeldet und mit den übrigen Gruppen fortgefahren; fehlt
-   * der Sprechtag inzwischen, entsteht für die Gruppe gar keine Nachricht.
+   * Notifies the Familien of exactly these stornierte Buchungen — one message per Sprechtag,
+   * address and Schüler. An empty list of ids or ids that are all unknown lead to no send call and
+   * to no error. Best-effort: if the sender fails, the error is logged, reported as {@link
+   * ZustellungResult#FEHLGESCHLAGEN} and the other groups are carried on with; if the Sprechtag is
+   * missing by now, no message at all comes into being for the group.
    *
-   * @return je verschickter oder gescheiterter Nachricht die Buchungen, die sie trug
+   * @return per message sent or failed the Buchungen it carried
    */
-  public List<Dispatch> benachrichtige(List<BuchungId> buchungIds, boolean nachbuchbar) {
+  public List<Dispatch> send(List<BuchungId> buchungIds, boolean nachbuchbar) {
     if (buchungIds == null || buchungIds.isEmpty()) {
       return List.of();
     }
-    List<ReceiptRow> zeilen = buchungsAnsichten.receipts(buchungIds);
-    if (zeilen.isEmpty()) {
+    List<ReceiptRow> rows = buchungQueries.receipts(buchungIds);
+    if (rows.isEmpty()) {
       return List.of();
     }
 
-    Map<Empfaenger, List<ReceiptRow>> gruppen = Empfaenger.gruppiere(zeilen);
+    Map<Empfaenger, List<ReceiptRow>> groups = Empfaenger.group(rows);
 
-    // Je Sprechtag genau einmal geladen: Eine Sammelaktion betrifft typischerweise viele Familien
-    // desselben Sprechtags, und der Kopf ändert sich nicht zwischen zwei Gruppen.
-    Map<UUID, Optional<SprechtagQueries.Header>> koepfe = new LinkedHashMap<>();
-    List<Dispatch> versand = new ArrayList<>();
-    for (Map.Entry<Empfaenger, List<ReceiptRow>> gruppe : gruppen.entrySet()) {
-      Optional<SprechtagQueries.Header> kopf =
-          koepfe.computeIfAbsent(
-              gruppe.getKey().sprechtagId(),
-              id -> sprechtagAnsichten.header(SprechtagId.of(id)));
-      sendeAn(gruppe.getKey(), gruppe.getValue(), kopf, nachbuchbar).ifPresent(versand::add);
+    // Loaded exactly once per Sprechtag: a bulk action typically concerns many Familien of the same
+    // Sprechtag, and the header does not change between two groups.
+    Map<UUID, Optional<SprechtagQueries.Header>> headers = new LinkedHashMap<>();
+    List<Dispatch> dispatches = new ArrayList<>();
+    for (Map.Entry<Empfaenger, List<ReceiptRow>> group : groups.entrySet()) {
+      Optional<SprechtagQueries.Header> header =
+          headers.computeIfAbsent(
+              group.getKey().sprechtagId(),
+              id -> sprechtagQueries.header(SprechtagId.of(id)));
+      sendTo(group.getKey(), group.getValue(), header, nachbuchbar).ifPresent(dispatches::add);
     }
-    return versand;
+    return dispatches;
   }
 
-  private Optional<Dispatch> sendeAn(
+  private Optional<Dispatch> sendTo(
       Empfaenger empfaenger,
-      List<ReceiptRow> zeilen,
-      Optional<SprechtagQueries.Header> kopf,
+      List<ReceiptRow> rows,
+      Optional<SprechtagQueries.Header> header,
       boolean nachbuchbar) {
-    if (kopf.isEmpty()) {
+    if (header.isEmpty()) {
       log.warn(
-          "Ausfall-Benachrichtigung an {} übersprungen: Sprechtag nicht mehr gefunden",
+          "Ausfall-Benachrichtigung to {} skipped: Sprechtag no longer found",
           empfaenger.elternEmail());
       return Optional.empty();
     }
-    List<BuchungId> buchungen = zeilen.stream().map(ReceiptRow::buchung).toList();
+    List<BuchungId> buchungen = rows.stream().map(ReceiptRow::buchung).toList();
     try {
-      String datum = Formats.dateLong(kopf.get().date());
-      String betreff =
-          i18n.getTranslation("ausfall.mail.subject", LOCALE, kopf.get().title(), datum);
-      String text = baueText(kopf.get(), datum, empfaenger, positionen(zeilen), nachbuchbar);
-      sender.sende(new Nachricht(empfaenger.elternEmail(), betreff, text));
+      String date = Formats.dateLong(header.get().date());
+      String subject =
+          i18n.getTranslation("ausfall.mail.subject", LOCALE, header.get().title(), date);
+      String text = buildText(header.get(), date, empfaenger, positions(rows), nachbuchbar);
+      sender.send(new Message(empfaenger.elternEmail(), subject, text));
       return Optional.of(new Dispatch(buchungen, ZustellungResult.ABGESCHICKT));
     } catch (RuntimeException e) {
-      log.warn("Ausfall-Benachrichtigung an {} fehlgeschlagen: {}", empfaenger.elternEmail(), e.getMessage());
+      log.warn("Ausfall-Benachrichtigung to {} failed: {}", empfaenger.elternEmail(), e.getMessage());
       return Optional.of(new Dispatch(buchungen, ZustellungResult.FEHLGESCHLAGEN));
     }
   }
 
-  private List<AusfallPosition> positionen(List<ReceiptRow> zeilen) {
-    List<AusfallPosition> positionen = new ArrayList<>();
-    for (ReceiptRow zeile : zeilen) {
-      positionen.add(new AusfallPosition(zeile.time(), zeile.lehrkraftName(), zeile.fach()));
+  private List<AusfallPosition> positions(List<ReceiptRow> rows) {
+    List<AusfallPosition> positions = new ArrayList<>();
+    for (ReceiptRow row : rows) {
+      positions.add(new AusfallPosition(row.time(), row.lehrkraftName(), row.fach()));
     }
-    return positionen;
+    return positions;
   }
 
   /**
-   * Setzt den Fließtext aus den i18n-Bausteinen zusammen — Spiegelbild von
-   * {@code ErinnerungBenachrichtigungService.baueText}, ohne Ort und ohne Notiz. Nimmt der
-   * Sprechtag noch Elternbuchungen an, führt ein eigener Absatz mit dem Elternlink zurück in die
-   * Buchung (Issue #109) — der Link allein auf einer Zeile, damit jedes Mailprogramm ihn klickbar
-   * macht. Sonst verweist die Mail wie bisher nur an die Schule; der Schulkontakt steht in beiden
-   * Fällen.
+   * Puts the body text together from the i18n building blocks — mirror image of {@code
+   * ErinnerungBenachrichtigungService.buildText}, without location and without Notiz. If the
+   * Sprechtag still accepts Buchungen of the Eltern, a paragraph of its own with the Zugangs-Link
+   * leads back into the Buchung (Issue #109) — the link alone on one line, so that every mail
+   * program makes it clickable. Otherwise the mail only refers to the school as before; the
+   * Schulkontakt stands there in both cases.
    */
-  private String baueText(
+  private String buildText(
       SprechtagQueries.Header sprechtag,
-      String datum,
+      String date,
       Empfaenger empfaenger,
       List<AusfallPosition> termine,
       boolean nachbuchbar) {
-    List<String> absaetze = new ArrayList<>();
-    absaetze.add(i18n.getTranslation("ausfall.mail.greeting", LOCALE));
-    absaetze.add(i18n.getTranslation("ausfall.mail.intro", LOCALE, sprechtag.title(), datum));
-    absaetze.add(
+    List<String> paragraphs = new ArrayList<>();
+    paragraphs.add(i18n.getTranslation("ausfall.mail.greeting", LOCALE));
+    paragraphs.add(i18n.getTranslation("ausfall.mail.intro", LOCALE, sprechtag.title(), date));
+    paragraphs.add(
         i18n.getTranslation(
             "ausfall.mail.schueler", LOCALE, empfaenger.schuelerName(), empfaenger.klasse()));
 
-    List<String> liste = new ArrayList<>();
-    liste.add(i18n.getTranslation("ausfall.mail.termine", LOCALE));
+    List<String> list = new ArrayList<>();
+    list.add(i18n.getTranslation("ausfall.mail.termine", LOCALE));
     for (AusfallPosition termin : termine) {
-      liste.add(
+      list.add(
           i18n.getTranslation(
-              "ausfall.mail.termin", LOCALE, Formats.time(termin.zeit()), termin.lehrkraft(), termin.fach()));
+              "ausfall.mail.termin", LOCALE, Formats.time(termin.time()), termin.lehrkraft(), termin.fach()));
     }
-    absaetze.add(String.join("\n", liste));
+    paragraphs.add(String.join("\n", list));
 
     if (nachbuchbar) {
-      absaetze.add(
+      paragraphs.add(
           i18n.getTranslation(
-              "ausfall.mail.nachbuchen", LOCALE, elternlink.zu(sprechtag.accessToken())));
+              "ausfall.mail.nachbuchen", LOCALE, zugangsLink.urlFor(sprechtag.accessToken())));
     }
 
-    absaetze.add(
+    paragraphs.add(
         i18n.getTranslation("ausfall.mail.schulkontakt", LOCALE, sprechtag.schulkontakt().trim()));
-    absaetze.add(i18n.getTranslation("ausfall.mail.closing", LOCALE, properties.getSchoolname()));
-    return String.join("\n\n", absaetze);
+    paragraphs.add(i18n.getTranslation("ausfall.mail.closing", LOCALE, properties.getSchoolname()));
+    return String.join("\n\n", paragraphs);
   }
 }

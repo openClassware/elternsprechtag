@@ -2,7 +2,7 @@
 
 Lebende Architektur-Doku. Beschreibt den Zustand, der tatsächlich im Repo steht, und die geltenden
 Regeln. Kurzfassung der harten Regeln: [`/CLAUDE.md`](../../CLAUDE.md). Die harten Regeln stehen
-zusätzlich als Test im Build (`ArchitekturTest`) — der [Findings-Backlog](#findings-backlog) am
+zusätzlich als Test im Build (`ArchitectureTest`) — der [Findings-Backlog](#findings-backlog) am
 Ende ist deshalb geschlossen und nur noch Changelog.
 
 Was das Produkt an Fällen **jenseits des Happy Path** abdecken muss, steht nicht hier, sondern in
@@ -58,7 +58,7 @@ de.openclassware.elternsprechtag
 Außerhalb der beiden Kontexte steht nur noch Verdrahtung: `config` (Spring-, Vaadin- und
 Security-Konfiguration) und `security` (die eine Organizer-Rolle).
 
-Die Regeln dieser Struktur stehen als **ArchUnit-Test** (`ArchitekturTest`) im Build — nicht nur
+Die Regeln dieser Struktur stehen als **ArchUnit-Test** (`ArchitectureTest`) im Build — nicht nur
 hier. Wer eine Grenze verletzt, bekommt einen roten Build, keine Review-Anmerkung.
 
 ## Schichten & Datenfluss
@@ -251,10 +251,10 @@ gehört, wird nicht auf Service-Ebene getestet**:
 - **Use Case** (`SprechtagUseCaseTest`, `BuchenAndViewAuswertungTest` und die Versand-Tests, alle über
   die gemeinsame Naht `@ServiceTest`): Rollback, Materialisierung, Ereignisse, die Zusammenführung
   zweier Ports. Gegen dieselbe Postgres, mit derselben Migrationskette.
-- **Ausgangsadapter ohne Datenbank** (`PdfTagesplandruckTest`): plain JUnit, der Adapter wird
+- **Ausgangsadapter ohne Datenbank** (`PdfTagesplanPrinterTest`): plain JUnit, der Adapter wird
   direkt konstruiert und sein Ergebnis zurückgelesen — beim PDF über die Textextraktion von
   OpenPDF. Geprüft wird der Inhalt, nicht das Layout.
-- **Die Architekturregeln stehen als Test im Build** (`ArchitekturTest`, ArchUnit): Die Domäne
+- **Die Architekturregeln stehen als Test im Build** (`ArchitectureTest`, ArchUnit): Die Domäne
   importiert nur JDK, kein View kennt ein Aggregat, Adapter kennen einander nicht, die Anwendung
   kennt keinen Adapter, in die Schulorganisation führt nur ihr `port/in`, und Innenleben bleibt
   package-private. Regeln, die niemand prüfen kann, driften — F1–F9 sind der Beleg.
@@ -272,7 +272,7 @@ gehört, wird nicht auf Service-Ebene getestet**:
   View-**Klassen** bleiben `public` (Vaadin-Route + paketübergreifende `X.ROUTE`/`X.class`-Referenzen),
   ihre **Konstruktoren** sind package-private (nur das Framework konstruiert sie). Dasselbe eine
   Schicht tiefer: Use-Case-Services und Outbound-Adapter sind package-private, öffentlich ist ihr
-  Port. Der `ArchitekturTest` prüft es.
+  Port. Der `ArchitectureTest` prüft es.
 - **Sprache**: Code ist englisch, Glossarbegriffe sind deutsche Eigennamen darin
   (`activeBuchung()`). Was als Glossarbegriff zählt, wie Namen gebildet werden und was unverändert
   bleibt, steht in [ADR 0008](../adr/0008-code-englisch-glossarbegriffe-deutsch.md), die Kurzfassung
@@ -300,11 +300,11 @@ gehört, wird nicht auf Service-Ebene getestet**:
 Presenter-Grenze, Lazy-Zugriffe, Logik im View. Sie sind nicht einzeln nachgepflegt worden, sondern
 mit dem Umbau (#137, Scheiben #138–#141) **überholt**: Die Strukturen, in denen sie auftreten
 konnten, gibt es nicht mehr, und was von ihnen als Regel übrig ist, steht seither im
-`ArchitekturTest` statt in dieser Tabelle.
+`ArchitectureTest` statt in dieser Tabelle.
 
 Genau das war die Lehre daraus, und sie steht so in ADR 0003: *Regeln, die niemand prüfen kann,
 driften.* Eine Liste bekannter Abweichungen ersetzt keinen Test. Neue Abweichungen gehören deshalb
-nicht wieder hierher, sondern entweder in eine Regel im `ArchitekturTest` oder in ein Issue.
+nicht wieder hierher, sondern entweder in eine Regel im `ArchitectureTest` oder in ein Issue.
 
 Die Tabelle bleibt als Changelog stehen:
 

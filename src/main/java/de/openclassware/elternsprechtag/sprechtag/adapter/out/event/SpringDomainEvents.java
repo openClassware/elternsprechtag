@@ -7,20 +7,20 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 
 /**
- * Der Ausgang für Domänen-Ereignisse — und die <b>einzige</b> Stelle im Sprechtag-Kontext, die
- * {@link ApplicationEventPublisher} kennt (ADR 0003).
+ * The exit for domain events — and the <b>only</b> place in the Sprechtag context that knows {@link
+ * ApplicationEventPublisher} (ADR 0003).
  *
- * <p>Die erprobte Semantik bleibt bei den Empfängern: {@code @TransactionalEventListener} mit
- * {@code AFTER_COMMIT} plus {@code @Async}. Rollt die Transaktion zurück, wird nichts zugestellt.
+ * <p>The proven semantics stay with the receivers: {@code @TransactionalEventListener} with {@code
+ * AFTER_COMMIT} plus {@code @Async}. If the transaction rolls back, nothing is delivered.
  */
 @RequiredArgsConstructor
 @Component
-class SpringEreignisse implements DomainEvents {
+class SpringDomainEvents implements DomainEvents {
 
   private final ApplicationEventPublisher publisher;
 
   @Override
-  public void publish(DomainEvent ereignis) {
-    publisher.publishEvent(ereignis);
+  public void publish(DomainEvent domainEvent) {
+    publisher.publishEvent(domainEvent);
   }
 }

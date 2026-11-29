@@ -53,7 +53,7 @@ Alles Fachliche gehört in einen der beiden Kontexte. Die Grenze zwischen ihnen 
 - **Sichtbarkeit**: Use-Case-Services, Outbound-Adapter, Mapper, Persistenzmodelle und Presenter
   sind **package-private** — nach außen gilt der Port. Öffentlich sind Ports, Domäne und
   View-Klassen (Vaadin-Route); deren Konstruktoren wieder package-private.
-- Diese Regeln stehen als **ArchUnit-Test** (`ArchitekturTest`) im Build. Wer sie ändert, ändert
+- Diese Regeln stehen als **ArchUnit-Test** (`ArchitectureTest`) im Build. Wer sie ändert, ändert
   dort mit.
 
 ## Sprache

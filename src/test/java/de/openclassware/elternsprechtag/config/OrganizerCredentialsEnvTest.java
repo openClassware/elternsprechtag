@@ -17,24 +17,25 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.ContextConfiguration;
 
 /**
- * Der Organizer-Zugang wird im Container ausschliesslich ueber Umgebungsvariablen gesetzt — lokal
- * greifen dagegen immer die Defaults. Dieser Test faehrt den Kontext deshalb mit einer simulierten
- * Umgebung hoch und prueft, was in der Demo tatsaechlich passiert: dass der gesetzte bcrypt-Hash
- * beim Login akzeptiert wird.
+ * In the container the access of the Organizer is set exclusively through environment variables —
+ * locally, on the other hand, the defaults always apply. This test therefore starts the context
+ * with a simulated environment and checks what actually happens in the demo: that the bcrypt hash
+ * set is accepted on login.
  *
- * <p>Hintergrund: hiessen die Variablen wie die Properties (ELTERNSPRECHTAG_SECURITY_ORGANIZER_*),
- * bindet Springs Relaxed Binding sie direkt an die Property und verdraengt das {bcrypt}-Praefix aus
- * application.properties — der Login scheitert dann an "no default password encoder configured".
+ * <p>Background: if the variables were named like the properties
+ * (ELTERNSPRECHTAG_SECURITY_ORGANIZER_*), Spring's relaxed binding binds them directly to the
+ * property and displaces the {bcrypt} prefix from application.properties — the login then fails
+ * with "no default password encoder configured".
  */
 @SpringBootTest
 @ActiveProfiles("test")
-@ContextConfiguration(initializers = OrganizerCredentialsEnvTest.SimulierteUmgebung.class)
+@ContextConfiguration(initializers = OrganizerCredentialsEnvTest.SimulatedEnvironment.class)
 class OrganizerCredentialsEnvTest {
 
-  private static final String KLARTEXT = "GeheimesDemoPasswort";
-  private static final String HASH = new BCryptPasswordEncoder().encode(KLARTEXT);
+  private static final String PLAIN_TEXT = "GeheimesDemoPasswort";
+  private static final String HASH = new BCryptPasswordEncoder().encode(PLAIN_TEXT);
 
-  static class SimulierteUmgebung
+  static class SimulatedEnvironment
       implements ApplicationContextInitializer<ConfigurableApplicationContext> {
 
     @Override
@@ -44,7 +45,7 @@ class OrganizerCredentialsEnvTest {
           .getPropertySources()
           .addFirst(
               new SystemEnvironmentPropertySource(
-                  "simulierteUmgebung",
+                  "simulatedEnvironment",
                   Map.of("ORGANIZER_USERNAME", "demo", "ORGANIZER_PASSWORD_HASH", HASH)));
     }
   }
@@ -52,10 +53,10 @@ class OrganizerCredentialsEnvTest {
   @Autowired private UserDetailsService userDetailsService;
 
   @Test
-  void nimmtDenHashAusDerUmgebungAn() {
+  void acceptsTheHashFromTheEnvironment() {
     PasswordEncoder encoder = PasswordEncoderFactories.createDelegatingPasswordEncoder();
     var organizer = userDetailsService.loadUserByUsername("demo");
 
-    assertThat(encoder.matches(KLARTEXT, organizer.getPassword())).isTrue();
+    assertThat(encoder.matches(PLAIN_TEXT, organizer.getPassword())).isTrue();
   }
 }
