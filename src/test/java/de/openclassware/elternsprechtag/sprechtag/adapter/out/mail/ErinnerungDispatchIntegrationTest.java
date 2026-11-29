@@ -28,11 +28,12 @@ import org.springframework.scheduling.annotation.AsyncConfigurer;
 import org.springframework.scheduling.annotation.EnableAsync;
 
 /**
- * End-to-End der Erinnerungs-Naht (Issue #107): Ein Lauf des Erinnerungs-Schedulers löst nach
- * Commit den Versand aus. Angetrieben über {@code sendErinnerungen.sendErinnerungen()}, beobachtet
- * am {@link BenachrichtigungSender}-Port — Event-Klasse, Listener-Verdrahtung und die interne
- * Gruppierung nach Familie bleiben dem Test bewusst unbekannt. Der {@code @Async}-Executor ist ein
- * {@link SyncTaskExecutor}, damit die {@code AFTER_COMMIT}-Verarbeitung ohne Timing beobachtbar ist.
+ * End-to-end of the Erinnerung seam (Issue #107): a run of the Erinnerung scheduler triggers the
+ * dispatch after the commit. Driven through {@code sendErinnerungen.sendErinnerungen()}, observed
+ * at the {@link BenachrichtigungSender} port — event class, listener wiring and the internal
+ * grouping by Familie deliberately stay unknown to the test. The {@code @Async} executor is a
+ * {@link SyncTaskExecutor}, so that the {@code AFTER_COMMIT} processing can be observed without
+ * timing.
  */
 @ServiceTest
 @Import({
@@ -127,7 +128,7 @@ class ErinnerungDispatchIntegrationTest extends AbstractServiceTest {
     assertThat(sender.received.get(0).text()).contains("14:00", "14:15");
   }
 
-  /** ADR 0007: Geschwister oder Familien an der Stellvertreteradresse bekommen je eine eigene Mail. */
+  /** ADR 0007: siblings or Familien at the Stellvertreteradresse each get a mail of their own. */
   @Test
   void twoSchuelerAtOneAddress_yieldOneErinnerungPerSchueler() {
     Fixture f =

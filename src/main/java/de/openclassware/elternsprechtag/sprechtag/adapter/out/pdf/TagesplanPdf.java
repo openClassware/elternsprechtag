@@ -32,25 +32,26 @@ import org.openpdf.text.pdf.PdfStamper;
 import org.openpdf.text.pdf.PdfWriter;
 
 /**
- * Setzt das Blatt einer Lehrkraft: A4 quer, Kopf mit Lehrkraft, Sprechtag, Datum, Ort und Stand,
- * darunter alle Slots chronologisch und rechts eine leere Spalte für Handschrift.
+ * Renders the sheet of a Lehrkraft: A4 landscape, a header with Lehrkraft, Sprechtag, date,
+ * location and as-of, below it all Slots chronologically and on the right an empty column for
+ * handwriting.
  *
- * <p>Belegte Slots tragen die Uhrzeit fett, freie tragen den Vermerk „frei" und sonst leere Zellen
- * — Platz für eine Familie, die am Tag selbst dazukommt.
+ * <p>Vergebene Slots carry the time of day in bold, buchbare the remark "frei" and otherwise empty
+ * cells — room for a Familie that joins on the day itself.
  *
- * <p>„Seite x von y" entsteht in einem zweiten Durchgang: Die Gesamtzahl kennt erst, wer fertig
- * gesetzt hat. Die Fußzeile nennt dazu Lehrkraft und Stand, damit ein loses zweites Blatt
- * zuzuordnen bleibt.
+ * <p>"Seite x von y" comes into being in a second pass: the total is known only to whoever has
+ * finished rendering. The footer names Lehrkraft and as-of as well, so that a loose second sheet
+ * can still be assigned.
  *
- * <p>Eine Instanz setzt alle Blätter eines ZIPs — sie hält nur Schriften und Übersetzungen.
+ * <p>One instance renders all sheets of a ZIP — it holds only fonts and translations.
  */
 final class TagesplanPdf {
 
   private static final Locale LOCALE = Locale.GERMANY;
   private static final float MARGIN = 36f;
-  /** Rund 1,2 cm — Platz für eine handschriftliche Zeile, auch wo die Notiz leer ist. */
+  /** Around 1.2 cm — room for a handwritten line, even where the Notiz is empty. */
   private static final float MIN_ROW_HEIGHT = 34f;
-  /** Zeit, Schüler, Klasse, Fach, Eltern, Notiz, Handschrift — die Handschrift bekommt ein Drittel. */
+  /** Time, Schüler, Klasse, Fach, Eltern, Notiz, handwriting — the handwriting gets a third. */
   private static final float[] COLUMNS = {7f, 14f, 7f, 9f, 14f, 17f, 32f};
 
   private static final Color GRAY = new Color(0x6b, 0x6b, 0x6b);
@@ -82,7 +83,7 @@ final class TagesplanPdf {
 
   private byte[] renderRaw(Header header, Sheet sheet, String asOf) {
     ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-    // Unten mehr Rand: Dort setzt der zweite Durchgang die Fußzeile hinein.
+    // More margin at the bottom: the second pass puts the footer in there.
     Document document = new Document(PageSize.A4.rotate(), MARGIN, MARGIN, MARGIN, MARGIN + 14f);
     PdfWriter.getInstance(document, bytes);
     document.addTitle(sheet.displayName() + " — " + header.title());
@@ -125,7 +126,7 @@ final class TagesplanPdf {
   private PdfPTable table(Sheet sheet) {
     PdfPTable table = new PdfPTable(COLUMNS);
     table.setWidthPercentage(100f);
-    // Die Kopfzeile wiederholt sich auf jeder Folgeseite.
+    // The header row repeats on every following page.
     table.setHeaderRows(1);
     for (String key :
         List.of(
@@ -155,8 +156,8 @@ final class TagesplanPdf {
 
   private void addRow(PdfPTable table, Row row) {
     if (row.buchbar()) {
-      // Ein freier Slot ist Platz für den Nachtrag am Tag selbst: Uhrzeit und Vermerk, die übrigen
-      // Zellen bleiben leer — das Raster führt die Hand.
+      // A buchbarer Slot is room for the Nachtragen on the day itself: time of day and remark, the
+      // other cells stay empty — the grid guides the hand.
       table.addCell(contentCell(new Phrase(Formats.time(row.startTime()), text)));
       table.addCell(contentCell(new Phrase(translate("print.row.buchbar"), remark)));
       for (int column = 2; column < COLUMNS.length; column++) {
@@ -169,8 +170,8 @@ final class TagesplanPdf {
     table.addCell(contentCell(new Phrase(emptyIfNull(row.klasse()), text)));
     table.addCell(contentCell(new Phrase(emptyIfNull(row.fach()), text)));
     table.addCell(contentCell(new Phrase(emptyIfNull(row.elternName()), text)));
-    // Sind die Angaben entfernt, steht statt der (ohnehin leeren) Notiz der Vermerk — wie am
-    // Bildschirm.
+    // If the Angaben are entfernt, the remark stands there instead of the (empty anyway) Notiz — as
+    // on the screen.
     Phrase notiz =
         row.anonymisiertAm() != null
             ? new Phrase(
@@ -198,7 +199,7 @@ final class TagesplanPdf {
     return cell;
   }
 
-  /** Zweiter Durchgang: Fußzeile mit Lehrkraft, Stand und „Seite x von y" auf jede Seite. */
+  /** Second pass: footer with Lehrkraft, as-of and "Seite x von y" on every page. */
   private byte[] addPageNumbers(byte[] raw, Sheet sheet, String asOf) {
     try {
       PdfReader reader = new PdfReader(raw);
@@ -206,7 +207,8 @@ final class TagesplanPdf {
       PdfStamper stamper = new PdfStamper(reader, bytes);
       int pages = reader.getNumberOfPages();
       for (int page = 1; page <= pages; page++) {
-        // Mit Drehung: Das Blatt liegt quer, die ungedrehte Breite wäre die des Hochformats.
+        // With rotation: the sheet lies landscape, the unrotated width would be that of portrait
+        // format.
         Rectangle format = reader.getPageSizeWithRotation(page);
         PdfContentByte overContent = stamper.getOverContent(page);
         ColumnText.showTextAligned(
@@ -241,8 +243,8 @@ final class TagesplanPdf {
   }
 
   /**
-   * Liberation Sans, eingebettet als Identity-H: Die Standard-Helvetica kann nur WinAnsi, und Namen
-   * wie „Yılmaz" oder „Łukasz" kämen verstümmelt aufs Blatt.
+   * Liberation Sans, embedded as Identity-H: the standard Helvetica can only do WinAnsi, and names
+   * like "Yılmaz" or "Łukasz" would reach the sheet mutilated.
    */
   private static BaseFont font(String path) {
     try {
@@ -250,7 +252,7 @@ final class TagesplanPdf {
     } catch (IOException error) {
       throw new UncheckedIOException(error);
     } catch (DocumentException error) {
-      throw new IllegalStateException("Schrift nicht ladbar: " + path, error);
+      throw new IllegalStateException("Font not loadable: " + path, error);
     }
   }
 }

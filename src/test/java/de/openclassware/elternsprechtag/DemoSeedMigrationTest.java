@@ -21,20 +21,20 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 
 /**
- * Hält fest, was eine frisch aufgesetzte Demo-Instanz vorfindet: dieselbe Migrationskette wie eine
- * Schulinstanz und dahinter die Demo-Daten aus {@code db/demo/R__demo_stammdaten.sql} —
- * Stammdaten und je ein Sprechtag in jedem Zustand.
+ * Records what a freshly set up demo instance finds: the same migration chain as a school instance
+ * and behind it the demo data from {@code db/demo/R__demo_stammdaten.sql} — Stammdaten and one
+ * Sprechtag in every state.
  *
- * <p>Der Seed hängt an einer einzigen Zeile — {@code spring.flyway.locations} in {@code
- * application-demo.properties}. Fällt {@code db/demo} dort heraus, startet die Anwendung weiterhin
- * anstandslos, nur eben ohne Stammdaten; fiele {@code db/migration} heraus, fehlte das Schema.
- * Beides zeigte sich sonst erst in einer laufenden Demo.
+ * <p>The seed hangs on a single line — {@code spring.flyway.locations} in {@code
+ * application-demo.properties}. If {@code db/demo} drops out there, the application still starts
+ * without complaint, just without Stammdaten; if {@code db/migration} dropped out, the schema would
+ * be missing. Both would otherwise only show in a running demo.
  *
- * <p>Die erwarteten Zahlen stehen absichtlich als feste Werte da und nicht als „mehr als null“:
- * Die Demo soll nach jedem Reset exakt dieselben Stammdaten zeigen.
+ * <p>The expected numbers deliberately stand there as fixed values and not as "more than zero": the
+ * demo should show exactly the same Stammdaten after every reset.
  *
- * <p>Der Test läuft zusätzlich unter dem Profil {@code test}, damit er die Test-Datenbank benutzt
- * und nicht die der Anwendung.
+ * <p>The test additionally runs under the profile {@code test}, so that it uses the test database
+ * and not that of the application.
  */
 @SpringBootTest(properties = "spring.flyway.clean-disabled=false")
 @ActiveProfiles({"test", "demo"})
@@ -47,8 +47,8 @@ class DemoSeedMigrationTest {
 
   @Test
   void migrationChainPlusSeedYieldsTheDemoStammdaten() {
-    // Kommt der Kontext überhaupt hoch, ist die Migrationskette durchgelaufen.
-    // Bleibt die Frage, ob danach auch der Seed gelaufen ist.
+    // If the context comes up at all, the migration chain has run through. What remains is the
+    // question whether the seed has run after it, too.
     assertThat(count("faecher")).isEqualTo(8);
     assertThat(count("klassen")).isEqualTo(6);
     assertThat(count("lehrer")).isEqualTo(10);
@@ -56,8 +56,8 @@ class DemoSeedMigrationTest {
   }
 
   /**
-   * Issue #123 — je ein Sprechtag in jedem Zustand, den ein Besucher sehen will, ohne erst Daten
-   * anzulegen. Die Daten stehen relativ zu {@code CURRENT_DATE}; der tägliche Reset seedet neu.
+   * Issue #123 — one Sprechtag in every state a visitor wants to see without creating data first.
+   * The data stand relative to {@code CURRENT_DATE}; the daily reset seeds anew.
    */
   @Test
   void seedBringsASprechtagInEveryState() {
@@ -70,7 +70,7 @@ class DemoSeedMigrationTest {
     assertThat(count("buchungen")).isPositive();
   }
 
-  /** Jede Seite, die ein Elternlink zeigen kann — die Anwender-Doku fotografiert sie alle. */
+  /** Every page a Zugangs-Link can show — the user documentation photographs them all. */
   @Test
   void zugangsLinksOfTheDemoShowEveryZugangsstand() {
     assertThat(openZugangsLink.open("demo-aktiv").orElseThrow().zugangsstand())
@@ -85,7 +85,7 @@ class DemoSeedMigrationTest {
         .isEqualTo(Zugangsstand.NICHT_VERFUEGBAR);
   }
 
-  /** Ein Entwurf hat noch keine Termine — sie entstehen erst beim Veröffentlichen. */
+  /** An Entwurf has no Termine yet — they only come into being with the Veröffentlichen. */
   @Test
   void entwurfHasNoTermine() {
     assertThat(
@@ -100,9 +100,9 @@ class DemoSeedMigrationTest {
 
   @Test
   void seedFillsInTheContentOfTheStammdaten() {
-    // Stichprobe gegen die Zeilenzahlen oben: Die Zahlen allein überstünden auch vertauschte
-    // Fremdschlüssel. Geprüft wird die Zuordnung, die ein Besucher der Demo als Erstes sieht —
-    // welche Lehrkraft welches Fach in welcher Klasse unterrichtet.
+    // Spot check against the row counts above: the numbers alone would also survive mixed-up
+    // foreign keys. What is checked is the assignment a visitor of the demo sees first — which
+    // Lehrkraft teaches which Fach in which Klasse.
     assertThat(
             jdbcTemplate.queryForObject(
                 """
@@ -117,10 +117,10 @@ class DemoSeedMigrationTest {
   }
 
   /**
-   * Issue #207 — die Anwender-Doku zeigt einen Teilausfall und eine Familie, die die Ausfall-Mail
-   * nicht erreicht hat. Geprüft über die Auswertung, wie der Organisator sie sieht: Die Zustellung
-   * hängt an einer Buchungs-Id, die der Seed nur errechnet, und ein Rechenfehler ließe den Block
-   * „Nicht erreicht“ still leer.
+   * Issue #207 — the user documentation shows a partial Ausfall and a Familie the Ausfall mail has
+   * not reached. Checked through the Auswertung, as the Organizer sees it: the Zustellung hangs on
+   * a Buchung id that the seed only computes, and a miscalculation would silently leave the block
+   * "Nicht erreicht" empty.
    */
   @Test
   void sprechtagWithAnmeldungBeendet_showsAusfallAndFamilieNotReached() {
@@ -144,9 +144,9 @@ class DemoSeedMigrationTest {
   }
 
   /**
-   * Issue #208 — die Anwender-Doku zeigt das Tagesplan-Blatt von Anna Krause für den Sprechtag in
-   * drei Tagen: belegte Termine, einer davon mit Notiz, und freie dazwischen. Gesucht wird am
-   * Telefon nach Hartmann, der bei zwei Lehrkräften einen Termin hat.
+   * Issue #208 — the user documentation shows the Tagesplan sheet of Anna Krause for the Sprechtag
+   * in three days: vergebene Termine, one of them with a Notiz, and buchbare in between. On the
+   * phone the search is for Hartmann, who has a Termin with two Lehrkräfte.
    */
   @Test
   void sprechtagWithAnmeldungBeendet_fillsATagesplanSheet() {
@@ -177,10 +177,10 @@ class DemoSeedMigrationTest {
   }
 
   /**
-   * Issue #209 — die Anwender-Doku zeigt am abgeschlossenen Sprechtag eine Buchung, deren Angaben
-   * schon entfernt sind, und beantwortet eine Auskunft über Familie Wolf, die neben drei geltenden
-   * Terminen eine stornierte Buchung hat. Geprüft über die Auswertung: Der Vermerk „Angaben entfernt
-   * am …“ hängt an einer Spalte, die der Seed eigens setzen muss.
+   * Issue #209 — the user documentation shows, at the abgeschlossener Sprechtag, a Buchung whose
+   * Angaben are already entfernt, and answers a request for information about Familie Wolf, which
+   * besides three Termine that hold has a stornierte Buchung. Checked through the Auswertung: the
+   * remark "Angaben entfernt am …" hangs on a column the seed has to set specifically.
    */
   @Test
   void abgeschlossenerSprechtag_showsEntfernteAngabenAndAStornierteBuchung() {

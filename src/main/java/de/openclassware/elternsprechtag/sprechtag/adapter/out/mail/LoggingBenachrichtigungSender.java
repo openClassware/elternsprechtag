@@ -3,10 +3,10 @@ package de.openclassware.elternsprechtag.sprechtag.adapter.out.mail;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * Fallback-{@link BenachrichtigungSender}: protokolliert Empfänger und Betreff der Benachrichtigung,
- * ohne echtes SMTP. Greift, solange kein SMTP konfiguriert ist (kein {@code spring.mail.host}); mit
- * Konfiguration übernimmt der {@link JavaMailBenachrichtigungSender} — siehe
- * {@link BenachrichtigungConfig}.
+ * Fallback {@link BenachrichtigungSender}: logs Empfänger and subject of the Benachrichtigung,
+ * without real SMTP. Takes effect as long as no SMTP is configured (no {@code spring.mail.host});
+ * with configuration the {@link JavaMailBenachrichtigungSender} takes over — see {@link
+ * BenachrichtigungConfig}.
  */
 @Slf4j
 class LoggingBenachrichtigungSender implements BenachrichtigungSender {
@@ -14,7 +14,7 @@ class LoggingBenachrichtigungSender implements BenachrichtigungSender {
   @Override
   public void send(Message message) {
     log.info(
-        "Benachrichtigung (kein SMTP konfiguriert) an {} — \"{}\"",
+        "Benachrichtigung (no SMTP configured) to {} — \"{}\"",
         message.empfaenger(),
         message.subject());
   }

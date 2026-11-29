@@ -13,8 +13,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * Die Mail-Ablage ohne Spring: Was der Sender schreibt, wird aus dem Verzeichnis zurückgelesen. Der
- * Doku-Lauf (`site/screenshots`) liest dieselben Dateien — ihr Aufbau ist der Vertrag dorthin.
+ * The mail directory without Spring: what the sender writes is read back from the directory. The
+ * documentation run (`site/screenshots`) reads the same files — their structure is the contract
+ * towards it.
  */
 class FileBenachrichtigungSenderTest {
 
@@ -51,8 +52,8 @@ class FileBenachrichtigungSenderTest {
       sender.send(new Message("a@example.org", "Betreff " + i, "Text"));
     }
 
-    // Der Doku-Lauf ordnet nach dem FileNames; der muss also auch bei gleicher Millisekunde und
-    // über zweistellige Zähler hinweg die Versandreihenfolge treffen.
+    // The documentation run orders by the file name; so it has to hit the sequence of dispatch even
+    // within the same millisecond and across two-digit counters.
     List<String> subjects = files().stream().map(FileBenachrichtigungSenderTest::subject).toList();
     assertThat(subjects)
         .containsExactly(
@@ -75,8 +76,8 @@ class FileBenachrichtigungSenderTest {
   void send_leavesOnlyFinishedTextFiles() throws IOException {
     new FileBenachrichtigungSender(directory).send(ABSAGE);
 
-    // Geschrieben wird erst unter anderem Namen und dann umbenannt: Wer das Verzeichnis liest,
-    // sieht nie eine halb geschriebene `.txt`.
+    // Writing happens under another name first, then comes the renaming: whoever reads the
+    // directory never sees a half-written `.txt`.
     try (Stream<Path> content = Files.list(directory)) {
       assertThat(content).allMatch(file -> file.getFileName().toString().endsWith(".txt"));
     }

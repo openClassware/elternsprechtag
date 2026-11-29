@@ -9,10 +9,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
- * Erfüllt den {@link Benachrichtigungen}-Port per E-Mail. Reicht nur durch: Jede Mailart hat ihren
- * eigenen Fachservice, der formuliert, je Kind an einer Adresse bündelt, versendet und den Ausgang
- * meldet. Was davon festgehalten wird, entscheidet der Use Case — dieser Adapter kennt keine
- * Persistenz.
+ * Fulfills the {@link Benachrichtigungen} port by email. Only passes on: every mail type has its
+ * own service, which words, bundles per Schüler at an address, sends and reports the outcome. What
+ * of it is recorded is decided by the use case — this adapter knows no persistence.
  */
 @RequiredArgsConstructor
 @Component

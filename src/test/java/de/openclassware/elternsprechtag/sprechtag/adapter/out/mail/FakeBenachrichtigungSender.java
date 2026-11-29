@@ -6,15 +6,17 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Test-Attrappe des {@link BenachrichtigungSender}-Ports: sammelt die übergebenen Nachrichten
- * (Empfänger, Betreff, Text) und kann für einzelne Adressen einen Zustellfehler simulieren, um das
- * Best-effort-Verhalten zu prüfen.
+ * Test fake of the {@link BenachrichtigungSender} port: collects the messages handed over
+ * (Empfänger, subject, text) and can simulate a delivery error for individual addresses in order to
+ * check the best-effort behavior.
  */
 class FakeBenachrichtigungSender implements BenachrichtigungSender {
 
   final List<Message> received = new ArrayList<>();
-  /** Auch die gescheiterten Zustellungen — damit ein Test „versucht, aber fehlgeschlagen" von
-   * „gar nicht erst versucht" unterscheiden kann. */
+  /**
+   * The failed deliveries, too — so that a test can distinguish "attempted, but failed" from "not
+   * even attempted".
+   */
   final List<Message> attempted = new ArrayList<>();
   final Set<String> failsFor = new HashSet<>();
 
@@ -22,7 +24,7 @@ class FakeBenachrichtigungSender implements BenachrichtigungSender {
   public void send(Message message) {
     attempted.add(message);
     if (failsFor.contains(message.empfaenger())) {
-      throw new RuntimeException("Zustellung fehlgeschlagen: " + message.empfaenger());
+      throw new RuntimeException("Zustellung failed: " + message.empfaenger());
     }
     received.add(message);
   }

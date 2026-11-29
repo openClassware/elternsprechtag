@@ -29,10 +29,10 @@ import org.springframework.scheduling.annotation.AsyncConfigurer;
 import org.springframework.scheduling.annotation.EnableAsync;
 
 /**
- * Dieselbe Bestätigungs-Naht wie {@link BuchungsbestaetigungDispatchIntegrationTest}, hier über den
- * Organizer-Nachtrag angestoßen: {@code Nachtragen#nachtragen} veröffentlicht dasselbe gebündelte
- * {@code BuchungenConfirmed}-Ereignis wie {@code Buchen#buchen}, weil beide über {@code
- * BuchungsvorgangService} laufen — der Versand-Listener kennt den Unterschied nicht.
+ * The same Buchungsbestätigung seam as {@link BuchungsbestaetigungDispatchIntegrationTest}, here
+ * triggered through the Nachtragen of the Organizer: {@code Nachtragen#nachtragen} publishes the
+ * same bundled {@code BuchungenConfirmed} domain event as {@code Buchen#buchen}, because both run
+ * through {@code BuchungsvorgangService} — the dispatch listener does not know the difference.
  */
 @ServiceTest
 @Import({

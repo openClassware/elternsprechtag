@@ -11,20 +11,19 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 
 /**
- * Eine Datenbank, die einmal unter dem Profil {@code demo} lief, muss auch ohne dieses Profil
- * wieder starten.
+ * A database that once ran under the profile {@code demo} has to start again without this profile,
+ * too.
  *
- * <p>Der Demo-Seed ist eine wiederholbare Migration in einem Verzeichnis, das nur das
- * {@code demo}-Profil in seinen Suchpfaden hat. Ohne das Profil findet Flyway also einen
- * angewandten Eintrag in der Historientabelle, zu dem es kein Skript mehr gibt — und verweigert
- * ohne Weiteres die Arbeit ("Detected applied migration not resolved locally"). Getroffen hätte
- * das vor allem die lokale Entwicklung, wo dieselbe Datenbank mal mit und mal ohne {@code demo}
- * startet. Aufgefangen wird es durch {@code spring.flyway.ignore-migration-patterns} in
- * application.properties.
+ * <p>The demo seed is a repeatable migration in a directory that only the {@code demo} profile has
+ * in its search paths. Without the profile Flyway therefore finds an applied entry in the history
+ * table for which there is no script any more — and simply refuses to work ("Detected applied
+ * migration not resolved locally"). That would have hit above all the local development, where the
+ * same database starts sometimes with and sometimes without {@code demo}. It is caught by {@code
+ * spring.flyway.ignore-migration-patterns} in application.properties.
  *
- * <p>Der Test stellt den Zustand selbst her, statt sich auf eine vorherige Testklasse zu
- * verlassen: Erst migriert er die Test-Datenbank wie eine Demo-Instanz, dann lässt er den
- * regulären Flyway dieses Kontextes darüber laufen — der kennt {@code db/demo} nicht.
+ * <p>The test creates the state itself instead of relying on a previous test class: first it
+ * migrates the test database like a demo instance, then it has the regular Flyway of this context
+ * run over it — which does not know {@code db/demo}.
  */
 @SpringBootTest
 @ActiveProfiles("test")
@@ -32,7 +31,7 @@ class DatabaseAfterDemoOperationTest {
 
   @Autowired private DataSource dataSource;
 
-  /** Der reguläre Flyway dieses Kontextes: Suchpfade und Validierungsregeln der Anwendung. */
+  /** The regular Flyway of this context: search paths and validation rules of the application. */
   @Autowired private Flyway flyway;
 
   @Test
@@ -42,7 +41,7 @@ class DatabaseAfterDemoOperationTest {
     assertThatCode(() -> flyway.migrate()).doesNotThrowAnyException();
   }
 
-  /** Hinterlässt eine Datenbank ohne Demo-Spuren — die Historientabelle überlebt den Testlauf. */
+  /** Leaves behind a database without demo traces — the history table outlives the test run. */
   @AfterEach
   void removeDemoTraces() {
     withoutDemo().clean();

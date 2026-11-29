@@ -5,16 +5,15 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 
 /**
- * Lässt Flyway beim Kontextstart erst das Schema verwerfen und dann neu migrieren — der Ablauf
- * einer Demo, deren Datenbank vor dem Start geleert wird, in einem Testlauf.
+ * Has Flyway first drop the schema and then migrate anew on the start of the context — the course
+ * of a demo whose database is emptied before the start, in one test run.
  *
- * <p>Ohne das wären die Migrationstests von der Reihenfolge der Suite abhängig: Die Test-Datenbank
- * überlebt den Testlauf, Flyway spielt eine bereits vermerkte Migration nicht erneut ein, und die
- * Service-Tests räumen zwischendurch alle Tabellen ab. Der Seed wäre dann je nach Laufhistorie da
- * oder nicht. Nur ein tatsächlicher Kaltstart beantwortet die Frage, was eine frisch aufgesetzte
- * Instanz vorfindet.
+ * <p>Without that the migration tests would depend on the order of the suite: the test database
+ * outlives the test run, Flyway does not apply a migration already recorded again, and the service
+ * tests clear all tables in between. The seed would then be there or not depending on the history
+ * of runs. Only an actual cold start answers the question what a freshly set up instance finds.
  *
- * <p>Setzt {@code spring.flyway.clean-disabled=false} voraus; die Testklassen bringen es mit.
+ * <p>Requires {@code spring.flyway.clean-disabled=false}; the test classes bring it along.
  */
 @TestConfiguration
 class FlywayCleanSetup {

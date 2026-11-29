@@ -8,16 +8,16 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Wer eine Nachricht bekommt: je Sprechtag ein Kind an einer Adresse (ADR 0007). Die Buchungen
- * eines Kindes bei mehreren Lehrkräften teilen sich eine Nachricht; Geschwister und Familien an
- * derselben Adresse — etwa der Stellvertreteradresse der Schule — bekommen je eine eigene.
+ * Who gets a message: per Sprechtag one Schüler at one address (ADR 0007). The Buchungen of a
+ * Schüler with several Lehrkräfte share one message; siblings and Familien at the same address —
+ * for instance the Stellvertreteradresse of the school — each get one of their own.
  *
- * <p>Absage, Erinnerung und Ausfall gruppieren über diesen einen Schlüssel, damit ein späterer
- * Familien- oder Vorgangsbegriff ihn an genau einer Stelle ersetzt.
+ * <p>Absage, Erinnerung and Ausfall group by this one key, so that a later notion of Familie or
+ * Buchungsvorgang replaces it in exactly one place.
  */
 record Empfaenger(UUID sprechtagId, String elternEmail, String schuelerName, String klasse) {
 
-  /** Gruppiert die Belege je Empfänger, in der Reihenfolge ihres ersten Auftretens. */
+  /** Groups the receipts per Empfänger, in the order of their first appearance. */
   static Map<Empfaenger, List<ReceiptRow>> group(List<ReceiptRow> rows) {
     Map<Empfaenger, List<ReceiptRow>> groups = new LinkedHashMap<>();
     for (ReceiptRow row : rows) {

@@ -9,9 +9,9 @@ import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /**
- * Der Elternlink aus der konfigurierten öffentlichen Adresse (Issue #109). Die Prüfung im
- * Konstruktor ist zugleich die Startprüfung: {@link ZugangsLink} ist ein Singleton, und ein Fehler
- * hier lässt den Spring-Kontext nicht hochkommen.
+ * The Zugangs-Link from the configured public address (Issue #109). The check in the constructor is
+ * at the same time the check at startup: {@link ZugangsLink} is a singleton, and an error here does
+ * not let the Spring context come up.
  */
 class ZugangsLinkTest {
 

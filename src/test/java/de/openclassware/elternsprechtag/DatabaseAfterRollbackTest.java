@@ -11,22 +11,21 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 
 /**
- * Eine Datenbank, auf der bereits eine neuere Schemaversion lief, muss auch mit einer älteren
- * Auslieferung wieder starten.
+ * A database on which a newer schema version has already run has to start again with an older
+ * release, too.
  *
- * <p>Das ist der Rollback-Fall: Das zurückgerollte Image bringt die zuletzt angewandte Migration
- * nicht mehr mit, Flyway findet in der Historientabelle also einen Eintrag aus der Zukunft.
- * Flyway lässt das von Haus aus durch — sein Standardwert für {@code
- * spring.flyway.ignore-migration-patterns} ist genau {@code *:future}. Die Eigenschaft ERSETZT
- * diesen Standardwert aber, sobald sie gesetzt wird, und gesetzt ist sie hier: für den Demo-Seed
- * (siehe {@link DatabaseAfterDemoOperationTest}). Fällt {@code *:future} aus der Aufzählung in
- * application.properties heraus, verweigert jede zurückgerollte Instanz den Start — und die
- * lokale Entwicklung ebenso, sobald jemand von einem Branch mit neuer Migration zurückwechselt.
+ * <p>That is the rollback case: the rolled-back image no longer brings along the migration applied
+ * last, so Flyway finds an entry from the future in the history table. Flyway lets that pass by
+ * default — its default value for {@code spring.flyway.ignore-migration-patterns} is exactly {@code
+ * *:future}. But the property REPLACES this default value as soon as it is set, and set it is here:
+ * for the demo seed (see {@link DatabaseAfterDemoOperationTest}). If {@code *:future} drops out of
+ * the list in application.properties, every rolled-back instance refuses to start — and so does the
+ * local development as soon as somebody switches back from a branch with a new migration.
  *
- * <p>Wie {@link DatabaseAfterDemoOperationTest} stellt der Test den Zustand selbst her, statt sich
- * auf eine vorherige Testklasse zu verlassen: Erst migriert er die Test-Datenbank mit einem
- * zusätzlichen Verzeichnis, das eine spätere Schemaversion mitbringt, dann lässt er den regulären
- * Flyway dieses Kontextes darüber laufen — der kennt dieses Verzeichnis nicht.
+ * <p>Like {@link DatabaseAfterDemoOperationTest}, the test creates the state itself instead of
+ * relying on a previous test class: first it migrates the test database with an additional
+ * directory that brings along a later schema version, then it has the regular Flyway of this
+ * context run over it — which does not know this directory.
  */
 @SpringBootTest
 @ActiveProfiles("test")
@@ -34,7 +33,7 @@ class DatabaseAfterRollbackTest {
 
   @Autowired private DataSource dataSource;
 
-  /** Der reguläre Flyway dieses Kontextes: Suchpfade und Validierungsregeln der Anwendung. */
+  /** The regular Flyway of this context: search paths and validation rules of the application. */
   @Autowired private Flyway flyway;
 
   @Test
@@ -44,7 +43,7 @@ class DatabaseAfterRollbackTest {
     assertThatCode(() -> flyway.migrate()).doesNotThrowAnyException();
   }
 
-  /** Hinterlässt eine Datenbank ohne die Zukunftsmigration — sie überlebt den Testlauf sonst. */
+  /** Leaves behind a database without the future migration — otherwise it outlives the test run. */
   @AfterEach
   void removeFutureMigration() {
     withoutFuture().clean();

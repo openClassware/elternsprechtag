@@ -10,17 +10,17 @@ import org.springframework.context.annotation.FilterType;
 import org.springframework.context.annotation.Import;
 
 /**
- * Bringt den vollständigen Sprechtag-Kontext in einen Slice-Test: Use-Case-Services, alle
- * Outbound-Adapter außer dem Mailversand und den Ereignis-Eingang — und an Stelle des Mailversands
- * die Attrappe {@link FakeBenachrichtigungen}.
+ * Brings the complete Sprechtag context into a slice test: use case services, all outbound adapters
+ * except the mail dispatch, and the event ingress — and in place of the mail dispatch the fake
+ * {@link FakeBenachrichtigungen}.
  *
- * <p>Die Versand-Tests unter {@code adapter.out.mail} wollen den echten Mail-Adapter mit einer
- * Sender-Attrappe darunter; sie setzen sich deshalb aus den Bausteinen {@link Core} und
- * {@link EventIngress} selbst zusammen. Zwei {@code Benachrichtigungen} in einem Kontext gäbe es
- * sonst.
+ * <p>The dispatch tests under {@code adapter.out.mail} want the real mail adapter with a fake
+ * sender below it; they therefore put themselves together from the building blocks {@link Core} and
+ * {@link EventIngress}. Otherwise there would be two {@code Benachrichtigungen} in one context.
  *
- * <p>{@code @TestConfiguration} statt {@code @Configuration}, damit die Tests mit vollem
- * Anwendungskontext sie nicht beim Scan aufsammeln — dort erfüllt der echte Mail-Adapter den Port.
+ * <p>{@code @TestConfiguration} instead of {@code @Configuration}, so that the tests with the full
+ * application context do not pick it up on scanning — there the real mail adapter fulfills the
+ * port.
  */
 @TestConfiguration
 @Import({SprechtagContextTestConfig.Core.class, SprechtagContextTestConfig.EventIngress.class})
@@ -32,26 +32,25 @@ public class SprechtagContextTestConfig {
   }
 
   /**
-   * Der Kontext ohne einen Erfüller des {@code Benachrichtigungen}-Ports und ohne den
-   * Ereignis-Eingang.
+   * The context without anything fulfilling the {@code Benachrichtigungen} port and without the
+   * event ingress.
    *
-   * <p>Bewusst ein {@code @ComponentScan} statt einer Liste einzelner Klassen — die Services und
-   * Adapter sind package-private (nach außen gilt der Port), und eine Klassenliste ließe sich von
-   * hier aus gar nicht schreiben. Der Scan hält die Sichtbarkeitsgrenze und die Testbarkeit
-   * zugleich.
+   * <p>Deliberately a {@code @ComponentScan} instead of a list of individual classes — the services
+   * and adapters are package-private (to the outside the port holds), and a list of classes could
+   * not even be written from here. The scan keeps the visibility boundary and the testability at
+   * once.
    *
-   * <p>Drei Adapter bleiben ausgeschlossen, und zwar aus je eigenem Grund. Der <b>Web-Adapter</b>
-   * ({@code adapter.in.web}) treibt den Kontext an, statt ihn zu bedienen — seine Presenter gehören
-   * in keinen Slice-Test, der eine Regel prüft. Der <b>Mail-Adapter</b> ({@code adapter.out.mail})
-   * brächte einen echten Sender mit; die Versand-Tests wollen dort ihre Attrappe und importieren
-   * deshalb genau die Klassen, die sie prüfen. Der <b>Ereignis-Eingang</b> ({@code adapter.in.event})
-   * stieße nach jedem Vorgang den Versand an — wer einen Mail-Service für sich prüft, will das
-   * nicht; wer es will, nimmt {@link EventIngress} dazu. Jeder weitere Adapter kommt automatisch
-   * mit.
+   * <p>Three adapters stay excluded, each for a reason of its own. The <b>web adapter</b> ({@code
+   * adapter.in.web}) drives the context instead of serving it — its presenters belong in no slice
+   * test that checks a rule. The <b>mail adapter</b> ({@code adapter.out.mail}) would bring along a
+   * real sender; the dispatch tests want their fake there and therefore import exactly the classes
+   * they check. The <b>event ingress</b> ({@code adapter.in.event}) would trigger the dispatch
+   * after every operation — whoever checks a mail service by itself does not want that; whoever
+   * wants it adds {@link EventIngress}. Every further adapter comes along automatically.
    *
-   * <p>Die Schulorganisation kommt mit, weil zwei Outbound-Adapter dieses Kontexts ihren
-   * {@code port/in} rufen — ohne sie fehlte dem Slice das Gegenüber. Die Richtung ist einseitig und
-   * bleibt es: Der Schulorganisations-Kontext lässt sich allein starten, dieser nicht.
+   * <p>The Schulorganisation comes along because two outbound adapters of this context call its
+   * {@code port/in} — without it the slice would lack its counterpart. The direction is one-sided
+   * and stays so: the Schulorganisation context can be started alone, this one cannot.
    */
   @Configuration
   @ComponentScan(
@@ -66,9 +65,9 @@ public class SprechtagContextTestConfig {
   public static class Core {}
 
   /**
-   * Der Ereignis-Eingang: Nach dem Commit eines Vorgangs ruft er den {@code SendBenachrichtigungen}-Use-Case.
-   * Ohne {@code @EnableAsync} läuft er im Thread des Tests — der Versand ist damit deterministisch
-   * beobachtbar.
+   * The event ingress: after the commit of an operation it calls the {@code SendBenachrichtigungen}
+   * use case. Without {@code @EnableAsync} it runs in the thread of the test — the dispatch can
+   * thereby be observed deterministically.
    */
   @Configuration
   @ComponentScan("de.openclassware.elternsprechtag.sprechtag.adapter.in.event")

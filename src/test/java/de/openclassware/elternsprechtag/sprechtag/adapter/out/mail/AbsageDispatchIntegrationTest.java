@@ -26,10 +26,11 @@ import org.springframework.scheduling.annotation.AsyncConfigurer;
 import org.springframework.scheduling.annotation.EnableAsync;
 
 /**
- * End-to-End der Absage-Naht: Die Absage ({@code VEROEFFENTLICHT -> ABGESAGT}) löst über das
- * Domänen-Event den Versand aus. Der {@code @Async}-Executor ist hier ein {@link SyncTaskExecutor},
- * damit die {@code AFTER_COMMIT}-Verarbeitung deterministisch (im selben Thread, ohne Timing) läuft
- * — geprüft wird das beobachtbare Ergebnis am Fake-Sender, nicht die Event-Mechanik.
+ * End-to-end of the Absage seam: the Absage ({@code VEROEFFENTLICHT -> ABGESAGT}) triggers the
+ * dispatch through the domain event. The {@code @Async} executor is a {@link SyncTaskExecutor}
+ * here, so that the {@code AFTER_COMMIT} processing runs deterministically (in the same thread,
+ * without timing) — what is checked is the observable result at the fake sender, not the event
+ * mechanics.
  */
 @ServiceTest
 @Import({
@@ -40,7 +41,7 @@ import org.springframework.scheduling.annotation.EnableAsync;
 })
 class AbsageDispatchIntegrationTest extends AbstractServiceTest {
 
-  // In der Zukunft: Der Elternlink bucht nur bis zum Anmeldeschluss (Issue #122).
+  // In the future: the Zugangs-Link accepts Buchungen only until the Anmeldeschluss (Issue #122).
   private static final LocalDate DATE = LocalDate.of(2099, 7, 20);
 
   @TestConfiguration
@@ -89,7 +90,7 @@ class AbsageDispatchIntegrationTest extends AbstractServiceTest {
     List<Termin> slots = allTermine();
     buchen(f.lehrauftrag(), slots.get(0), "a@example.com");
     buchen(f.lehrauftrag(), slots.get(1), "b@example.com");
-    // Die Bestätigungsmails der Buchungen sind nicht Gegenstand dieses Tests.
+    // The Buchungsbestätigung mails of the Buchungen are not the subject of this test.
     sender.reset();
 
     absagen.absagen(f.sprechtag().id().value());
@@ -97,7 +98,7 @@ class AbsageDispatchIntegrationTest extends AbstractServiceTest {
     assertThat(sender.received)
         .extracting(Message::empfaenger)
         .containsExactlyInAnyOrder("a@example.com", "b@example.com");
-    // Über die ganze Naht hinweg trägt jede Nachricht die fertige Absage-Mail.
+    // Across the whole seam every message carries the finished Absage mail.
     assertThat(sender.received)
         .allSatisfy(
             message -> {
@@ -130,7 +131,7 @@ class AbsageDispatchIntegrationTest extends AbstractServiceTest {
 
     absagen.absagen(f.sprechtag().id().value());
 
-    // Absage ist committet und bleibt, der Fehler bei einer Adresse stoppt die übrigen nicht.
+    // The Absage is committed and stays, the error at one address does not stop the others.
     assertThat(loadSprechtag(f.sprechtag().id().value()).status())
         .isEqualTo(SprechtagStatus.ABGESAGT);
     assertThat(sender.received)

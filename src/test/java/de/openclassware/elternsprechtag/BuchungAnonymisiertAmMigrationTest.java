@@ -15,13 +15,13 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 
 /**
- * V11 trägt den Anonymisierungs-Zeitpunkt an bestehende Buchungen nach (Issue #129): Was der Lauf
- * aus #126 schon anonymisiert hat, bekäme sonst in der Auswertung noch „Angaben entfernen"
- * angeboten.
+ * V11 adds the timestamp of the Anonymisierung to existing Buchungen (Issue #129): what the run
+ * from #126 has already anonymisiert would otherwise still be offered "Angaben entfernen" in the
+ * Auswertung.
  *
- * <p>Wie {@link DatabaseAfterRollbackTest} stellt der Test den Zustand selbst her: Er migriert
- * eine leere Test-Datenbank nur bis V10, legt dort Altbestand an und lässt dann den regulären
- * Flyway dieses Kontextes den Rest einspielen.
+ * <p>Like {@link DatabaseAfterRollbackTest}, the test creates the state itself: it migrates an
+ * empty test database only up to V10, creates existing data there and then has the regular Flyway
+ * of this context apply the rest.
  */
 @SpringBootTest
 @ActiveProfiles("test")
@@ -33,7 +33,7 @@ class BuchungAnonymisiertAmMigrationTest {
 
   @Autowired private DataSource dataSource;
 
-  /** Der reguläre Flyway dieses Kontextes: Suchpfade und Validierungsregeln der Anwendung. */
+  /** The regular Flyway of this context: search paths and validation rules of the application. */
   @Autowired private Flyway flyway;
 
   @Test
@@ -47,7 +47,7 @@ class BuchungAnonymisiertAmMigrationTest {
     assertThat(anonymisiertAm(jdbc, OPEN_BUCHUNG)).isNull();
   }
 
-  /** Hinterlässt eine leere Datenbank auf dem aktuellen Stand — sie überlebt den Testlauf sonst. */
+  /** Leaves behind an empty database at the current state — otherwise it outlives the test run. */
   @AfterEach
   void cleanUp() {
     freshFlyway().load().clean();

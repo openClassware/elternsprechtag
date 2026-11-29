@@ -22,15 +22,15 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * Die Architekturregeln aus ADR 0003 als Test, nicht als Absichtserklärung.
+ * The architecture rules from ADR 0003 as a test, not as a declaration of intent.
  *
- * <p>Der Grund steht in der ADR: Regeln, die niemand prüfen kann, driften — die Findings F1–F9 sind
- * der Beleg, und zwar bei deutlich einfacheren Regeln als diesen. Fragen wie „kennt dieser View ein
- * Aggregat?" sind im Review nicht zuverlässig zu beantworten, im Test schon.
+ * <p>The reason stands in the ADR: rules nobody can check drift — the findings F1–F9 are the proof,
+ * and with considerably simpler rules than these. Questions like "does this view know an
+ * aggregate?" cannot be answered reliably in a review, but can in a test.
  *
- * <p>Geprüft wird das gesamte Projekt: Seit der letzten Scheibe des Umbaus liegt aller fachliche
- * Code in einem der beiden Kontexte, Oberfläche und Versand eingeschlossen. Außerhalb stehen nur
- * noch {@code config} (Spring- und Vaadin-Verdrahtung) und {@code security} (die eine Rolle).
+ * <p>The entire project is checked: since the last slice of the conversion all domain code lies in
+ * one of the two contexts, user interface and dispatch included. Outside stand only {@code config}
+ * (Spring and Vaadin wiring) and {@code security} (the one role).
  */
 class ArchitectureTest {
 
@@ -50,7 +50,7 @@ class ArchitectureTest {
           .should()
           .dependOnClassesThat()
           .resideOutsideOfPackages(context + ".domain..", "java..", "javax..")
-          .as("Die Domäne ist technologiefrei: kein Spring, kein Lombok, keine Persistenz, kein Vaadin")
+          .as("The domain is free of technology: no Spring, no Lombok, no persistence, no Vaadin")
           .check(classes);
     }
   }
@@ -66,7 +66,7 @@ class ArchitectureTest {
         .orShould()
         .dependOnClassesThat()
         .haveFullyQualifiedName(Buchung.class.getName())
-        .as("Über die Presenter-Grenze gehen ausschließlich Records, nie ein Aggregat")
+        .as("Across the presenter boundary go exclusively records, never an aggregate")
         .check(classes);
   }
 
@@ -83,19 +83,19 @@ class ArchitectureTest {
         .haveRawType(assignableTo(AggregateRoot.class))
         .orShould()
         .haveRawType(assignableTo(Aggregate.class))
-        .as("Über eine Aggregat-Grenze führt eine typisierte Id, keine Objektnavigation")
+        .as("Across an aggregate boundary leads a typed id, no object navigation")
         .check(classes);
   }
 
   /**
-   * Ein Adapter ist ein Verzeichnis unterhalb von {@code in}/{@code out} samt allem darin — nicht
-   * jedes einzelne Unterpaket. Deshalb {@code (*).(*)..} und nicht {@code (**)}: Sonst wären
-   * {@code in.web} und {@code in.web.components} zwei Scheiben, und ein View, der eine seiner
-   * eigenen Komponenten benutzt, gälte als Verstoß.
+   * An adapter is a directory below {@code in}/{@code out} together with everything in it — not
+   * every single subpackage. Hence {@code (*).(*)..} and not {@code (**)}: otherwise {@code in.web}
+   * and {@code in.web.components} would be two slices, and a view that uses one of its own
+   * components would count as a violation.
    *
-   * <p>Was direkt in {@code adapter} liegt, fällt bewusst aus dem Muster: Dort steht, was sich
-   * mehrere Adapter teilen dürfen (heute {@code Formats}, die eine Datums-Formatierung, die
-   * Oberfläche und Mailtext gemeinsam benutzen).
+   * <p>What lies directly in {@code adapter} deliberately falls out of the pattern: there stands
+   * what several adapters may share (today {@code Formats}, the one date formatting that user
+   * interface and mail text use together).
    */
   @Test
   void adaptersDoNotKnowEachOther() {
@@ -104,7 +104,7 @@ class ArchitectureTest {
           .matching(context + ".adapter.(*).(*)..")
           .should()
           .notDependOnEachOther()
-          .as("Ein Adapter erfüllt einen Port; ein zweiter Adapter ist ihm gleichgültig")
+          .as("An adapter fulfills a port; a second adapter is of no concern to it")
           .check(classes);
     }
   }
@@ -118,7 +118,7 @@ class ArchitectureTest {
           .should()
           .dependOnClassesThat()
           .resideInAPackage(context + ".adapter..")
-          .as("Die Abhängigkeit zeigt nach innen: Adapter kennen Ports, nicht umgekehrt")
+          .as("The dependency points inwards: adapters know ports, not the other way round")
           .check(classes);
     }
   }
@@ -132,20 +132,20 @@ class ArchitectureTest {
           .should()
           .dependOnClassesThat()
           .resideInAnyPackage(context + ".application..", context + ".adapter..")
-          .as("Der Kern weiß nichts von dem, was ihn benutzt")
+          .as("The core knows nothing of what uses it")
           .check(classes);
     }
   }
 
-  // --- Die Kontextgrenze (Issue #140) -----------------------------------------------------------
+  // --- The context boundary (Issue #140) --------------------------------------------------------
 
   /**
-   * Die Abhängigkeit ist <b>einseitig</b>: Der Sprechtag liest Stammdaten, die Schulorganisation
-   * weiß von Sprechtagen nichts.
+   * The dependency is <b>one-sided</b>: the Sprechtag reads Stammdaten, the Schulorganisation knows
+   * nothing of Sprechtage.
    *
-   * <p>Das ist die Regel, ohne die der zweite Kontext keiner wäre. Ein einziger Import in die
-   * Gegenrichtung — und sei es nur eine {@code KlasseId}, die sich bequem wiederverwenden ließe —
-   * macht aus zwei Kontexten ein Paket mit zwei Unterordnern.
+   * <p>That is the rule without which the second context would be none. A single import in the
+   * opposite direction — be it only a {@code KlasseId} that could conveniently be reused — turns
+   * two contexts into one package with two subfolders.
    */
   @Test
   void schulorganisationDoesNotKnowTheSprechtag() {
@@ -155,18 +155,18 @@ class ArchitectureTest {
         .should()
         .dependOnClassesThat()
         .resideInAPackage(SPRECHTAG + "..")
-        .as("Die Schulorganisation weiß nichts vom Sprechtag — die Abhängigkeit ist einseitig")
+        .as("The Schulorganisation knows nothing of the Sprechtag — the dependency is one-sided")
         .check(classes);
   }
 
   /**
-   * Und in der erlaubten Richtung geht es nur durch die Tür: über {@code port/in}, nicht an den
-   * Aggregaten, Ports out oder Persistenzmodellen des anderen Kontexts vorbei.
+   * And in the allowed direction it only goes through the door: through {@code port/in}, not past
+   * it at the aggregates, ports out or persistence models of the other context.
    *
-   * <p>Die Regel gilt für <b>alles außerhalb</b> der Schulorganisation, nicht nur für den
-   * Sprechtag-Kontext — auch für die Verdrahtung unter {@code config} und für alles, was später
-   * danebentritt. Ein Presenter mit einem {@code Lehrkraft}-Aggregat in der Hand ist genau der
-   * Fehler, den diese Regel verhindern soll, und dafür muss sie überall gelten.
+   * <p>The rule applies to <b>everything outside</b> the Schulorganisation, not only to the
+   * Sprechtag context — also to the wiring under {@code config} and to everything that joins it
+   * later. A presenter with a {@code Lehrkraft} aggregate in its hand is exactly the mistake this
+   * rule is meant to prevent, and for that it has to apply everywhere.
    */
   @Test
   void onlyPortInLeadsFromOutsideIntoTheSchulorganisation() {
@@ -180,34 +180,34 @@ class ArchitectureTest {
             SCHULORGANISATION + ".adapter..",
             SCHULORGANISATION + ".application.service..",
             SCHULORGANISATION + ".application.port.out..")
-        .as("In einen fremden Kontext führt genau ein Weg: sein port/in")
+        .as("Into a foreign context leads exactly one way: its port/in")
         .check(classes);
   }
 
   /**
-   * Die Schulorganisation hat <b>keinen Web-Adapter</b>. Alle Anwendungsfälle mit Oberfläche gehören
-   * dem Sprechtag; entstünde hier eine zweite Eingangstür, gäbe es zwei Orte, an denen dieselbe
-   * Frage beantwortet wird.
+   * The Schulorganisation has <b>no web adapter</b>. All use cases with a user interface belong to
+   * the Sprechtag; if a second entrance door came into being here, there would be two places where
+   * the same question is answered.
    */
   @Test
   void schulorganisationHasNoWebAdapter() {
     noClasses()
         .should()
         .resideInAPackage(SCHULORGANISATION + ".adapter.in..")
-        .as("Die Schulorganisation hat keine Oberfläche — ihre Use Cases ruft der Sprechtag")
+        .as("The Schulorganisation has no user interface — its use cases are called by the Sprechtag")
         .check(classes);
   }
 
-  // --- Sichtbarkeit (Issue #141) ---------------------------------------------------------------
+  // --- Visibility (Issue #141) -----------------------------------------------------------------
 
   /**
-   * Die Ports sind die Außenfläche des Kontexts. Was sie erfüllt — Adapter, Mapper,
-   * Persistenzmodelle — ist Innenleben und gehört hinter den Paketdeckel: Ein
-   * {@code SprechtagRow} oder ein Mail-Sender, den man von außen importieren kann, ist eine
-   * zweite Außenfläche, die niemand beschlossen hat.
+   * The ports are the outer surface of the context. What fulfills them — adapters, mappers,
+   * persistence models — is inner life and belongs behind the lid of the package: a {@code
+   * SprechtagRow} or a mail sender that can be imported from outside is a second outer surface
+   * nobody has decided on.
    *
-   * <p>Geprüft werden nur Top-Level-Klassen. Ein Record in einem Interface ist implizit
-   * {@code public} — das ist keine Entscheidung, sondern Java.
+   * <p>Only top-level classes are checked. A record in an interface is implicitly {@code public} —
+   * that is no decision but Java.
    */
   @Test
   void outboundAdapterInternals_stayInThePackage() {
@@ -219,14 +219,14 @@ class ArchitectureTest {
           .areTopLevelClasses()
           .should()
           .bePublic()
-          .as("Outbound-Adapter, Mapper und Persistenzmodelle sind package-private")
+          .as("Outbound adapters, mappers and persistence models are package-private")
           .check(classes);
     }
   }
 
   /**
-   * Dasselbe eine Schicht weiter innen: Nach außen gilt der Use-Case-Port, nicht die Klasse, die
-   * ihn erfüllt. Wäre der Service sichtbar, ließe sich der Port umgehen, ohne dass es auffällt.
+   * The same one layer further in: to the outside the use case port holds, not the class that
+   * fulfills it. If the service were visible, the port could be bypassed without anyone noticing.
    */
   @Test
   void useCaseImplementationsArePackagePrivate() {
@@ -238,16 +238,16 @@ class ArchitectureTest {
           .areTopLevelClasses()
           .should()
           .bePublic()
-          .as("Nach außen gilt der Port, nicht seine Implementierung")
+          .as("To the outside the port holds, not its implementation")
           .check(classes);
     }
   }
 
   /**
-   * Im Web-Adapter gilt dieselbe Regel nur für die Presenter: Die View-Klassen müssen
-   * {@code public} bleiben (Vaadin konstruiert sie über die Route, und die Navigation verweist
-   * paketübergreifend auf {@code X.ROUTE}). Ihr Presenter dagegen geht niemanden außer sie selbst
-   * etwas an.
+   * In the web adapter the same rule applies only to the presenters: the view classes have to stay
+   * {@code public} (Vaadin constructs them through the route, and the navigation refers to {@code
+   * X.ROUTE} across packages). Their presenter, on the other hand, is nobody's business but their
+   * own.
    */
   @Test
   void presentersArePackagePrivate() {
@@ -258,15 +258,15 @@ class ArchitectureTest {
         .haveSimpleNameEndingWith("Presenter")
         .should()
         .bePublic()
-        .as("Ein Presenter gehört seinem View — nicht dem Projekt")
+        .as("A presenter belongs to its view — not to the project")
         .check(classes);
   }
 
   /**
-   * Impressum und Datenschutzerklärung stehen im Footer jeder Web-View (Issue #230). Den Footer
-   * trägt das {@link PageLayout}; jede Route muss deshalb — direkt oder über ihr Layout — darin
-   * hängen. Eine neue View mit {@code autoLayout = false} oder eigenem Layout fiele sonst still
-   * aus dem Footer.
+   * Imprint and privacy policy stand in the footer of every web view (Issue #230). The footer is
+   * carried by the {@link PageLayout}; every route therefore has to hang on it — directly or
+   * through its layout. A new view with {@code autoLayout = false} or a layout of its own would
+   * otherwise silently drop out of the footer.
    */
   @Test
   void everyRouteHangsOnThePageLayout() {
@@ -278,14 +278,14 @@ class ArchitectureTest {
             .map(Class::getName)
             .toList();
 
-    assertThat(withoutFooter).as("Routen außerhalb des Seitenlayouts").isEmpty();
+    assertThat(withoutFooter).as("Routes outside the PageLayout").isEmpty();
   }
 
   private static Class<?> outermostLayout(Class<?> view) {
     Route route = view.getAnnotation(Route.class);
     Class<?> layout = route.layout();
     if (layout == UI.class && route.autoLayout()) {
-      // Ohne ausdrückliches Layout greift das @Layout der Anwendung — das MainLayout.
+      // Without an explicit layout the @Layout of the application applies — the MainLayout.
       layout = MainLayout.class;
     }
     while (layout.isAnnotationPresent(ParentLayout.class)) {

@@ -9,14 +9,16 @@ import java.nio.file.StandardCopyOption;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * {@link BenachrichtigungSender}, der jede Nachricht als Textdatei in ein Verzeichnis legt, statt
- * sie zu versenden. Greift nur ohne SMTP und nur, wenn {@code elternsprechtag.mail.ablage} gesetzt
- * ist — siehe {@link BenachrichtigungConfig}. Gebraucht wird er vom Doku-Lauf: Die Anwender-Doku
- * zeigt die Mails an Eltern im Wortlaut, und der Lauf liest sie hier ab, statt sie abzuschreiben.
+ * {@link BenachrichtigungSender} that puts every message into a directory as a text file instead of
+ * sending it. Takes effect only without SMTP and only if {@code elternsprechtag.mail.ablage} is set
+ * — see {@link BenachrichtigungConfig}. It is needed by the documentation run: the user
+ * documentation shows the mails to Eltern word for word, and the run reads them off here instead of
+ * copying them by hand.
  *
- * <p>Je Nachricht eine Datei {@code <Millisekunden>-<Zähler>.txt}: die Zeilen {@code An:} und
- * {@code Betreff:}, eine Leerzeile, dann der Text. Der Name ordnet nach Versandreihenfolge. Die
- * Datei entsteht unter anderem Namen und wird erst fertig umbenannt, damit niemand eine halbe liest.
+ * <p>One file {@code <milliseconds>-<counter>.txt} per message: the lines {@code An:} and {@code
+ * Betreff:}, an empty line, then the text. The name orders by the sequence of dispatch. The file
+ * comes into being under another name and is renamed only when finished, so that nobody reads half
+ * a file.
  */
 class FileBenachrichtigungSender implements BenachrichtigungSender {
 
@@ -38,7 +40,7 @@ class FileBenachrichtigungSender implements BenachrichtigungSender {
       Files.writeString(temporaryFile, content, StandardCharsets.UTF_8);
       Files.move(temporaryFile, directory.resolve(name + ".txt"), StandardCopyOption.ATOMIC_MOVE);
     } catch (IOException e) {
-      throw new UncheckedIOException("Nachricht an " + message.empfaenger() + " nicht abgelegt", e);
+      throw new UncheckedIOException("Message to " + message.empfaenger() + " not written", e);
     }
   }
 }

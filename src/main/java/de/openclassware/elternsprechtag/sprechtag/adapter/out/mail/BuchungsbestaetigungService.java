@@ -23,11 +23,11 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 /**
- * Formuliert nach einem Buchungsvorgang die Bestätigungsmail und übergibt sie als fertige
- * {@link Message} an den {@link BenachrichtigungSender}-Port — Spiegelbild zu
- * {@link AbsageBenachrichtigungService}. Die Mail ist ein reiner Beleg: Sie enthält keinerlei
- * Aktion, insbesondere keinen Storno-Link. Die Kernmethode ist synchron und ohne echtes SMTP
- * verifizierbar; ausgelöst wird sie über {@link MailBenachrichtigungen}.
+ * After a Buchungsvorgang, words the Buchungsbestätigung mail and hands it as a finished {@link
+ * Message} to the {@link BenachrichtigungSender} port — mirror image of {@link
+ * AbsageBenachrichtigungService}. The mail is a pure receipt: it contains no action whatsoever, in
+ * particular no Storno link. The core method is synchronous and verifiable without real SMTP; it is
+ * triggered through {@link MailBenachrichtigungen}.
  */
 @RequiredArgsConstructor
 @Service
@@ -43,15 +43,16 @@ class BuchungsbestaetigungService {
   private final ElternsprechtagProperties properties;
 
   /**
-   * Ein bestätigter Termin des Vorgangs: wann, bei wem, in welchem Fach — und die Notiz, die genau
-   * dieser Lehrkraft gilt. {@code notiz} darf {@code null} sein, dann entfällt die Notiz-Zeile.
+   * A confirmed Termin of the Buchungsvorgang: when, with whom, in which Fach — and the Notiz that
+   * is meant for exactly this Lehrkraft. {@code notiz} may be {@code null}, then the Notiz line is
+   * omitted.
    */
   record TerminPosition(LocalTime time, String lehrkraft, String fach, String notiz) {}
 
   /**
-   * Der komplette Beleg eines Absendevorgangs. Empfänger und Kopfdaten sind aus den geladenen
-   * Buchungen abgeleitet, nicht aus der Anfrage übernommen. {@code ort} darf {@code null} sein —
-   * dann entfällt der Ort-Abschnitt; {@code schulkontakt} ist am Sprechtag Pflicht.
+   * The complete receipt of one submit. Empfänger and header data are derived from the loaded
+   * Buchungen, not taken over from the request. {@code location} may be {@code null} — then the
+   * location section is omitted; {@code schulkontakt} is mandatory at the Sprechtag.
    */
   record Buchungsbestaetigung(
       String empfaenger,
@@ -64,36 +65,37 @@ class BuchungsbestaetigungService {
       List<TerminPosition> termine) {}
 
   /**
-   * Bestätigt genau die Buchungen dieses Absendevorgangs mit <b>einer</b> Nachricht an die dort
-   * hinterlegte Adresse. Eine leere Id-Liste oder durchweg unbekannte Ids führen zu keinem
-   * Sende-Aufruf und zu keinem Fehler. Der Versand ist best-effort: scheitert der Sender, wird der
-   * Fehler per {@code log.warn} protokolliert und als {@link ZustellungResult#FEHLGESCHLAGEN}
-   * gemeldet — die Buchung bleibt gültig, es gibt kein Retry. Ist der Sprechtag inzwischen
-   * verschwunden, entsteht gar keine Nachricht.
-   * Betreff und Text stammen aus {@code vaadin-i18n/translations.properties} (direkt über den
-   * {@link I18NProvider}, weil der Versand ohne Vaadin-{@code UI}-Kontext läuft), Datum und Uhrzeit
-   * aus {@link Formats}.
+   * Confirms exactly the Buchungen of this submit with <b>one</b> message to the address stored
+   * there. An empty list of ids or ids that are all unknown lead to no send call and to no error.
+   * The dispatch is best-effort: if the sender fails, the error is logged by {@code log.warn} and
+   * reported as {@link ZustellungResult#FEHLGESCHLAGEN} — the Buchung stays valid, there is no
+   * retry. If the Sprechtag has disappeared by now, no message at all comes into being. Subject and
+   * text come from {@code vaadin-i18n/translations.properties} (directly through the {@link
+   * I18NProvider}, because the dispatch runs without a Vaadin {@code UI} context), date and time
+   * from {@link Formats}.
    *
-   * <p>Bewusst <b>ohne</b> eigenes {@code @Transactional}: Die beiden Abfragen sind je für sich
-   * abgeschlossen. So hält der Versand keine DB-Verbindung — ein hängender SMTP-Server (JavaMail
-   * wartet voreingestellt unbegrenzt) könnte sonst je Buchung eine Verbindung des Pools blockieren
-   * und den Pool erschöpfen, während der Versand hier bei <em>jeder</em> Buchung läuft.
+   * <p>Deliberately <b>without</b> a {@code @Transactional} of its own: the two queries are each
+   * complete in themselves. That way the dispatch holds no DB connection — a hanging SMTP server
+   * (JavaMail waits indefinitely by default) could otherwise block one connection of the pool per
+   * Buchung and exhaust the pool, while the dispatch runs here on <em>every</em> Buchung.
    *
-   * <p>Dass die Ids nach dem Commit überhaupt noch gelten, liegt daran, dass die Domäne sie selbst
-   * vergibt und ein erneutes Speichern des Termin-Aggregats sie nicht verändert (ADR 0004).
+   * <p>That the ids still hold at all after the commit is due to the domain assigning them itself
+   * and a renewed save of the Termin aggregate not changing them (ADR 0004).
    *
-   * @param anlass wählt den Einstiegsbaustein — ein Umbuchen listet nur den einen geänderten
-   *     Termin, nicht den vollständigen Vorgang, und der Standardtext würde hier in die Irre führen
-   * @return die eine Nachricht samt den Buchungen, die sie trug — oder nichts, wenn keine entstand
+   * @param reason chooses the introductory building block — an Umbuchen lists only the one
+   *     changed Termin, not the complete Buchungsvorgang, and the standard text would be misleading
+   *     here
+   * @return the one message together with the Buchungen it carried — or nothing if none came
+   *     into being
    */
   public List<Dispatch> send(List<BuchungId> buchungIds, Reason reason) {
     if (buchungIds == null || buchungIds.isEmpty()) {
       return List.of();
     }
-    // Die Query sortiert bereits nach Startzeit; die Mail listet damit chronologisch.
+    // The query already sorts by start time; the mail thereby lists chronologically.
     List<ReceiptRow> rows = buchungQueries.receipts(buchungIds);
     if (rows.isEmpty()) {
-      // Unbekannte Ids (etwa nach zwischenzeitlicher Löschung): nichts zu bestätigen, kein Fehler.
+      // Unknown ids (for instance after a deletion in the meantime): nothing to confirm, no error.
       return List.of();
     }
     ReceiptRow first = rows.get(0);
@@ -101,7 +103,7 @@ class BuchungsbestaetigungService {
         sprechtagQueries.header(SprechtagId.of(first.sprechtagId()));
     if (header.isEmpty()) {
       log.warn(
-          "Buchungsbestätigung an {} übersprungen: Sprechtag nicht mehr gefunden",
+          "Buchungsbestätigung to {} skipped: Sprechtag no longer found",
           first.elternEmail());
       return List.of();
     }
@@ -118,18 +120,18 @@ class BuchungsbestaetigungService {
       sender.send(new Message(buchungsbestaetigung.empfaenger(), subject, buildText(buchungsbestaetigung, reason)));
       return List.of(new Dispatch(buchungen, ZustellungResult.ABGESCHICKT));
     } catch (RuntimeException e) {
-      // Best-effort: Weder ein Zustellproblem noch ein Fehler beim Formulieren (fehlender
-      // Textbaustein) darf die festgeschriebene Buchung entwerten oder als unbehandelte Ausnahme
-      // aus dem @Async-Thread entkommen. Die Familie hat die Bestätigung aber nicht bekommen.
-      log.warn("Buchungsbestätigung an {} fehlgeschlagen: {}", first.elternEmail(), e.getMessage());
+      // Best-effort: neither a delivery problem nor an error while wording (missing text building
+      // block) may devalue the committed Buchung or escape from the @Async thread as an unhandled
+      // exception. But the Familie has not got the Buchungsbestätigung.
+      log.warn("Buchungsbestätigung to {} failed: {}", first.elternEmail(), e.getMessage());
       return List.of(new Dispatch(buchungen, ZustellungResult.FEHLGESCHLAGEN));
     }
   }
 
   /**
-   * Fügt Beleg-Zeilen und Sprechtag-Kopf zum Record zusammen. Alle Buchungen eines Vorgangs teilen
-   * Adresse, Kind und Sprechtag; abgeleitet werden sie aus der ersten Zeile. Der Kopf kommt aus
-   * einem zweiten Port — kein Join über die Grenze der Aggregate.
+   * Puts receipt rows and Sprechtag header together into the record. All Buchungen of a
+   * Buchungsvorgang share address, Schüler and Sprechtag; they are derived from the first row. The
+   * header comes from a second port — no join across the boundary of the aggregates.
    */
   private Buchungsbestaetigung toBuchungsbestaetigung(List<ReceiptRow> rows, SprechtagQueries.Header header) {
     ReceiptRow first = rows.get(0);
@@ -151,17 +153,17 @@ class BuchungsbestaetigungService {
   }
 
   /**
-   * Setzt den Fließtext aus den i18n-Bausteinen zusammen. Die Terminliste ist beliebig lang, daher
-   * ist der Text nicht ein einzelner Format-String wie bei der Absage. Der Ort-Abschnitt entfällt
-   * vollständig, wenn nichts hinterlegt ist — keine leere Zeile, keine leere Überschrift; der
-   * Schulkontakt ist Pflicht und daher immer dabei. Die Notiz steht eingerückt unter ihrer
-   * Terminzeile; ein Termin ohne Notiz bleibt einzeilig.
+   * Puts the body text together from the i18n building blocks. The list of Termine can be of any
+   * length, so the text is not a single format string as with the Absage. The location section is
+   * omitted completely if nothing is stored — no empty line, no empty heading; the Schulkontakt is
+   * mandatory and therefore always included. The Notiz stands indented under the line of its
+   * Termin; a Termin without a Notiz stays on one line.
    */
   private String buildText(Buchungsbestaetigung b, Reason reason) {
     List<String> paragraphs = new ArrayList<>();
     paragraphs.add(i18n.getTranslation("buchung.mail.greeting", LOCALE));
-    // Ein Umbuchen trägt nur den einen geänderten Termin, nicht den vollständigen Vorgang — der
-    // Standardtext würde eine Familie mit mehreren Terminen glauben lassen, die anderen seien weg.
+    // An Umbuchen carries only the one changed Termin, not the complete Buchungsvorgang — the
+    // standard text would make a Familie with several Termine believe the others were gone.
     String introKey =
         reason == Reason.UMBUCHUNG ? "buchung.mail.intro.umgebucht" : "buchung.mail.intro";
     paragraphs.add(i18n.getTranslation(introKey, LOCALE));
@@ -193,8 +195,9 @@ class BuchungsbestaetigungService {
     paragraphs.add(String.join("\n", list));
 
     paragraphs.add(i18n.getTranslation("buchung.mail.notice", LOCALE));
-    // Eigener Absatz mit eigener Beschriftung — der Schulkontakt ist mehrzeiliger Freitext und
-    // passt in keinen laufenden Satz. Er ist ab dem Entwurf Pflicht, kann hier also nicht fehlen.
+    // A paragraph of its own with a label of its own — the Schulkontakt is free text of several
+    // lines and fits into no running sentence. It is mandatory from the Entwurf on, so it cannot be
+    // missing here.
     paragraphs.add(i18n.getTranslation("buchung.mail.schulkontakt", LOCALE, b.schulkontakt().trim()));
     paragraphs.add(i18n.getTranslation("buchung.mail.closing", LOCALE, properties.getSchoolname()));
     return String.join("\n\n", paragraphs);

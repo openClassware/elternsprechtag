@@ -28,11 +28,11 @@ import org.springframework.scheduling.annotation.AsyncConfigurer;
 import org.springframework.scheduling.annotation.EnableAsync;
 
 /**
- * End-to-End der Ausfall-Naht (Issue #156): Die Sammelaktion „Lehrkraft fällt aus" löst nach Commit
- * den Versand aus. Angetrieben über {@code recordAusfall.recordAusfall(...)}, beobachtet am
- * {@link BenachrichtigungSender}-Port — Event-Klasse, Listener-Verdrahtung und die interne
- * Gruppierung nach Familie bleiben dem Test bewusst unbekannt. Der {@code @Async}-Executor ist ein
- * {@link SyncTaskExecutor}, damit die {@code AFTER_COMMIT}-Verarbeitung ohne Timing beobachtbar ist.
+ * End-to-end of the Ausfall seam (Issue #156): the bulk action "Lehrkraft fällt aus" triggers the
+ * dispatch after the commit. Driven through {@code recordAusfall.recordAusfall(...)}, observed at
+ * the {@link BenachrichtigungSender} port — event class, listener wiring and the internal grouping
+ * by Familie deliberately stay unknown to the test. The {@code @Async} executor is a {@link
+ * SyncTaskExecutor}, so that the {@code AFTER_COMMIT} processing can be observed without timing.
  */
 @ServiceTest
 @Import({
@@ -110,7 +110,10 @@ class AusfallDispatchIntegrationTest extends AbstractServiceTest {
         .contains("14:00", "Anna Berg", "Deutsch", "Karl Kind", "5a", "Gesamtschule Lindenhof");
   }
 
-  /** Issue #109: Vor dem Anmeldeschluss führt die Mail über den Elternlink zurück in die Buchung. */
+  /**
+   * Issue #109: before the Anmeldeschluss the mail leads back into the Buchung through the
+   * Zugangs-Link.
+   */
   @Test
   void beforeAnmeldeschluss_theMailCarriesTheZugangsLink() {
     Fixture f = veroeffentlichterSprechtag();
@@ -128,8 +131,8 @@ class AusfallDispatchIntegrationTest extends AbstractServiceTest {
   }
 
   /**
-   * Issue #109: Nach dem Anmeldeschluss führte der Link auf „Anmeldung beendet" — die Mail bleibt
-   * beim Verweis auf die Schule.
+   * Issue #109: after the Anmeldeschluss the link would lead to "Anmeldung beendet" — the mail
+   * sticks to referring to the school.
    */
   @Test
   void afterAnmeldeschluss_theMailStaysWithoutLink() {
@@ -161,7 +164,7 @@ class AusfallDispatchIntegrationTest extends AbstractServiceTest {
     assertThat(sender.received.get(0).text()).contains("14:00", "14:15");
   }
 
-  /** ADR 0007: Geschwister oder Familien an der Stellvertreteradresse bekommen je eine eigene Mail. */
+  /** ADR 0007: siblings or Familien at the Stellvertreteradresse each get a mail of their own. */
   @Test
   void twoSchuelerAtOneAddress_yieldOneAusfallMailPerSchueler() {
     Fixture f = veroeffentlichterSprechtag();

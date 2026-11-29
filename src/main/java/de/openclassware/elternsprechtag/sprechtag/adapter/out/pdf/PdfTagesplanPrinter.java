@@ -18,12 +18,12 @@ import java.util.zip.ZipOutputStream;
 import org.springframework.stereotype.Component;
 
 /**
- * Erfüllt {@link TagesplanPrinter}: ein PDF je Blatt über {@link TagesplanPdf}, gebündelt als ZIP,
- * die Namen über {@link FileNames}.
+ * Fulfills {@link TagesplanPrinter}: one PDF per sheet through {@link TagesplanPdf}, bundled as a
+ * ZIP, the names through {@link FileNames}.
  *
- * <p>Der {@link I18NProvider} entsteht hier selbst, statt injiziert zu werden — derselbe Weg wie im
- * Mailtext, und aus demselben Grund: Gedruckt wird ohne Vaadin-{@code UI}-Kontext, und der Adapter
- * soll auch in einem Slice-Test ohne Vaadin-Verdrahtung stehen.
+ * <p>The {@link I18NProvider} is created here itself instead of being injected — the same way as in
+ * the mail text, and for the same reason: printing happens without a Vaadin {@code UI} context, and
+ * the adapter should also stand in a slice test without Vaadin wiring.
  */
 @Component
 class PdfTagesplanPrinter implements TagesplanPrinter {
@@ -36,8 +36,8 @@ class PdfTagesplanPrinter implements TagesplanPrinter {
   public PrintedFile printBundle(Header header, List<Sheet> sheets, LocalDateTime asOf) {
     ByteArrayOutputStream bytes = new ByteArrayOutputStream();
     TagesplanPdf pdf = new TagesplanPdf(i18n);
-    // UTF-8 setzt das Sprach-Flag der Einträge — Umlaute in den Namen überstehen damit auch den
-    // Windows-Explorer.
+    // UTF-8 sets the language flag of the entries — umlauts in the names thereby survive the
+    // Windows Explorer, too.
     try (ZipOutputStream zip = new ZipOutputStream(bytes, StandardCharsets.UTF_8)) {
       Set<String> taken = new HashSet<>();
       for (Sheet sheet : sheets) {

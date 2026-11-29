@@ -13,11 +13,11 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.mail.javamail.JavaMailSender;
 
 /**
- * Wählt die aktive {@link BenachrichtigungSender}-Implementierung: Ist SMTP konfiguriert
- * ({@code spring.mail.host} gesetzt), versendet der {@link JavaMailBenachrichtigungSender} echte
- * Mails. Ohne SMTP legt der {@link FileBenachrichtigungSender} sie als Dateien ab, sofern
- * {@code elternsprechtag.mail.ablage} gesetzt ist (Doku-Lauf); sonst greift die {@link
- * LoggingBenachrichtigungSender Log-Attrappe} (Entwicklung/Test).
+ * Chooses the active {@link BenachrichtigungSender} implementation: if SMTP is configured ({@code
+ * spring.mail.host} set), the {@link JavaMailBenachrichtigungSender} sends real mails. Without SMTP
+ * the {@link FileBenachrichtigungSender} puts them down as files, provided {@code
+ * elternsprechtag.mail.ablage} is set (documentation run); otherwise the {@link
+ * LoggingBenachrichtigungSender logging stand-in} takes over (development/test).
  */
 @Configuration
 class BenachrichtigungConfig {
@@ -30,9 +30,9 @@ class BenachrichtigungConfig {
   }
 
   /**
-   * Ohne SMTP, aber mit gesetzter Ablage: jede Nachricht als Datei. Das braucht der Doku-Lauf, der
-   * die Mailtexte für die Anwender-Doku abgreift. Steht nach dem JavaMail-Sender, damit ein
-   * konfigurierter Mailserver immer gewinnt.
+   * Without SMTP, but with the mail directory set: every message as a file. That is needed by the
+   * documentation run, which picks up the mail texts for the user documentation. Stands after the
+   * JavaMail sender, so that a configured mail server always wins.
    */
   @Bean
   @ConditionalOnProperty(prefix = "elternsprechtag.mail", name = "ablage")
@@ -49,12 +49,12 @@ class BenachrichtigungConfig {
   }
 
   /**
-   * Stellt einen injizierbaren {@link I18NProvider} für den Mailtext bereit. Der Versand läuft in
-   * einem {@code @Async}-Hintergrund-Thread ohne Vaadin-{@code UI}-Kontext, sodass das übliche
-   * {@code Component#getTranslation(...)} dort nicht greift — der formulierende Fachservice nutzt
-   * deshalb direkt den Provider, der aus {@code vaadin-i18n/translations.properties} liest.
-   * {@link ConditionalOnMissingBean}
-   * lässt einen bereits vorhandenen (z. B. von Vaadin registrierten) Provider unangetastet.
+   * Provides an injectable {@link I18NProvider} for the mail text. The dispatch runs in an {@code
+   * @Async} background thread without a Vaadin {@code UI} context, so that the usual {@code
+   * Component#getTranslation(...)} does not work there — the wording service therefore uses the
+   * provider directly, which reads from {@code vaadin-i18n/translations.properties}. {@link
+   * ConditionalOnMissingBean} leaves a provider that already exists (e.g. one registered by Vaadin)
+   * untouched.
    */
   @Bean
   @ConditionalOnMissingBean(I18NProvider.class)

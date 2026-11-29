@@ -10,29 +10,29 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
- * Die Namen der Druckdateien: vorn der Stand des Exports, dann der Sprechtag, dann die Lehrkraft —
- * {@code 2026-10-02_1437_Herbstsprechtag_KRA.pdf} im ZIP
- * {@code 2026-10-02_1437_Herbstsprechtag_Tagesplaene.zip}. Der Stand vorn sortiert mehrere Exporte
- * nach Version und verhindert, dass ein neuer Download einen alten überschreibt; den Sprechtag
- * erkennt man am Titel. Die Uhrzeit steht ohne Doppelpunkt, den Windows im Namen nicht nimmt.
+ * The names of the printed files: first the as-of of the export, then the Sprechtag, then the
+ * Lehrkraft — {@code 2026-10-02_1437_Herbstsprechtag_KRA.pdf} in the ZIP {@code
+ * 2026-10-02_1437_Herbstsprechtag_Tagesplaene.zip}. The as-of in front sorts several exports by
+ * version and prevents a new download from overwriting an old one; the Sprechtag is recognized by
+ * the title. The time of day stands without a colon, which Windows does not accept in a name.
  *
- * <p>Die Lehrkraft steht als Kürzel im Namen — der Bezeichner, den eine Schule kennt. Fehlt es
- * (eine Lehrkraft, die nur noch aus einer Buchung bekannt ist), steht ersatzweise ihr Name da.
+ * <p>The Lehrkraft stands in the name as Kürzel — the identifier a school knows. If it is missing
+ * (a Lehrkraft only known from a Buchung any more), their name stands there instead.
  *
- * <p>Titel und Name werden auf je {@value #MAX_LENGTH} Zeichen gekürzt. Das ist keine
- * Kosmetik: Der Windows-Explorer entpackt in einen Ordner mit dem ZIP-Namen, der Titel steht im
- * Pfad also zweimal — ungekürzt (bis zu 255 Zeichen) risse das die 260 Zeichen von MAX_PATH, und
- * das Entpacken bräche ab oder ließe Dateien stillschweigend aus. Der volle Text steht ohnehin im
- * Kopf des Blatts.
+ * <p>Title and name are shortened to {@value #MAX_LENGTH} characters each. That is not cosmetic:
+ * the Windows Explorer unpacks into a folder with the name of the ZIP, so the title stands in the
+ * path twice — unshortened (up to 255 characters) that would break the 260 characters of MAX_PATH,
+ * and the unpacking would abort or silently leave out files. The full text stands in the header of
+ * the sheet anyway.
  *
- * <p>Umlaute bleiben, das ZIP schreibt UTF-8. Ersetzt wird, was ein Dateisystem nicht nimmt, dazu
- * Leerraum und Komma — aus „Müller, Anna" wird {@code Müller-Anna}.
+ * <p>Umlauts stay, the ZIP writes UTF-8. Replaced is what a file system does not accept, plus
+ * whitespace and comma — "Müller, Anna" becomes {@code Müller-Anna}.
  */
 final class FileNames {
 
   static final int MAX_LENGTH = 40;
 
-  /** Kein Anzeigeformat, sondern ein Namensbestandteil — deshalb nicht in {@code Formats}. */
+  /** Not a display format but a part of a name — therefore not in {@code Formats}. */
   private static final DateTimeFormatter AS_OF = DateTimeFormatter.ofPattern("yyyy-MM-dd_HHmm");
   private static final Pattern DISALLOWED = Pattern.compile("[\\\\/:*?\"<>|,\\s\\p{Cntrl}]+");
   private static final Pattern REPEATED = Pattern.compile("-{2,}");
@@ -52,8 +52,8 @@ final class FileNames {
   }
 
   /**
-   * Hängt {@code -2}, {@code -3} … an, wenn der Name im ZIP schon vergeben ist — zwei Lehrkräfte mit
-   * gleichem Kürzel ließen den ZIP-Bau sonst mit einer {@code ZipException} abbrechen.
+   * Appends {@code -2}, {@code -3} … if the name is already taken in the ZIP — two Lehrkräfte with
+   * the same Kürzel would otherwise make the building of the ZIP abort with a {@code ZipException}.
    */
   static String unique(String name, Set<String> taken) {
     String candidate = name;
@@ -64,7 +64,10 @@ final class FileNames {
     return candidate;
   }
 
-  /** Ersetzt Unzulässiges durch {@code -} und kürzt auf die Höchstlänge — in Zeichen, nicht Bytes. */
+  /**
+   * Replaces what is disallowed by {@code -} and shortens to the maximum length — in characters,
+   * not bytes.
+   */
   static String sanitized(String text) {
     if (text == null) {
       return "";
@@ -74,7 +77,7 @@ final class FileNames {
     if (replaced.codePointCount(0, replaced.length()) > MAX_LENGTH) {
       replaced = replaced.substring(0, replaced.offsetByCodePoints(0, MAX_LENGTH));
     }
-    // Windows verträgt keinen Punkt am Namensende; Bindestriche an den Rändern sind nur Rauschen.
+    // Windows does not tolerate a dot at the end of a name; hyphens at the edges are just noise.
     return replaced.replaceAll("^[-.]+|[-.]+$", "");
   }
 

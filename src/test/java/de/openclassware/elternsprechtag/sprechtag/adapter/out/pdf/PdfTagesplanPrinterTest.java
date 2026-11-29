@@ -23,9 +23,9 @@ import org.openpdf.text.pdf.PdfReader;
 import org.openpdf.text.pdf.parser.PdfTextExtractor;
 
 /**
- * Der PDF-Adapter ohne Spring und ohne Datenbank: Was auf dem Blatt steht, wird über die
- * Textextraktion von OpenPDF zurückgelesen. Geprüft wird der Inhalt, nicht das Layout — ein
- * Vergleich der Bytes zerbräche an Zeitstempel und Schriftmetrik.
+ * The PDF adapter without Spring and without a database: what stands on the sheet is read back
+ * through the text extraction of OpenPDF. The content is checked, not the layout — a comparison of
+ * the bytes would break on timestamp and font metrics.
  */
 class PdfTagesplanPrinterTest {
 
@@ -48,7 +48,7 @@ class PdfTagesplanPrinterTest {
     return new Sheet("MÜL", "Müller, Anna", List.of(rows));
   }
 
-  /** Der Text des einen PDFs im ZIP — für die Tests, die nur ein Blatt drucken. */
+  /** The text of the only PDF in the ZIP — for the tests that print just one sheet. */
   private String onlySheet(Sheet sheet) throws IOException {
     return onlySheet(HEADER, sheet);
   }
@@ -92,7 +92,7 @@ class PdfTagesplanPrinterTest {
             new Row(LocalTime.of(15, 0), false, "Schüler 1", "5a", "D", "Eltern 1", null,
                 LocalDate.of(2026, 9, 30)));
 
-    // Der Vermerk bricht in der schmalen Notizspalte um.
+    // The remark wraps in the narrow Notiz column.
     String text = onlySheet(sheet).replaceAll("\\s+", " ");
 
     assertThat(text).contains("Angaben entfernt am 30. September 2026");

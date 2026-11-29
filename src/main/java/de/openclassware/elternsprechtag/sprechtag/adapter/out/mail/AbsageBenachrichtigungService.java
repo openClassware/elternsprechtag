@@ -21,10 +21,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 /**
- * Ermittelt bei Absage eines Sprechtags die zu benachrichtigenden Eltern, formuliert die Absage-Mail
- * und übergibt je {@link Empfaenger} — ein Kind an einer Adresse (ADR 0007) — eine fertige
- * {@link Message} an den {@link BenachrichtigungSender}-Port. Die Kernmethode ist synchron und
- * ohne echtes SMTP verifizierbar; ausgelöst wird sie über {@link MailBenachrichtigungen}.
+ * On the Absage of a Sprechtag, determines the Eltern to be notified, words the Absage mail and
+ * hands one finished {@link Message} per {@link Empfaenger} — one Schüler at one address (ADR 0007)
+ * — to the {@link BenachrichtigungSender} port. The core method is synchronous and verifiable
+ * without real SMTP; it is triggered through {@link MailBenachrichtigungen}.
  */
 @RequiredArgsConstructor
 @Service
@@ -40,22 +40,22 @@ class AbsageBenachrichtigungService {
   private final ElternsprechtagProperties properties;
 
   /**
-   * Benachrichtigt alle Eltern mit aktiver Buchung an diesem Sprechtag über die Absage — je Kind an
-   * einer Adresse genau einmal. So bekommt auch die Stellvertreteradresse der Schule je Kind eine
-   * eigene Mail und kann die Familien einzeln anrufen (Issue #148). Existiert der Sprechtag nicht
-   * oder gibt es keine aktive Buchung, passiert nichts (kein Sende-Aufruf, kein Fehler, leeres
-   * Ergebnis). Der Versand ist best-effort: schlägt der Sender für einen Empfänger fehl, wird der
-   * Fehler per {@code log.warn} protokolliert, als {@link ZustellungResult#FEHLGESCHLAGEN} gemeldet
-   * und mit den übrigen fortgefahren. Betreff und Text stammen aus {@code
-   * vaadin-i18n/translations.properties} (direkt über den {@link I18NProvider}, weil der Versand
-   * ohne Vaadin-{@code UI}-Kontext läuft), Datum und Uhrzeit aus {@link Formats}.
+   * Notifies all Eltern with an active Buchung at this Sprechtag of the Absage — exactly once per
+   * Schüler at an address. That way the Stellvertreteradresse of the school, too, gets a mail of
+   * its own per Schüler and can call the Familien individually (Issue #148). If the Sprechtag does
+   * not exist or there is no active Buchung, nothing happens (no send call, no error, empty
+   * result). The dispatch is best-effort: if the sender fails for an Empfänger, the error is logged
+   * by {@code log.warn}, reported as {@link ZustellungResult#FEHLGESCHLAGEN} and the others are
+   * carried on with. Subject and text come from {@code vaadin-i18n/translations.properties}
+   * (directly through the {@link I18NProvider}, because the dispatch runs without a Vaadin {@code
+   * UI} context), date and time from {@link Formats}.
    *
-   * <p>Bewusst <b>ohne</b> eigenes {@code @Transactional}: Die beiden Abfragen sind je für sich
-   * abgeschlossen, und der Versand soll keine Datenbankverbindung halten, während er auf den
-   * Mailserver wartet.
+   * <p>Deliberately <b>without</b> a {@code @Transactional} of its own: the two queries are each
+   * complete in themselves, and the dispatch should not hold a database connection while it waits
+   * for the mail server.
    *
-   * @return je Empfänger eine Nachricht samt den Buchungen, die sie trägt — mehrere, wenn das Kind
-   *     bei mehreren Lehrkräften gebucht hat
+   * @return one message per Empfänger together with the Buchungen it carries — several if
+   *     Buchungen exist for the Schüler with several Lehrkräfte
    */
   public List<Dispatch> send(SprechtagId sprechtagId) {
     Optional<SprechtagQueries.Header> found = sprechtagQueries.header(sprechtagId);
@@ -64,7 +64,8 @@ class AbsageBenachrichtigungService {
     }
     SprechtagQueries.Header sprechtag = found.get();
 
-    // Ohne Empfänger auch keine Formulierung — hält die Zusage „ohne Buchung passiert nichts".
+    // Without an Empfänger no wording either — keeps the promise "without a Buchung nothing
+    // happens".
     List<Dispatch> dispatches = new ArrayList<>();
     for (Map.Entry<Empfaenger, List<ReceiptRow>> group :
         Empfaenger.group(buchungQueries.activeReceipts(sprechtagId)).entrySet()) {
@@ -84,19 +85,19 @@ class AbsageBenachrichtigungService {
               empfaenger.elternEmail(), subject, buildText(sprechtag, date, empfaenger, rows)));
       return ZustellungResult.ABGESCHICKT;
     } catch (RuntimeException e) {
-      // Best-effort: Einzelfehler (abgelehnte Adresse, fehlender Textbaustein) stoppen den Versand
-      // an die übrigen nicht.
+      // Best-effort: individual errors (rejected address, missing text building block) do not stop
+      // the dispatch to the others.
       log.warn(
-          "Absage-Benachrichtigung an {} fehlgeschlagen: {}", empfaenger.elternEmail(), e.getMessage());
+          "Absage-Benachrichtigung to {} failed: {}", empfaenger.elternEmail(), e.getMessage());
       return ZustellungResult.FEHLGESCHLAGEN;
     }
   }
 
   /**
-   * Setzt den Fließtext aus den i18n-Bausteinen zusammen — Spiegelbild von
-   * {@code AusfallBenachrichtigungService.buildText}, ohne Nachbuchen-Link (es gibt nichts mehr zu
-   * buchen) und ohne Notiz (das Gespräch findet nicht statt). Der Schulkontakt ist am Sprechtag ab
-   * dem Entwurf Pflicht und daher immer vorhanden.
+   * Puts the body text together from the i18n building blocks — mirror image of {@code
+   * AusfallBenachrichtigungService.buildText}, without a link for the Nachbuchen (there is nothing
+   * left to buchen) and without a Notiz (the conversation does not take place). The Schulkontakt is
+   * mandatory at the Sprechtag from the Entwurf on and therefore always present.
    */
   private String buildText(
       SprechtagQueries.Header sprechtag,

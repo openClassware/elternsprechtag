@@ -1,7 +1,7 @@
--- Nur für DatenbankNachRollbackTest: eine Schemaversion, die neuer ist als alles unter
--- db/migration. Sie steht bewusst NICHT in db/migration, sondern in einem Verzeichnis, das
--- ausschließlich dieser Test in seine Flyway-Suchpfade aufnimmt.
+-- Only for DatabaseAfterRollbackTest: a schema version that is newer than everything under
+-- db/migration. It deliberately does NOT stand in db/migration but in a directory that exclusively
+-- this test takes into its Flyway search paths.
 --
--- Was sie anlegt, ist gleichgültig — gebraucht wird allein der Eintrag in der Historientabelle,
--- den ein anschließender Lauf ohne dieses Verzeichnis als "future" vorfindet.
+-- What it creates does not matter — needed is solely the entry in the history table that a
+-- subsequent run without this directory finds as "future".
 CREATE TABLE spaetere_schemaversion (id uuid PRIMARY KEY);

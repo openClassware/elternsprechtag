@@ -4,11 +4,11 @@ import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * Bringt den vollständigen Schulorganisations-Kontext in einen Slice-Test: die beiden
- * Use-Case-Services und die Outbound-Adapter.
+ * Brings the complete Schulorganisation context into a slice test: the two use case services and
+ * the outbound adapters.
  *
- * <p>Wie bei {@link SprechtagContextTestConfig} bewusst ein {@code @ComponentScan} statt einer
- * Klassenliste — Services und Adapter sind package-private, nach außen gilt der Port.
+ * <p>As with {@link SprechtagContextTestConfig}, deliberately a {@code @ComponentScan} instead of a
+ * list of classes — services and adapters are package-private, to the outside the port holds.
  */
 @Configuration
 @ComponentScan("de.openclassware.elternsprechtag.schulorganisation")

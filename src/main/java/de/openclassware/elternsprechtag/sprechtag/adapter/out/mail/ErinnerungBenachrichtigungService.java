@@ -24,16 +24,16 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 /**
- * Formuliert die Erinnerungsmail vor dem Sprechtag und übergibt sie als fertige {@link Message}
- * an den {@link BenachrichtigungSender}-Port — drittes Geschwister neben
- * {@link AbsageBenachrichtigungService} und {@link BuchungsbestaetigungService}. Ausgelöst wird sie
- * über {@link MailBenachrichtigungen}, nach dem Ereignis, das {@code SendErinnerungenService} am
- * Ende eines Scheduler-Laufs veröffentlicht.
+ * Words the Erinnerung mail before the Sprechtag and hands it as a finished {@link Message} to the
+ * {@link BenachrichtigungSender} port — third sibling next to {@link AbsageBenachrichtigungService}
+ * and {@link BuchungsbestaetigungService}. It is triggered through {@link MailBenachrichtigungen},
+ * after the domain event that {@code SendErinnerungenService} publishes at the end of a scheduler
+ * run.
  *
- * <p>Ein Lauf erinnert typischerweise mehrere Familien an mehreren Sprechtagen in einem Zug; die
- * Buchungen werden deshalb erst je {@link Empfaenger} gruppiert — ein Kind mit mehreren Terminen am
- * selben Sprechtag bekommt eine Mail, keine je Termin; Geschwister an derselben Adresse je eine
- * eigene (ADR 0007).
+ * <p>A run typically reminds several Familien at several Sprechtage in one go; the Buchungen are
+ * therefore first grouped per {@link Empfaenger} — a Schüler with several Termine at the same
+ * Sprechtag gets one mail, not one per Termin; siblings at the same address each get one of their
+ * own (ADR 0007).
  */
 @RequiredArgsConstructor
 @Service
@@ -48,17 +48,17 @@ class ErinnerungBenachrichtigungService {
   private final I18NProvider i18n;
   private final ElternsprechtagProperties properties;
 
-  /** Ein erinnerter Termin dieses Kindes an diesem Sprechtag. */
+  /** A Termin of this Schüler at this Sprechtag that is being reminded of. */
   private record ErinnerungPosition(LocalTime time, String lehrkraft, String fach) {}
 
   /**
-   * Erinnert die Familien genau dieser Buchungen — je Sprechtag, Adresse und Kind eine Nachricht.
-   * Eine leere Id-Liste oder durchweg unbekannte Ids führen zu keinem Sende-Aufruf und zu keinem
-   * Fehler. Der Versand ist best-effort: Scheitert der Sender, wird der Fehler protokolliert, als
-   * {@link ZustellungResult#FEHLGESCHLAGEN} gemeldet und mit den übrigen Gruppen fortgefahren; fehlt
-   * der Sprechtag inzwischen, entsteht für die Gruppe gar keine Nachricht.
+   * Reminds the Familien of exactly these Buchungen — one message per Sprechtag, address and
+   * Schüler. An empty list of ids or ids that are all unknown lead to no send call and to no error.
+   * The dispatch is best-effort: if the sender fails, the error is logged, reported as {@link
+   * ZustellungResult#FEHLGESCHLAGEN} and the other groups are carried on with; if the Sprechtag is
+   * missing by now, no message at all comes into being for the group.
    *
-   * @return je verschickter oder gescheiterter Nachricht die Buchungen, die sie trug
+   * @return per message sent or failed the Buchungen it carried
    */
   public List<Dispatch> send(List<BuchungId> buchungIds) {
     if (buchungIds == null || buchungIds.isEmpty()) {
@@ -71,8 +71,8 @@ class ErinnerungBenachrichtigungService {
 
     Map<Empfaenger, List<ReceiptRow>> groups = Empfaenger.group(rows);
 
-    // Je Sprechtag genau einmal geladen: Ein Lauf erinnert typischerweise viele Familien
-    // desselben Sprechtags, und der Kopf ändert sich nicht zwischen zwei Gruppen.
+    // Loaded exactly once per Sprechtag: a run typically reminds many Familien of the same
+    // Sprechtag, and the header does not change between two groups.
     Map<UUID, Optional<SprechtagQueries.Header>> headers = new LinkedHashMap<>();
     List<Dispatch> dispatches = new ArrayList<>();
     for (Map.Entry<Empfaenger, List<ReceiptRow>> group : groups.entrySet()) {
@@ -88,7 +88,7 @@ class ErinnerungBenachrichtigungService {
   private Optional<Dispatch> sendTo(
       Empfaenger empfaenger, List<ReceiptRow> rows, Optional<SprechtagQueries.Header> header) {
     if (header.isEmpty()) {
-      log.warn("Erinnerung an {} übersprungen: Sprechtag nicht mehr gefunden", empfaenger.elternEmail());
+      log.warn("Erinnerung to {} skipped: Sprechtag no longer found", empfaenger.elternEmail());
       return Optional.empty();
     }
     List<BuchungId> buchungen = rows.stream().map(ReceiptRow::buchung).toList();
@@ -100,7 +100,7 @@ class ErinnerungBenachrichtigungService {
       sender.send(new Message(empfaenger.elternEmail(), subject, text));
       return Optional.of(new Dispatch(buchungen, ZustellungResult.ABGESCHICKT));
     } catch (RuntimeException e) {
-      log.warn("Erinnerung an {} fehlgeschlagen: {}", empfaenger.elternEmail(), e.getMessage());
+      log.warn("Erinnerung to {} failed: {}", empfaenger.elternEmail(), e.getMessage());
       return Optional.of(new Dispatch(buchungen, ZustellungResult.FEHLGESCHLAGEN));
     }
   }
@@ -114,9 +114,9 @@ class ErinnerungBenachrichtigungService {
   }
 
   /**
-   * Setzt den Fließtext aus den i18n-Bausteinen zusammen — Spiegelbild von
-   * {@code BuchungsbestaetigungService.buildText}, ohne Notiz: Die Erinnerung fasst nur zusammen,
-   * was bereits bestätigt ist.
+   * Puts the body text together from the i18n building blocks — mirror image of {@code
+   * BuchungsbestaetigungService.buildText}, without a Notiz: the Erinnerung only sums up what is
+   * already confirmed.
    */
   private String buildText(
       SprechtagQueries.Header sprechtag,

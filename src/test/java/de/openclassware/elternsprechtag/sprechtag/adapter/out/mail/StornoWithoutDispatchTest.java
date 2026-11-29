@@ -25,12 +25,12 @@ import org.springframework.scheduling.annotation.AsyncConfigurer;
 import org.springframework.scheduling.annotation.EnableAsync;
 
 /**
- * Das Storno schweigt — und zwar beobachtet, nicht behauptet.
+ * The Storno stays silent — observed, not claimed.
  *
- * <p>Beide Versand-Nähte sind verdrahtet und der {@code @Async}-Executor ist synchron; käme nach dem
- * Commit irgendeine Nachricht, stünde sie am Fake-Sender. Der Anlass eines Stornos ist praktisch
- * immer der Anruf der Familie: Beim Tippfehler in der Adresse ginge eine Mail erneut an einen
- * Dritten, beim Löschverlangen wäre sie widersinnig (`ABDECKUNG.md`, Phase 3; ADR 0002).
+ * <p>Both dispatch seams are wired and the {@code @Async} executor is synchronous; if any message
+ * came after the commit, it would stand at the fake sender. The reason for a Storno is practically
+ * always the call of the Familie: with a typo in the address a mail would go to a third party once
+ * more, with a request for deletion it would be absurd (`ABDECKUNG.md`, Phase 3; ADR 0002).
  */
 @ServiceTest
 @Import({
@@ -41,7 +41,7 @@ import org.springframework.scheduling.annotation.EnableAsync;
 })
 class StornoWithoutDispatchTest extends AbstractServiceTest {
 
-  // In der Zukunft: Der Elternlink bucht nur bis zum Anmeldeschluss (Issue #122).
+  // In the future: the Zugangs-Link accepts Buchungen only until the Anmeldeschluss (Issue #122).
   private static final LocalDate DATE = LocalDate.of(2099, 7, 20);
 
   @TestConfiguration
@@ -82,7 +82,7 @@ class StornoWithoutDispatchTest extends AbstractServiceTest {
             "Lukas Müller",
             "eltern.mueller@example.com",
             List.of(new BuchungsWunsch(lehrauftrag, termin.id().value(), null))));
-    // Die Bestätigungsmail der Buchung ist nicht Gegenstand dieses Tests.
+    // The Buchungsbestätigung mail of the Buchung is not the subject of this test.
     sender.reset();
     UUID buchung =
         termine.load(termin.id()).orElseThrow().activeBuchung().orElseThrow().id().value();

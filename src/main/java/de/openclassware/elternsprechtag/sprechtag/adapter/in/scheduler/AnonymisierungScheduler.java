@@ -7,10 +7,11 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 /**
- * Löst nachts einen Anonymisierungs-Lauf über {@link Anonymisieren} aus (Issue #126) — sonst
- * nichts. Die Uhrzeit ist eigens konfigurierbar
- * ({@code elternsprechtag.scheduler.anonymisierung-cron}) und bewusst von {@link AbschlussScheduler}
- * und {@link ErinnerungScheduler} getrennt: Ein Fehlschlag des einen Laufs lässt die anderen stehen.
+ * Triggers an Anonymisierung run through {@link Anonymisieren} at night (Issue #126) — nothing
+ * else. The time of day is configurable on its own ({@code
+ * elternsprechtag.scheduler.anonymisierung-cron}) and deliberately separate from {@link
+ * AbschlussScheduler} and {@link ErinnerungScheduler}: a failure of the one run leaves the others
+ * standing.
  */
 @Component
 @RequiredArgsConstructor
@@ -22,6 +23,6 @@ class AnonymisierungScheduler {
   @Scheduled(cron = "${elternsprechtag.scheduler.anonymisierung-cron}")
   void run() {
     int count = anonymisieren.anonymisieren();
-    log.info("Anonymisierungs-Lauf: {} Sprechtag(e) anonymisiert", count);
+    log.info("Anonymisierung run: {} Sprechtag(e) anonymisiert", count);
   }
 }

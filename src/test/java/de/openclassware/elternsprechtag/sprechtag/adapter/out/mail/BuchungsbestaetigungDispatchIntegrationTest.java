@@ -30,11 +30,13 @@ import org.springframework.scheduling.annotation.AsyncConfigurer;
 import org.springframework.scheduling.annotation.EnableAsync;
 
 /**
- * End-to-End der Bestätigungs-Naht: Ein Eltern-Submit über {@link de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchen#buchen} löst nach
- * Commit den Versand genau einer Bestätigungsmail aus. Angetrieben wird über den Service, beobachtet
- * am {@link BenachrichtigungSender}-Port — Event-Klassen, Listener-Verdrahtung und die interne
- * Aufteilung der Services bleiben dem Test bewusst unbekannt. Der {@code @Async}-Executor ist ein
- * {@link SyncTaskExecutor}, damit die {@code AFTER_COMMIT}-Verarbeitung ohne Timing beobachtbar ist.
+ * End-to-end of the Buchungsbestätigung seam: a submit of the Eltern through {@link
+ * de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchen#buchen} triggers the
+ * dispatch of exactly one Buchungsbestätigung mail after the commit. Driven through the service,
+ * observed at the {@link BenachrichtigungSender} port — event classes, listener wiring and the
+ * internal division of the services deliberately stay unknown to the test. The {@code @Async}
+ * executor is a {@link SyncTaskExecutor}, so that the {@code AFTER_COMMIT} processing can be
+ * observed without timing.
  */
 @ServiceTest
 @Import({
@@ -45,7 +47,7 @@ import org.springframework.scheduling.annotation.EnableAsync;
 })
 class BuchungsbestaetigungDispatchIntegrationTest extends AbstractServiceTest {
 
-  // In der Zukunft: Der Elternlink bucht nur bis zum Anmeldeschluss (Issue #122).
+  // In the future: the Zugangs-Link accepts Buchungen only until the Anmeldeschluss (Issue #122).
   private static final LocalDate DATE = LocalDate.of(2099, 7, 20);
 
   @TestConfiguration
@@ -109,7 +111,7 @@ class BuchungsbestaetigungDispatchIntegrationTest extends AbstractServiceTest {
   void multipleSlots_inOneSubmit_sendOneChronologicalBuchungsbestaetigung() {
     Fixture f = veroeffentlichterSprechtag("Aula");
     List<Termin> slots = allTermine();
-    // Bewusst in umgekehrter Reihenfolge gewünscht — die Mail muss trotzdem chronologisch listen.
+    // Deliberately wished for in reverse order — the mail has to list chronologically nevertheless.
     buchen(f.lehrauftrag(), "eltern@example.com", null, slots.get(2), slots.get(0));
 
     assertThat(sender.received).hasSize(1);
@@ -132,8 +134,8 @@ class BuchungsbestaetigungDispatchIntegrationTest extends AbstractServiceTest {
         slots.get(2),
         slots.get(3));
 
-    // Der Punkt der Bündelung: vier Aggregate melden vier Ereignisse, der Use Case macht daraus
-    // einen Vorgang — und die Familie bekommt eine Mail, nicht vier.
+    // The point of the bundling: four aggregates raise four domain events, the use case makes one
+    // Buchungsvorgang out of them — and the Familie gets one mail, not four.
     assertThat(sender.received).hasSize(1);
     assertThat(sender.received.get(0).text()).contains("14:00", "14:15", "14:30", "14:45");
   }
@@ -165,7 +167,7 @@ class BuchungsbestaetigungDispatchIntegrationTest extends AbstractServiceTest {
     buchen(f.lehrauftrag(), "eltern@example.com", null, allTermine().get(0));
 
     String text = sender.received.get(0).text();
-    // Eigener, beschrifteter Absatz zwischen Hinweis und Grußformel.
+    // A labeled paragraph of its own between notice and closing.
     assertThat(text).contains("\n\nSo erreichen Sie die Schule:\n" + SCHULKONTAKT + "\n\n");
   }
 
@@ -182,7 +184,7 @@ class BuchungsbestaetigungDispatchIntegrationTest extends AbstractServiceTest {
   void notizBelongsToItsTermin_indentedUnderIt() {
     Fixture f = veroeffentlichterSprechtag("Aula");
     List<Termin> slots = allTermine();
-    // Zwei Termine, nur der zweite trägt eine Notiz.
+    // Two Termine, only the second carries a Notiz.
     buchen.buchen(
         new BuchungRequest(
             "Elke Elternteil",
@@ -195,7 +197,7 @@ class BuchungsbestaetigungDispatchIntegrationTest extends AbstractServiceTest {
 
     assertThat(sender.received).hasSize(1);
     String text = sender.received.get(0).text();
-    // Der Termin ohne Notiz bleibt einzeilig, die Notiz steht eingerückt unter ihrem Termin.
+    // The Termin without a Notiz stays on one line, the Notiz stands indented under its Termin.
     assertThat(text)
         .contains(
             "- 14:00 Uhr, Anna Berg (Deutsch)\n"
@@ -210,7 +212,7 @@ class BuchungsbestaetigungDispatchIntegrationTest extends AbstractServiceTest {
 
     buchen(f.lehrauftrag(), "eltern@example.com", null, allTermine().get(0));
 
-    // Versendet wurde versucht, die Zustellung scheiterte — die Buchung steht trotzdem.
+    // The sending was attempted, the delivery failed — the Buchung stands nevertheless.
     assertThat(sender.attempted).hasSize(1);
     assertThat(sender.received).isEmpty();
     assertThat(allBuchungen()).hasSize(1);
@@ -250,8 +252,8 @@ class BuchungsbestaetigungDispatchIntegrationTest extends AbstractServiceTest {
 
     umbuchen.umbuchen(new UmbuchenRequest(oldBuchung, slots.get(2).id().value()));
 
-    // Genau eine Mail für den Umbuchen-Vorgang, nicht die bisherige Eingangsbestätigung: Wer
-    // mehrere Termine hätte, dürfte nicht glauben, die anderen seien weg.
+    // Exactly one mail for the Umbuchen operation, not the previous acknowledgement of receipt:
+    // whoever had several Termine should not believe the others were gone.
     assertThat(sender.received).hasSize(1);
     String text = sender.received.get(0).text();
     assertThat(text).contains("Einer Ihrer Termine wurde verschoben");

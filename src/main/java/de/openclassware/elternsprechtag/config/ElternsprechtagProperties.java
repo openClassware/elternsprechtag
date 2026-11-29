@@ -12,20 +12,21 @@ public class ElternsprechtagProperties {
     public String schoolname;
 
     /**
-     * Stellvertreteradresse für Familien ohne eigene E-Mail-Adresse — nur beim Nachtragen relevant.
-     * Bewusst ohne Beispiel-Default in {@code application.properties}: An diese Adresse gingen sonst
-     * echte Absagen, sobald jemand die Instanz unkonfiguriert betreibt. {@code null}/leer bedeutet
-     * „nicht konfiguriert" — dann bietet die Nachtrag-Ansicht den Schalter gar nicht erst an.
+     * Stellvertreteradresse for Familien without an email address of their own — only relevant for
+     * the Nachtragen. Deliberately without a sample default in {@code application.properties}:
+     * otherwise real Absagen would go to this address as soon as somebody runs the instance
+     * unconfigured. {@code null}/empty means "not configured" — then the Nachtragen view does not
+     * offer the toggle in the first place.
      */
     public String stellvertreteradresse;
 
     /**
-     * Adresse des Impressums der Schule bzw. des Schulträgers — optional (Issue #230). Gesetzt,
-     * verlinkt der Footer jeder Web-View darauf; {@code null}/leer lässt den Link weg.
+     * Address of the imprint of the school or of the body maintaining it — optional (Issue #230).
+     * If set, the footer of every web view links to it; {@code null}/empty omits the link.
      */
     public String impressumUrl;
 
-    /** Adresse der Datenschutzerklärung — optional wie {@link #impressumUrl}. */
+    /** Address of the privacy policy — optional like {@link #impressumUrl}. */
     public String datenschutzerklaerungUrl;
 
 }

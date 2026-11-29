@@ -31,7 +31,7 @@ import org.springframework.context.annotation.Import;
 @Import({SprechtagContextTestConfig.Core.class, MailDispatchTestConfig.class})
 class AbsageBenachrichtigungServiceTest extends AbstractServiceTest {
 
-  // In der Zukunft: Der Elternlink bucht nur bis zum Anmeldeschluss (Issue #122).
+  // In the future: the Zugangs-Link accepts Buchungen only until the Anmeldeschluss (Issue #122).
   private static final LocalDate DATE = LocalDate.of(2099, 7, 20);
 
   @Autowired private AbsageBenachrichtigungService absageBenachrichtigungService;
@@ -42,7 +42,7 @@ class AbsageBenachrichtigungServiceTest extends AbstractServiceTest {
     sender.reset();
   }
 
-  /** Ein veröffentlichter Sprechtag mit einer Lehrkraft (4 materialisierte Slots). */
+  /** A veröffentlichter Sprechtag with one Lehrkraft (4 created Slots). */
   private record Fixture(Sprechtag sprechtag, UUID lehrauftrag, UUID lehrkraft) {}
 
   private Fixture veroeffentlichterSprechtag() {
@@ -58,12 +58,12 @@ class AbsageBenachrichtigungServiceTest extends AbstractServiceTest {
     return new Fixture(sprechtag, lehrauftrag, lehrkraft);
   }
 
-  /** Bucht einen Slot mit gegebener Eltern-E-Mail. */
+  /** Makes a Buchung for a Slot with the given email of the Eltern. */
   private void buchen(UUID lehrauftrag, Termin termin, String email) {
     buchenFor(lehrauftrag, termin, "Kind " + email, email);
   }
 
-  /** Bucht einen Slot für dieses Kind an dieser Adresse. */
+  /** Makes a Buchung for a Slot for this Schüler at this address. */
   private void buchenFor(UUID lehrauftrag, Termin termin, String schuelerName, String email) {
     buchen.buchen(
         new BuchungRequest(
@@ -91,7 +91,7 @@ class AbsageBenachrichtigungServiceTest extends AbstractServiceTest {
   void send_sameSchuelerMultipleBuchungen_dedupedToOne() {
     Fixture f = veroeffentlichterSprechtag();
     List<Termin> slots = allTermine();
-    // Dasselbe Kind an zwei Slots — darf nur eine Benachrichtigung erzeugen.
+    // The same Schüler at two Slots — may create only one Benachrichtigung.
     buchen.buchen(
         new BuchungRequest(
             "Eltern Müller",
@@ -106,7 +106,7 @@ class AbsageBenachrichtigungServiceTest extends AbstractServiceTest {
     assertThat(sender.received)
         .extracting(Message::empfaenger)
         .containsExactly("mueller@example.com");
-    // Issue #110: Die eine Nachricht trägt beide Buchungen — ihr Ergebnis gilt für jede davon.
+    // Issue #110: the one message carries both Buchungen — its result holds for each of them.
     assertThat(dispatches).singleElement().satisfies(
         dispatch -> {
           assertThat(dispatch.buchungen())
@@ -117,8 +117,9 @@ class AbsageBenachrichtigungServiceTest extends AbstractServiceTest {
   }
 
   /**
-   * Issue #148, ADR 0007: Drei Familien ohne eigene Adresse an der Stellvertreteradresse — das
-   * Sekretariat bekommt je Kind eine Absage mit Name, Klasse und Terminen und kann einzeln anrufen.
+   * Issue #148, ADR 0007: three Familien without an address of their own at the
+   * Stellvertreteradresse — the school office gets one Absage per Schüler with name, Klasse and
+   * Termine and can call individually.
    */
   @Test
   void send_stellvertreteradresse_oneAbsagePerSchuelerWithNameAndTermine() {
@@ -152,7 +153,7 @@ class AbsageBenachrichtigungServiceTest extends AbstractServiceTest {
                 assertThat(text)
                     .contains("Kind: Clara Nowak (Klasse 5a)", "- 14:30 Uhr")
                     .doesNotContain("Lena Müller", "Ben Yilmaz"));
-    // Issue #110: Jede Nachricht trägt genau die Buchung ihres Kindes.
+    // Issue #110: every message carries exactly the Buchung of its Schüler.
     assertThat(dispatches).hasSize(3).allSatisfy(n -> assertThat(n.buchungen()).hasSize(1));
   }
 
@@ -181,7 +182,8 @@ class AbsageBenachrichtigungServiceTest extends AbstractServiceTest {
     assertThat(sender.received).hasSize(1);
     Message message = sender.received.get(0);
     assertThat(message.empfaenger()).isEqualTo("eltern@example.com");
-    // Titel und Datum (zentral formatiert) im Betreff, Schulname als Absenderzeile im Text.
+    // Title and date (formatted centrally) in the subject, name of the school as sender line in the
+    // text.
     assertThat(message.subject()).isEqualTo("Sprechtag „Frühling“ am 20. Juli 2099 abgesagt");
     assertThat(message.text())
         .isEqualTo(
@@ -229,11 +231,11 @@ class AbsageBenachrichtigungServiceTest extends AbstractServiceTest {
 
     List<Dispatch> dispatches = absageBenachrichtigungService.send(f.sprechtag().id());
 
-    // Der Fehler bei der ersten Adresse stoppt den Versand an die übrigen nicht.
+    // The error at the first address does not stop the dispatch to the others.
     assertThat(sender.received)
         .extracting(Message::empfaenger)
         .containsExactly("ok@example.com");
-    // Issue #110: Der Fehlschlag bleibt nicht im Log, er kommt als Ergebnis zurück.
+    // Issue #110: the failure does not stay in the log, it comes back as a result.
     assertThat(dispatches)
         .extracting(Dispatch::buchungen, Dispatch::result)
         .containsExactlyInAnyOrder(

@@ -7,14 +7,14 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 /**
- * Der erste zeitgesteuerte Vorgang im Produkt (Issue #107): löst täglich einen Lauf von
- * {@link SendErinnerungen} aus — sonst nichts. Wie ein Presenter ruft dieser Trigger ausschließlich den
- * Use-Case-Port, nie den Service direkt.
+ * The first time-controlled operation in the product (Issue #107): triggers a run of {@link
+ * SendErinnerungen} daily — nothing else. Like a presenter, this trigger calls exclusively the use
+ * case port, never the service directly.
  *
- * <p>Bewusst ohne Knopf beim Organizer (`ABDECKUNG.md` Z. 292): Wer den Sprechtag drei Wochen
- * vorher vorbereitet hat, ist genau der, der am Vortag anderes zu tun hat. Die Uhrzeit ist
- * konfigurierbar ({@code elternsprechtag.scheduler.erinnerung-cron}), damit sie sich ohne
- * Deployment verschieben lässt, falls sie sich mit dem SMTP-Fenster oder anderen Läufen beißt.
+ * <p>Deliberately without a button for the Organizer (`ABDECKUNG.md` Z. 292): whoever prepared the
+ * Sprechtag three weeks ahead is exactly the one who has other things to do on the day before. The
+ * time of day is configurable ({@code elternsprechtag.scheduler.erinnerung-cron}), so that it can
+ * be moved without a deployment in case it clashes with the SMTP window or other runs.
  */
 @Component
 @RequiredArgsConstructor
@@ -26,6 +26,6 @@ class ErinnerungScheduler {
   @Scheduled(cron = "${elternsprechtag.scheduler.erinnerung-cron}")
   void run() {
     int count = sendErinnerungen.sendErinnerungen();
-    log.info("Erinnerungs-Lauf: {} Buchung(en) erinnert", count);
+    log.info("Erinnerung run: {} Buchung(en) reminded", count);
   }
 }
