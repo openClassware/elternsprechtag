@@ -1,20 +1,20 @@
-// Die Tagespläne drucken: der Kopf der Auswertung mit dem Knopf „Pläne herunterladen (ZIP)“,
-// gerahmt. Heruntergeladen wird hier nicht; das Blatt selbst zeigt die Seite „Das Tagesplan-Blatt
-// lesen“.
+// Die Tagespläne drucken: the header of the Auswertung with the button "Pläne herunterladen (ZIP)",
+// framed. Nothing is downloaded here; the sheet itself is shown by the page "Das Tagesplan-Blatt
+// lesen".
 
-/** Der Sprechtag aus dem Demo-Seed, der in drei Tagen stattfindet. */
+/** The Sprechtag from the demo seed that takes place in three days. */
 const SPRECHTAG = 'Elternsprechtag Klassen 7 und 8';
 
-export default async function ({ page, basis, foto, rahmen, bereit }) {
-	await page.goto(`${basis}/sprechtage`, { waitUntil: 'networkidle' });
-	await bereit(page);
+export default async function ({ page, baseUrl, photo, highlight, settle }) {
+	await page.goto(`${baseUrl}/sprechtage`, { waitUntil: 'networkidle' });
+	await settle(page);
 
-	const zeile = page.locator('.sprechtag-table__row').filter({ hasText: SPRECHTAG });
-	await zeile.locator('.sprechtag-table__menu').click();
+	const row = page.locator('.sprechtag-table__row').filter({ hasText: SPRECHTAG });
+	await row.locator('.sprechtag-table__menu').click();
 	await page.locator('vaadin-context-menu-item').filter({ hasText: 'Auswerten' }).click();
 	await page.waitForURL(/\/auswertung\//);
-	await bereit(page);
+	await settle(page);
 
-	await rahmen(page.locator('.auswertung__print-link vaadin-button'));
-	await foto(page.locator('.auswertung__header'), 'kopf');
+	await highlight(page.locator('.auswertung__print-link vaadin-button'));
+	await photo(page.locator('.auswertung__header'), 'kopf');
 }

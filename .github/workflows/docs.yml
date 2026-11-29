@@ -1,33 +1,33 @@
-# Veröffentlicht die Anwender-Doku aus `site/` als Image `ghcr.io/openclassware/elternsprechtag-docs`
-# nach GHCR.
+# Publishes the user documentation from `site/` as the image
+# `ghcr.io/openclassware/elternsprechtag-docs` to GHCR.
 #
-#   Demo-Instanz starten -> Screenshots erzeugen -> Site bauen -> Image nach GHCR
+#   Start demo instance -> generate screenshots -> build site -> image to GHCR
 #
-# Alles bis zum gebauten `site/dist` steht in `.github/actions/doku-site`; denselben Ablauf ohne
-# Veröffentlichen fährt der Job `doku` in `ci.yml` auf jedem Pull Request, der `site/` oder
-# `src/main/` berührt. Der Build prüft Vorlage, Alt-Texte und tote interne Links und bricht ab,
-# bevor etwas veröffentlicht wird.
+# Everything up to the built `site/dist` stands in `.github/actions/docs-site`; the same procedure
+# without publishing is run by the job `doku` in `ci.yml` on every pull request that touches `site/`
+# or `src/main/`. The build checks template, alt texts and dead internal links and aborts before
+# anything is published.
 #
-# Das Image trägt wie das App-Image aus `image.yml` `latest` und den Commit-SHA. Damit es
-# zum App-Image eines Commits auf `main` den passenden Doku-Stand gibt, läuft der Workflow bei
-# jedem Push, nicht nur bei Änderungen an `site/` — die Screenshots kommen ohnehin aus der App.
-# Wie beim App-Image gilt: Kommen mehrere Pushes während eines Laufs, wartet nur der letzte, die
-# dazwischen bekommen keinen eigenen Tag. Unter https://docs.openclassware.de liefert das Hosting
-# die Site aus; auf welchem Server das Image läuft, weiß dieses Repo nicht.
+# Like the app image from `image.yml`, the image carries `latest` and the commit SHA. So that there is
+# the matching state of the docs for the app image of a commit on `main`, the workflow runs on every
+# push, not only on changes to `site/` — the screenshots come from the app anyway. As with the app
+# image: if several pushes come during a run, only the last one waits, those in between get no tag of
+# their own. Under https://docs.openclassware.de the hosting serves the site; on which server the
+# image runs, this repo does not know.
 #
-# Was einmalig von Hand eingestellt ist (Sichtbarkeit des GHCR-Pakets), steht in
-# `docs/deploy.md` unter „Doku-Site“.
-name: Doku-Site
+# What is set once by hand (visibility of the GHCR package) stands in `docs/deploy.md` under
+# "Doku-Site".
+name: Docs site
 
 on:
   push:
     branches: [main]
   workflow_dispatch:
 
-# Ein laufender Lauf wird nicht abgebrochen, der nächste reiht sich ein — so überholt kein
-# älterer Stand das `latest` eines neueren.
+# A run in progress is not cancelled, the next one queues up — that way no older state overtakes the
+# `latest` of a newer one.
 concurrency:
-  group: doku-site
+  group: docs-site
   cancel-in-progress: false
 
 permissions:
@@ -38,51 +38,51 @@ env:
 
 jobs:
   build:
-    name: Site bauen
+    name: Build site
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
 
-      - uses: ./.github/actions/doku-site
+      - uses: ./.github/actions/docs-site
 
       - uses: actions/upload-artifact@v7
         with:
-          name: doku-site
+          name: docs-site
           path: site/dist
           retention-days: 1
 
-  # Ein eigener Job, damit das Schreibrecht auf GHCR nicht in dem Job liegt, der npm, Maven und
-  # die App ausführt. Er nimmt die Site aus dem Artefakt des Jobs `build`.
+  # A job of its own, so that the write permission on GHCR does not lie in the job that executes npm,
+  # Maven and the app. It takes the site from the artifact of the job `build`.
   image:
-    name: Doku-Image bauen & pushen
+    name: Build & push docs image
     needs: build
-    # `workflow_dispatch` lässt sich auf jedem Branch starten; `latest` soll trotzdem `main` sein.
+    # `workflow_dispatch` can be started on any branch; `latest` is nevertheless supposed to be `main`.
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      # Für den Push nach GHCR mit dem automatischen GITHUB_TOKEN.
+      # For the push to GHCR with the automatic GITHUB_TOKEN.
       packages: write
     steps:
       - uses: actions/checkout@v7
 
       - uses: actions/download-artifact@v8
         with:
-          name: doku-site
+          name: docs-site
           path: site/dist
 
       - uses: docker/setup-buildx-action@v4
 
-      - name: Bei GHCR anmelden
+      - name: Log in to GHCR
         uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # Kontext ist das fertige `site/dist`, nicht `site/` — so kommt nur die gebaute Site ins
-      # Image, unter `/site`.
-      - name: Bauen und pushen
+      # The context is the finished `site/dist`, not `site/` — that way only the built site gets into
+      # the image, under `/site`.
+      - name: Build and push
         uses: docker/build-push-action@v7
         with:
           context: site/dist

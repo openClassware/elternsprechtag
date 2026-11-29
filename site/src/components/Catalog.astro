@@ -1,0 +1,38 @@
+---
+// The catalog of the use cases is generated from the use case pages, not maintained by hand: one
+// block with an anchor per phase, in it one card per case, ordered by `order`. Empty phases are
+// omitted.
+import { getCollection } from 'astro:content';
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+import { ACTORS, PHASES } from '../template/schema.mjs';
+
+const useCases = await getCollection('anwendungsfaelle');
+const blocks = PHASES.map((phase) => ({
+	...phase,
+	useCases: useCases
+		.filter((useCase) => useCase.data.phase === phase.id)
+		.sort((a, b) => a.data.order - b.data.order || a.data.title.localeCompare(b.data.title, 'de')),
+})).filter((block) => block.useCases.length > 0);
+
+/** Only what is not done by the Organizer carries a suffix. */
+function cardTitle({ title, actor }: { title: string; actor: keyof typeof ACTORS }) {
+	return actor === 'organizer' ? title : `${title} (${ACTORS[actor]})`;
+}
+---
+
+{
+	blocks.map((block) => (
+		<section class="catalog__phase">
+			<h2 id={block.id}>{block.title}</h2>
+			<CardGrid>
+				{block.useCases.map((useCase) => (
+					<LinkCard
+						title={cardTitle(useCase.data)}
+						description={useCase.data.description}
+						href={`/anwendungsfaelle/${useCase.id}/`}
+					/>
+				))}
+			</CardGrid>
+		</section>
+	))
+}

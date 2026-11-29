@@ -1,0 +1,43 @@
+---
+// Fact sheet of a use case page directly below the title: Wer · Wann · Voraussetzung · (Dauer), from
+// the frontmatter. That way the reader knows immediately whether they are on the right page.
+import type { CollectionEntry } from 'astro:content';
+import { ACTORS } from '../template/schema.mjs';
+
+interface Props {
+	useCase: CollectionEntry<'anwendungsfaelle'>['data'];
+}
+
+const { useCase } = Astro.props;
+const rows = [
+	['Wer', ACTORS[useCase.actor]],
+	['Wann', useCase.when],
+	['Voraussetzung', useCase.prerequisite],
+	['Dauer', useCase.duration],
+].filter(([, value]) => value);
+---
+
+<table class="fact-sheet">
+	<tbody>
+		{
+			rows.map(([field, value]) => (
+				<tr class="fact-sheet__row">
+					<th class="fact-sheet__field" scope="row">{field}</th>
+					<td class="fact-sheet__value">{value}</td>
+				</tr>
+			))
+		}
+	</tbody>
+</table>
+
+<style>
+	.fact-sheet {
+		margin-top: 1rem;
+		font-size: var(--sl-text-sm);
+	}
+	.fact-sheet__field {
+		padding-inline-end: 1.5rem;
+		text-align: start;
+		white-space: nowrap;
+	}
+</style>

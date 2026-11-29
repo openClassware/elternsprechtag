@@ -1,29 +1,29 @@
-// Eine Buchung stornieren: der Bestätigungsdialog mit Kind, Uhrzeit, Lehrkraft und dem Schalter für
-// das Löschverlangen. Der Lauf bricht im Dialog ab — storniert wird nie, der Demo-Seed bleibt
-// unverändert.
+// Eine Buchung stornieren: the confirmation dialog with Schüler, time of day, Lehrkraft and the
+// toggle for the request for deletion. The run aborts in the dialog — nothing is ever storniert, the
+// demo seed stays unchanged.
 
-/** Der aktive Sprechtag aus dem Demo-Seed. */
+/** The active Sprechtag from the demo seed. */
 const SPRECHTAG = 'Elternsprechtag Klassen 5 und 6';
 
-/** Eine geltende Buchung an diesem Sprechtag. */
-const KIND = 'Emre Yilmaz';
+/** A Buchung that holds at this Sprechtag. */
+const SCHUELER = 'Emre Yilmaz';
 
-export default async function ({ page, basis, foto, bereit }) {
-	await page.goto(`${basis}/sprechtage`, { waitUntil: 'networkidle' });
-	await bereit(page);
+export default async function ({ page, baseUrl, photo, settle }) {
+	await page.goto(`${baseUrl}/sprechtage`, { waitUntil: 'networkidle' });
+	await settle(page);
 
-	const zeile = page.locator('.sprechtag-table__row').filter({ hasText: SPRECHTAG });
-	await zeile.locator('.sprechtag-table__menu').click();
+	const row = page.locator('.sprechtag-table__row').filter({ hasText: SPRECHTAG });
+	await row.locator('.sprechtag-table__menu').click();
 	await page.locator('vaadin-context-menu-item').filter({ hasText: 'Auswerten' }).click();
 	await page.waitForURL(/\/auswertung\//);
-	await bereit(page);
+	await settle(page);
 
-	const buchung = page.locator('.auswertung__row').filter({ hasText: KIND }).first();
+	const buchung = page.locator('.auswertung__row').filter({ hasText: SCHUELER }).first();
 	await buchung.locator('.auswertung__storno').click();
 
 	const dialog = page.locator('vaadin-dialog.buchung-stornieren-dialog');
 	await dialog.locator('.buchung-stornieren-dialog__angaben-entfernen').waitFor();
-	await foto(dialog.locator('[part="overlay"]'), 'dialog');
+	await photo(dialog.locator('[part="overlay"]'), 'dialog');
 
 	await dialog.getByRole('button', { name: 'Abbrechen' }).click();
 }

@@ -1,0 +1,108 @@
+# Builds the user documentation together with its screenshots, as `ci.yml` (job `doku`) and `docs.yml`
+# need it:
+#
+#   Postgres -> production JAR -> app with profile `demo` -> check rules -> screenshots -> build site
+#
+# The screenshots come from the demo instance that starts up here freshly on the demo seed. A module
+# whose selector no longer matches makes the run fail — that way a PR turns red that changes a
+# photographed dialog without adjusting the module along with it.
+#
+# Postgres starts by `docker run` instead of as a service container: a service would hang on the whole
+# job and would also run when the job `doku` has nothing to build at all.
+name: Build docs site
+description: Starts the demo instance, generates the screenshots and builds the site to site/dist.
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@v6
+      with:
+        distribution: temurin
+        java-version: '25'
+        cache: maven
+
+    - uses: actions/setup-node@v7
+      with:
+        node-version: '24'
+        cache: npm
+        cache-dependency-path: site/package-lock.json
+
+    - name: Start Postgres
+      shell: bash
+      run: |
+        docker run -d --name docs-db -p 5432:5432 \
+          -e POSTGRES_DB=elternsprechtag -e POSTGRES_USER=myuser -e POSTGRES_PASSWORD=mysecret \
+          postgres:17
+        for _ in $(seq 1 30); do
+          docker exec docs-db pg_isready -U myuser -d elternsprechtag && exit 0
+          sleep 2
+        done
+        echo "Postgres did not come up." >&2
+        exit 1
+
+    - name: Build production JAR
+      shell: bash
+      run: ./mvnw -B -Pproduction package -DskipTests
+
+    # A throwaway password per run, only in the environment of this job: the app gets the hash, the
+    # screenshot script the password. No secret, none of it ends up in the log.
+    - name: Generate Organizer access
+      shell: bash
+      run: |
+        command -v htpasswd >/dev/null || sudo apt-get install -y -qq apache2-utils
+        password=$(openssl rand -base64 24 | tr -d '/+=')
+        echo "::add-mask::$password"
+        echo "ORGANIZER_PASSWORD=$password" >> "$GITHUB_ENV"
+        echo "ORGANIZER_PASSWORD_HASH=$(htpasswd -nbBC 10 '' "$password" | cut -d: -f2)" >> "$GITHUB_ENV"
+
+    - name: Start app with profile demo
+      shell: bash
+      env:
+        SPRING_PROFILES_ACTIVE: demo
+        SPRING_DOCKER_COMPOSE_ENABLED: 'false'
+        ELTERNSPRECHTAG_OEFFENTLICHE_URL: http://localhost:8080
+        # Without it, the Nachtragen lacks the toggle "Familie hat keine eigene E-Mail-Adresse", which
+        # the use case page shows. Nothing is ever gebucht at the seed itself.
+        ELTERNSPRECHTAG_STELLVERTRETERADRESSE: sekretariat@example.org
+        # The mails do not go out but into the mail directory as files: from there the screenshot
+        # module of the page "Welche E-Mails Eltern bekommen" picks up the texts.
+        ELTERNSPRECHTAG_MAIL_ABLAGE: ${{ runner.temp }}/mails
+        # The Erinnerung otherwise comes once in the morning; in the run it has to come after seconds.
+        ELTERNSPRECHTAG_ERINNERUNG_CRON: '*/5 * * * * *'
+      run: |
+        jar=$(ls target/*.jar | head -n 1)
+        nohup java -jar "$jar" > "$RUNNER_TEMP/app.log" 2>&1 &
+        for _ in $(seq 1 60); do
+          curl -fsS -o /dev/null http://localhost:8080/login && exit 0
+          sleep 2
+        done
+        echo "The app did not come up:" >&2
+        cat "$RUNNER_TEMP/app.log" >&2
+        exit 1
+
+    - name: Install dependencies
+      shell: bash
+      working-directory: site
+      run: npm ci
+
+    - name: Test check rules
+      shell: bash
+      working-directory: site
+      run: npm test
+
+    - name: Generate screenshots
+      shell: bash
+      working-directory: site
+      env:
+        MAIL_ABLAGE: ${{ runner.temp }}/mails
+      run: npm run screenshots
+
+    - name: Build site
+      shell: bash
+      working-directory: site
+      run: npm run build
+
+    - name: App log on failure
+      if: failure()
+      shell: bash
+      run: cat "$RUNNER_TEMP/app.log" 2>/dev/null || true

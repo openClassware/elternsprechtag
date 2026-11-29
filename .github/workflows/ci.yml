@@ -1,30 +1,28 @@
-# Prüf-Lauf für jeden Pull Request gegen `main` — auch aus einem Fork.
+# Check run for every pull request against `main` — also from a fork.
 #
-# Bewusst getrennt vom Image-Workflow: der hängt an `push: main`, schreibt nach GHCR und darf
-# hier nicht mitlaufen. Das Test-Gate ist trotzdem eine Spiegelung des Gates aus
-# `image.yml` — gleicher Service-Container, gleiche Verbindungswerte —, damit ein
-# Fork-Lauf dieselbe Umgebung sieht wie der Lauf vor dem Veröffentlichen und rote wie grüne
-# Ergebnisse vergleichbar bleiben.
+# Deliberately separate from the image workflow: that one hangs on `push: main`, writes to GHCR and
+# must not run along here. The Test-Gate is nevertheless a mirror of the gate from `image.yml` — same
+# service container, same connection values —, so that a fork run sees the same environment as the
+# run before publishing and red as well as green results stay comparable.
 #
-# Die Jobs `Test-Gate` und `doku` sind die Pflichtprüfungen der Branch Protection auf
-# `main` (siehe `docs/ci.md`). Wird einer umbenannt, muss die
-# Repository-Einstellung mit umbenannt werden, sonst blockiert eine nie startende
-# Prüfung jeden Merge.
+# The jobs `Test-Gate` and `doku` are the required checks of the branch protection on `main` (see
+# `docs/ci.md`). If one is renamed, the repository setting has to be renamed along with it, otherwise
+# a check that never starts blocks every merge.
 name: CI
 
 on:
   pull_request:
     branches: [main]
 
-# Ein überholter PR-Lauf hat keinen Wert: neuer Push, alter Lauf raus. (Beim Veröffentlichen
-# ist das absichtlich andersherum — dort reiht sich jeder Lauf ein, damit kein älterer Stand
-# das `latest` eines neueren überholt.)
+# An outdated PR run has no value: new push, old run out. (When publishing it is intentionally the
+# other way round — there every run queues up, so that no older state overtakes the `latest` of a
+# newer one.)
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-# Fork-Pull-Requests bekommen ohnehin nur ein Lese-Token; hier explizit, damit der Lauf
-# keine Schreibrechte anfasst, die er nicht braucht.
+# Fork pull requests get only a read token anyway; explicit here, so that the run does not touch any
+# write permissions it does not need.
 permissions:
   contents: read
 
@@ -32,13 +30,13 @@ jobs:
   test:
     name: Test-Gate
     runs-on: ubuntu-latest
-    # Die Suite braucht eine erreichbare Postgres: `ElternsprechtagApplicationTests` startet
-    # den echten Context und damit die Default-Datasource aus application.properties, und die
-    # Service-Tests laufen über `@ServiceTest` (Replace.NONE) gegen dieselbe Datenbank statt
-    # gegen eine untergeschobene In-Memory-Instanz. Fehlt dieser Container, ist die Suite rot
-    # — sie weicht nicht auf einen Ersatz aus. Lokal bedient die Entwickler-Postgres aus
-    # `compose.yaml` denselben Zweck. Werte, Port und Datenbankname stimmen deshalb
-    # absichtlich mit `compose.yaml` und mit dem Test-Gate in `image.yml` überein.
+    # The suite needs a reachable Postgres: `ElternsprechtagApplicationTests` starts the real context
+    # and thereby the default datasource from application.properties, and the service tests run
+    # through `@ServiceTest` (Replace.NONE) against the same database instead of against an in-memory
+    # instance slipped in. If this container is missing, the suite is red — it does not fall back to a
+    # substitute. Locally the developer Postgres from `compose.yaml` serves the same purpose. Values,
+    # port and database name therefore intentionally match `compose.yaml` and the Test-Gate in
+    # `image.yml`.
     services:
       database:
         image: postgres:17
@@ -48,7 +46,7 @@ jobs:
           POSTGRES_PASSWORD: mysecret
         ports:
           - 5432:5432
-        # Ohne Healthcheck startet Maven, bevor Postgres Verbindungen annimmt.
+        # Without a health check Maven starts before Postgres accepts connections.
         options: >-
           --health-cmd "pg_isready -U myuser -d elternsprechtag"
           --health-interval 5s
@@ -63,26 +61,26 @@ jobs:
           java-version: '25'
           cache: maven
 
-      # Die Testsuite läuft gegen eine eigene Datenbank, nicht gegen die der Anwendung (siehe
-      # src/test/resources/application-test.properties). Lokal legt docker/init-test-db.sql sie
-      # beim ersten Containerstart an; ein Service-Container kann kein Init-Skript aus dem
-      # Repository mounten, weil er vor dem Checkout startet — deshalb hier als eigener Schritt.
-      - name: Test-Datenbank anlegen
+      # The test suite runs against a database of its own, not against that of the application (see
+      # src/test/resources/application-test.properties). Locally docker/init-test-db.sql creates it on
+      # the first start of the container; a service container cannot mount an init script from the
+      # repository because it starts before the checkout — hence here as a step of its own.
+      - name: Create test database
         run: PGPASSWORD=mysecret psql -h localhost -U myuser -d elternsprechtag -c 'CREATE DATABASE elternsprechtag_test'
 
       - name: mvn verify
         run: ./mvnw -B verify
 
-  # Baut die Anwender-Doku aus `site/` ohne Deploy — derselbe Ablauf wie in `docs.yml`
-  # (`.github/actions/doku-site`): Demo-Instanz starten, Screenshots erzeugen, Site bauen, samt
-  # Prüfung auf Vorlage, Alt-Texte und tote interne Links. Mit `src/main/` und `pom.xml` zählt
-  # auch eine Änderung an der App oder ihren Abhängigkeiten (etwa ein Vaadin-Upgrade): Greift ein
-  # Screenshot-Selektor nicht mehr, wird der PR hier rot und nicht erst `main`. Mit
-  # `docs/arc/ABDECKUNG.md` zählt eine neue Einstufung „bewusst nein“: `npm test` verlangt sie auf
-  # der Seite *Was die Anwendung kann – und was nicht*. Berührt der PR nichts davon, bleiben die
-  # Schritte übersprungen und der Job ist grün. Bewusst ein Filter im Job statt `paths` am
-  # Trigger: der gälte für den ganzen Workflow und damit auch für das Test-Gate, und eine
-  # Pflichtprüfung, die nie startet, ließe jeden PR ohne passende Änderung ewig warten.
+  # Builds the user documentation from `site/` without deploy — the same procedure as in `docs.yml`
+  # (`.github/actions/docs-site`): start the demo instance, generate screenshots, build the site,
+  # including the check of template, alt texts and dead internal links. With `src/main/` and `pom.xml`
+  # a change to the app or its dependencies (such as a Vaadin upgrade) counts, too: if a screenshot
+  # selector no longer matches, the PR turns red here and not only `main`. With
+  # `docs/arc/ABDECKUNG.md` a new classification "bewusst nein" counts: `npm test` demands it on the
+  # page *Was die Anwendung kann – und was nicht*. If the PR touches none of that, the steps stay
+  # skipped and the job is green. Deliberately a filter in the job instead of `paths` on the trigger:
+  # that one would apply to the whole workflow and thereby to the Test-Gate, too, and a required check
+  # that never starts would make every PR without a matching change wait forever.
   doku:
     name: doku
     runs-on: ubuntu-latest
@@ -91,14 +89,14 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Berührt der PR die Doku oder die App?
-        id: doku_betroffen
+      - name: Does the PR touch the docs or the app?
+        id: docs_affected
         run: |
-          if git diff --quiet HEAD^1 HEAD -- site/ src/main/ pom.xml docs/arc/ABDECKUNG.md .github/actions/doku-site/; then
-            echo "doku=false" >> "$GITHUB_OUTPUT"
+          if git diff --quiet HEAD^1 HEAD -- site/ src/main/ pom.xml docs/arc/ABDECKUNG.md .github/actions/docs-site/; then
+            echo "docs=false" >> "$GITHUB_OUTPUT"
           else
-            echo "doku=true" >> "$GITHUB_OUTPUT"
+            echo "docs=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - if: steps.doku_betroffen.outputs.doku == 'true'
-        uses: ./.github/actions/doku-site
+      - if: steps.docs_affected.outputs.docs == 'true'
+        uses: ./.github/actions/docs-site
