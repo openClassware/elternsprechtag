@@ -75,9 +75,8 @@ heißt teils zweierlei (`BookingSession` neben `Buchungsvorgang`, `CancelSprecht
 ### Durchsetzung und Umstellung
 
 - Die Regel steht in `CLAUDE.md`, der Rest ist Review. Ein Test (`ForbiddenWordsTest`) lehnt
-  verbotene Glossarwörter in Typnamen ab; heutige Verstöße stehen dort in einer Ausnahmeliste, die
-  nur kürzer wird. Einträge, deren Verbot am Zusammenhang hängt („Elternsprechtag" ist auch der
-  Produktname), prüft er nicht.
+  verbotene Glossarwörter in Typnamen ab. Einträge, deren Verbot am Zusammenhang hängt
+  („Elternsprechtag" ist auch der Produktname), prüft er nicht.
 - Spalten folgen in Spring Data JDBC dem Feldnamen. Jedes umbenannte Feld eines Persistenzmodells
   bekommt ein `@Column` mit dem alten Spaltennamen.
 - Die Umstellung läuft in sieben Scheiben, jede mit grünem Build und ohne Verhaltensänderung. Vor

@@ -258,8 +258,7 @@ gehört, wird nicht auf Service-Ebene getestet**:
   importiert nur JDK, kein View kennt ein Aggregat, Adapter kennen einander nicht, die Anwendung
   kennt keinen Adapter, in die Schulorganisation führt nur ihr `port/in`, und Innenleben bleibt
   package-private. Regeln, die niemand prüfen kann, driften — F1–F9 sind der Beleg.
-- **Verbotene Glossarwörter** in Typnamen lehnt der `ForbiddenWordsTest` ab; heutige Verstöße stehen
-  dort in einer Ausnahmeliste, die nur kürzer wird.
+- **Verbotene Glossarwörter** in Typnamen lehnt der `ForbiddenWordsTest` ab, ohne Ausnahmen.
 - Views bleiben dumm → kein Vaadin-E2E, keine View-Tests nötig. **Vaadin-freie UI-Modelle**
   (z. B. `BuchungsvorgangSession`) sind die Ausnahme: Sie tragen Entscheidungslogik und werden per
   plain JUnit getestet (`BuchungsvorgangSessionTest`) — ohne Spring-Kontext.
@@ -276,8 +275,7 @@ gehört, wird nicht auf Service-Ebene getestet**:
 - **Sprache**: Code ist englisch, Glossarbegriffe sind deutsche Eigennamen darin
   (`activeBuchung()`). Was als Glossarbegriff zählt, wie Namen gebildet werden und was unverändert
   bleibt, steht in [ADR 0008](../adr/0008-code-englisch-glossarbegriffe-deutsch.md), die Kurzfassung
-  in `/CLAUDE.md`. Bestehender Code wird in Scheiben umgestellt (#266); die Codenamen in dieser Datei
-  ziehen dabei mit.
+  in `/CLAUDE.md`.
 
 ## Lizenz
 

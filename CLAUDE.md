@@ -82,9 +82,7 @@ Alles Fachliche gehört in einen der beiden Kontexte. Die Grenze zwischen ihnen 
   Properties und Umgebungsvariablen (samt Feldern von `ElternsprechtagProperties`), Routen, Slugs der
   Doku-Site. Ein umbenanntes Feld eines Persistenzmodells bekommt `@Column` mit dem alten
   Spaltennamen.
-- Wörter aus „Begriffe, die wir nicht benutzen" lehnt `ForbiddenWordsTest` in Typnamen ab. Seine
-  Ausnahmeliste wird nur kürzer.
-- Bestehender Code wird in Scheiben umgestellt (#266); neuer Code folgt der Regel sofort.
+- Wörter aus „Begriffe, die wir nicht benutzen" lehnt `ForbiddenWordsTest` in Typnamen ab.
 
 ## Auth
 
