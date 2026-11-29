@@ -1,11 +1,11 @@
 package de.openclassware.elternsprechtag.sprechtag.domain;
 
 /**
- * Die Angaben einer noch geltenden Zusage an einem laufenden Sprechtag sollen fallen (Issue #129).
+ * The Angaben of a Zusage that still holds at a running Sprechtag are to be dropped (Issue #129).
  *
- * <p>Das würde einen Geistertermin hinterlassen: Die Lehrkraft erwartet „Eltern-3f9a-001", es kommt
- * niemand, und den Slot bekommt auch keine andere Familie. Vor dem Sprechtag ist ein Löschverlangen
- * deshalb ein Storno mit entfernten Angaben — erst stornieren, dann entfernen.
+ * <p>That would leave a ghost Termin behind: the Lehrkraft expects "Eltern-3f9a-001", nobody comes,
+ * and no other Familie gets the Slot either. Before the Sprechtag a deletion request is therefore a
+ * Storno with removed Angaben — first stornieren, then remove.
  */
 public class BuchungStillActiveException extends RuntimeException {
 

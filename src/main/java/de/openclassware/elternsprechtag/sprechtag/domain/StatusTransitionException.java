@@ -1,10 +1,9 @@
 package de.openclassware.elternsprechtag.sprechtag.domain;
 
 /**
- * Signalisiert einen Statuswechsel, den {@link SprechtagStatus#allowedTransitions()} nicht
- * hergibt — insbesondere jeden Weg aus einem Endzustand heraus. Ein abgesagter Sprechtag lässt sich
- * nicht über „Speichern" wiederbeleben (`ABDECKUNG.md` Z. 93); die Eltern haben die Absage bereits
- * bekommen.
+ * Signals a change of status that {@link SprechtagStatus#allowedTransitions()} does not provide —
+ * in particular every way out of a final state. An abgesagter Sprechtag cannot be revived through
+ * "Speichern" (`ABDECKUNG.md` Z. 93); the Eltern have already received the Absage.
  */
 public class StatusTransitionException extends RuntimeException {
 

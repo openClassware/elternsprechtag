@@ -7,8 +7,8 @@ import java.time.LocalDate;
 import org.junit.jupiter.api.Test;
 
 /**
- * Die Fälligkeitsregel des Erinnerungs-Schedulers (Issue #107): „verfallen statt nachholen" — ein
- * verpasster Lauf holt den Versand nicht am nächsten Tag nach.
+ * The due rule of the Erinnerung scheduler (Issue #107): "lapse instead of catching up" — a missed
+ * run does not catch up on the dispatch the next day.
  */
 class ErinnerungLeadTimeTest {
 
@@ -22,8 +22,8 @@ class ErinnerungLeadTimeTest {
 
   @Test
   void einTag_onTheSprechtagItself_isNoLongerDue() {
-    // Verfallen statt nachholen: Ein verpasster Lauf am Vortag liefert die Erinnerung nicht
-    // nachträglich am Sprechtagmorgen.
+    // Lapse instead of catching up: a missed run on the day before does not deliver the Erinnerung
+    // belatedly on the morning of the Sprechtag.
     assertThat(ErinnerungLeadTime.EIN_TAG.isDueOn(SPRECHTAG, SPRECHTAG)).isFalse();
   }
 
@@ -46,7 +46,7 @@ class ErinnerungLeadTimeTest {
     }
   }
 
-  /** Die Optionen bleiben fest (#106) — auch wenn das Formular sie als Zahl anbietet. */
+  /** The options stay fixed (#106) — even if the form offers them as a number. */
   @Test
   void ofDays_outsideTheOptions_doesNotExist() {
     assertThat(ErinnerungLeadTime.isAllowed(4)).isFalse();

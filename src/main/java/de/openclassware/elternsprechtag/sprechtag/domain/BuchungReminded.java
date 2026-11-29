@@ -1,4 +1,4 @@
 package de.openclassware.elternsprechtag.sprechtag.domain;
 
-/** Die Erinnerung einer zugesagten Buchung wurde als versendet markiert (Issue #107). */
+/** The Erinnerung of a zugesagte Buchung was marked as sent (Issue #107). */
 public record BuchungReminded(TerminId termin, BuchungId buchung) implements DomainEvent {}

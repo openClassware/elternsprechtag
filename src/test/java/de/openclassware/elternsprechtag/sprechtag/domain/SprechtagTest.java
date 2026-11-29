@@ -12,11 +12,11 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 /**
- * Die Invarianten des Sprechtags — plain JUnit, ohne Spring und ohne Datenbank.
+ * The invariants of the Sprechtag — plain JUnit, without Spring and without a database.
  *
- * <p>Das ist der Punkt des Aggregats: Die fünf offenen {@code muss}-Fälle aus `ABDECKUNG.md`
- * (Z. 87–89, 92, 93) hatten alle dieselbe Ursache — es gab kein Objekt, das die Regel durchsetzt,
- * und damit auch keine Stelle, an der sie sich prüfen ließ. Jetzt gibt es beides.
+ * <p>That is the point of the aggregate: the five open {@code muss} cases from `ABDECKUNG.md` (Z.
+ * 87–89, 92, 93) all had the same cause — there was no object that enforces the rule, and thereby
+ * no place where it could be checked either. Now there are both.
  */
 class SprechtagTest {
 
@@ -48,7 +48,7 @@ class SprechtagTest {
     return sprechtag;
   }
 
-  /** Abgeschlossen auf dem einzigen Weg, den es gibt: nach der Endzeit (#166). */
+  /** Abgeschlossen in the only way there is: after the end time (#166). */
   private static Sprechtag abgeschlossen() {
     Sprechtag sprechtag = veroeffentlicht();
     sprechtag.abschliessenIfPast(DATE.plusDays(1).atStartOfDay());
@@ -85,7 +85,7 @@ class SprechtagTest {
   @Nested
   class Rahmen {
 
-    /** `ABDECKUNG.md` Z. 87 — Zeitfenster oder Slot-Dauer nach dem Veröffentlichen ändern. */
+    /** `ABDECKUNG.md` Z. 87 — changing Zeitfenster or Slotdauer after the Veröffentlichen. */
     @Test
     void changingTheZeitfensterAfterVeroeffentlichen_isLocked() {
       Sprechtag sprechtag = veroeffentlicht();
@@ -103,7 +103,7 @@ class SprechtagTest {
       assertThat(sprechtag.zeitfenster()).isEqualTo(AFTERNOON);
     }
 
-    /** `ABDECKUNG.md` Z. 87 — dasselbe für die Slot-Dauer. */
+    /** `ABDECKUNG.md` Z. 87 — the same for the Slotdauer. */
     @Test
     void changingTheSlotdauerAfterVeroeffentlichen_isLocked() {
       Sprechtag sprechtag = veroeffentlicht();
@@ -128,7 +128,7 @@ class SprechtagTest {
           .isInstanceOf(RahmenFrozenException.class);
     }
 
-    /** `ABDECKUNG.md` Z. 88 — Klasse hinzufügen, nachdem veröffentlicht wurde. */
+    /** `ABDECKUNG.md` Z. 88 — adding a Klasse after the Veröffentlichen. */
     @Test
     void addingAKlasseAfterVeroeffentlichen_isLocked() {
       Sprechtag sprechtag = veroeffentlicht();
@@ -143,8 +143,8 @@ class SprechtagTest {
     }
 
     /**
-     * `ABDECKUNG.md` Z. 89 — Klasse entfernen, deren Eltern gebucht haben. Gebucht wird erst nach
-     * dem Veröffentlichen; dieselbe Sperre deckt den Fall deshalb mit ab.
+     * `ABDECKUNG.md` Z. 89 — removing a Klasse whose Eltern have made a Buchung. A Buchung is only
+     * made after the Veröffentlichen; the same lock therefore covers the case as well.
      */
     @Test
     void removingAKlasseAfterVeroeffentlichen_isLocked() {
@@ -156,9 +156,8 @@ class SprechtagTest {
     }
 
     /**
-     * Die Oberfläche schickt beim Speichern immer das ganze Formular. Wer nur den Titel ändert,
-     * legt die unveränderte Zeitstruktur erneut vor — das ist keine Änderung und darf nicht
-     * scheitern.
+     * The user interface always sends the whole form when saving. Whoever only changes the title
+     * submits the unchanged Rahmen again — that is no change and must not fail.
      */
     @Test
     void resubmittingTheUnchangedRahmen_isAllowed() {
@@ -171,7 +170,7 @@ class SprechtagTest {
           .doesNotThrowAnyException();
     }
 
-    /** Die Klassenliste ist fachlich eine Menge — ihre Reihenfolge ist keine Änderung. */
+    /** To the domain the list of Klassen is a set — its order is no change. */
     @Test
     void reorderedListOfKlassenIsNoChange() {
       Sprechtag sprechtag = entwurf();
@@ -205,7 +204,10 @@ class SprechtagTest {
   @Nested
   class Details {
 
-    /** `ABDECKUNG.md` Z. 90 — Titel, Ort und Hinweistext bleiben nach dem Veröffentlichen erlaubt. */
+    /**
+     * `ABDECKUNG.md` Z. 90 — title, location and notice text stay allowed after the
+     * Veröffentlichen.
+     */
     @Test
     void changingTitleAndLocationAfterVeroeffentlichen_staysAllowed() {
       Sprechtag sprechtag = veroeffentlicht();
@@ -220,7 +222,7 @@ class SprechtagTest {
       assertThat(sprechtag.location()).isEqualTo("Turnhalle");
     }
 
-    /** #117 — der verteilte Link bleibt gültig, was auch immer am Sprechtag geändert wird. */
+    /** #117 — the distributed link stays valid, whatever is changed about the Sprechtag. */
     @Test
     void accessTokenStaysWhenChangingTheDetails() {
       Sprechtag sprechtag = veroeffentlicht();
@@ -236,7 +238,7 @@ class SprechtagTest {
       assertThat(entwurf().accessToken()).isNotEqualTo(entwurf().accessToken());
     }
 
-    /** `ABDECKUNG.md` Z. 93 — ein abgesagter Sprechtag wird nicht über „Speichern" wiederbelebt. */
+    /** `ABDECKUNG.md` Z. 93 — an abgesagter Sprechtag is not revived through "Speichern". */
     @Test
     void abgesagterSprechtagIsNoLongerEdited() {
       Sprechtag sprechtag = veroeffentlicht();
@@ -272,7 +274,7 @@ class SprechtagTest {
       assertThat(entwurf().erinnerungLeadTime()).isEqualTo(ErinnerungLeadTime.KEINE);
     }
 
-    /** Nicht Teil der Zeitstruktur — bleibt anders als diese auch nach dem Veröffentlichen offen. */
+    /** Not part of the Rahmen — unlike it, stays open after the Veröffentlichen too. */
     @Test
     void staysChangeableAfterVeroeffentlichen() {
       Sprechtag sprechtag = veroeffentlicht();
@@ -302,14 +304,14 @@ class SprechtagTest {
     }
   }
 
-  /** Issue #122 — wie lange der Elternlink Buchungen annimmt. */
+  /** Issue #122 — how long the Zugangs-Link accepts Buchungen. */
   @Nested
   class Anmeldung {
 
     private static final LocalDateTime LONG_BEFORE = DATE.minusDays(10).atTime(12, 0);
     private static final LocalDateTime AFTERWARDS = DATE.plusDays(1).atTime(12, 0);
 
-    /** Frist 3: Der dritte Tag vorher zählt ganz, die Mitternacht danach schließt. */
+    /** Anmeldefrist 3: the third day before counts in full, the midnight after it closes. */
     @Test
     void anmeldeschlussIsMidnightAfterTheLastDay() {
       Sprechtag sprechtag = entwurf();
@@ -318,7 +320,7 @@ class SprechtagTest {
       assertThat(sprechtag.anmeldeschluss()).isEqualTo(DATE.minusDays(2).atStartOfDay());
     }
 
-    /** „Anmeldung bis 19.07." meint den ganzen 19.07. */
+    /** "Anmeldung bis 19.07." means the whole of 19.07. */
     @Test
     void onTheLastDayShortlyBeforeMidnight_itStillAcceptsElternBuchungen() {
       Sprechtag sprechtag = veroeffentlicht();
@@ -333,7 +335,7 @@ class SprechtagTest {
       assertThat(sprechtag.acceptsElternBuchungen(DATE.atStartOfDay())).isFalse();
     }
 
-    /** Issue #118 — bei Frist 0 schließt die Anmeldung mit dem Beginn, nicht um Mitternacht. */
+    /** Issue #118 — at Anmeldefrist 0 the Anmeldung closes with the start, not at midnight. */
     @Test
     void atAnmeldefristZero_itAcceptsElternBuchungenUntilShortlyBeforeTheStart() {
       Sprechtag sprechtag = veroeffentlicht();
@@ -342,7 +344,7 @@ class SprechtagTest {
       assertThat(sprechtag.acceptsElternBuchungen(DATE.atTime(13, 59))).isTrue();
     }
 
-    /** Issue #118 — sonst ließe sich um 14:30 ein Slot für 14:15 buchen. */
+    /** Issue #118 — otherwise a Buchung for a Slot at 14:15 could be made at 14:30. */
     @Test
     void atAnmeldefristZero_itNoLongerAcceptsElternBuchungenFromTheStart() {
       Sprechtag sprechtag = veroeffentlicht();
@@ -385,7 +387,7 @@ class SprechtagTest {
       assertThat(sprechtag.isAnmeldungBeendet(sprechtag.anmeldeschluss())).isTrue();
     }
 
-    /** Auch nach der Endzeit — bis der Tagesjob abschließt, bleibt es „Anmeldung beendet". */
+    /** Even after the end time — until the daily job closes it, it stays "Anmeldung beendet". */
     @Test
     void afterTheEndTime_anmeldungIsBeendetUntilTheAbschluss() {
       Sprechtag sprechtag = veroeffentlicht();
@@ -411,7 +413,7 @@ class SprechtagTest {
       assertThat(abgeschlossen().isAnmeldungBeendet(AFTERWARDS)).isFalse();
     }
 
-    /** Die Anmeldung verlängern, wenn sich zu wenige eingetragen haben. */
+    /** Extending the Anmeldung if too few have signed up. */
     @Test
     void expiredAnmeldefristCanBeReopenedAfterVeroeffentlichen() {
       Sprechtag sprechtag = veroeffentlicht();
@@ -475,7 +477,7 @@ class SprechtagTest {
       assertThatThrownBy(sprechtag::veroeffentlichen).isInstanceOf(StatusTransitionException.class);
     }
 
-    /** `ABDECKUNG.md` Z. 91 — zu früh veröffentlicht, noch keine Buchung. */
+    /** `ABDECKUNG.md` Z. 91 — veröffentlicht too early, no Buchung yet. */
     @Test
     void revertToEntwurfWithoutBuchung_isAllowed() {
       Sprechtag sprechtag = veroeffentlicht();
@@ -485,14 +487,14 @@ class SprechtagTest {
       assertThat(sprechtag.status()).isEqualTo(SprechtagStatus.ENTWURF);
     }
 
-    /** `ABDECKUNG.md` Z. 92 — zurück auf Entwurf, obwohl gebucht wurde. */
+    /** `ABDECKUNG.md` Z. 92 — back to Entwurf although a Buchung was made. */
     @Test
     void revertToEntwurfWithBuchung_refersToTheAbsage() {
       Sprechtag sprechtag = veroeffentlicht();
 
       assertThatThrownBy(() -> sprechtag.revertToEntwurf(true))
           .isInstanceOf(SprechtagHasBuchungenException.class)
-          .hasMessageContaining("sagt ihn ab");
+          .hasMessageContaining("absagen");
 
       assertThat(sprechtag.status()).isEqualTo(SprechtagStatus.VEROEFFENTLICHT);
     }
@@ -506,7 +508,10 @@ class SprechtagTest {
     }
   }
 
-  /** `ABDECKUNG.md` Z. 431 — der Sprechtag schließt sich nach Ablauf der Endzeit selbst ab. */
+  /**
+   * `ABDECKUNG.md` Z. 431 — the Sprechtag closes itself (abschließen) after its end time has
+   * passed.
+   */
   @Nested
   class AutomaticAbschluss {
 
@@ -522,8 +527,8 @@ class SprechtagTest {
     }
 
     /**
-     * Vor der Endzeit gibt es keinen Abschluss — und weil es keinen Handabschluss gibt, auch sonst
-     * keinen Weg dorthin (#166).
+     * Before the end time there is no Abschluss — and because there is no Abschluss by hand, no
+     * other way there either (#166).
      */
     @Test
     void onTheDayItselfBeforeTheEndTime_staysVeroeffentlicht() {
@@ -535,7 +540,7 @@ class SprechtagTest {
       assertThat(sprechtag.status()).isEqualTo(SprechtagStatus.VEROEFFENTLICHT);
     }
 
-    /** Das Read-Modell darf veraltet sein — was nicht mehr veröffentlicht ist, übergeht der Job. */
+    /** The read model may be outdated — what is no longer veröffentlicht is skipped by the job. */
     @Test
     void onlyVeroeffentlichteAreAbgeschlossen_theRestStaysWithoutError() {
       Sprechtag entwurf = entwurf();
@@ -554,15 +559,15 @@ class SprechtagTest {
   }
 
   /**
-   * `ABDECKUNG.md` Z. 433–434 — die Aufbewahrungsfrist läuft ab der Endzeit, nicht ab dem
-   * Statuswechsel, und gilt auch für den abgesagten Sprechtag (Issue #126).
+   * `ABDECKUNG.md` Z. 433–434 — the Aufbewahrungsfrist runs from the end time, not from the change
+   * of status, and also applies to the abgesagter Sprechtag (Issue #126).
    */
   @Nested
   class Anonymisierung {
 
     private final Aufbewahrungsfrist aufbewahrungsfrist = Aufbewahrungsfrist.ofDays(30);
 
-    /** Endzeit 20.07. 15:00 — die Frist endet am 19.08. um 15:00. */
+    /** End time 20.07. 15:00 — the Aufbewahrungsfrist ends on 19.08. at 15:00. */
     private final LocalDateTime afterExpiry = DATE.plusDays(30).atTime(15, 1);
 
     @Test
@@ -586,7 +591,7 @@ class SprechtagTest {
       assertThat(sprechtag.anonymisiertAm()).isEmpty();
     }
 
-    /** Die Frist hängt an der Endzeit — auch ein abgesagter Sprechtag hat eine. */
+    /** The Aufbewahrungsfrist hangs on the end time — an abgesagter Sprechtag has one too. */
     @Test
     void abgesagterSprechtagIsAnonymisiertToo() {
       Sprechtag sprechtag = veroeffentlicht();
@@ -595,15 +600,15 @@ class SprechtagTest {
       assertThat(sprechtag.isAnonymisierungDue(aufbewahrungsfrist, afterExpiry)).isTrue();
     }
 
-    /** Ob der Abschluss-Lauf einmal ausgefallen ist, spielt keine Rolle. */
+    /** Whether the Abschluss run failed to happen once plays no role. */
     @Test
     void stillVeroeffentlichterSprechtagIsAnonymisiertToo() {
       assertThat(veroeffentlicht().isAnonymisierungDue(aufbewahrungsfrist, afterExpiry)).isTrue();
     }
 
     /**
-     * Ein Entwurf hat nie Buchungen getragen — und bleibt änderbar: Ein Vermerk daran überlebte ein
-     * neues Datum und hielte den Lauf später von echten Buchungen fern.
+     * An Entwurf has never carried Buchungen — and stays changeable: a record on it would survive a
+     * new date and would later keep the run away from real Buchungen.
      */
     @Test
     void entwurfIsNeverDue() {
@@ -634,9 +639,9 @@ class SprechtagTest {
     }
 
     /**
-     * Der Tag, den die Sprechtag-Liste als letzten nennt (Issue #128): Zu seinem Beginn läuft die
-     * Frist noch — ein nächtlicher Lauf in dieser Nacht lässt die Daten stehen —, zu Beginn des
-     * Folgetags ist sie verstrichen.
+     * The day the Sprechtag list names as the last one (Issue #128): at its start the
+     * Aufbewahrungsfrist is still running — a nightly run in this night leaves the data in place —,
+     * at the start of the following day it has passed.
      */
     @Test
     void availableUntil_isTheDayTheAufbewahrungsfristEnds() {
@@ -677,7 +682,7 @@ class SprechtagTest {
       assertThat(slots.get(3).start()).isEqualTo(DATE.atTime(14, 45));
     }
 
-    /** `ABDECKUNG.md` Z. 96 — ein Rest-Slot, der nicht mehr voll passt, entfällt. */
+    /** `ABDECKUNG.md` Z. 96 — a remaining Slot that no longer fully fits is dropped. */
     @Test
     void remainingSlotThatNoLongerFullyFitsIsDropped() {
       Sprechtag sprechtag = entwurf();
@@ -687,7 +692,7 @@ class SprechtagTest {
           Slotdauer.ofMinutes(20),
           List.of(KLASSE_5A));
 
-      // 14:00 und 14:20 passen; 14:40 + 20 = 15:00 liegt hinter 14:50.
+      // 14:00 and 14:20 fit; 14:40 + 20 = 15:00 lies behind 14:50.
       assertThat(sprechtag.slots()).hasSize(2);
     }
 
@@ -721,7 +726,7 @@ class SprechtagTest {
       assertThat(copy.schulkontakt()).isEqualTo(original.schulkontakt());
     }
 
-    /** Relativ gespeichert, ist die Frist für jedes neue Datum richtig — keine tot geborene Kopie. */
+    /** Stored relatively, the Anmeldefrist is right for any new date — no copy dead on arrival. */
     @Test
     void copyTakesOverTheAnmeldefrist() {
       Sprechtag original = entwurf();
@@ -733,7 +738,7 @@ class SprechtagTest {
     }
   }
 
-  /** `ABDECKUNG.md`, Phase 6 — Löschen räumt Fehlgriffe auf, es lässt keine Belege verschwinden. */
+  /** `ABDECKUNG.md`, Phase 6 — Löschen cleans up mistakes, it makes no evidence disappear. */
   @Nested
   class Loeschen {
 
@@ -742,7 +747,9 @@ class SprechtagTest {
       assertThatCode(() -> entwurf().requireLoeschbar()).doesNotThrowAnyException();
     }
 
-    /** Der Rückweg gelingt nur ohne Buchung — danach ist er ein Entwurf wie jeder andere. */
+    /**
+     * The way back only succeeds without a Buchung — after that it is an Entwurf like any other.
+     */
     @Test
     void revertedEntwurfCanBeGeloescht() {
       Sprechtag sprechtag = veroeffentlicht();
@@ -782,7 +789,7 @@ class SprechtagTest {
           .isInstanceOf(IllegalArgumentException.class);
     }
 
-    /** `ABDECKUNG.md` Z. 95 — eine leere Slot-Dauer kommt gar nicht erst durch. */
+    /** `ABDECKUNG.md` Z. 95 — an empty Slotdauer does not get through in the first place. */
     @Test
     void slotdauerMustBePositive() {
       assertThatThrownBy(() -> Slotdauer.ofMinutes(0)).isInstanceOf(IllegalArgumentException.class);

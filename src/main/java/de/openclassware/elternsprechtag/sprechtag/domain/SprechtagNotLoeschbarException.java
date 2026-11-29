@@ -1,12 +1,12 @@
 package de.openclassware.elternsprechtag.sprechtag.domain;
 
 /**
- * Signalisiert den Versuch, einen Sprechtag zu löschen, der kein Entwurf (mehr) ist — oder der sich
- * seit dem Laden verändert hat.
+ * Signals the attempt to löschen a Sprechtag that is not (or no longer) an Entwurf — or that has
+ * changed since it was loaded.
  *
- * <p>Löschen räumt Fehlgriffe auf, es lässt keine Belege verschwinden (`ABDECKUNG.md`, Phase 6,
- * #132). Ein veröffentlichter Sprechtag wird abgesagt; ein abgesagter oder abgeschlossener
- * anonymisiert sich und bleibt als Auslastung stehen.
+ * <p>Löschen cleans up mistakes, it makes no evidence disappear (`ABDECKUNG.md`, Phase 6, #132). A
+ * veröffentlichter Sprechtag is abgesagt; an abgesagter or abgeschlossener one anonymisiert itself
+ * and stays as utilization.
  */
 public class SprechtagNotLoeschbarException extends RuntimeException {
 

@@ -8,23 +8,23 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Use Case: der Blick der Eltern auf einen Sprechtag, aufgeschlossen mit dem Zugangs-Token aus ihrem
- * Link. Es gibt bewusst keine Eltern-Accounts — dieses Token ist die ganze Zugangsprüfung.
+ * Use case: the Eltern's look at a Sprechtag, unlocked with the Access-Token from their link. There
+ * are deliberately no Eltern accounts — this token is the whole access check.
  */
 public interface OpenZugangsLink {
 
-  /** Leeres Optional, wenn kein Sprechtag zu diesem Token gehört. */
+  /** Empty Optional if no Sprechtag belongs to this token. */
   Optional<PublicSprechtag> open(String accessToken);
 
   /**
-   * Was der Elternlink heute zeigt.
+   * What the Zugangs-Link shows today.
    *
-   * <p>Ein Enum und nicht mehrere Fragen als Booleans: „Anmeldung beendet" (Issue #123) und
-   * „vorbei" (#131) wären sich ausschließende Flags, deren Reihenfolge der Presenter kennen müsste.
-   * Der Stand liegt bewusst im Port und nicht in der Domäne — er ist die Sicht der Eltern, kein
-   * Status des Sprechtags. {@link #VORBEI} folgt allein dem Status abgeschlossen, nicht der Uhr:
-   * Bis der Tagesjob abschließt, ist die Anmeldung beendet. Ein Entwurf ist für Eltern schlicht
-   * {@link #NICHT_VERFUEGBAR}.
+   * <p>An enum and not several questions as booleans: "Anmeldung beendet" (Issue #123) and "vorbei"
+   * (#131) would be mutually exclusive flags whose order the presenter would have to know. The
+   * Zugangsstand deliberately lies in the port and not in the domain — it is the view of the
+   * Eltern, no status of the Sprechtag. {@link #VORBEI} follows solely the status abgeschlossen,
+   * not the clock: until the daily job closes it, the Anmeldung is beendet. To Eltern an Entwurf is
+   * simply {@link #NICHT_VERFUEGBAR}.
    */
   enum Zugangsstand {
     BUCHBAR,
@@ -35,11 +35,11 @@ public interface OpenZugangsLink {
   }
 
   /**
-   * Was die Eltern-Ansicht zeigt. {@code schulkontakt} ist der Weg zur Schule, als Text.
+   * What the Eltern view shows. {@code schulkontakt} is the way to the school, as text.
    *
-   * <p>Der Anmeldeschluss kommt als letzter Buchungstag (Issue #177): Ab einem Tag Frist zählt er
-   * ganz, bei {@code anmeldungBisBeginn} nur bis zum {@code beginn}. Gerechnet ist er in der Domäne
-   * — die Ansicht leitet aus einem Zeitpunkt nichts zurück.
+   * <p>The Anmeldeschluss comes as the last day for a Buchung (Issue #177): from an Anmeldefrist of
+   * one day on, it counts in full, with {@code anmeldungUntilStart} only until the {@code start}.
+   * It is calculated in the domain — the view derives nothing back from a point in time.
    */
   record PublicSprechtag(
       UUID id,

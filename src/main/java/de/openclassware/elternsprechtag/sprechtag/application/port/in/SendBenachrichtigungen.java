@@ -6,12 +6,12 @@ import de.openclassware.elternsprechtag.sprechtag.domain.ErinnerungDue;
 import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagAbgesagt;
 
 /**
- * Use Case: die Familien über einen festgeschriebenen Vorgang benachrichtigen und festhalten, wen
- * die Nachricht erreicht hat (Issue #110). Kein Knopf: Ausgelöst wird er ausschließlich nach dem
- * Commit des Vorgangs, über dessen gebündeltes Ereignis.
+ * Use case: send the Familien a Benachrichtigung about a committed operation and record whom the
+ * message reached (Issue #110). No button: it is triggered exclusively after the commit of the
+ * operation, through its bundled domain event.
  *
- * <p>Jede Methode ist best-effort und wirft nicht wegen einer einzelnen Adresse. Was scheitert,
- * steht danach als fehlgeschlagene Zustellung an den betroffenen Buchungen.
+ * <p>Every method is best-effort and does not throw because of a single address. What fails stands
+ * afterwards as a fehlgeschlagene Zustellung at the affected Buchungen.
  */
 public interface SendBenachrichtigungen {
 

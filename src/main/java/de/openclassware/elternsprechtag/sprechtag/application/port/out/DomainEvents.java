@@ -3,8 +3,8 @@ package de.openclassware.elternsprechtag.sprechtag.application.port.out;
 import de.openclassware.elternsprechtag.sprechtag.domain.DomainEvent;
 
 /**
- * Ausgang für Domänen-Ereignisse. Der Adapter dahinter ist die einzige Stelle im Projekt, die einen
- * {@code ApplicationEventPublisher} kennt (ADR 0003).
+ * Exit for domain events. The adapter behind it is the only place in the project that knows an
+ * {@code ApplicationEventPublisher} (ADR 0003).
  */
 public interface DomainEvents {
 

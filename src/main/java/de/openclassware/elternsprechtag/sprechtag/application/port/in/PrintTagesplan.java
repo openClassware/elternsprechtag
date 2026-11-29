@@ -4,26 +4,27 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Use Case: die Tagespläne der Lehrkräfte als Datei — der Ersatz für einen eigenen Lehrkraft-Zugang
- * (Issue #120, {@code ABDECKUNG.md} Phase 5). Den Versand übernimmt der Organizer außerhalb der App.
+ * Use case: the Tagespläne of the Lehrkräfte as a file — the substitute for an access of their own
+ * for Lehrkräfte (Issue #120, {@code ABDECKUNG.md} Phase 5). The sending is taken over by the
+ * Organizer outside the app.
  *
- * <p>Gedruckt wird <b>der vollständige Tag jeder Lehrkraft</b>, frisch aus der Datenbank und
- * unabhängig davon, wie die Auswertung gerade gefiltert ist: alle angebotenen Slots chronologisch,
- * belegte mit der Familie, freie als Platz für den Nachtrag am Tag selbst. Stornierte Buchungen und
- * entfallene Slots stehen nicht darauf — das Blatt zeigt, wer kommt.
+ * <p>What is printed is <b>the complete day of every Lehrkraft</b>, fresh from the database and
+ * independent of how the Auswertung happens to be filtered: all offered Slots chronologically,
+ * vergebene with the Familie, buchbare as room for the Nachtragen on the day itself. Stornierte
+ * Buchungen and entfallene Slots do not stand on it — the sheet shows who is coming.
  *
- * <p>Den Stand im Kopf setzt der Use Case: Es ist der Zeitpunkt des Exports. Er macht das Alter
- * des Blattes sichtbar und trägt damit „Änderungen nach dem Druck erreichen die Lehrkraft" als
- * {@code darf fehlen}.
+ * <p>The as-of time in the header is set by the use case: it is the point in time of the export. It
+ * makes the age of the sheet visible and thereby carries "changes after printing reach the
+ * Lehrkraft" as {@code darf fehlen}.
  */
 public interface PrintTagesplan {
 
   /**
-   * Ein ZIP mit einem PDF je beteiligter Lehrkraft, auch für eine ohne Buchung: Jede Lehrkraft soll
-   * ihr eigenes Dokument bekommen. Leer, wenn der Sprechtag nicht existiert.
+   * A ZIP with one PDF per Lehrkraft involved, including one without a Buchung: every Lehrkraft
+   * should get their own document. Empty if the Sprechtag does not exist.
    */
   Optional<PrintedFile> printTagesplaene(UUID sprechtagId);
 
-  /** Die fertige Datei samt Namen und Medientyp, bereit zum Herunterladen. */
+  /** The finished file together with name and media type, ready for download. */
   record PrintedFile(String name, String mediaType, byte[] content) {}
 }

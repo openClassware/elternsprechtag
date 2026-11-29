@@ -4,16 +4,17 @@ import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagNotLoeschbarEx
 import java.util.UUID;
 
 /**
- * Use Case: einen versehentlich angelegten Entwurf löschen (`ABDECKUNG.md`, Phase 6, #132) — eine
- * Aufräumfunktion für Fehlgriffe, wie sie das Duplizieren mit einem Klick erzeugt.
+ * Use case: löschen an Entwurf created by accident (`ABDECKUNG.md`, Phase 6, #132) — a clean-up
+ * function for mistakes such as the duplicating produces with one click.
  */
 public interface Loeschen {
 
   /**
-   * Ein Sprechtag, den es nicht (mehr) gibt, ist kein Fehler: Wer löschen wollte, hat sein Ziel.
+   * A Sprechtag that does not exist (any more) is no error: whoever wanted the Löschen has reached
+   * their goal.
    *
-   * @throws SprechtagNotLoeschbarException wenn der Sprechtag kein Entwurf ist oder sich seit dem
-   *     Laden verändert hat
+   * @throws SprechtagNotLoeschbarException if the Sprechtag is not an Entwurf or has changed since
+   *     it was loaded
    */
   void loeschen(UUID id);
 }

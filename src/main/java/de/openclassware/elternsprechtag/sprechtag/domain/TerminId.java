@@ -4,13 +4,13 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * Typisierte Identität. Aggregate referenzieren einander ausschließlich über solche Ids, nie über
- * Objektnavigation (ADR 0003). Die Domäne vergibt sie selbst — nicht die Datenbank (ADR 0004).
+ * Typed identity. Aggregates reference each other exclusively through such ids, never through
+ * object navigation (ADR 0003). The domain assigns them itself — not the database (ADR 0004).
  */
 public record TerminId(UUID value) {
 
   public TerminId {
-    Objects.requireNonNull(value, "wert");
+    Objects.requireNonNull(value, "value");
   }
 
   public static TerminId generate() {

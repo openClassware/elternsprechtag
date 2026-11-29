@@ -10,71 +10,71 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Query-Port der Buchungsseite: handgeschriebenes SQL an den Aggregaten vorbei. Die Zeilen lesen
- * ausschließlich die <em>eingefrorenen</em> Spalten der Buchung — kein Join in die Stammdaten, damit
- * ein Import die Auswertung eines vergangenen Sprechtags nicht verändert (ADR 0003).
+ * Query port of the Buchung side: handwritten SQL past the aggregates. The rows read exclusively
+ * the <em>frozen</em> columns of the Buchung — no join into the Stammdaten, so that an import does
+ * not change the Auswertung of a past Sprechtag (ADR 0003).
  */
 public interface BuchungQueries {
 
   /**
-   * Alle Buchungen eines Sprechtags, geltende wie stornierte, chronologisch nach Startzeit — die
-   * Grundlage der Auswertung. Stornierte führt sie, damit ihre Angaben auf Verlangen der Familie
-   * entfernt werden können (Issue #129); was davon zählt, entscheidet der Use Case.
+   * All Buchungen of a Sprechtag, those that hold as well as stornierte, chronological by start
+   * time — the basis of the Auswertung. It includes stornierte so that their Angaben can be removed
+   * at the request of the Familie (Issue #129); what of it counts is decided by the use case.
    */
   List<AuswertungRow> buchungenForAuswertung(SprechtagId sprechtag);
 
   /**
-   * Die Buchungen genau dieser Ids, chronologisch — die Menge eines Vorgangs für die
-   * Bestätigungsmail. Unbekannte Ids liefern schlicht keine Zeile.
+   * The Buchungen of exactly these ids, chronological — the set of an operation for the
+   * Buchungsbestätigung mail. Unknown ids simply return no row.
    */
   List<ReceiptRow> receipts(List<BuchungId> buchungen);
 
   /**
-   * Die Belege der aktiven Buchungen dieses Sprechtags — die Grundlage einer Absage. Je Buchung
-   * eine Zeile, nach Empfänger und Uhrzeit sortiert: Der Versand bündelt selbst je Adresse und Kind
-   * (ADR 0007) und muss wissen, welche Buchungen eine Nachricht trägt (Issue #110).
+   * The receipts of the active Buchungen of this Sprechtag — the basis of an Absage. One row per
+   * Buchung, sorted by Empfänger and time of day: the dispatch itself bundles per address and
+   * Schüler (ADR 0007) and has to know which Buchungen a message carries (Issue #110).
    */
   List<ReceiptRow> activeReceipts(SprechtagId sprechtag);
 
   /**
-   * Wie viele Empfänger — je Adresse und Kind (ADR 0007) — {@link #activeReceipts(SprechtagId)}
-   * umfasst, also wie viele Absagen hinausgehen würden.
+   * How many Empfänger — per address and Schüler (ADR 0007) — {@link #activeReceipts(SprechtagId)}
+   * comprises, that is, how many Absagen would go out.
    */
   long countActiveEmpfaenger(SprechtagId sprechtag);
 
   /**
-   * Die Ids der aktiven, noch nicht erinnerten Buchungen dieses Sprechtags — die Kandidaten eines
-   * Scheduler-Laufs (Issue #107). Der Zeitstempel steht an der Buchung, nicht im Read-Modell hier:
-   * Es liefert nur, wen der Scheduler ansehen muss; verbindlich geprüft und gesetzt wird am
-   * Aggregat über {@code Termin.remindBuchung}.
+   * The ids of the active Buchungen of this Sprechtag without an Erinnerung so far — the candidates
+   * of a scheduler run (Issue #107). The timestamp stands at the Buchung, not in the read model
+   * here: it only returns whom the scheduler has to look at; the binding check and setting happens
+   * at the aggregate through {@code Termin.remindBuchung}.
    */
   List<BuchungId> activeBuchungenWithoutErinnerung(SprechtagId sprechtag);
 
   /**
-   * Die Nachrichten dieses Sprechtags, die ihre Familie nicht erreicht haben (Issue #110) — je
-   * Nachricht eine Zeile, nach Zeitpunkt sortiert. Eine Nachricht ist eine Art an einen Empfänger
-   * (Adresse und Kind, ADR 0007) zu einem Zeitpunkt. Zur Liste gehört eine fehlgeschlagene
-   * Zustellung nur, solange sie noch jemanden betrifft: an einer aktiven Buchung oder als
-   * Ausfall-Nachricht (deren Buchung eben dadurch entfallen ist), und nie an einer anonymisierten.
+   * The messages of this Sprechtag that did not reach their Familie (Issue #110) — one row per
+   * message, sorted by point in time. A message is one type to one Empfänger (address and Schüler,
+   * ADR 0007) at one point in time. A fehlgeschlagene Zustellung only belongs to the list as long
+   * as it still concerns someone: at an active Buchung or as an Ausfall message (whose Buchung
+   * became entfallen precisely because of it), and never at an anonymisierte one.
    */
   List<NotReachedRow> notReached(SprechtagId sprechtag);
 
   /**
-   * Je Sprechtag, wie viele Nachrichten {@link #notReached(SprechtagId)} umfasst — gezählt je
-   * Nachricht, nicht je Buchung. Sprechtage ohne solche Nachricht fehlen in der Map.
+   * Per Sprechtag, how many messages {@link #notReached(SprechtagId)} comprises — counted per
+   * message, not per Buchung. Sprechtage without such a message are missing from the map.
    */
   Map<UUID, Integer> notReachedBySprechtag();
 
   /**
-   * Eine Zeile des Terminplans einer Lehrkraft. {@code notiz} und {@code anonymisiertAm} dürfen
-   * {@code null} sein.
+   * A row of the Termin plan of a Lehrkraft. {@code notiz} and {@code anonymisiertAm} may be {@code
+   * null}.
    *
-   * <p>Die {@code buchungId} trägt die Zeile, damit die Oberfläche eine Aktion auf genau diese
-   * Buchung beziehen kann — ohne sie wäre eine Zeile im Terminplan nicht adressierbar.
+   * <p>The row carries the {@code buchungId} so that the user interface can relate an action to
+   * exactly this Buchung — without it a row in the Termin plan would not be addressable.
    *
-   * <p>Name und Kürzel der Lehrkraft stehen mit dabei, obwohl sie in aller Regel auch aus den
-   * Stammdaten kämen: Sie sind der eingefrorene Stand und die einzige Quelle, wenn der Lehrauftrag
-   * inzwischen verschwunden ist.
+   * <p>Name and Kürzel of the Lehrkraft are included although they would usually come from the
+   * Stammdaten as well: they are the frozen state and the only source if the Lehrauftrag has
+   * disappeared in the meantime.
    */
   record AuswertungRow(
       UUID buchungId,
@@ -92,9 +92,9 @@ public interface BuchungQueries {
       LocalDateTime anonymisiertAm) {}
 
   /**
-   * Eine Zeile für den Buchungsbeleg. Trägt die Sprechtag-Id mit, damit der Versand die Kopfdaten
-   * über den Sprechtag-Port holt statt über einen Join, und die Buchungs-Id, damit er melden kann,
-   * welche Buchungen eine Nachricht trug. {@code notiz} darf {@code null} sein.
+   * A row for the receipt of a Buchung. Carries the Sprechtag id along so that the dispatch fetches
+   * the header data through the Sprechtag port instead of through a join, and the Buchung id so
+   * that it can report which Buchungen a message carried. {@code notiz} may be {@code null}.
    */
   record ReceiptRow(
       BuchungId buchung,
@@ -109,9 +109,8 @@ public interface BuchungQueries {
       String klasse) {}
 
   /**
-   * Eine Nachricht, die ihre Familie nicht erreicht hat. {@code elternNamen} sind die
-   * verschiedenen Schreibweisen aller Buchungen, die sie trug — ein Nachtrag für dasselbe Kind kann
-   * den Namen anders schreiben.
+   * A message that did not reach its Familie. {@code elternNames} are the different spellings of
+   * all Buchungen it carried — a Nachtragen for the same Schüler can spell the name differently.
    */
   record NotReachedRow(
       MailType type,

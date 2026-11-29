@@ -1,9 +1,9 @@
 package de.openclassware.elternsprechtag.sprechtag.domain;
 
 /**
- * Ob ein Slot überhaupt angeboten wird. Das ist eine <em>Absicht des Organizers</em> und deshalb
- * gespeichert — anders als „belegt", das aus der Existenz einer aktiven Buchung folgt und keine
- * eigene Spalte mehr hat (ADR 0003, ABDECKUNG.md Z. 230).
+ * Whether a Slot is offered at all. That is an <em>intention of the Organizer</em> and therefore
+ * stored — unlike "vergeben", which follows from the existence of an active Buchung and no longer
+ * has a column of its own (ADR 0003, ABDECKUNG.md Z. 230).
  */
 public enum Availability {
   VERFUEGBAR,

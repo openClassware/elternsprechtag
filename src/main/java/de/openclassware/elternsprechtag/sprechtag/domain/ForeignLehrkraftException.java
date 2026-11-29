@@ -1,9 +1,9 @@
 package de.openclassware.elternsprechtag.sprechtag.domain;
 
 /**
- * Das Buchungsziel nennt eine andere Lehrkraft als der Termin. Kein fachlicher Konflikt, sondern
- * ein widersprüchlicher Auftrag — deshalb ein {@link IllegalArgumentException}, das keine
- * Oberfläche freundlich behandeln muss.
+ * The Buchungsziel names a different Lehrkraft than the Termin. No conflict of the domain, but a
+ * contradictory order — hence an {@link IllegalArgumentException} that no user interface has to
+ * handle kindly.
  */
 public class ForeignLehrkraftException extends IllegalArgumentException {
 

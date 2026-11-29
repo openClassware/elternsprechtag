@@ -6,24 +6,23 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Use Case: einen bestehenden Sprechtag bearbeiten — Formular laden und zurückschreiben.
+ * Use case: edit an existing Sprechtag — load the form and write it back.
  *
- * <p>Was sich dabei noch ändern lässt, entscheidet das Aggregat: Titel, Ort, Hinweistext,
- * Schulkontakt, Erinnerungsvorlauf und Anmeldefrist bis zum Endzustand, Datum, Zeitfenster,
- * Slot-Dauer und Klassen nur im Entwurf. Das Zugangs-Token nie.
+ * <p>What can still be changed in doing so is decided by the aggregate: title, location, notice
+ * text, Schulkontakt, lead time of the Erinnerung and Anmeldefrist until the final state, date,
+ * Zeitfenster, Slotdauer and Klassen only in the Entwurf. The Access-Token never.
  */
 public interface EditSprechtag {
 
-  /** Leeres Optional, wenn der Sprechtag nicht existiert. */
+  /** Empty Optional if the Sprechtag does not exist. */
   Optional<SprechtagForm> loadForm(UUID id);
 
   /**
-   * Schreibt das Formular zurück. Der Status bleibt, wie er ist — gewechselt wird ausschließlich
-   * über die dafür vorgesehenen Use Cases.
+   * Writes the form back. The status stays as it is — it is changed exclusively through the use
+   * cases intended for that.
    *
-   * @throws RahmenFrozenException bei einer Änderung an der Zeitstruktur eines
-   *     veröffentlichten Sprechtags
-   * @throws StatusTransitionException an einem abgesagten oder abgeschlossenen Sprechtag
+   * @throws RahmenFrozenException on a change to the Rahmen of a veröffentlichter Sprechtag
+   * @throws StatusTransitionException on an abgesagter or abgeschlossener Sprechtag
    */
   void edit(UUID id, SprechtagForm form);
 }

@@ -1,15 +1,15 @@
 package de.openclassware.elternsprechtag.sprechtag.domain;
 
 /**
- * Signalisiert den Versuch, die Zeitstruktur eines veröffentlichten Sprechtags zu ändern — Datum,
- * Zeitfenster, Slot-Dauer oder die Liste der teilnehmenden Klassen.
+ * Signals the attempt to change the Rahmen of a veröffentlichter Sprechtag — date, Zeitfenster,
+ * Slotdauer or the list of participating Klassen.
  *
- * <p>Aus genau diesen vier Angaben entstehen beim Veröffentlichen die Termine. Wer sie danach
- * ändert, ändert nur noch die Anzeige: Die Termine bleiben, wo sie sind, die Eltern haben
- * Uhrzeiten in der Hand, die nicht mehr gelten, und eine nachträglich hinzugefügte Klasse bekäme nie
- * Termine (`ABDECKUNG.md` Z. 87–89). Das Einfrieren ist zugleich die Umsetzung der
- * Produktentscheidung, einen Sprechtag nicht zu verschieben (`ABDECKUNG.md` Z. 324 ff.): Wer die
- * Zeiten wirklich ändern muss, sagt ab und legt neu an.
+ * <p>It is from exactly these four Angaben that the Termine come into being at the Veröffentlichen.
+ * Whoever changes them afterwards only changes the display: the Termine stay where they are, the
+ * Eltern hold times of day in their hands that no longer apply, and a Klasse added later would
+ * never get Termine (`ABDECKUNG.md` Z. 87–89). The freezing is at the same time the implementation
+ * of the product decision not to move a Sprechtag (`ABDECKUNG.md` Z. 324 ff.): whoever really has
+ * to change the times has to absagen it and create a new one.
  */
 public class RahmenFrozenException extends RuntimeException {
 

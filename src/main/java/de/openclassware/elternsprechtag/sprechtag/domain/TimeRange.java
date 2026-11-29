@@ -5,21 +5,21 @@ import java.time.LocalTime;
 import java.util.Objects;
 
 /**
- * Die Lage eines Termins auf dem Zeitstrahl — Beginn und Ende, beides Pflicht. Das Ende muss nach
- * dem Beginn liegen; ein Termin ohne Dauer ist keiner.
+ * The position of a Termin on the timeline — start and end, both required. The end must lie after
+ * the start; a Termin without duration is none.
  */
 public record TimeRange(LocalDateTime start, LocalDateTime end) {
 
   public TimeRange {
-    Objects.requireNonNull(start, "beginn");
-    Objects.requireNonNull(end, "ende");
+    Objects.requireNonNull(start, "start");
+    Objects.requireNonNull(end, "end");
     if (!end.isAfter(start)) {
       throw new IllegalArgumentException(
-          "Das Ende muss nach dem Beginn liegen: " + start + " – " + end);
+          "The end must lie after the start: " + start + " – " + end);
     }
   }
 
-  /** Die Uhrzeit des Beginns — das, was die Oberfläche als Slot-Zeit zeigt. */
+  /** The time of day of the start — what the user interface shows as the Slot time. */
   public LocalTime timeOfDay() {
     return start.toLocalTime();
   }

@@ -1,12 +1,12 @@
 package de.openclassware.elternsprechtag.sprechtag.domain;
 
 /**
- * Signalisiert den Versuch, einen Sprechtag zurück auf Entwurf zu nehmen, obwohl bereits gebucht
- * wurde.
+ * Signals the attempt to take a Sprechtag back to Entwurf although a Buchung has already been made.
  *
- * <p>Der Rückweg löscht die materialisierten Termine — mit Buchungen daran wäre das stiller
- * Datenverlust, und die betroffenen Familien erführen nie davon. Wer einen gebuchten Sprechtag nicht
- * mehr halten kann, sagt ihn ab: Dieser Weg benachrichtigt (`ABDECKUNG.md` Z. 92).
+ * <p>The way back deletes the created Termine — with Buchungen on them that would be a silent loss
+ * of data, and the affected Familien would never learn of it. Whoever can no longer hold a
+ * Sprechtag with Buchungen has to absagen it: that way sends Benachrichtigungen (`ABDECKUNG.md` Z.
+ * 92).
  */
 public class SprechtagHasBuchungenException extends RuntimeException {
 

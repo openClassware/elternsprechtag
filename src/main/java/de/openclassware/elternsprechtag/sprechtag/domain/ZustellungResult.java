@@ -1,9 +1,9 @@
 package de.openclassware.elternsprechtag.sprechtag.domain;
 
 /**
- * Was der Versand über eine Nachricht weiß. {@link #ABGESCHICKT} heißt: Der Mailserver hat sie
- * angenommen — nicht, dass sie angekommen ist. Ein Rückläufer Minuten später erreicht das Produkt
- * nicht (Issue #110, Bounce-Auswertung „darf fehlen").
+ * What the dispatch knows about a message. {@link #ABGESCHICKT} means: the mail server has accepted
+ * it — not that it has arrived. A bounce minutes later does not reach the product (Issue #110,
+ * evaluation of bounces "darf fehlen").
  */
 public enum ZustellungResult {
   ABGESCHICKT,

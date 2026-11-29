@@ -6,37 +6,37 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Use Case: Sammelaktion „Lehrkraft fällt aus" (Issue #156) — der Organizer lässt einen oder
- * mehrere Termine einer Lehrkraft an einem veröffentlichten Sprechtag entfallen. Eine daran
- * hängende aktive Buchung wird mit-storniert, ihre Familie in einer Mail benachrichtigt.
+ * Use case: bulk action "Lehrkraft fällt aus" (Issue #156) — the Organizer marks one or several
+ * Termine of a Lehrkraft at a veröffentlichter Sprechtag as entfallen. An active Buchung hanging on
+ * one is storniert along with it, its Familie gets a Benachrichtigung in one mail.
  *
- * <p>Der Baustein ist der <b>Termin</b>, nicht die Lehrkraft: {@link #recordAusfall} nimmt eine
- * Liste von Termin-Ids entgegen und prüft keine Lehrkraft-Zugehörigkeit. „Lehrkraft fällt aus" ist
- * die Erzählung des Ausfall-Dialogs über eine Terminauswahl, nicht der Vertrag dieses Ports.
+ * <p>The building block is the <b>Termin</b>, not the Lehrkraft: {@link #recordAusfall} takes a
+ * list of Termin ids and checks no affiliation to a Lehrkraft. "Lehrkraft fällt aus" is the story
+ * the Ausfall dialog tells about a selection of Termine, not the contract of this port.
  */
 public interface RecordAusfall {
 
   /**
-   * Das Angebot des Ausfall-Dialogs: alle Slots dieser Lehrkraft an diesem Sprechtag, chronologisch,
-   * und ob die Familien nach dem Ausfall selbst neu buchen können. Ein Read-Modell wie {@code
-   * Buchungsoptionen}: Es darf veraltet sein, die Entscheidung fällt erneut am Aggregat.
+   * The offer of the Ausfall dialog: all Slots of this Lehrkraft at this Sprechtag, chronological,
+   * and whether the Familien can make a new Buchung themselves after the Ausfall. A read model like
+   * {@code ViewBuchungOptions}: it may be outdated, the decision is made anew at the aggregate.
    */
   Offer offer(UUID sprechtagId, UUID lehrkraftId);
 
   /**
-   * Lässt die genannten Termine entfallen. Bereits entfallene Termine werden still übersprungen,
-   * ein einzelner scheiternder Termin stoppt den Lauf nicht — die übrigen bleiben festgeschrieben.
-   * Der Versand der Ausfall-Mail läuft nach Commit und asynchron; dieser Aufruf wartet nicht darauf.
+   * Marks the named Termine as entfallen. Already entfallene Termine are silently skipped, a single
+   * failing Termin does not stop the run — the others stay committed. The dispatch of the Ausfall
+   * mail runs after the commit and asynchronously; this call does not wait for it.
    *
-   * @return die Anzahl tatsächlich entfallener Termine und der benachrichtigten Adressen — das
-   *     echte Ergebnis, nicht die Größe der Auswahl
-   * @throws SprechtagNotVeroeffentlichtException wenn der Sprechtag der Termine nicht
-   *     veröffentlicht ist. Die Prüfung liegt hier und nicht nur in der Oberfläche: Die
-   *     Auswertungs-Route ist per URL für jeden Sprechtag-Status erreichbar
+   * @return the number of Termine actually entfallen and of the notified addresses — the real
+   *     result, not the size of the selection
+   * @throws SprechtagNotVeroeffentlichtException if the Sprechtag of the Termine is not
+   *     veröffentlicht. The check lies here and not only in the user interface: the Auswertung
+   *     route is reachable by URL for every Sprechtag status
    */
   Result recordAusfall(List<UUID> terminIds);
 
-  /** Zustand eines Slots aus Sicht der Ausfall-Sammelaktion. */
+  /** State of a Slot from the point of view of the Ausfall bulk action. */
   enum SlotState {
     BUCHBAR,
     VERGEBEN,
@@ -44,10 +44,10 @@ public interface RecordAusfall {
   }
 
   /**
-   * Ein Slot im Ausfall-Dialog. {@code schuelerName}, {@code elternName} und
-   * {@code empfaengerSchluessel} sind nur bei {@link SlotState#VERGEBEN} gesetzt, sonst
-   * {@code null}. Der Empfänger-Schlüssel steht für Adresse und Kind (ADR 0007) und wird nicht angezeigt — er
-   * dient nur der lokalen Zählung betroffener Kinder im Auswahl-Modell des Dialogs.
+   * A Slot in the Ausfall dialog. {@code schuelerName}, {@code elternName} and {@code
+   * empfaengerKey} are only set at {@link SlotState#VERGEBEN}, otherwise {@code null}. The
+   * Empfänger key stands for address and Schüler (ADR 0007) and is not displayed — it only serves
+   * the local counting of affected Schüler in the selection model of the dialog.
    */
   record SlotRow(
       UUID terminId,
@@ -58,9 +58,9 @@ public interface RecordAusfall {
       String empfaengerKey) {}
 
   /**
-   * Was der Ausfall-Dialog zeigt. {@code nachbuchbar} heißt: Der Sprechtag nimmt jetzt noch
-   * Elternbuchungen an — die Ausfall-Mail trägt dann den Elternlink (Issue #109). Danach vergibt das
-   * Sekretariat Ersatztermine über den Nachtrag.
+   * What the Ausfall dialog shows. {@code nachbuchbar} means: the Sprechtag still accepts
+   * Elternbuchungen now — the Ausfall mail then carries the Zugangs-Link (Issue #109). After that
+   * the school office assigns replacement Termine through the Nachtragen.
    */
   record Offer(List<SlotRow> slots, boolean nachbuchbar) {
 
@@ -69,6 +69,6 @@ public interface RecordAusfall {
     }
   }
 
-  /** Wie viele Termine tatsächlich entfallen sind und wie viele Adressen benachrichtigt wurden. */
+  /** How many Termine have actually become entfallen and how many addresses were notified. */
   record Result(int entfalleneTermine, int notifiedEmpfaenger) {}
 }

@@ -9,8 +9,8 @@ import java.time.LocalTime;
 import org.junit.jupiter.api.Test;
 
 /**
- * Der Wertebereich der Anmeldefrist (Issue #122): 0 bis 28 Tage vor dem Sprechtag. Die Obergrenze
- * fängt den Tippfehler ab — 40 statt 4 schlösse die Anmeldung wochenlang vorher.
+ * The value range of the Anmeldefrist (Issue #122): 0 to 28 days before the Sprechtag. The upper
+ * limit catches the typing error — 40 instead of 4 would close the Anmeldung weeks too early.
  */
 class AnmeldefristTest {
 
@@ -39,7 +39,7 @@ class AnmeldefristTest {
         .isInstanceOf(IllegalArgumentException.class);
   }
 
-  /** Dieselbe Grenze, an der die Formularvalidierung fragt, bevor der Konstruktor wirft. */
+  /** The same limit the form validation asks at before the constructor throws. */
   @Test
   void isAllowed_followsTheConstructor() {
     assertThat(Anmeldefrist.isAllowed(0)).isTrue();
@@ -58,7 +58,7 @@ class AnmeldefristTest {
     assertThat(Anmeldefrist.ofDays(4).lastDayFor(DATE)).isEqualTo(LocalDate.of(2026, 3, 20));
   }
 
-  /** Ab 1 zählt der letzte Tag ganz — der Schluss ist die Mitternacht danach. */
+  /** From 1 on, the last day counts in full — the Anmeldeschluss is the midnight after it. */
   @Test
   void fromOneDay_anmeldungClosesAtTheEndOfTheLastDay() {
     assertThat(Anmeldefrist.ofDays(4).anmeldeschlussFor(DATE, START))
@@ -67,7 +67,10 @@ class AnmeldefristTest {
         .isEqualTo(DATE.atStartOfDay());
   }
 
-  /** Issue #118 — bei 0 stünden sonst am Tag selbst Slots zur Wahl, die schon begonnen haben. */
+  /**
+   * Issue #118 — at 0, Slots that have already started would otherwise be selectable on the day
+   * itself.
+   */
   @Test
   void atZero_anmeldungClosesAtTheStart() {
     assertThat(Anmeldefrist.ofDays(0).anmeldeschlussFor(DATE, START))

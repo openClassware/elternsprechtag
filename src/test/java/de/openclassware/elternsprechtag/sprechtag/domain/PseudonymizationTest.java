@@ -5,7 +5,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import org.junit.jupiter.api.Test;
 
-/** Die Ersatzwerte eines Anonymisierungslaufs (Issue #126) — Feldkennung, Seed, laufende Nummer. */
+/**
+ * The replacement values of an Anonymisierung run (Issue #126) — field identifier, seed, running
+ * number.
+ */
 class PseudonymizationTest {
 
   private static final String EMAIL = "anonym@schule.example";
@@ -20,7 +23,7 @@ class PseudonymizationTest {
         .isEqualTo(new Familie("Eltern-ab12-002", "Schueler-ab12-002", EMAIL));
   }
 
-  /** Über 999 hinaus wächst die Nummer einfach weiter, statt umzubrechen. */
+  /** Beyond 999 the number simply goes on growing instead of wrapping around. */
   @Test
   void beyondThreeDigits_numberStaysUnique() {
     Pseudonymization run = Pseudonymization.withSeed("ab12", EMAIL);
@@ -43,7 +46,10 @@ class PseudonymizationTest {
         .isInstanceOf(IllegalArgumentException.class);
   }
 
-  /** Die Adresse ist Betriebseinstellung — leer eingestellt, soll der Lauf gar nicht erst beginnen. */
+  /**
+   * The address is an operating setting — set to empty, the run should not start in the first
+   * place.
+   */
   @Test
   void withoutEmailThereIsNoRun() {
     assertThatThrownBy(() -> Pseudonymization.create(" "))

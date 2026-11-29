@@ -10,31 +10,32 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * Ein Sprechtag — Aggregat-Wurzel über seinen Lebenszyklus und seine Zeitstruktur.
+ * A Sprechtag — aggregate root over its lifecycle and its Rahmen.
  *
- * <p>Die Termine gehören <em>nicht</em> dazu, obwohl sie hier entstehen: Ein Lock über alle rund 600
- * Termine eines Sprechtags würde jede buchende Familie serialisieren, deshalb ist {@link Termin}
- * eine eigene Wurzel (ADR 0003). Der Sprechtag rechnet nur aus, welche Slots es gibt; herstellen tut
- * sie der Materialisierungs-Use-Case.
+ * <p>The Termine do <em>not</em> belong to it, although they come into being here: a lock over all
+ * roughly 600 Termine of a Sprechtag would serialize every Familie making a Buchung, therefore
+ * {@link Termin} is a root of its own (ADR 0003). The Sprechtag only calculates which Slots there
+ * are; producing them is done by the use case that creates the Termine.
  *
- * <p>Die tragende Invariante ist das <b>Einfrieren der Zeitstruktur</b>: Datum, Zeitfenster,
- * Slot-Dauer und Klassenliste sind ab {@link SprechtagStatus#VEROEFFENTLICHT} unveränderlich, weil
- * genau aus ihnen die Termine berechnet wurden. Titel, Ort, Hinweistext und Schulkontakt bleiben
- * änderbar — sie beschreiben den Sprechtag, sie bestimmen ihn nicht.
+ * <p>The supporting invariant is the <b>freezing of the Rahmen</b>: date, Zeitfenster, Slotdauer
+ * and list of Klassen are immutable from {@link SprechtagStatus#VEROEFFENTLICHT} on, because the
+ * Termine were calculated from exactly these. Title, location, notice text and Schulkontakt stay
+ * changeable — they describe the Sprechtag, they do not determine it.
  *
- * <p>Das <b>Zugangs-Token</b> entsteht mit dem Entwurf und ändert sich nie: Ein einmal verteilter
- * Link bleibt gültig, solange es den Sprechtag gibt. Ein neu gewürfeltes Token ließe alle verteilten
- * Links ins Leere laufen, ohne dass die Eltern erfahren, warum (`ABDECKUNG.md`, #117).
+ * <p>The <b>Access-Token</b> comes into being with the Entwurf and never changes: a link once
+ * distributed stays valid as long as the Sprechtag exists. A newly rolled token would let all
+ * distributed links lead nowhere without the Eltern learning why (`ABDECKUNG.md`, #117).
  *
- * <p>Die Klassen stehen als {@link KlasseId} darin; die Klasse selbst gehört der Schulorganisation.
+ * <p>The Klassen stand in it as {@link KlasseId}; the Klasse itself belongs to the
+ * Schulorganisation.
  */
 public final class Sprechtag extends AggregateRoot {
 
   private final SprechtagId id;
 
   /**
-   * Der Stand des optimistischen Sperrens, wie er geladen wurde. {@code 0} heißt „noch nie
-   * gespeichert". Das Aggregat zählt nicht selbst hoch — das tut der Persistenz-Adapter (ADR 0004).
+   * The state of the optimistic locking as it was loaded. {@code 0} means "never saved yet". The
+   * aggregate does not count up itself — the persistence adapter does that (ADR 0004).
    */
   private final long version;
 
@@ -53,7 +54,7 @@ public final class Sprechtag extends AggregateRoot {
   private ErinnerungLeadTime erinnerungLeadTime;
   private Anmeldefrist anmeldefrist;
 
-  /** Wann die Buchungen dieses Sprechtags anonymisiert wurden; {@code null} heißt: noch nicht. */
+  /** When the Buchungen of this Sprechtag were anonymisiert; {@code null} means: not yet. */
   private LocalDateTime anonymisiertAm;
 
   private Sprechtag(
@@ -79,19 +80,19 @@ public final class Sprechtag extends AggregateRoot {
     this.description = description;
     this.schulkontakt = Objects.requireNonNull(schulkontakt, "schulkontakt");
     this.accessToken = Objects.requireNonNull(accessToken, "accessToken");
-    this.date = Objects.requireNonNull(date, "datum");
+    this.date = Objects.requireNonNull(date, "date");
     this.zeitfenster = Objects.requireNonNull(zeitfenster, "zeitfenster");
     this.slotdauer = Objects.requireNonNull(slotdauer, "slotdauer");
     this.klassen = new ArrayList<>(Objects.requireNonNull(klassen, "klassen"));
     this.status = Objects.requireNonNull(status, "status");
-    this.erinnerungLeadTime = Objects.requireNonNull(erinnerungLeadTime, "erinnerungsVorlauf");
+    this.erinnerungLeadTime = Objects.requireNonNull(erinnerungLeadTime, "erinnerungLeadTime");
     this.anmeldefrist = Objects.requireNonNull(anmeldefrist, "anmeldefrist");
     this.anonymisiertAm = anonymisiertAm;
   }
 
   /**
-   * Ein frischer Entwurf. Nur so entsteht ein Sprechtag — jeder beginnt als Entwurf, mit eigenem
-   * Zugangs-Token.
+   * A fresh Entwurf. A Sprechtag only comes into being this way — every one starts as an Entwurf,
+   * with its own Access-Token.
    */
   public static Sprechtag createEntwurf(
       String title,
@@ -123,10 +124,10 @@ public final class Sprechtag extends AggregateRoot {
   }
 
   /**
-   * Setzt einen gespeicherten Sprechtag unverändert wieder zusammen — für den Persistenz-Adapter.
-   * Prüft keine Übergänge und meldet kein Ereignis.
+   * Puts a stored Sprechtag back together unchanged — for the persistence adapter. Checks no
+   * transitions and raises no domain event.
    *
-   * @param anonymisiertAm darf {@code null} sein — dann ist noch nicht anonymisiert worden
+   * @param anonymisiertAm may be {@code null} — then it has not been anonymisiert yet
    */
   public static Sprechtag reconstitute(
       SprechtagId id,
@@ -163,15 +164,15 @@ public final class Sprechtag extends AggregateRoot {
   }
 
   /**
-   * Ändert, was den Sprechtag beschreibt. Bleibt nach dem Veröffentlichen erlaubt (`ABDECKUNG.md`
-   * Z. 90) — ein korrigierter Raum oder ein ergänzter Hinweis erreicht die Eltern über denselben
-   * Link. Das Zugangs-Token geht bewusst nicht mit — es ändert sich nie (#117).
+   * Changes what describes the Sprechtag. Stays allowed after the Veröffentlichen (`ABDECKUNG.md`
+   * Z. 90) — a corrected room or an added notice reaches the Eltern through the same link. The
+   * Access-Token deliberately does not go along — it never changes (#117).
    *
-   * @throws StatusTransitionException an einem abgesagten oder abgeschlossenen Sprechtag
+   * @throws StatusTransitionException on an abgesagter or abgeschlossener Sprechtag
    */
   public void changeDetails(
       String title, String location, String description, Schulkontakt schulkontakt) {
-    requireOpen("bearbeitet");
+    requireOpen("be edited");
     this.title = requiredTitle(title);
     this.location = location;
     this.description = description;
@@ -179,78 +180,76 @@ public final class Sprechtag extends AggregateRoot {
   }
 
   /**
-   * Ändert den Erinnerungsvorlauf. Nicht Teil der Zeitstruktur — er verschiebt keinen Termin und
-   * macht keine Buchung ungültig — und bleibt deshalb auch nach dem Veröffentlichen änderbar
-   * (ADR 0006). Eine Änderung wirkt erst ab dem nächsten Lauf des Erinnerungs-Schedulers (#107).
+   * Changes the lead time of the Erinnerung. Not part of the Rahmen — it moves no Termin and makes
+   * no Buchung invalid — and therefore stays changeable after the Veröffentlichen (ADR 0006). A
+   * change only takes effect from the next run of the Erinnerung scheduler (#107).
    *
-   * @throws StatusTransitionException an einem abgesagten oder abgeschlossenen Sprechtag
+   * @throws StatusTransitionException on an abgesagter or abgeschlossener Sprechtag
    */
   public void changeErinnerungLeadTime(ErinnerungLeadTime erinnerungLeadTime) {
-    requireOpen("in seinem Erinnerungsvorlauf geändert");
-    this.erinnerungLeadTime = Objects.requireNonNull(erinnerungLeadTime, "erinnerungsVorlauf");
+    requireOpen("change its Erinnerung lead time");
+    this.erinnerungLeadTime = Objects.requireNonNull(erinnerungLeadTime, "erinnerungLeadTime");
   }
 
   /**
-   * Ändert die Anmeldefrist. Nicht Teil der Zeitstruktur — sie erzeugt keinen Termin und macht
-   * keine Buchung ungültig — und bleibt deshalb wie der Erinnerungsvorlauf auch nach dem
-   * Veröffentlichen änderbar, ausdrücklich auch, um eine abgelaufene Frist wieder zu öffnen
-   * (Issue #122).
+   * Changes the Anmeldefrist. Not part of the Rahmen — it creates no Termin and makes no Buchung
+   * invalid — and therefore stays changeable after the Veröffentlichen like the lead time of the
+   * Erinnerung, expressly also in order to reopen an expired Anmeldefrist (Issue #122).
    *
-   * @throws StatusTransitionException an einem abgesagten oder abgeschlossenen Sprechtag
+   * @throws StatusTransitionException on an abgesagter or abgeschlossener Sprechtag
    */
   public void changeAnmeldefrist(Anmeldefrist anmeldefrist) {
-    requireOpen("in seiner Anmeldefrist geändert");
+    requireOpen("change its Anmeldefrist");
     this.anmeldefrist = Objects.requireNonNull(anmeldefrist, "anmeldefrist");
   }
 
   /**
-   * Ob der Elternlink jetzt eine Buchung annimmt: veröffentlicht und der {@link #anmeldeschluss()}
-   * noch nicht erreicht. Die eine Stelle, an der das entschieden wird; der Organizer-Nachtrag fragt
-   * hier bewusst nicht, er bleibt bis zum Abschluss offen.
+   * Whether the Zugangs-Link accepts a Buchung now: veröffentlicht and the {@link
+   * #anmeldeschluss()} not reached yet. The one place where this is decided; the Nachtragen by the
+   * Organizer deliberately does not ask here, it stays open until the Abschluss.
    *
-   * <p>Weil der Anmeldeschluss spätestens der Beginn des Sprechtags ist, steht über den Elternlink
-   * nie ein Slot zur Wahl, der schon begonnen hat (Issue #118) — eine Zeitprüfung je Slot braucht es
-   * deshalb nicht.
+   * <p>Because the Anmeldeschluss is at the latest the start of the Sprechtag, a Slot that has
+   * already started is never selectable through the Zugangs-Link (Issue #118) — a time check per
+   * Slot is therefore not needed.
    */
   public boolean acceptsElternBuchungen(LocalDateTime now) {
     return status == SprechtagStatus.VEROEFFENTLICHT && now.isBefore(anmeldeschluss());
   }
 
   /**
-   * Das Gegenstück zu {@link #acceptsElternBuchungen} für den veröffentlichten Sprechtag: Der
-   * {@link #anmeldeschluss()} ist erreicht (Issue #123). Eine Endzeit-Prüfung gibt es
-   * hier bewusst nicht — auch nach dem Sprechtag bleibt es dabei, bis {@link
-   * #abschliessenIfPast} ihn abschließt. Entwurf, abgesagt und abgeschlossen sind nie „Anmeldung
-   * beendet".
+   * The counterpart of {@link #acceptsElternBuchungen} for the veröffentlichter Sprechtag: the
+   * {@link #anmeldeschluss()} has been reached (Issue #123). There is deliberately no check of the
+   * end time here — it stays that way even after the Sprechtag, until {@link #abschliessenIfPast}
+   * closes it. Entwurf, abgesagt and abgeschlossen are never "Anmeldung beendet".
    */
   public boolean isAnmeldungBeendet(LocalDateTime now) {
     return status == SprechtagStatus.VEROEFFENTLICHT && !now.isBefore(anmeldeschluss());
   }
 
   /**
-   * Legt die Zeitstruktur fest: Datum, Zeitfenster, Slot-Dauer und teilnehmende Klassen.
+   * Defines the Rahmen: date, Zeitfenster, Slotdauer and participating Klassen.
    *
-   * <p>Nur im Entwurf. Ein <em>unveränderter</em> Aufruf ist überall zulässig — die Oberfläche
-   * schickt beim Speichern immer das ganze Formular, und das Einfrieren richtet sich gegen
-   * Änderungen, nicht gegen das Wiedervorlegen desselben Standes.
+   * <p>Only in the Entwurf. An <em>unchanged</em> call is permitted everywhere — the user interface
+   * always sends the whole form when saving, and the freezing is directed against changes, not
+   * against submitting the same state again.
    *
-   * @throws RahmenFrozenException wenn sich nach dem Veröffentlichen etwas daran ändern
-   *     soll
+   * @throws RahmenFrozenException if something about it is to change after the Veröffentlichen
    */
   public void defineRahmen(
       LocalDate date, Zeitfenster zeitfenster, Slotdauer slotdauer, List<KlasseId> klassen) {
-    Objects.requireNonNull(date, "datum");
+    Objects.requireNonNull(date, "date");
     Objects.requireNonNull(zeitfenster, "zeitfenster");
     Objects.requireNonNull(slotdauer, "slotdauer");
     Objects.requireNonNull(klassen, "klassen");
     if (isSameRahmen(date, zeitfenster, slotdauer, klassen)) {
       return;
     }
-    requireOpen("in seiner Zeitstruktur geändert");
+    requireOpen("change its Rahmen");
     if (status != SprechtagStatus.ENTWURF) {
       throw new RahmenFrozenException(
-          "Datum, Zeitfenster, Slot-Dauer und Klassen liegen ab dem Veröffentlichen fest — die "
-              + "Termine sind daraus entstanden. Wer sie ändern muss, sagt ab und legt neu an.");
+          "Date, Zeitfenster, Slotdauer and Klassen are fixed from the Veröffentlichen on — the "
+              + "Termine came into being from them. Whoever has to change them has to absagen and "
+              + "create a new one.");
     }
     this.date = date;
     this.zeitfenster = zeitfenster;
@@ -261,33 +260,36 @@ public final class Sprechtag extends AggregateRoot {
 
   private boolean isSameRahmen(
       LocalDate date, Zeitfenster zeitfenster, Slotdauer slotdauer, List<KlasseId> klassen) {
-    // Die Klassenliste ist fachlich eine Menge; ihre Reihenfolge steht nirgends und ist deshalb
-    // auch keine Änderung.
+    // To the domain the list of Klassen is a set; its order is recorded nowhere and is therefore no
+    // change either.
     return this.date.equals(date)
         && this.zeitfenster.equals(zeitfenster)
         && this.slotdauer.equals(slotdauer)
         && new LinkedHashSet<>(this.klassen).equals(new LinkedHashSet<>(klassen));
   }
 
-  /** Gibt den Sprechtag für die Eltern frei und meldet {@link SprechtagVeroeffentlicht}. */
+  /** Releases the Sprechtag for the Eltern and raises {@link SprechtagVeroeffentlicht}. */
   public void veroeffentlichen() {
     changeStatusTo(SprechtagStatus.VEROEFFENTLICHT);
     raise(new SprechtagVeroeffentlicht(id));
   }
 
-  /** Sagt den Sprechtag ab und meldet {@link SprechtagAbgesagt}; daran hängt der Elternversand. */
+  /**
+   * Carries out the Absage of the Sprechtag and raises {@link SprechtagAbgesagt}; the dispatch to
+   * the Eltern hangs on it.
+   */
   public void absagen() {
     changeStatusTo(SprechtagStatus.ABGESAGT);
     raise(new SprechtagAbgesagt(id));
   }
 
   /**
-   * Schließt den Sprechtag ab, sobald seine Endzeit verstrichen ist — der Tagesjob (Issue #124).
-   * Das ist der einzige Weg nach {@link SprechtagStatus#ABGESCHLOSSEN}: Der Abschluss ist eine
-   * Tatsache, kein Handgriff — und braucht deshalb auch keinen Rückweg (#166).
+   * Closes the Sprechtag (abschließen) as soon as its end time has passed — the daily job (Issue
+   * #124). That is the only way to {@link SprechtagStatus#ABGESCHLOSSEN}: the Abschluss is a fact,
+   * not a manual action — and therefore needs no way back either (#166).
    *
-   * @param jetzt der Zeitpunkt, gegen den die Endzeit geprüft wird
-   * @return ob der Sprechtag dabei abgeschlossen wurde
+   * @param now the point in time the end time is checked against
+   * @return whether the Sprechtag was abgeschlossen in doing so
    */
   public boolean abschliessenIfPast(LocalDateTime now) {
     if (status != SprechtagStatus.VEROEFFENTLICHT || !endTime().isBefore(now)) {
@@ -298,13 +300,14 @@ public final class Sprechtag extends AggregateRoot {
   }
 
   /**
-   * Ob die Buchungen dieses Sprechtags jetzt zu anonymisieren sind (Issue #126): Die {@link
-   * Aufbewahrungsfrist} ist ab der {@link #endTime()} verstrichen, und anonymisiert wurde noch
-   * nicht. Der Status zählt nicht — auch ein abgesagter Sprechtag hat Buchungen getragen, und ob der
-   * Abschluss-Lauf einmal ausgefallen ist, ändert an der Frist nichts.
+   * Whether the Buchungen of this Sprechtag are to be anonymisiert now (Issue #126): the {@link
+   * Aufbewahrungsfrist} has passed, counted from the {@link #endTime()}, and they have not been
+   * anonymisiert yet. The status does not count — an abgesagter Sprechtag has carried Buchungen
+   * too, and whether the Abschluss run failed to happen once changes nothing about the
+   * Aufbewahrungsfrist.
    *
-   * <p>Einzige Ausnahme ist der Entwurf: Er hat nie Buchungen getragen und bleibt änderbar. Ein
-   * Vermerk an ihm überlebte ein neues Datum und hielte den Lauf später von echten Buchungen fern.
+   * <p>The only exception is the Entwurf: it has never carried Buchungen and stays changeable. A
+   * record on it would survive a new date and would later keep the run away from real Buchungen.
    */
   public boolean isAnonymisierungDue(Aufbewahrungsfrist aufbewahrungsfrist, LocalDateTime now) {
     return status != SprechtagStatus.ENTWURF
@@ -313,12 +316,12 @@ public final class Sprechtag extends AggregateRoot {
   }
 
   /**
-   * Vermerkt, dass die Buchungen dieses Sprechtags anonymisiert sind. Der Use Case ruft das erst,
-   * <em>nachdem</em> er jeden Termin anonymisiert und gespeichert hat — bricht er vorher ab, bleibt
-   * der Sprechtag fällig und der nächste Lauf wiederholt ihn.
+   * Records that the Buchungen of this Sprechtag are anonymisiert. The use case only calls this
+   * <em>after</em> it has anonymisiert and saved every Termin — if it aborts before that, the
+   * Sprechtag stays due and the next run repeats it.
    *
-   * @return ob der Vermerk gesetzt wurde; {@code false}, wenn {@link #isAnonymisierungDue}
-   *     nicht zutrifft — ein schon gesetzter Zeitpunkt bleibt stehen
+   * @return whether the record was set; {@code false} if {@link #isAnonymisierungDue} does not hold
+   *     — a point in time already set stays
    */
   public boolean recordAnonymisierung(Aufbewahrungsfrist aufbewahrungsfrist, LocalDateTime now) {
     if (!isAnonymisierungDue(aufbewahrungsfrist, now)) {
@@ -329,53 +332,54 @@ public final class Sprechtag extends AggregateRoot {
   }
 
   /**
-   * Nimmt die Veröffentlichung zurück — für den zu früh veröffentlichten Sprechtag (`ABDECKUNG.md`
-   * Z. 91). Die materialisierten Termine verlieren damit ihre Grundlage; sie zu entfernen ist Sache
-   * des Use Case.
+   * Takes the Veröffentlichung back — for the Sprechtag that was veröffentlicht too early
+   * (`ABDECKUNG.md` Z. 91). The created Termine thereby lose their basis; removing them is up to
+   * the use case.
    *
-   * <p>Ob gebucht wurde, weiß der Sprechtag nicht — das steht in den Termin-Aggregaten. Die Antwort
-   * kommt deshalb als Parameter herein; über die Folge entscheidet das Aggregat.
+   * <p>Whether a Buchung was made the Sprechtag does not know — that stands in the Termin
+   * aggregates. The answer therefore comes in as a parameter; the aggregate decides on the
+   * consequence.
    *
-   * @param wurdeGebucht ob an diesem Sprechtag jemals gebucht wurde — auch eine inzwischen
-   *     stornierte Buchung zählt: Benachrichtigt wurde trotzdem
-   * @throws SprechtagHasBuchungenException wenn gebucht wurde; dann führt nur die Absage weiter
+   * @param wasGebucht whether a Buchung was ever made at this Sprechtag — a Buchung storniert in
+   *     the meantime counts too: the Benachrichtigung went out all the same
+   * @throws SprechtagHasBuchungenException if a Buchung was made; then only the Absage leads on
    */
   public void revertToEntwurf(boolean wasGebucht) {
     if (wasGebucht) {
       throw new SprechtagHasBuchungenException(
-          "An diesem Sprechtag wurde bereits gebucht. Er lässt sich nicht mehr zum Entwurf "
-              + "zurücknehmen — wer ihn nicht halten kann, sagt ihn ab; dann erfahren die Eltern "
-              + "davon.");
+          "A Buchung has already been made at this Sprechtag. It can no longer be taken back "
+              + "to Entwurf — whoever cannot hold it has to absagen it; then the Eltern learn of "
+              + "it.");
     }
     changeStatusTo(SprechtagStatus.ENTWURF);
   }
 
   /**
-   * Prüft, ob sich dieser Sprechtag löschen lässt — nur als Entwurf (#132). Entfernen tut ihn der
-   * Use Case.
+   * Checks whether this Sprechtag can be gelöscht — only as an Entwurf (#132). Removing it is done
+   * by the use case.
    *
-   * <p>Eine Frage nach Buchungen braucht es dafür nicht: Termine entstehen erst beim
-   * Veröffentlichen, und der Rückweg zum Entwurf gelingt nur, wenn nie gebucht wurde — er verwirft
-   * die Termine dabei. Ein Entwurf hat also nie eine Buchung getragen.
+   * <p>It takes no question about Buchungen: Termine only come into being at the Veröffentlichen,
+   * and the way back to the Entwurf only succeeds if no Buchung was ever made — it discards the
+   * Termine in doing so. So an Entwurf has never carried a Buchung.
    *
-   * @throws SprechtagNotLoeschbarException wenn der Sprechtag kein Entwurf ist
+   * @throws SprechtagNotLoeschbarException if the Sprechtag is not an Entwurf
    */
   public void requireLoeschbar() {
     if (status != SprechtagStatus.ENTWURF) {
       throw new SprechtagNotLoeschbarException(
-          "Nur ein Entwurf lässt sich löschen, dieser Sprechtag ist "
+          "Only an Entwurf can be gelöscht, this Sprechtag is "
               + status
-              + ". Wer einen veröffentlichten Sprechtag nicht halten kann, sagt ihn ab.");
+              + ". Whoever cannot hold a veröffentlichter Sprechtag has to absagen it.");
     }
   }
 
   /**
-   * Die Zeiträume der Gespräche, wie sie beim Veröffentlichen materialisiert werden — je Slot einer,
-   * chronologisch. Ein Rest-Slot, der nicht mehr voll ins Zeitfenster passt, entfällt
+   * The time ranges of the conversations as they are created at the Veröffentlichen — one per Slot,
+   * chronological. A remaining Slot that no longer fully fits into the Zeitfenster is dropped
    * (`ABDECKUNG.md` Z. 96).
    *
-   * <p>Die Rechnung steht hier und nicht im Use Case: Sie ist die eigentliche Bedeutung von Datum,
-   * Zeitfenster und Slot-Dauer — und der Grund, warum diese drei danach festliegen.
+   * <p>The calculation stands here and not in the use case: it is the actual meaning of date,
+   * Zeitfenster and Slotdauer — and the reason why these three are fixed afterwards.
    */
   public List<TimeRange> slots() {
     List<TimeRange> slots = new ArrayList<>();
@@ -391,10 +395,10 @@ public final class Sprechtag extends AggregateRoot {
   }
 
   /**
-   * Eine Kopie als frischer Entwurf — gleiche Zeitstruktur und Beschreibung, eigenes Zugangs-Token.
-   * Das Token muss neu sein: Zwei Sprechtage am selben Link wären für die Eltern einer — {@link
-   * #createEntwurf} würfelt es. Die Anmeldefrist geht unverändert mit — relativ zum Datum gespeichert,
-   * passt sie zu jedem neuen.
+   * A copy as a fresh Entwurf — same Rahmen and description, its own Access-Token. The token must
+   * be new: two Sprechtage at the same link would be one to the Eltern — {@link #createEntwurf}
+   * rolls it. The Anmeldefrist goes along unchanged — stored relative to the date, it fits any new
+   * one.
    */
   public Sprechtag duplicate() {
     return createEntwurf(
@@ -412,23 +416,23 @@ public final class Sprechtag extends AggregateRoot {
 
   private void changeStatusTo(SprechtagStatus target) {
     if (!status.allowedTransitions().contains(target)) {
-      throw new StatusTransitionException("Ungültiger Statusübergang: " + status + " -> " + target);
+      throw new StatusTransitionException("Invalid status transition: " + status + " -> " + target);
     }
     status = target;
   }
 
-  /** Ein Endzustand ist endgültig: Von hier aus wird weder geändert noch weitergeschaltet. */
+  /** A final state is final: from here on there is neither a change nor a further transition. */
   private void requireOpen(String action) {
     if (status.isFinalState()) {
       throw new StatusTransitionException(
-          "Ein Sprechtag im Status " + status + " wird nicht mehr " + action + ".");
+          "A Sprechtag in status " + status + " can no longer " + action + ".");
     }
   }
 
   private static String requiredTitle(String title) {
-    Objects.requireNonNull(title, "titel");
+    Objects.requireNonNull(title, "title");
     if (title.isBlank()) {
-      throw new IllegalArgumentException("Ein Sprechtag ohne Titel ist in keiner Liste zu finden");
+      throw new IllegalArgumentException("A Sprechtag without a title is found in no list");
     }
     return title;
   }
@@ -445,12 +449,12 @@ public final class Sprechtag extends AggregateRoot {
     return title;
   }
 
-  /** Darf {@code null} sein. */
+  /** May be {@code null}. */
   public String location() {
     return location;
   }
 
-  /** Darf {@code null} sein. */
+  /** May be {@code null}. */
   public String description() {
     return description;
   }
@@ -472,8 +476,9 @@ public final class Sprechtag extends AggregateRoot {
   }
 
   /**
-   * Der Zeitpunkt, an dem der Sprechtag vorbei ist: sein Datum zur Endzeit des Zeitfensters. Ab
-   * hier schließt ihn der Tagesjob ab (#124), ab hier läuft auch die Aufbewahrungsfrist (#126).
+   * The point in time at which the Sprechtag is over: its date at the end time of the Zeitfenster.
+   * From here on the daily job closes it (#124), from here on the Aufbewahrungsfrist runs too
+   * (#126).
    */
   public LocalDateTime endTime() {
     return date.atTime(zeitfenster.end());
@@ -499,13 +504,13 @@ public final class Sprechtag extends AggregateRoot {
     return anmeldefrist;
   }
 
-  /** Wann die Buchungen anonymisiert wurden; leer, solange die Aufbewahrungsfrist läuft. */
+  /** When the Buchungen were anonymisiert; empty as long as the Aufbewahrungsfrist runs. */
   public Optional<LocalDateTime> anonymisiertAm() {
     return Optional.ofNullable(anonymisiertAm);
   }
 
   /**
-   * Ab wann der Elternlink keine Buchung mehr annimmt — ausschließlich; siehe {@link
+   * From when on the Zugangs-Link no longer accepts a Buchung — exclusive; see {@link
    * Anmeldefrist#anmeldeschlussFor}.
    */
   public LocalDateTime anmeldeschluss() {

@@ -3,18 +3,18 @@ package de.openclassware.elternsprechtag.sprechtag.application.port.in;
 import java.util.UUID;
 
 /**
- * Use Case: die Termine eines veröffentlichten Sprechtags herstellen — je teilnehmender Lehrkraft
- * ein Satz Slots.
+ * Use case: produce the Termine of a veröffentlichter Sprechtag — one set of Slots per
+ * participating Lehrkraft.
  *
- * <p>Ein eigener Use Case und kein Seitenzweig des Veröffentlichens: Hier treffen zwei Aggregate und
- * die Schulorganisation aufeinander. Und er ist <b>idempotent</b> — ein zweiter Aufruf erzeugt
- * nichts Neues; nur deshalb schadet es nicht, dass mehrere Schreibpfade dort landen.
+ * <p>A use case of its own and no side branch of the Veröffentlichen: here two aggregates and the
+ * Schulorganisation meet. And it is <b>idempotent</b> — a second call creates nothing new; only for
+ * that reason does it do no harm that several write paths end up there.
  */
 public interface CreateTermine {
 
   /**
-   * @return die Zahl der neu erzeugten Termine; {@code 0}, wenn schon materialisiert war oder keine
-   *     der teilnehmenden Klassen einen Lehrauftrag hat
+   * @return the number of newly created Termine; {@code 0} if they had already been created or none
+   *     of the participating Klassen has a Lehrauftrag
    */
   int createTermine(UUID sprechtagId);
 }

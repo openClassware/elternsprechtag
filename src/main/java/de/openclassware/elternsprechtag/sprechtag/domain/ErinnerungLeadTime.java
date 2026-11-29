@@ -4,15 +4,13 @@ import java.time.LocalDate;
 import java.util.Arrays;
 
 /**
- * Der Vorlauf, mit dem Eltern vor ihrem gebuchten Termin erinnert werden — feste Optionen statt
- * einer freien Datumsangabe, damit ein Erinnerungszeitpunkt nach dem Sprechtag gar nicht erst
- * entstehen kann (Issue #106). Die Uhrzeit des Versands steckt in der Option, nicht in einem
- * zweiten Feld.
+ * The lead time with which Eltern get an Erinnerung before their Termin — fixed options instead of
+ * a free date, so that a time for the Erinnerung after the Sprechtag cannot arise in the first
+ * place (Issue #106). The time of day of the dispatch is in the option, not in a second field.
  *
- * <p>Ist nicht Teil der Zeitstruktur ({@link Sprechtag#defineRahmen}): Der Vorlauf
- * verschiebt keinen Termin und macht keine Buchung ungültig, deshalb bleibt er auch nach dem
- * Veröffentlichen änderbar (ADR 0006). Eine Änderung wirkt erst ab dem nächsten Lauf des
- * Erinnerungs-Schedulers (#107).
+ * <p>Is not part of the Rahmen ({@link Sprechtag#defineRahmen}): the lead time moves no Termin and
+ * makes no Buchung invalid, therefore it stays changeable after the Veröffentlichen (ADR 0006). A
+ * change only takes effect from the next run of the Erinnerung scheduler (#107).
  */
 public enum ErinnerungLeadTime {
   KEINE(0),
@@ -26,16 +24,16 @@ public enum ErinnerungLeadTime {
     this.daysBefore = daysBefore;
   }
 
-  /** Ob es zu diesem Abstand eine Option gibt — für die Formularvalidierung. */
+  /** Whether there is an option for this distance — for the form validation. */
   public static boolean isAllowed(int daysBefore) {
     return Arrays.stream(values()).anyMatch(leadTime -> leadTime.daysBefore == daysBefore);
   }
 
   /**
-   * Die Option zu einem Abstand in Tagen — das Formular bietet sie als Zahl an, die Auswahl bleibt
-   * trotzdem fest.
+   * The option for a distance in days — the form offers it as a number, the selection stays fixed
+   * all the same.
    *
-   * @throws IllegalArgumentException wenn es zu diesem Abstand keine Option gibt
+   * @throws IllegalArgumentException if there is no option for this distance
    */
   public static ErinnerungLeadTime ofDays(int daysBefore) {
     return Arrays.stream(values())
@@ -44,23 +42,23 @@ public enum ErinnerungLeadTime {
         .orElseThrow(
             () ->
                 new IllegalArgumentException(
-                    "Keine Erinnerungsoption für " + daysBefore + " Tage vorher"));
+                    "No Erinnerung option for " + daysBefore + " days before"));
   }
 
-  /** Der größte wählbare Abstand. */
+  /** The largest selectable distance. */
   public static int maxDays() {
     return Arrays.stream(values()).mapToInt(ErinnerungLeadTime::daysBefore).max().orElseThrow();
   }
 
-  /** Wie viele Tage vor dem Termin die Erinnerung läuft; {@code 0} heißt: keine Erinnerung. */
+  /** How many days before the Termin the Erinnerung runs; {@code 0} means: no Erinnerung. */
   public int daysBefore() {
     return daysBefore;
   }
 
   /**
-   * Ob der Erinnerungs-Scheduler an genau diesem Tag laufen soll — „verfallen statt nachholen"
-   * (Issue #107): Ein verpasster Lauf holt den Versand am Folgetag nicht nach, weil eine Erinnerung
-   * am Sprechtagmorgen niemandem mehr hilft. {@code KEINE} ist nie fällig.
+   * Whether the Erinnerung scheduler should run on exactly this day — "lapse instead of catching
+   * up" (Issue #107): a missed run does not catch up on the dispatch the following day, because an
+   * Erinnerung on the morning of the Sprechtag no longer helps anyone. {@code KEINE} is never due.
    */
   public boolean isDueOn(LocalDate sprechtagDate, LocalDate today) {
     return daysBefore > 0 && sprechtagDate.minusDays(daysBefore).isEqual(today);

@@ -3,13 +3,13 @@ package de.openclassware.elternsprechtag.sprechtag.application.port.in;
 import java.util.UUID;
 
 /**
- * Use Case: einen Sprechtag als neuen Entwurf kopieren — der übliche Weg zum Sprechtag des nächsten
- * Halbjahres.
+ * Use case: copy a Sprechtag as a new Entwurf — the usual way to the Sprechtag of the next
+ * half-year.
  */
 public interface DuplicateSprechtag {
 
   /**
-   * @return die Id der Kopie
+   * @return the id of the copy
    */
   UUID duplicate(UUID id);
 }

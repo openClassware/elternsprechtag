@@ -7,25 +7,25 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Use Case: die Sprechtage des Organizers als Liste — Übersicht und Verwaltung.
+ * Use case: the Sprechtage of the Organizer as a list — overview and management.
  *
- * <p>Ein Read-Modell: Es entsteht aus dem Query-Port dieses Kontexts und den Klassennamen aus der
- * Schulorganisation, in Java zusammengefügt. Es darf veraltet sein; jede Entscheidung darauf wird
- * beim Schreiben am Aggregat erneut geprüft (ADR 0003).
+ * <p>A read model: it comes into being from the query port of this context and the names of the
+ * Klassen from the Schulorganisation, put together in Java. It may be outdated; every decision
+ * based on it is checked anew at the aggregate when writing (ADR 0003).
  */
 public interface ViewSprechtagOverview {
 
-  /** Alle Sprechtage, nach Datum aufsteigend. */
+  /** All Sprechtage, ascending by date. */
   List<SprechtagRow> all();
 
   /**
-   * Eine Zeile der Übersicht — genau das, was Tabelle und Karten rendern. {@code ort} darf
-   * {@code null} sein; {@code klassen} sind die Namen, alphabetisch. {@code datenfrist} ist
-   * {@code null}, wo der Anonymisierungs-Lauf nie hinkommt: bei Entwürfen und Veröffentlichten.
+   * A row of the overview — exactly what table and cards render. {@code location} may be {@code
+   * null}; {@code klassen} are the names, alphabetical. {@code datenfrist} is {@code null} where
+   * the Anonymisierung run never gets to: at Entwürfe and veröffentlichte ones.
    *
-   * <p>{@code nichtErreicht} zählt die Nachrichten, die ihre Familie nicht erreicht haben (Issue
-   * #110) — nach derselben Regel und in derselben Einheit wie die Liste in der Auswertung, auf die
-   * der Hinweis führt. {@code 0}: kein Hinweis.
+   * <p>{@code notReached} counts the messages that did not reach their Familie (Issue #110) — by
+   * the same rule and in the same unit as the list in the Auswertung the notice leads to. {@code
+   * 0}: no notice.
    */
   record SprechtagRow(
       UUID id,
@@ -41,17 +41,17 @@ public interface ViewSprechtagOverview {
       int notReached) {}
 
   /**
-   * Die Vorwarnung vor der Anonymisierung (Issue #128): bis wann die personenbezogenen Angaben
-   * eines abgeschlossenen oder abgesagten Sprechtags noch vorhanden sind — oder, nach dem Lauf, seit
-   * wann nicht mehr. Ein Feld mit {@link Type} statt zweier Daten: „noch da" und „entfernt" zugleich
-   * gibt es nicht.
+   * The advance warning before the Anonymisierung (Issue #128): until when the personal Angaben of
+   * an abgeschlossener or abgesagter Sprechtag still exist — or, after the run, since when they no
+   * longer do. One field with {@link Type} instead of two dates: there is no "still there" and
+   * "removed" at the same time.
    */
   record Datenfrist(Type type, LocalDate date) {
 
     public enum Type {
-      /** {@code datum} ist der letzte Tag, an dem die Angaben sicher noch vorhanden sind. */
+      /** {@code date} is the last day on which the Angaben certainly still exist. */
       AVAILABLE_UNTIL,
-      /** {@code datum} ist der Tag, an dem der Lauf den Sprechtag anonymisiert hat. */
+      /** {@code date} is the day on which the run anonymisiert the Sprechtag. */
       REMOVED_ON
     }
   }

@@ -7,32 +7,35 @@ import java.time.LocalTime;
 import java.util.List;
 
 /**
- * Ausgangsport: setzt Tagespläne als Dateien (Issue #120). Hinter ihm liegt die PDF-Bibliothek —
- * die Anwendung kennt nur Blätter und Bytes.
+ * Outbound port: renders Tagespläne as files (Issue #120). Behind it lies the PDF library — the
+ * application only knows sheets and bytes.
  *
- * <p>Auch die Dateinamen entstehen hier, nicht im Use Case: Sie tragen übersetzte Wörter, und die
- * Übersetzungen sind Sache der Adapter.
+ * <p>The file names come into being here too, not in the use case: they carry translated words, and
+ * the translations are a matter of the adapters.
  */
 public interface TagesplanPrinter {
 
-  /** Ein ZIP mit einem PDF je Blatt. {@code stand} steht im Kopf jedes Blatts und vorn im Namen. */
+  /**
+   * A ZIP with one PDF per sheet. {@code asOf} stands in the header of every sheet and at the front
+   * of the name.
+   */
   PrintedFile printBundle(Header header, List<Sheet> sheets, LocalDateTime asOf);
 
   /**
-   * Was vom Sprechtag auf jedes Blatt gehört. {@code ort} darf {@code null} sein;
-   * {@code anonymisiertAm} ist der Tag des Anonymisierungs-Laufs oder {@code null} — dann erklärt
-   * ein Vermerk auf dem Blatt die Platzhalter, wie der Hinweis in der Auswertung.
+   * What of the Sprechtag belongs on every sheet. {@code location} may be {@code null}; {@code
+   * anonymisiertAm} is the day of the Anonymisierung run or {@code null} — if set, a remark on the
+   * sheet explains the placeholders, like the notice in the Auswertung.
    */
   record Header(String title, LocalDate date, String location, LocalDate anonymisiertAm) {}
 
-  /** Das Blatt einer Lehrkraft: ihre Slots chronologisch. {@code kuerzel} darf fehlen. */
+  /** The sheet of a Lehrkraft: their Slots chronologically. {@code kuerzel} may be missing. */
   record Sheet(String kuerzel, String displayName, List<Row> rows) {}
 
   /**
-   * Ein Slot. Ist er frei, sind alle Angaben zur Familie {@code null}. {@code entferntAm} ist der
-   * Tag, an dem die Angaben dieser Familie gefallen sind — nur gesetzt, solange nicht ohnehin der
-   * ganze Sprechtag anonymisiert ist. Eine E-Mail-Adresse gibt es hier nicht: Das Blatt bleibt im
-   * Klassenzimmer liegen.
+   * A Slot. If it is buchbar, all Angaben about the Familie are {@code null}. {@code
+   * anonymisiertAm} is the day on which the Angaben of this Familie were dropped — only set as long
+   * as the whole Sprechtag is not anonymisiert anyway. There is no e-mail address here: the sheet
+   * stays lying in the classroom.
    */
   record Row(
       LocalTime startTime,

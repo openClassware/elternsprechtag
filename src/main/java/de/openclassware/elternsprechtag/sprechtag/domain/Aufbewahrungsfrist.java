@@ -4,20 +4,20 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
- * Wie lange die personenbezogenen Angaben einer Buchung nach dem Sprechtag aufbewahrt werden
- * (Issue #126) — gezählt in Tagen ab der {@link Sprechtag#endTime() Endzeit}, nicht ab einem
- * Statuswechsel. So ist der Ablauf für jeden Sprechtag definiert, auch für einen abgesagten, und
- * hängt nicht daran, ob ein Lauf rechtzeitig kam.
+ * How long the personal Angaben of a Buchung are kept after the Sprechtag (Issue #126) — counted in
+ * days from the {@link Sprechtag#endTime() end time}, not from a change of status. That way the
+ * expiry is defined for every Sprechtag, including an abgesagter one, and does not depend on
+ * whether a run came in time.
  *
- * <p>Eine Frist von null Tagen gibt es nicht: Sie nähme dem Organizer die Auswertung, bevor er sie
- * gelesen hat.
+ * <p>There is no Aufbewahrungsfrist of zero days: it would take the Auswertung away from the
+ * Organizer before they have read it.
  */
 public record Aufbewahrungsfrist(int days) {
 
   public Aufbewahrungsfrist {
     if (days < 1) {
       throw new IllegalArgumentException(
-          "Die Aufbewahrungsfrist beträgt mindestens einen Tag: " + days);
+          "The Aufbewahrungsfrist is at least one day: " + days);
     }
   }
 
@@ -25,27 +25,31 @@ public record Aufbewahrungsfrist(int days) {
     return new Aufbewahrungsfrist(days);
   }
 
-  /** Ob die Frist für einen Sprechtag mit dieser Endzeit zum Zeitpunkt {@code jetzt} verstrichen ist. */
+  /**
+   * Whether the Aufbewahrungsfrist for a Sprechtag with this end time has passed at the point in
+   * time {@code now}.
+   */
   public boolean isExpired(LocalDateTime endTime, LocalDateTime now) {
     return endTime.plusDays(days).isBefore(now);
   }
 
   /**
-   * Der letzte Tag, an dem die Angaben eines Sprechtags mit dieser Endzeit noch vorhanden sind — die
-   * Vorwarnung der Sprechtag-Liste (Issue #128).
+   * The last day on which the Angaben of a Sprechtag with this end time still exist — the advance
+   * warning of the Sprechtag list (Issue #128).
    *
-   * <p>Zu Beginn dieses Tages ist die Frist noch nicht abgelaufen, zu Beginn des Folgetags schon.
-   * Den ganzen Tag über stimmt das Datum, weil der Anonymisierungs-Lauf <b>nachts</b> läuft, vor der
-   * Uhrzeit, zu der ein Sprechtag endet: {@link #isExpired} wird an diesem Tag erst zur
-   * Endzeit-Uhrzeit wahr. Ein Lauf am Abend fände die Daten schon am genannten Tag fällig.
+   * <p>At the start of this day the Aufbewahrungsfrist has not expired yet, at the start of the
+   * following day it has. The date holds all day long because the Anonymisierung run runs <b>at
+   * night</b>, before the time of day at which a Sprechtag ends: on this day {@link #isExpired}
+   * only becomes true at the time of day of the end time. A run in the evening would find the data
+   * due on the named day already.
    */
   public LocalDate availableUntil(LocalDateTime endTime) {
     return endTime.plusDays(days).toLocalDate();
   }
 
   /**
-   * Das späteste Sprechtagsdatum, dessen Frist bis {@code heute} abgelaufen sein kann — der grobe
-   * Vorfilter für die Kandidatensuche. Entschieden wird mit {@link #isExpired}.
+   * The latest Sprechtag date whose Aufbewahrungsfrist can have expired by {@code today} — the
+   * coarse prefilter for the candidate search. The decision is made with {@link #isExpired}.
    */
   public LocalDate latestDateExpiredBy(LocalDate today) {
     return today.minusDays(days);

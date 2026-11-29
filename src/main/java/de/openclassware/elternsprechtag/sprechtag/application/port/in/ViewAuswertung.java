@@ -10,28 +10,28 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Use Case: der Terminplan eines Sprechtags je beteiligter Lehrkraft — die Auswertungsansicht des
- * Organizers.
+ * Use case: the Termin plan of a Sprechtag per Lehrkraft involved — the Auswertung view of the
+ * Organizer.
  */
 public interface ViewAuswertung {
 
-  /** Leeres Optional, wenn der Sprechtag nicht existiert. */
+  /** Empty Optional if the Sprechtag does not exist. */
   Optional<SprechtagAuswertung> viewAuswertung(UUID sprechtagId);
 
   /**
-   * Kopfdaten plus je beteiligter Lehrkraft ein Terminplan. Die Pläne sind alphabetisch nach
-   * Lehrkraft-Nachname sortiert.
+   * Header data plus one Termin plan per Lehrkraft involved. The plans are sorted alphabetically by
+   * the last name of the Lehrkraft.
    *
-   * <p>Der {@code status} steht mit dabei, damit sich daraus ableiten lässt, ob die Ansicht eine
-   * Storno-Aktion anbietet. Die <em>Entscheidung</em> trifft der Presenter, nicht der View — und
-   * verbindlich ist sie ohnehin erst im {@link Stornieren}-Use-Case.
+   * <p>The {@code status} is included so that it can be derived from it whether the view offers a
+   * Storno action. The <em>decision</em> is made by the presenter, not by the view — and it only
+   * becomes binding in the {@link Stornieren} use case anyway.
    *
-   * <p>{@code anonymisiertAm} ist der Tag, an dem der Anonymisierungs-Lauf die personenbezogenen
-   * Angaben ersetzt hat, oder {@code null}, solange das nicht geschehen ist (Issue #127). Nur der
-   * Tag: Die nächtliche Uhrzeit des Laufs sagt dem Organizer nichts.
+   * <p>{@code anonymisiertAm} is the day on which the Anonymisierung run replaced the personal
+   * Angaben, or {@code null} as long as that has not happened (Issue #127). Only the day: the
+   * nightly time of day of the run tells the Organizer nothing.
    *
-   * <p>{@code nichtErreicht} ist die Arbeitsliste fürs Telefon (Issue #110): je Nachricht, die eine
-   * Familie nicht bekommen hat, ein Eintrag, nach Zeitpunkt sortiert. Leer, wenn alles rausging.
+   * <p>{@code notReached} is the work list for the telephone (Issue #110): one entry per message a
+   * Familie did not get, sorted by point in time. Empty if everything went out.
    */
   record SprechtagAuswertung(
       String title,
@@ -42,13 +42,13 @@ public interface ViewAuswertung {
       List<NotReached> notReached) {}
 
   /**
-   * Eine Nachricht, die ihre Familie nicht erreicht hat. Gegliedert, wie das Sekretariat arbeitet: je
-   * Nachricht, nicht je Lehrkraft. Eine Nachricht gilt einem Kind an einer Adresse (ADR 0007); Kind
-   * und Klasse genügen, um die Familie in der Schulverwaltung nachzuschlagen. {@code elternNamen}
-   * bleibt eine Liste, weil ein Nachtrag für dasselbe Kind den Namen anders schreiben kann.
+   * A message that did not reach its Familie. Structured the way the school office works: per
+   * message, not per Lehrkraft. A message is for one Schüler at one address (ADR 0007); Schüler and
+   * Klasse are enough to look the Familie up in the school administration. {@code elternNames}
+   * stays a list because a Nachtragen for the same Schüler can spell the name differently.
    *
-   * <p>Die Adresse steht nur hier und nur für Gescheiterte: Ein Tippfehler darin ist der häufigste
-   * Grund, und das Sekretariat soll ihn sehen können.
+   * <p>The address stands only here and only for failed ones: a typing error in it is the most
+   * frequent reason, and the school office should be able to see it.
    */
   record NotReached(
       MailType type,
@@ -59,21 +59,21 @@ public interface ViewAuswertung {
       List<String> elternNames) {}
 
   /**
-   * Terminplan einer Lehrkraft: Anzeigename/Kürzel, Anzahl aktiver Buchungen und die Zeilen in
-   * chronologischer Reihenfolge. Eine Lehrkraft ohne Buchung hat {@code anzahl == 0} und eine leere
-   * Zeilenliste.
+   * Termin plan of a Lehrkraft: display name/Kürzel, number of active Buchungen and the rows in
+   * chronological order. A Lehrkraft without a Buchung has {@code count == 0} and an empty list of
+   * rows.
    *
-   * <p>{@code entfalleneAnzahl} ist die Anzahl ihrer entfallenen Termine an diesem Sprechtag
-   * (Issue #160). Solange die Lehrkraft einen Lehrauftrag in einer teilnehmenden Klasse hat oder
-   * aus mindestens einer (auch stornierten) Buchung bekannt ist, bleibt sie nach einem
-   * Ganztags-Ausfall hier sichtbar und trägt den Hinweis. Eine Lehrkraft ohne Lehrauftrag und ohne
-   * je eine Buchung gehabt zu haben, hat schlicht keinen Anzeigenamen — den liefert nur die
-   * Schulorganisation oder eine eingefrorene Buchung, nie der Termin allein.
+   * <p>{@code entfallenCount} is the number of their entfallene Termine at this Sprechtag (Issue
+   * #160). As long as the Lehrkraft has a Lehrauftrag in a participating Klasse or is known from at
+   * least one (even stornierte) Buchung, they stay visible here after a full-day Ausfall and carry
+   * the notice. A Lehrkraft without a Lehrauftrag and without ever having had a Buchung simply has
+   * no display name — only the Schulorganisation or a frozen Buchung provides it, never the Termin
+   * alone.
    *
-   * <p>{@code zeilen} sind die geltenden Zusagen, {@code anzahl} zählt genau sie.
-   * {@code stornierte} stehen gesondert und ebenfalls chronologisch daneben (Issue #129): Sie zählen
-   * nicht zum Plan, bleiben aber erreichbar, damit ihre Angaben auf Verlangen der Familie entfernt
-   * werden können.
+   * <p>{@code rows} are the Zusagen that hold, {@code count} counts exactly them. {@code
+   * stornierte} stand separately and likewise chronologically beside them (Issue #129): they do not
+   * count towards the plan, but stay reachable so that their Angaben can be removed at the request
+   * of the Familie.
    */
   record LehrkraftPlan(
       UUID lehrkraftId,
@@ -85,18 +85,18 @@ public interface ViewAuswertung {
       List<BuchungRow> stornierte) {}
 
   /**
-   * Eine Buchungszeile im Terminplan einer Lehrkraft. Klasse und Fach sind der eingefrorene Stand
-   * der Buchung, nicht der heutige Lehrauftrag — ein Import darf die Auswertung eines vergangenen
-   * Sprechtags nicht verändern.
+   * A Buchung row in the Termin plan of a Lehrkraft. Klasse and Fach are the frozen state of the
+   * Buchung, not today's Lehrauftrag — an import must not change the Auswertung of a past
+   * Sprechtag.
    *
-   * <p>Die {@code buchungId} ist die Identität der Zeile: Nur mit ihr kann die Oberfläche eine
-   * Aktion — Storno, Umbuchen, Angaben entfernen — auf genau diese Buchung beziehen.
+   * <p>The {@code buchungId} is the identity of the row: only with it can the user interface relate
+   * an action — Storno, Umbuchen, removing Angaben — to exactly this Buchung.
    *
-   * <p>{@code anonymisiertAm} ist der Tag, an dem die Angaben der Familie gefallen sind, oder
-   * {@code null}, solange sie noch dastehen (Issue #129). Nur der Tag, wie am Sprechtag.
+   * <p>{@code anonymisiertAm} is the day on which the Angaben of the Familie were dropped, or
+   * {@code null} as long as they still stand there (Issue #129). Only the day, as at the Sprechtag.
    *
-   * <p>{@code entfallen} heißt: Der Termin der Zeile entfällt — eine stornierte Buchung darauf hat
-   * der Ausfall der Lehrkraft zurückgenommen, nicht die Familie.
+   * <p>{@code entfallen} means: the Termin of the row is entfallen — a stornierte Buchung on it was
+   * taken back by the Ausfall of the Lehrkraft, not by the Familie.
    */
   record BuchungRow(
       UUID buchungId,

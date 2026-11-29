@@ -9,16 +9,16 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Was der Organizer an einem Sprechtag eingibt — die gemeinsame Form von {@link CreateSprechtag} und
- * {@link EditSprechtag}.
+ * What the Organizer enters for a Sprechtag — the common form of {@link CreateSprechtag} and {@link
+ * EditSprechtag}.
  *
- * <p>Als einziger Typ dieser Schicht <b>veränderlich</b>, mit Gettern, Settern und
- * No-Args-Konstruktor: Der Vaadin-{@code Binder} schreibt Feld für Feld hinein und liest Feld für
- * Feld heraus. Ein Record ginge dafür nicht.
+ * <p>As the only type of this layer <b>mutable</b>, with getters, setters and a no-args
+ * constructor: the Vaadin {@code Binder} writes into it field by field and reads out of it field by
+ * field. A record would not work for that.
  *
- * <p>Die Werte sind hier noch roh — {@link String}, {@link LocalTime}, {@link UUID}. Ob sie eine
- * gültige Zeitstruktur ergeben, entscheidet die Domäne, nicht dieses Formular; deshalb darf hier
- * auch alles {@code null} sein, was der Benutzer noch nicht ausgefüllt hat.
+ * <p>The values are still raw here — {@link String}, {@link LocalTime}, {@link UUID}. Whether they
+ * result in a valid Rahmen is decided by the domain, not by this form; therefore everything the
+ * user has not filled in yet may also be {@code null} here.
  */
 public class SprechtagForm {
 
@@ -32,26 +32,26 @@ public class SprechtagForm {
   private Integer slotInMinutes = 15;
 
   /**
-   * Nur Ausgabe: das Token eines gespeicherten Sprechtags, damit die Oberfläche den Link zeigen
-   * kann. Bei einem neuen Formular {@code null} — das Token entsteht erst mit dem Entwurf, und beim
-   * Zurückschreiben liest es niemand (#117).
+   * Output only: the token of a saved Sprechtag so that the user interface can show the link. In a
+   * new form {@code null} — the token only comes into being with the Entwurf, and when writing back
+   * nobody reads it (#117).
    */
   private String accessToken;
 
   private Set<UUID> klasseIds = new LinkedHashSet<>();
   private ErinnerungLeadTime erinnerungLeadTime = ErinnerungLeadTime.KEINE;
 
-  /** Tage vor dem Sprechtag, bis zu denen Eltern buchen können; vorbelegt mit dem Vortag. */
+  /** Days before the Sprechtag up to which Eltern can make a Buchung; preset to the day before. */
   private Integer anmeldefristDays = Anmeldefrist.DEFAULT.daysBefore();
 
   /**
-   * Ob Datum, Zeitfenster, Slot-Dauer und Klassen schon festliegen. Kein Eingabewert, sondern die
-   * Antwort des Aggregats auf die Frage, die die Oberfläche stellen muss: Darf sie diese Felder
-   * überhaupt noch anbieten?
+   * Whether date, Zeitfenster, Slotdauer and Klassen are already fixed. No input value, but the
+   * answer of the aggregate to the question the user interface has to ask: may it still offer these
+   * fields at all?
    *
-   * <p>Ohne sie bliebe nur die Weigerung <em>nach</em> dem Absenden — der Organizer verlöre dabei
-   * auch seine erlaubten Textänderungen, weil die Transaktion als Ganzes zurückrollt.
-   * `ABDECKUNG.md` Z. 87 verlangt „gesperrt", nicht „abgewiesen".
+   * <p>Without it only the refusal <em>after</em> submitting would remain — the Organizer would
+   * thereby also lose their permitted text changes, because the transaction rolls back as a whole.
+   * `ABDECKUNG.md` Z. 87 demands "gesperrt", not "abgewiesen".
    */
   private boolean rahmenFrozen;
 

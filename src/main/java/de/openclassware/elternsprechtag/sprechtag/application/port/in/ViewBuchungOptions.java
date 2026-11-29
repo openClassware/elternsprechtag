@@ -5,31 +5,31 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Use Case: was die Eltern-Ansicht zur Auswahl stellt — je Lehrkraft der gewählten Klasse ihre
+ * Use case: what the Eltern view offers for selection — per Lehrkraft of the selected Klasse their
  * Slots.
  *
- * <p>Das ist ein Read-Modell und darf veraltet sein: Ein hier als frei gezeigter Slot kann beim
- * Submit vergeben sein. Die Entscheidung fällt erneut am Aggregat (ADR 0003).
+ * <p>This is a read model and may be outdated: a Slot shown here as buchbar can be vergeben at the
+ * submit. The decision is made anew at the aggregate (ADR 0003).
  */
 public interface ViewBuchungOptions {
 
   List<LehrkraftOption> loadLehrkraftOptions(UUID sprechtagId, UUID klasseId);
 
   /**
-   * Ein Slot in der Eltern-Ansicht. {@code buchbar} heißt „steht zur Wahl": angeboten und ohne
-   * aktive Buchung. Dieselbe Frage und dasselbe Wort wie {@code Termin.isBuchbar()} — und dieselbe
-   * Antwort, nur womöglich eine ältere.
+   * A Slot in the Eltern view. {@code buchbar} means "is selectable": offered and without an active
+   * Buchung. The same question and the same word as {@code Termin.isBuchbar()} — and the same
+   * answer, only possibly an older one.
    *
-   * <p>Warum die beiden Gründe, nicht zu buchen, hier nicht unterschieden sind: Die Eltern-Ansicht
-   * fasst „belegt" und „entfällt" bewusst zusammen — die Buchung ist ohnehin doppelt verhindert
+   * <p>Why the two reasons for not being buchbar are not distinguished here: the Eltern view
+   * deliberately combines "vergeben" and "entfällt" — the Buchung is prevented twice over anyway
    * (`ABDECKUNG.md`, Phase 4).
    */
   record SlotOption(UUID terminId, LocalTime time, boolean buchbar) {}
 
   /**
-   * Eine wählbare Lehrkraft der gewählten Klasse samt ihrer Slots. {@code lehrauftragId} ist der für
-   * (Klasse, Lehrkraft) aufgelöste Lehrauftrag (Buchungs-Ziel); {@code faecher} listet die Fächer
-   * der Lehrkraft an diesem Sprechtag (nur informativ).
+   * A selectable Lehrkraft of the selected Klasse together with their Slots. {@code lehrauftragId}
+   * is the Lehrauftrag resolved for (Klasse, Lehrkraft) (Buchungsziel); {@code faecher} lists the
+   * Fächer of the Lehrkraft at this Sprechtag (for information only).
    */
   record LehrkraftOption(
       UUID lehrauftragId,

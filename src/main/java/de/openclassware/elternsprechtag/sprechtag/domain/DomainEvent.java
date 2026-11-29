@@ -1,7 +1,8 @@
 package de.openclassware.elternsprechtag.sprechtag.domain;
 
 /**
- * Etwas, das fachlich geschehen ist. Aggregate melden feinkörnige Ereignisse; ein Use Case holt sie
- * ab und bündelt sie zu einem Vorgangs-Ereignis, an dem der Versand hängt (ADR 0003).
+ * Something that has happened in the domain. Aggregates raise fine-grained domain events; a use
+ * case pulls them and bundles them into an operation-level domain event the dispatch hangs on (ADR
+ * 0003).
  */
 public interface DomainEvent {}

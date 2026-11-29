@@ -1,11 +1,12 @@
 package de.openclassware.elternsprechtag.sprechtag.domain;
 
 /**
- * Der Elternlink nimmt keine Buchung an — der Anmeldeschluss ist vorbei, oder der Sprechtag ist
- * nicht (mehr) veröffentlicht (Issue #122). Eine Exception für beide Fälle, weil die Eltern-Ansicht
- * in beiden dasselbe tut: abweisen und den Zugang neu prüfen.
+ * The Zugangs-Link accepts no Buchung — the Anmeldeschluss has passed, or the Sprechtag is not (or
+ * no longer) veröffentlicht (Issue #122). One exception for both cases, because the Eltern view
+ * does the same in both: reject and check the access anew.
  *
- * <p>Trifft nur den Eltern-Submit. Der Organizer-Nachtrag bleibt bis zum Abschluss offen.
+ * <p>Only hits the submit by the Eltern. The Nachtragen by the Organizer stays open until the
+ * Abschluss.
  */
 public class ElternBuchungClosedException extends RuntimeException {
 

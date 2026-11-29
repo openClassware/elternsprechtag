@@ -3,13 +3,13 @@ package de.openclassware.elternsprechtag.sprechtag.domain;
 import java.util.Objects;
 
 /**
- * Wie die Eltern die Schule erreichen — mehrzeiliger Freitext (Ansprechpartner, Telefon,
- * Sprechzeiten). Pflicht ab dem Entwurf, nicht erst beim Veröffentlichen: Ein Sprechtag ohne
- * Schulkontakt ist unvollständig, egal in welchem Status, und jedes „die Eltern wenden sich an die
- * Schule" der übrigen Abläufe (Absage, Änderungswunsch) liefe ins Leere.
+ * How the Eltern reach the school — multi-line free text (contact person, telephone, office hours).
+ * Required from the Entwurf on, not only at the Veröffentlichen: a Sprechtag without a Schulkontakt
+ * is incomplete, whatever its status, and every "the Eltern turn to the school" of the other
+ * processes (Absage, request for a change) would lead nowhere.
  *
- * <p>Prüfinhalt ist bei Freitext zwangsläufig nur „nicht leer". Der Wert wird getrimmt gespeichert,
- * damit die Mail-Vorlage ihn unbesehen einsetzen kann.
+ * <p>With free text, all there is to check is inevitably only "not empty". The value is stored
+ * trimmed, so that the mail template can insert it unseen.
  */
 public record Schulkontakt(String text) {
 
@@ -17,7 +17,7 @@ public record Schulkontakt(String text) {
     Objects.requireNonNull(text, "text");
     text = text.trim();
     if (text.isEmpty()) {
-      throw new IllegalArgumentException("Ein Sprechtag ohne Schulkontakt ist unvollständig");
+      throw new IllegalArgumentException("A Sprechtag without a Schulkontakt is incomplete");
     }
   }
 

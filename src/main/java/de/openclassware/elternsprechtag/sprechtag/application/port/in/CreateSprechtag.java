@@ -3,19 +3,19 @@ package de.openclassware.elternsprechtag.sprechtag.application.port.in;
 import java.util.UUID;
 
 /**
- * Use Case: einen neuen Sprechtag als Entwurf anlegen. Jeder Sprechtag beginnt so — veröffentlicht
- * wird er über {@link Veroeffentlichen}, nie durch das Anlegen selbst.
+ * Use case: create a new Sprechtag as an Entwurf. Every Sprechtag starts this way — it is
+ * veröffentlicht through {@link Veroeffentlichen}, never by the creating itself.
  */
 public interface CreateSprechtag {
 
   /**
-   * @return die Id des neuen Sprechtags
+   * @return the id of the new Sprechtag
    */
   UUID create(SprechtagForm form);
 
   /**
-   * Legt an und veröffentlicht in einem Zug — der Anlege-Knopf des Formulars. Beides in <em>einer</em>
-   * Transaktion: Scheitert das Veröffentlichen, bleibt kein halb angelegter Entwurf zurück.
+   * Creates and veröffentlicht in one go — the create button of the form. Both in <em>one</em>
+   * transaction: if the Veröffentlichen fails, no half-created Entwurf remains.
    */
   Veroeffentlichen.Result createAndVeroeffentlichen(SprechtagForm form);
 }

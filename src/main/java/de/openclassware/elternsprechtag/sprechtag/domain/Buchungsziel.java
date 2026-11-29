@@ -3,12 +3,12 @@ package de.openclassware.elternsprechtag.sprechtag.domain;
 import java.util.Objects;
 
 /**
- * Wem die Buchung gilt — als <em>Stand zum Buchungszeitpunkt</em>, nicht als Verweis: Lehrkraft,
- * Klasse und Fach sind eingefroren, damit ein periodischer Import der Stammdaten die Auswertung
- * eines vergangenen Sprechtags nicht verändert (ADR 0003).
+ * Whom the Buchung is for — as the <em>state at the time of the Buchung</em>, not as a reference:
+ * Lehrkraft, Klasse and Fach are frozen, so that a periodic import of the Stammdaten does not
+ * change the Auswertung of a past Sprechtag (ADR 0003).
  *
- * <p>{@code herkunft} ist die {@link LehrauftragId}, aus der diese Angaben stammen — nur eine Spur,
- * keine Quelle. Verschwindet der Lehrauftrag, bleibt die Buchung vollständig.
+ * <p>{@code origin} is the {@link LehrauftragId} these Angaben come from — only a trace, no source.
+ * If the Lehrauftrag disappears, the Buchung stays complete.
  */
 public record Buchungsziel(
     LehrauftragId origin,
@@ -19,7 +19,7 @@ public record Buchungsziel(
     String fach) {
 
   public Buchungsziel {
-    Objects.requireNonNull(origin, "herkunft");
+    Objects.requireNonNull(origin, "origin");
     Objects.requireNonNull(lehrkraft, "lehrkraft");
     lehrkraftName = required(lehrkraftName, "lehrkraftName");
     lehrkraftKuerzel = required(lehrkraftKuerzel, "lehrkraftKuerzel");
@@ -29,7 +29,7 @@ public record Buchungsziel(
 
   private static String required(String value, String field) {
     if (value == null || value.isBlank()) {
-      throw new IllegalArgumentException("Pflichtangabe fehlt: " + field);
+      throw new IllegalArgumentException(field + " is required");
     }
     return value.trim();
   }

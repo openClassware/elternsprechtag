@@ -11,49 +11,49 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Query-Port der Sprechtagseite: handgeschriebenes SQL an den Aggregaten vorbei — der Leseweg. Die
- * Übersicht des Organizers zeigt Dutzende Sprechtage; sie über Aggregate zu bauen hieße, jedes
- * einzeln zu laden.
+ * Query port of the Sprechtag side: handwritten SQL past the aggregates — the read path. The
+ * overview of the Organizer shows dozens of Sprechtage; building it through aggregates would mean
+ * loading each one individually.
  *
- * <p>Die Zeilen tragen die Klassen nur als Id-Liste. Die <em>Namen</em> der Klassen gehören der
- * Schulorganisation, und kein SQL joint über die Kontextgrenze (ADR 0003) — zusammengefügt wird im
- * Use Case.
+ * <p>The rows carry the Klassen only as a list of ids. The <em>names</em> of the Klassen belong to
+ * the Schulorganisation, and no SQL joins across the context boundary (ADR 0003) — they are put
+ * together in the use case.
  */
 public interface SprechtagQueries {
 
-  /** Alle Sprechtage, nach Datum aufsteigend. */
+  /** All Sprechtage, ascending by date. */
   List<SprechtagRow> all();
 
-  /** Die Kopfdaten eines Sprechtags — was Auswertung, Buchungsoptionen und Mailversand brauchen. */
+  /** The header data of a Sprechtag — what Auswertung, Buchung options and mail dispatch need. */
   Optional<Header> header(SprechtagId id);
 
   /**
-   * Veröffentlichte Sprechtage mit gesetztem Erinnerungsvorlauf — die Kandidaten eines
-   * Scheduler-Laufs (Issue #107). Ob der Vorlauf an genau diesem Tag fällig ist, entscheidet
-   * {@link ErinnerungLeadTime#isDueOn}, nicht dieses Statement: Die Tageslogik ist
-   * Domänenregel, kein SQL-Filter.
+   * Veröffentlichte Sprechtage with a lead time of the Erinnerung set — the candidates of a
+   * scheduler run (Issue #107). Whether the lead time is due on exactly this day is decided by
+   * {@link ErinnerungLeadTime#isDueOn}, not by this statement: the day logic is a domain rule, no
+   * SQL filter.
    */
   List<ErinnerungCandidate> withErinnerung();
 
   /**
-   * Veröffentlichte Sprechtage, deren Datum nicht nach {@code heute} liegt — die Kandidaten eines
-   * Abschluss-Laufs (Issue #124). Ob die Endzeit wirklich verstrichen ist, entscheidet
-   * {@code Sprechtag#abschliessenIfPast}, nicht dieses Statement.
+   * Veröffentlichte Sprechtage whose date does not lie after {@code today} — the candidates of an
+   * Abschluss run (Issue #124). Whether the end time has really passed is decided by {@code
+   * Sprechtag#abschliessenIfPast}, not by this statement.
    */
   List<SprechtagId> abschlussCandidates(LocalDate today);
 
   /**
-   * Noch nicht anonymisierte Sprechtage außer Entwürfen, deren Datum nicht nach {@code
-   * spaetestensAm} liegt — die Kandidaten eines Anonymisierungs-Laufs (Issue #126). Ob die
-   * Aufbewahrungsfrist ab der Endzeit wirklich verstrichen ist, entscheidet {@code
-   * Sprechtag#istAnonymisierungFaellig}, nicht dieses Statement.
+   * Sprechtage not anonymisiert yet, except Entwürfe, whose date does not lie after {@code
+   * latestDate} — the candidates of an Anonymisierung run (Issue #126). Whether the
+   * Aufbewahrungsfrist has really passed, counted from the end time, is decided by {@code
+   * Sprechtag#isAnonymisierungDue}, not by this statement.
    */
   List<SprechtagId> anonymisierungCandidates(LocalDate latestDate);
 
   /**
-   * Eine Zeile der Organizer-Übersicht. {@code ort} darf {@code null} sein; {@code anonymisiertAm}
-   * ist {@code null}, solange der Anonymisierungs-Lauf den Sprechtag nicht vollständig erledigt hat
-   * — die Liste warnt dann noch vor ihm (Issue #128).
+   * A row of the Organizer overview. {@code location} may be {@code null}; {@code anonymisiertAm}
+   * is {@code null} as long as the Anonymisierung run has not fully dealt with the Sprechtag — the
+   * list then still warns of it (Issue #128).
    */
   record SprechtagRow(
       UUID id,
@@ -68,16 +68,16 @@ public interface SprechtagQueries {
       LocalDateTime anonymisiertAm) {}
 
   /**
-   * {@code ort} darf {@code null} sein; {@code schulkontakt} ist am Sprechtag Pflicht.
+   * {@code location} may be {@code null}; {@code schulkontakt} is required at the Sprechtag.
    *
-   * <p>Der {@code status} steht mit dabei, weil die Auswertung daran hängt, ob sie überhaupt eine
-   * Storno-Aktion anbietet. Er darf veraltet sein wie jedes Read-Modell — verbindlich geprüft wird
-   * beim Schreiben am Aggregat.
+   * <p>The {@code status} is included because it decides whether the Auswertung offers a Storno
+   * action at all. It may be outdated like every read model — the binding check happens at the
+   * aggregate when writing.
    *
-   * <p>{@code anonymisiertAm} ist {@code null}, solange der Anonymisierungs-Lauf den Sprechtag nicht
-   * vollständig erledigt hat (Issue #126); die Auswertung erklärt damit die Pseudonyme (#127).
+   * <p>{@code anonymisiertAm} is {@code null} as long as the Anonymisierung run has not fully dealt
+   * with the Sprechtag (Issue #126); with it the Auswertung explains the Pseudonyme (#127).
    *
-   * <p>{@code accessToken} braucht die Ausfall-Mail für den Elternlink (Issue #109).
+   * <p>{@code accessToken} is needed by the Ausfall mail for the Zugangs-Link (Issue #109).
    */
   record Header(
       SprechtagId id,
@@ -90,7 +90,9 @@ public interface SprechtagQueries {
       List<UUID> klasseIds,
       LocalDateTime anonymisiertAm) {}
 
-  /** Ein Kandidat für {@link #withErinnerung()} — Datum und Vorlauf, mehr braucht der Scheduler nicht. */
+  /**
+   * A candidate for {@link #withErinnerung()} — date and lead time, the scheduler needs no more.
+   */
   record ErinnerungCandidate(
       SprechtagId id, LocalDate date, ErinnerungLeadTime erinnerungLeadTime) {}
 }

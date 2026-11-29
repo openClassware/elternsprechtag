@@ -4,16 +4,16 @@ import java.time.LocalDateTime;
 import java.util.Objects;
 
 /**
- * Der Ausgang einer Nachricht an die Familie einer Buchung — je {@link MailType} höchstens einer
- * (Issue #110). Eine neue Nachricht derselben Art ersetzt ihn.
+ * The outcome of a message to the Familie of a Buchung — at most one per {@link MailType} (Issue
+ * #110). A new message of the same type replaces it.
  *
- * <p>Ein eigenes Aggregat und keine innere Entity der {@link Buchung}: Der Versand schreibt
- * asynchron nach dem Commit zurück, genau dann, wenn der Organizer am selben {@link Termin}
- * weiterarbeitet. Im Termin hübe jeder Vermerk dessen Version und kostete im Konfliktfall entweder
- * die Aktion des Organizers oder den Vermerk — für einen Stand, für den der Termin keine Invariante
- * schützt. Verbunden sind beide über die {@link BuchungId}.
+ * <p>An aggregate of its own and no inner entity of the {@link Buchung}: the dispatch writes back
+ * asynchronously after the commit, exactly when the Organizer goes on working on the same {@link
+ * Termin}. Inside the Termin, every record would raise its version and in case of a conflict would
+ * cost either the action of the Organizer or the record — for a state for which the Termin protects
+ * no invariant. The two are connected through the {@link BuchungId}.
  *
- * <p>Trägt keine personenbezogenen Angaben; die Anonymisierung muss es nicht anfassen.
+ * <p>Carries no personal Angaben; the Anonymisierung does not have to touch it.
  */
 public final class Zustellung extends AggregateRoot {
 
@@ -25,18 +25,18 @@ public final class Zustellung extends AggregateRoot {
   private Zustellung(
       BuchungId buchung, MailType type, ZustellungResult result, LocalDateTime timestamp) {
     this.buchung = Objects.requireNonNull(buchung, "buchung");
-    this.type = Objects.requireNonNull(type, "art");
-    this.result = Objects.requireNonNull(result, "ergebnis");
-    this.timestamp = Objects.requireNonNull(timestamp, "zeitpunkt");
+    this.type = Objects.requireNonNull(type, "type");
+    this.result = Objects.requireNonNull(result, "result");
+    this.timestamp = Objects.requireNonNull(timestamp, "timestamp");
   }
 
-  /** Hält fest, wie die Nachricht dieser Art an die Familie dieser Buchung ausgegangen ist. */
+  /** Records how the message of this type to the Familie of this Buchung turned out. */
   public static Zustellung record(
       BuchungId buchung, MailType type, ZustellungResult result, LocalDateTime timestamp) {
     return new Zustellung(buchung, type, result, timestamp);
   }
 
-  /** Ob die Familie diese Nachricht nicht bekommen hat — der Anlass für den Anruf. */
+  /** Whether the Familie did not get this message — the occasion for the call. */
   public boolean isFehlgeschlagen() {
     return result == ZustellungResult.FEHLGESCHLAGEN;
   }

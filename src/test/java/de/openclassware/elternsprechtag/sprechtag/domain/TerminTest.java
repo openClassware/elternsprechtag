@@ -8,9 +8,9 @@ import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 /**
- * Die Kernregel <em>ein Slot, höchstens eine aktive Buchung</em> — ohne Spring-Kontext und ohne
- * Datenbank. Dass das geht, ist der eigentliche Gewinn des Aggregats: Die wichtigste Regel der
- * Anwendung hing bisher an einem {@code @SpringBootTest} mit laufender Postgres.
+ * The core rule <em>one Slot, at most one active Buchung</em> — without a Spring context and
+ * without a database. That this works is the actual gain of the aggregate: the most important rule
+ * of the application so far hung on a {@code @SpringBootTest} with a running Postgres.
  */
 class TerminTest {
 
@@ -69,7 +69,7 @@ class TerminTest {
     assertThat(termin.isBuchbar()).isTrue();
     BuchungId second = termin.buchen(familie("schmidt"), buchungsziel(), null, NOW);
 
-    // Die stornierte Buchung bleibt liegen — der Slot trägt über die Zeit mehrere, aktiv ist eine.
+    // The stornierte Buchung stays — over time the Slot carries several, one is active.
     assertThat(termin.buchungen()).hasSize(2);
     assertThat(termin.activeBuchung().orElseThrow().id()).isEqualTo(second);
   }
@@ -166,7 +166,7 @@ class TerminTest {
     termin.buchen(familie("mueller"), buchungsziel(), null, NOW);
 
     assertThat(termin.pullDomainEvents()).hasSize(1);
-    // Zweimal abholen darf nicht zweimal bestätigen.
+    // Pulling twice must not confirm twice.
     assertThat(termin.pullDomainEvents()).isEmpty();
   }
 
@@ -260,7 +260,7 @@ class TerminTest {
     boolean changed = termin.remindBuchung(id, NOW.plusDays(3));
 
     assertThat(changed).isFalse();
-    // Der erste Zeitstempel bleibt stehen — kein zweiter Versand überschreibt ihn.
+    // The first timestamp stays — no second dispatch overwrites it.
     assertThat(termin.activeBuchung().orElseThrow().erinnerungSentAt())
         .contains(NOW.plusDays(2));
   }
@@ -286,7 +286,7 @@ class TerminTest {
         .isInstanceOf(BuchungNotFoundException.class);
   }
 
-  /** Issue #126: alle Buchungen, auch stornierte — die Familie weicht einem Pseudonym. */
+  /** Issue #126: all Buchungen, including stornierte — the Familie gives way to a Pseudonym. */
   @Test
   void anonymisieren_replacesFamilieAndEmptiesNotiz_forStornierteToo() {
     Termin termin = buchbarerTermin();
@@ -308,7 +308,9 @@ class TerminTest {
     assertThat(termin.pullDomainEvents()).isEmpty();
   }
 
-  /** Die Auslastung ist das Wissen, das bleiben soll: Status, Ziel und Belegung bleiben stehen. */
+  /**
+   * The utilization is the knowledge that should stay: status, Buchungsziel and occupancy remain.
+   */
   @Test
   void anonymisieren_leavesStatusBuchungszielAndOccupancy() {
     Termin termin = buchbarerTermin();
@@ -333,7 +335,10 @@ class TerminTest {
         .isFalse();
   }
 
-  /** Issue #129: das Löschverlangen einer Familie zieht die Anonymisierung für eine Buchung vor. */
+  /**
+   * Issue #129: the deletion request of a Familie brings the Anonymisierung forward for one
+   * Buchung.
+   */
   @Test
   void angabenEntfernen_stornierteBuchung_replacesFamilieAndRecordsTheTimestamp() {
     Termin termin = buchbarerTermin();
@@ -355,7 +360,7 @@ class TerminTest {
     assertThat(termin.pullDomainEvents()).isEmpty();
   }
 
-  /** Vor dem Sprechtag hieße es einen Geistertermin: erst stornieren, dann entfernen. */
+  /** Before the Sprechtag it would mean a ghost Termin: first stornieren, then remove. */
   @Test
   void angabenEntfernen_activeBuchungAtVeroeffentlichterSprechtag_isRejected() {
     Termin termin = buchbarerTermin();
@@ -373,7 +378,7 @@ class TerminTest {
     assertThat(buchung.anonymisiertAm()).isEmpty();
   }
 
-  /** Nach dem Sprechtag bleibt die Zusage stehen — die Belegung ist das Wissen, das bleiben soll. */
+  /** After the Sprechtag the Zusage stays — the occupancy is the knowledge that should stay. */
   @Test
   void angabenEntfernen_activeBuchungAfterTheSprechtag_staysVergeben() {
     Termin termin = buchbarerTermin();
@@ -388,7 +393,9 @@ class TerminTest {
     assertThat(termin.isBuchbar()).isFalse();
   }
 
-  /** Der zweite Klick aus einem alten Tab: still, ohne Fehler, und der erste Zeitpunkt bleibt. */
+  /**
+   * The second click from an old tab: silent, without an error, and the first point in time stays.
+   */
   @Test
   void angabenEntfernen_secondTime_changesNothingMore() {
     Termin termin = buchbarerTermin();
@@ -416,7 +423,7 @@ class TerminTest {
         .isInstanceOf(BuchungNotFoundException.class);
   }
 
-  /** Der Nachtlauf vermerkt an jeder Buchung; eine vorher entfernte behält ihren Zeitpunkt. */
+  /** The nightly run records at every Buchung; one removed earlier keeps its point in time. */
   @Test
   void anonymisieren_recordsTheTimestamp_andKeepsAnEarlierOne() {
     Termin termin = buchbarerTermin();

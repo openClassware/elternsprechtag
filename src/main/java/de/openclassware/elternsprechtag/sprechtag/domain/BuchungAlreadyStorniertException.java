@@ -1,12 +1,12 @@
 package de.openclassware.elternsprechtag.sprechtag.domain;
 
 /**
- * Die genannte Buchung ist nicht (mehr) die aktive Buchung ihres Termins — storniert wird nur eine
- * Zusage, die noch gilt.
+ * The named Buchung is not (or no longer) the active Buchung of its Termin — only a Zusage that
+ * still holds can be storniert.
  *
- * <p>Der Fall ist nicht bloß Formalismus: Nach einem Storno kann eine andere Familie den frei
- * gewordenen Slot buchen. Ein zweiter Klick auf dieselbe Zeile in einem alten, nicht neu geladenen
- * Browser-Tab soll dann scheitern und nicht still nichts tun.
+ * <p>The case is no mere formalism: after a Storno another Familie can make a Buchung on the Slot
+ * that has become buchbar. A second click on the same row in an old browser tab that was not
+ * reloaded is then meant to fail and not to silently do nothing.
  */
 public class BuchungAlreadyStorniertException extends RuntimeException {
 

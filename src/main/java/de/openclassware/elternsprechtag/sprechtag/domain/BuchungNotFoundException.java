@@ -1,6 +1,6 @@
 package de.openclassware.elternsprechtag.sprechtag.domain;
 
-/** Die genannte Buchung gehört nicht zu diesem Termin. */
+/** The named Buchung does not belong to this Termin. */
 public class BuchungNotFoundException extends RuntimeException {
 
   public BuchungNotFoundException(String message) {

@@ -9,34 +9,34 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Query-Port der Terminseite: handgeschriebenes SQL, das die Aggregate umgeht. Die Slot-Anzeige
- * eines Sprechtags über Aggregate zu bauen wären rund 600 Ladevorgänge (ADR 0003).
+ * Query port of the Termin side: handwritten SQL that bypasses the aggregates. Building the Slot
+ * display of a Sprechtag through aggregates would be roughly 600 load operations (ADR 0003).
  */
 public interface TerminQueries {
 
-  /** Alle Slots eines Sprechtags, chronologisch. */
+  /** All Slots of a Sprechtag, chronological. */
   List<SlotRow> slots(SprechtagId sprechtag);
 
   /**
-   * Ein Slot, wie die Datenbank ihn kennt. {@code buchbar} ist abgeleitet — angeboten und ohne
-   * aktive Buchung; es gibt keine Spalte dafür. Dieselbe Frage, die
-   * {@code Termin.isBuchbar()} am Aggregat beantwortet, und deshalb dasselbe Wort.
+   * A Slot as the database knows it. {@code buchbar} is derived — offered and without an active
+   * Buchung; there is no column for it. The same question that {@code Termin.isBuchbar()} answers
+   * at the aggregate, and therefore the same word.
    *
-   * <p>Warum ein Flag und nicht der Zustand: Diese Scheibe unterscheidet auf der Leseseite noch
-   * nicht zwischen „vergeben" und „entfällt" — die Eltern-Ansicht kennt den dritten Zustand noch
-   * nicht (`ABDECKUNG.md` Z. 230). Gespeichert ist er, sichtbar wird er mit der Ausfall-Strecke.
+   * <p>Why a flag and not the state: this slice does not distinguish between "vergeben" and
+   * "entfällt" on the read side yet — the Eltern view does not know the third state yet
+   * (`ABDECKUNG.md` Z. 230). It is stored, it becomes visible with the Ausfall route.
    */
   record SlotRow(UUID terminId, UUID lehrkraftId, LocalTime time, boolean buchbar) {}
 
   /**
-   * Alle Slots dieser Lehrkraft an diesem Sprechtag, chronologisch — das Angebot des
-   * Ausfall-Dialogs (Sammelaktion „Lehrkraft fällt aus", Issue #156). Anders als {@link #slots}
-   * unterscheidet diese Scheibe die drei Zustände eines Slots und trägt bei einer aktiven Buchung
-   * deren Beleg-Daten mit.
+   * All Slots of this Lehrkraft at this Sprechtag, chronological — the offer of the Ausfall dialog
+   * (bulk action "Lehrkraft fällt aus", Issue #156). Unlike {@link #slots}, this slice
+   * distinguishes the three states of a Slot and, with an active Buchung, carries along its receipt
+   * data.
    */
   List<AusfallRow> ausfallSlots(SprechtagId sprechtag, LehrkraftId lehrkraft);
 
-  /** Zustand eines Slots aus Sicht der Ausfall-Sammelaktion. */
+  /** State of a Slot from the point of view of the Ausfall bulk action. */
   enum AusfallSlotState {
     BUCHBAR,
     VERGEBEN,
@@ -44,10 +44,10 @@ public interface TerminQueries {
   }
 
   /**
-   * Ein Slot im Ausfall-Dialog. {@code schuelerName}, {@code elternName} und
-   * {@code empfaengerSchluessel} sind nur bei {@link AusfallSlotState#VERGEBEN} gesetzt, sonst
-   * {@code null}. Der Empfänger-Schlüssel steht für Adresse und Kind (ADR 0007) — er wird im Dialog
-   * nicht angezeigt, sondern dient nur der lokalen Zählung betroffener Kinder.
+   * A Slot in the Ausfall dialog. {@code schuelerName}, {@code elternName} and {@code
+   * empfaengerKey} are only set at {@link AusfallSlotState#VERGEBEN}, otherwise {@code null}. The
+   * Empfänger key stands for address and Schüler (ADR 0007) — it is not displayed in the dialog,
+   * but only serves the local counting of affected Schüler.
    */
   record AusfallRow(
       UUID terminId,
@@ -58,28 +58,30 @@ public interface TerminQueries {
       String empfaengerKey) {}
 
   /**
-   * Anzahl entfallener Termine je Lehrkraft an diesem Sprechtag — die dritte Quelle der
-   * Auswertung (Issue #160), neben den Lehrkräften aus der Schulorganisation und den
-   * Buchungszeilen aus {@link BuchungQueries}. Nur Lehrkräfte mit mindestens einem entfallenen
-   * Termin sind enthalten.
+   * Number of entfallene Termine per Lehrkraft at this Sprechtag — the third source of the
+   * Auswertung (Issue #160), beside the Lehrkräfte from the Schulorganisation and the Buchung rows
+   * from {@link BuchungQueries}. Only Lehrkräfte with at least one entfallener Termin are included.
    */
   List<EntfallenRow> entfalleneByLehrkraft(SprechtagId sprechtag);
 
-  /** {@code anzahl} ist stets größer null — wer keinen entfallenen Termin hat, fehlt in der Liste. */
+  /**
+   * {@code count} is always greater than zero — whoever has no entfallener Termin is missing from
+   * the list.
+   */
   record EntfallenRow(UUID lehrkraftId, int count) {}
 
   /**
-   * Alle angebotenen Slots eines Sprechtags samt geltender Buchung, chronologisch — der Stoff der
-   * gedruckten Tagespläne (Issue #120). Entfallene Slots fehlen, stornierte Buchungen ebenso: Das
-   * Blatt zeigt, wer kommt, und wo noch Platz ist.
+   * All offered Slots of a Sprechtag together with the Buchung that holds, chronological — the
+   * material of the printed Tagespläne (Issue #120). Entfallene Slots are missing, stornierte
+   * Buchungen as well: the sheet shows who is coming and where there is still room.
    */
   List<TagesplanRow> tagesplan(SprechtagId sprechtag);
 
   /**
-   * Ein Slot des Tagesplans. Ohne geltende Buchung ist {@code gebucht} falsch und alle
-   * Buchungsangaben sind {@code null}. Name und Kürzel der Lehrkraft sind der eingefrorene Stand
-   * der Buchung — die einzige Quelle, wenn ihr Lehrauftrag inzwischen verschwunden ist.
-   * {@code notiz} und {@code anonymisiertAm} dürfen auch bei einer Buchung {@code null} sein.
+   * A Slot of the Tagesplan. Without a Buchung that holds, {@code vergeben} is false and all
+   * Angaben of the Buchung are {@code null}. Name and Kürzel of the Lehrkraft are the frozen state
+   * of the Buchung — the only source if their Lehrauftrag has disappeared in the meantime. {@code
+   * notiz} and {@code anonymisiertAm} may be {@code null} even with a Buchung.
    */
   record TagesplanRow(
       UUID lehrkraftId,
@@ -95,8 +97,9 @@ public interface TerminQueries {
       LocalDateTime anonymisiertAm) {}
 
   /**
-   * Die Termine eines Sprechtags, an denen mindestens eine Buchung hängt — aktiv oder storniert. Die
-   * Kandidaten des Anonymisierungs-Laufs (Issue #126); ersetzt wird am {@code Termin}-Aggregat.
+   * The Termine of a Sprechtag on which at least one Buchung hangs — active or storniert. The
+   * candidates of the Anonymisierung run (Issue #126); the replacing happens at the {@code Termin}
+   * aggregate.
    */
   List<TerminId> withBuchungen(SprechtagId sprechtag);
 }

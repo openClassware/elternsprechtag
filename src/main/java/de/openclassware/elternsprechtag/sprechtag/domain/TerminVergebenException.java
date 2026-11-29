@@ -1,12 +1,13 @@
 package de.openclassware.elternsprechtag.sprechtag.domain;
 
 /**
- * Ein gewünschter Slot ist nicht (mehr) zu haben — er trägt schon eine aktive Buchung, oder zwei
- * Eltern haben ihn gleichzeitig gebucht und das optimistische Sperren am Root hat entschieden.
+ * A Slot that was wished for is not (or no longer) to be had — it already carries an active
+ * Buchung, or two Eltern made a Buchung on it at the same time and the optimistic locking at the
+ * root has decided.
  *
- * <p>Beides ist fachlich derselbe Fall und sieht für die Eltern gleich aus. Read-Modelle dürfen
- * veralten; dass der Termin beim Buchen selbst prüft und sonst diese Ausnahme wirft, ist der
- * tragende Mechanismus — nicht die Aktualität der Anzeige (ADR 0003).
+ * <p>To the domain both are the same case and look the same to the Eltern. Read models may be
+ * outdated; that the Termin itself checks at the Buchen and otherwise throws this exception is the
+ * supporting mechanism — not how current the display is (ADR 0003).
  */
 public class TerminVergebenException extends RuntimeException {
 

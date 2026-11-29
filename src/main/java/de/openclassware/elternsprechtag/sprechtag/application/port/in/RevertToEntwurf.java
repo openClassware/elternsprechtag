@@ -4,17 +4,17 @@ import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagHasBuchungenEx
 import java.util.UUID;
 
 /**
- * Use Case: eine Veröffentlichung zurücknehmen — für den zu früh veröffentlichten Sprechtag
+ * Use case: take a Veröffentlichung back — for the Sprechtag that was veröffentlicht too early
  * (`ABDECKUNG.md` Z. 91).
  *
- * <p>Die materialisierten Termine werden dabei verworfen; danach ist die Zeitstruktur wieder
- * änderbar, und das nächste Veröffentlichen rechnet sie neu aus.
+ * <p>The created Termine are discarded in doing so; after that the Rahmen is changeable again, and
+ * the next Veröffentlichen calculates them anew.
  */
 public interface RevertToEntwurf {
 
   /**
-   * @throws SprechtagHasBuchungenException wenn an diesem Sprechtag bereits gebucht wurde — dann
-   *     führt nur die Absage weiter (`ABDECKUNG.md` Z. 92)
+   * @throws SprechtagHasBuchungenException if a Buchung has already been made at this Sprechtag —
+   *     then only the Absage leads on (`ABDECKUNG.md` Z. 92)
    */
   void revertToEntwurf(UUID id);
 }

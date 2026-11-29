@@ -1,8 +1,9 @@
 package de.openclassware.elternsprechtag.sprechtag.domain;
 
 /**
- * Der Slot ist vom Organizer aus dem Angebot genommen ({@link Availability#ENTFAELLT}). Bewusst
- * nicht derselbe Fall wie „belegt": Hier wird auch später niemand buchen können.
+ * The Slot has been taken off the offer by the Organizer ({@link Availability#ENTFAELLT}).
+ * Deliberately not the same case as "vergeben": here nobody will be able to make a Buchung later
+ * either.
  */
 public class TerminEntfallenException extends RuntimeException {
 

@@ -1,19 +1,19 @@
 package de.openclassware.elternsprechtag.sprechtag.application.port.in;
 
 /**
- * Use Case: ein Lauf des Erinnerungs-Schedulers (Issue #107) — der erste zeitgesteuerte Vorgang im
- * Produkt. Kein Knopf beim Organizer: Ausgelöst wird der Lauf ausschließlich vom täglichen
- * {@code @Scheduled}-Trigger, nie von einer Oberfläche. Der Port existiert trotzdem, damit der
- * Trigger — wie jeder andere Aufrufer — ausschließlich gegen einen Use-Case-Port geht.
+ * Use case: one run of the Erinnerung scheduler (Issue #107) — the first time-controlled operation
+ * in the product. No button for the Organizer: the run is triggered exclusively by the daily {@code
+ * @Scheduled} trigger, never by a user interface. The port exists all the same so that the trigger
+ * — like every other caller — goes exclusively against a use case port.
  */
 public interface SendErinnerungen {
 
   /**
-   * Erinnert alle Familien, deren Buchung heute fällig ist — veröffentlichter Sprechtag,
-   * gesetzter Erinnerungsvorlauf, aktive Buchung, noch nicht erinnert. „Verfallen statt
-   * nachholen": Ein Vorlauf, dessen Tag bereits verstrichen ist, wird nicht nachgeholt.
+   * Sends an Erinnerung to all Familien whose Buchung is due today — veröffentlichter Sprechtag,
+   * lead time of the Erinnerung set, active Buchung, no Erinnerung yet. "Lapse instead of catching
+   * up": a lead time whose day has already passed is not caught up on.
    *
-   * @return wie viele Buchungen in diesem Lauf erinnert wurden
+   * @return how many Buchungen got an Erinnerung in this run
    */
   int sendErinnerungen();
 }

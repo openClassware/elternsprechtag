@@ -3,21 +3,21 @@ package de.openclassware.elternsprechtag.sprechtag.application.port.in;
 import java.util.UUID;
 
 /**
- * Use Case: einen Sprechtag veröffentlichen — er wird für die Eltern sichtbar, seine Zeitstruktur
- * friert ein, und die Termine entstehen.
+ * Use case: veröffentlichen a Sprechtag — it becomes visible to the Eltern, its Rahmen freezes, and
+ * the Termine come into being.
  */
 public interface Veroeffentlichen {
 
   Result veroeffentlichen(UUID id);
 
   /**
-   * Wie viele Termine dabei entstanden sind. {@code 0} ist kein Fehler, aber eine Meldung wert: Dann
-   * hat keine der gewählten Klassen einen Lehrauftrag, der Sprechtag ist veröffentlicht und
-   * trotzdem leer (`ABDECKUNG.md` Z. 94).
+   * How many Termine came into being in doing so. {@code 0} is no error, but worth a message: then
+   * none of the selected Klassen has a Lehrauftrag, the Sprechtag is veröffentlicht and empty all
+   * the same (`ABDECKUNG.md` Z. 94).
    *
-   * <p>{@code anmeldungBereitsBeendet} ebenso: Der Anmeldeschluss ist schon vorbei, Eltern können
-   * über den Link nicht buchen (Issue #122). Veröffentlicht wird trotzdem — ein Sprechtag, der nur
-   * über die Organizer-Strecke gefüllt wird, ist eine bewusste Wahl.
+   * <p>{@code anmeldungAlreadyBeendet} likewise: the Anmeldeschluss has already passed, Eltern
+   * cannot make a Buchung through the link (Issue #122). It is veröffentlicht all the same — a
+   * Sprechtag that is only filled through the Organizer route is a deliberate choice.
    */
   record Result(int createdTermine, boolean anmeldungAlreadyBeendet) {
 
