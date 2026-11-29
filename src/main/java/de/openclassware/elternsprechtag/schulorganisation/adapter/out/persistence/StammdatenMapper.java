@@ -21,70 +21,70 @@ final class StammdatenMapper {
 
   private StammdatenMapper() {}
 
-  static Lehrkraft zuAggregat(LehrkraftZeile zeile) {
-    return Lehrkraft.rekonstruiere(
-        LehrkraftId.von(zeile.getId()),
-        zeile.getVersion(),
-        zeile.getVorname(),
-        zeile.getNachname(),
-        zeile.getKuerzel(),
-        zeile.isStillgelegt());
+  static Lehrkraft toAggregate(LehrkraftRow row) {
+    return Lehrkraft.reconstitute(
+        LehrkraftId.of(row.getId()),
+        row.getVersion(),
+        row.getFirstName(),
+        row.getLastName(),
+        row.getKuerzel(),
+        row.isStillgelegt());
   }
 
-  static LehrkraftZeile zuZeile(Lehrkraft lehrkraft) {
-    return new LehrkraftZeile(
-        lehrkraft.id().wert(),
-        lehrkraft.vorname(),
-        lehrkraft.nachname(),
+  static LehrkraftRow toRow(Lehrkraft lehrkraft) {
+    return new LehrkraftRow(
+        lehrkraft.id().value(),
+        lehrkraft.firstName(),
+        lehrkraft.lastName(),
         lehrkraft.kuerzel(),
-        lehrkraft.istStillgelegt(),
+        lehrkraft.isStillgelegt(),
         lehrkraft.version());
   }
 
-  static Klasse zuAggregat(KlasseZeile zeile) {
-    return Klasse.rekonstruiere(
-        KlasseId.von(zeile.getId()),
-        zeile.getVersion(),
-        zeile.getName(),
-        zeile.isStillgelegt());
+  static Klasse toAggregate(KlasseRow row) {
+    return Klasse.reconstitute(
+        KlasseId.of(row.getId()),
+        row.getVersion(),
+        row.getName(),
+        row.isStillgelegt());
   }
 
-  static KlasseZeile zuZeile(Klasse klasse) {
-    return new KlasseZeile(
-        klasse.id().wert(), klasse.name(), klasse.istStillgelegt(), klasse.version());
+  static KlasseRow toRow(Klasse klasse) {
+    return new KlasseRow(
+        klasse.id().value(), klasse.name(), klasse.isStillgelegt(), klasse.version());
   }
 
-  static Fach zuAggregat(FachZeile zeile) {
-    return Fach.rekonstruiere(
-        FachId.von(zeile.getId()),
-        zeile.getVersion(),
-        zeile.getName(),
-        zeile.getShortName(),
-        zeile.isStillgelegt());
+  static Fach toAggregate(FachRow row) {
+    return Fach.reconstitute(
+        FachId.of(row.getId()),
+        row.getVersion(),
+        row.getName(),
+        row.getKuerzel(),
+        row.isStillgelegt());
   }
 
-  static FachZeile zuZeile(Fach fach) {
-    return new FachZeile(
-        fach.id().wert(), fach.name(), fach.kuerzel(), fach.istStillgelegt(), fach.version());
+  static FachRow toRow(Fach fach) {
+    return new FachRow(
+        fach.id().value(), fach.name(), fach.kuerzel(), fach.isStillgelegt(), fach.version());
   }
 
-  static Lehrauftrag zuAggregat(LehrauftragZeile zeile) {
-    return Lehrauftrag.rekonstruiere(
-        LehrauftragId.von(zeile.getId()),
-        zeile.getVersion(),
-        LehrkraftId.von(zeile.getLehrerId()),
-        KlasseId.von(zeile.getKlasseId()),
-        FachId.von(zeile.getFachId()),
-        zeile.isStillgelegt());
+  static Lehrauftrag toAggregate(LehrauftragRow row) {
+    return Lehrauftrag.reconstitute(
+        LehrauftragId.of(row.getId()),
+        row.getVersion(),
+        LehrkraftId.of(row.getLehrkraftId()),
+        KlasseId.of(row.getKlasseId()),
+        FachId.of(row.getFachId()),
+        row.isStillgelegt());
   }
 
-  static LehrauftragZeile zuZeile(Lehrauftrag lehrauftrag) {
-    return new LehrauftragZeile(
-        lehrauftrag.id().wert(),
-        lehrauftrag.lehrkraft().wert(),
-        lehrauftrag.klasse().wert(),
-        lehrauftrag.fach().wert(),
-        lehrauftrag.istStillgelegt(),
+  static LehrauftragRow toRow(Lehrauftrag lehrauftrag) {
+    return new LehrauftragRow(
+        lehrauftrag.id().value(),
+        lehrauftrag.lehrkraft().value(),
+        lehrauftrag.klasse().value(),
+        lehrauftrag.fach().value(),
+        lehrauftrag.isStillgelegt(),
         lehrauftrag.version());
   }
 }

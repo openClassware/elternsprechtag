@@ -7,7 +7,7 @@ import java.util.Optional;
 /** Aggregat-Repository der Klassen. Siehe {@link Lehrkraefte} für die gemeinsamen Zusagen. */
 public interface Klassen {
 
-  Optional<Klasse> lade(KlasseId id);
+  Optional<Klasse> load(KlasseId id);
 
-  void speichere(Klasse klasse);
+  void save(Klasse klasse);
 }

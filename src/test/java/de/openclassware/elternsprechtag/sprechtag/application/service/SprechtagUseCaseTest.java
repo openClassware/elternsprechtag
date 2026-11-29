@@ -585,7 +585,7 @@ class SprechtagUseCaseTest extends AbstractServiceTest {
   void klassenauswahl_beimAnlegen_bietetNurAktiveKlassen() {
     UUID aktiv = persistKlasse("5a");
     UUID stillgelegt = persistKlasse("7b");
-    stammdatenpflege.legeKlasseStill(stillgelegt);
+    maintainStammdaten.klasseStilllegen(stillgelegt);
 
     assertThat(klassenauswahl.waehlbareKlassen(Set.of()))
         .extracting(Klassenauswahl.KlasseOption::id)
@@ -601,7 +601,7 @@ class SprechtagUseCaseTest extends AbstractServiceTest {
   void klassenauswahl_beimBearbeiten_behaeltDieBereitsGewaehlteStillgelegteKlasse() {
     UUID aktiv = persistKlasse("5a");
     UUID stillgelegt = persistKlasse("7b");
-    stammdatenpflege.legeKlasseStill(stillgelegt);
+    maintainStammdaten.klasseStilllegen(stillgelegt);
 
     assertThat(klassenauswahl.waehlbareKlassen(Set.of(stillgelegt)))
         .extracting(Klassenauswahl.KlasseOption::id)

@@ -1,7 +1,7 @@
 package de.openclassware.elternsprechtag.sprechtag.adapter.out.schulorganisation;
 
 import de.openclassware.elternsprechtag.schulorganisation.application.port.in.Stammdaten;
-import de.openclassware.elternsprechtag.schulorganisation.application.port.in.Stammdaten.LehrauftragSchnappschuss;
+import de.openclassware.elternsprechtag.schulorganisation.application.port.in.Stammdaten.LehrauftragSnapshot;
 import de.openclassware.elternsprechtag.sprechtag.application.port.out.Lehrauftraege;
 import de.openclassware.elternsprechtag.sprechtag.domain.LehrauftragId;
 import de.openclassware.elternsprechtag.sprechtag.domain.LehrkraftId;
@@ -35,18 +35,18 @@ class LehrauftraegeAdapter implements Lehrauftraege {
 
   @Override
   public List<LehrauftragDaten> fuerKlasse(UUID klasseId) {
-    return stammdaten.lehrauftraegeEinerKlasse(klasseId).stream()
+    return stammdaten.lehrauftraegeByKlasse(klasseId).stream()
         .map(LehrauftraegeAdapter::zuDaten)
         .toList();
   }
 
-  private static LehrauftragDaten zuDaten(LehrauftragSchnappschuss schnappschuss) {
+  private static LehrauftragDaten zuDaten(LehrauftragSnapshot schnappschuss) {
     return new LehrauftragDaten(
         LehrauftragId.von(schnappschuss.id()),
         LehrkraftId.von(schnappschuss.lehrkraftId()),
         schnappschuss.kuerzel(),
-        schnappschuss.vorname(),
-        schnappschuss.nachname(),
+        schnappschuss.firstName(),
+        schnappschuss.lastName(),
         schnappschuss.klasse(),
         schnappschuss.fach());
   }

@@ -10,7 +10,7 @@ package de.openclassware.elternsprechtag.schulorganisation.domain;
  */
 public class StammdatumStillgelegtException extends RuntimeException {
 
-  public StammdatumStillgelegtException(String meldung) {
-    super(meldung);
+  public StammdatumStillgelegtException(String message) {
+    super(message);
   }
 }

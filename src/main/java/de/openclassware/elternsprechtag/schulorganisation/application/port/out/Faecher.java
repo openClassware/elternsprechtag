@@ -7,7 +7,7 @@ import java.util.Optional;
 /** Aggregat-Repository der Fächer. Siehe {@link Lehrkraefte} für die gemeinsamen Zusagen. */
 public interface Faecher {
 
-  Optional<Fach> lade(FachId id);
+  Optional<Fach> load(FachId id);
 
-  void speichere(Fach fach);
+  void save(Fach fach);
 }

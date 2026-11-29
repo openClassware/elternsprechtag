@@ -19,12 +19,12 @@ class KlassenAdapter implements Klassen {
 
   @Override
   public List<KlasseDaten> waehlbare() {
-    return zuDaten(stammdaten.waehlbareKlassen());
+    return zuDaten(stammdaten.selectableKlassen());
   }
 
   @Override
   public List<KlasseDaten> alle() {
-    return zuDaten(stammdaten.alleKlassen());
+    return zuDaten(stammdaten.allKlassen());
   }
 
   private static List<KlasseDaten> zuDaten(List<KlasseOption> optionen) {

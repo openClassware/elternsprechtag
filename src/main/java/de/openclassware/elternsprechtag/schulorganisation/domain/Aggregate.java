@@ -13,4 +13,4 @@ package de.openclassware.elternsprechtag.schulorganisation.domain;
  * <p>Bewusst <b>nicht</b> der {@code AggregateRoot} des Sprechtag-Kontexts: Über die Kontextgrenze
  * geht keine gemeinsame Oberklasse, sonst wäre die Grenze keine (ADR 0003).
  */
-public interface Aggregat {}
+public interface Aggregate {}

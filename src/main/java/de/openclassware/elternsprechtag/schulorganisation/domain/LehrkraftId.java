@@ -11,17 +11,17 @@ import java.util.UUID;
  * andere Kontext hat seine eigene Sicht auf denselben Begriff, und ein geteilter Typ wäre eine
  * geteilte Abhängigkeit.
  */
-public record LehrkraftId(UUID wert) {
+public record LehrkraftId(UUID value) {
 
   public LehrkraftId {
-    Objects.requireNonNull(wert, "wert");
+    Objects.requireNonNull(value, "value");
   }
 
-  public static LehrkraftId neu() {
+  public static LehrkraftId generate() {
     return new LehrkraftId(UUID.randomUUID());
   }
 
-  public static LehrkraftId von(UUID wert) {
-    return new LehrkraftId(wert);
+  public static LehrkraftId of(UUID value) {
+    return new LehrkraftId(value);
   }
 }

@@ -37,7 +37,7 @@ public interface Stammdaten {
    * buchbar. Heute kann das nicht passieren, weil niemand etwas stilllegt; was beim Stilllegen
    * während eines laufenden Sprechtags geschehen soll, wird mit dem Import entschieden (#140).
    */
-  List<LehrauftragSchnappschuss> lehrauftraegeEinerKlasse(UUID klasseId);
+  List<LehrauftragSnapshot> lehrauftraegeByKlasse(UUID klasseId);
 
   /**
    * Der Schnappschuss eines Lehrauftrags — das, was eine Buchung als Buchungsziel einfriert.
@@ -45,10 +45,10 @@ public interface Stammdaten {
    * <p>Liefert ihn <b>auch stillgelegt</b>: Eine Auswertung des letzten Schuljahrs muss lesbar
    * bleiben, auch wenn es den Lehrauftrag im Angebot nicht mehr gibt.
    */
-  Optional<LehrauftragSchnappschuss> lehrauftrag(UUID lehrauftragId);
+  Optional<LehrauftragSnapshot> lehrauftrag(UUID lehrauftragId);
 
   /** Die Klassen, aus denen ein Sprechtag wählen kann — aktiv, nach Namen aufsteigend. */
-  List<KlasseOption> waehlbareKlassen();
+  List<KlasseOption> selectableKlassen();
 
   /**
    * Alle Klassen, <b>auch stillgelegte</b>, nach Namen aufsteigend.
@@ -58,18 +58,18 @@ public interface Stammdaten {
    * sie risse das Stilllegen einer Klasse einem bereits veröffentlichten Sprechtag den Namen weg —
    * in der Übersicht des Organizers und in der Klassenauswahl der Eltern.
    */
-  List<KlasseOption> alleKlassen();
+  List<KlasseOption> allKlassen();
 
   /**
    * Ein Lehrauftrag mit den aufgelösten Namen. Flach: Der fremde Kontext bekommt Text, keine
    * Aggregate.
    */
-  record LehrauftragSchnappschuss(
+  record LehrauftragSnapshot(
       UUID id,
       UUID lehrkraftId,
       String kuerzel,
-      String vorname,
-      String nachname,
+      String firstName,
+      String lastName,
       String klasse,
       String fach) {}
 

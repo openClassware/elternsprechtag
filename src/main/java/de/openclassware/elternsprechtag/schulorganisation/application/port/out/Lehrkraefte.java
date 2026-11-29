@@ -6,11 +6,11 @@ import java.util.Optional;
 
 /**
  * Aggregat-Repository der Lehrkräfte: lädt und speichert ganze Aggregate — der Schreibweg in die
- * Datenbank. Die Leseseite geht den anderen Weg, über {@link Stammdatenansichten} (ADR 0003).
+ * Datenbank. Die Leseseite geht den anderen Weg, über {@link StammdatenQueries} (ADR 0003).
  */
 public interface Lehrkraefte {
 
-  Optional<Lehrkraft> lade(LehrkraftId id);
+  Optional<Lehrkraft> load(LehrkraftId id);
 
   /**
    * Schreibt das Aggregat. Wie überall in diesem Projekt ist es danach <b>verbraucht</b>: Der
@@ -20,5 +20,5 @@ public interface Lehrkraefte {
    * @throws org.springframework.dao.OptimisticLockingFailureException wenn die Lehrkraft seit dem
    *     Laden verändert wurde
    */
-  void speichere(Lehrkraft lehrkraft);
+  void save(Lehrkraft lehrkraft);
 }

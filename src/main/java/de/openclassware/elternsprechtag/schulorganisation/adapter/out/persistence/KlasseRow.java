@@ -10,23 +10,17 @@ import org.springframework.data.annotation.Id;
 import org.springframework.data.annotation.Version;
 import org.springframework.data.relational.core.mapping.Table;
 
-/**
- * Persistenzmodell des Fachs. Siehe {@link LehrkraftZeile} für die gemeinsamen Festlegungen.
- *
- * <p>Das Feld heißt {@code shortName} nach der Spalte {@code short_name} — in der Domäne heißt
- * dasselbe {@code kuerzel}. Genau solche Übersetzungen sind der Zweck des Mappers.
- */
-@Table("faecher")
+/** Persistenzmodell der Klasse. Siehe {@link LehrkraftRow} für die gemeinsamen Festlegungen. */
+@Table("klassen")
 @Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @EqualsAndHashCode(of = "id")
-class FachZeile {
+class KlasseRow {
 
   @Id private UUID id;
   private String name;
-  private String shortName;
   private boolean stillgelegt;
   @Version private long version;
 }

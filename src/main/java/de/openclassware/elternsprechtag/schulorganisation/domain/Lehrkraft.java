@@ -1,6 +1,6 @@
 package de.openclassware.elternsprechtag.schulorganisation.domain;
 
-import static de.openclassware.elternsprechtag.schulorganisation.domain.Pflichttext.pflicht;
+import static de.openclassware.elternsprechtag.schulorganisation.domain.RequiredText.require;
 
 import java.util.Objects;
 
@@ -16,7 +16,7 @@ import java.util.Objects;
  * nur Formsache: Der spätere Stammdaten-Import ändert Namen und Lehraufträge unabhängig
  * voneinander.
  */
-public final class Lehrkraft implements Aggregat {
+public final class Lehrkraft implements Aggregate {
 
   private final LehrkraftId id;
 
@@ -26,29 +26,29 @@ public final class Lehrkraft implements Aggregat {
    */
   private final long version;
 
-  private String vorname;
-  private String nachname;
+  private String firstName;
+  private String lastName;
   private String kuerzel;
   private boolean stillgelegt;
 
   private Lehrkraft(
       LehrkraftId id,
       long version,
-      String vorname,
-      String nachname,
+      String firstName,
+      String lastName,
       String kuerzel,
       boolean stillgelegt) {
     this.id = Objects.requireNonNull(id, "id");
     this.version = version;
-    this.vorname = pflicht(vorname, "Vorname");
-    this.nachname = pflicht(nachname, "Nachname");
-    this.kuerzel = pflicht(kuerzel, "Kürzel");
+    this.firstName = require(firstName, "Vorname");
+    this.lastName = require(lastName, "Nachname");
+    this.kuerzel = require(kuerzel, "Kürzel");
     this.stillgelegt = stillgelegt;
   }
 
   /** Eine neue Lehrkraft. */
-  public static Lehrkraft stelleEin(String vorname, String nachname, String kuerzel) {
-    return new Lehrkraft(LehrkraftId.neu(), 0L, vorname, nachname, kuerzel, false);
+  public static Lehrkraft create(String firstName, String lastName, String kuerzel) {
+    return new Lehrkraft(LehrkraftId.generate(), 0L, firstName, lastName, kuerzel, false);
   }
 
   /**
@@ -56,32 +56,32 @@ public final class Lehrkraft implements Aggregat {
    * Prüft keine Übergänge: Eine stillgelegte Lehrkraft muss zurückkommen können, sonst ließe sich
    * keine alte Auswertung mehr lesen.
    */
-  public static Lehrkraft rekonstruiere(
+  public static Lehrkraft reconstitute(
       LehrkraftId id,
       long version,
-      String vorname,
-      String nachname,
+      String firstName,
+      String lastName,
       String kuerzel,
       boolean stillgelegt) {
-    return new Lehrkraft(id, version, vorname, nachname, kuerzel, stillgelegt);
+    return new Lehrkraft(id, version, firstName, lastName, kuerzel, stillgelegt);
   }
 
   /** Namen und Kürzel korrigieren — Heirat, Tippfehler, ein neues Kürzel nach Kollision. */
-  public void benenne(String vorname, String nachname, String kuerzel) {
+  public void rename(String firstName, String lastName, String kuerzel) {
     if (stillgelegt) {
       throw new StammdatumStillgelegtException(
           "Stillgelegte Lehrkraft lässt sich nicht mehr ändern: " + this.kuerzel);
     }
-    this.vorname = pflicht(vorname, "Vorname");
-    this.nachname = pflicht(nachname, "Nachname");
-    this.kuerzel = pflicht(kuerzel, "Kürzel");
+    this.firstName = require(firstName, "Vorname");
+    this.lastName = require(lastName, "Nachname");
+    this.kuerzel = require(kuerzel, "Kürzel");
   }
 
   /**
    * Nimmt die Lehrkraft aus dem laufenden Betrieb, ohne sie zu löschen. Zweimal stilllegen ist kein
    * Fehler — der spätere Import darf denselben Abgleich wiederholen, ohne dass es knallt.
    */
-  public void legeStill() {
+  public void stilllegen() {
     this.stillgelegt = true;
   }
 
@@ -93,24 +93,24 @@ public final class Lehrkraft implements Aggregat {
     return version;
   }
 
-  public String vorname() {
-    return vorname;
+  public String firstName() {
+    return firstName;
   }
 
-  public String nachname() {
-    return nachname;
+  public String lastName() {
+    return lastName;
   }
 
   public String kuerzel() {
     return kuerzel;
   }
 
-  public boolean istStillgelegt() {
+  public boolean isStillgelegt() {
     return stillgelegt;
   }
 
   /** Wie die Oberfläche die Lehrkraft nennt. */
-  public String anzeigeName() {
-    return vorname + " " + nachname;
+  public String displayName() {
+    return firstName + " " + lastName;
   }
 }

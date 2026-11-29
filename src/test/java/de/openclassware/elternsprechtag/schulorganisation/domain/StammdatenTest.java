@@ -17,135 +17,135 @@ import org.junit.jupiter.api.Test;
 class StammdatenTest {
 
   @Nested
-  class EineLehrkraft {
+  class ALehrkraft {
 
     @Test
-    void brauchtVornameNachnameUndKuerzel() {
-      assertThatThrownBy(() -> Lehrkraft.stelleEin(" ", "Berg", "BER"))
+    void requiresFirstNameLastNameAndKuerzel() {
+      assertThatThrownBy(() -> Lehrkraft.create(" ", "Berg", "BER"))
           .isInstanceOf(IllegalArgumentException.class);
-      assertThatThrownBy(() -> Lehrkraft.stelleEin("Anna", null, "BER"))
+      assertThatThrownBy(() -> Lehrkraft.create("Anna", null, "BER"))
           .isInstanceOf(IllegalArgumentException.class);
-      assertThatThrownBy(() -> Lehrkraft.stelleEin("Anna", "Berg", ""))
+      assertThatThrownBy(() -> Lehrkraft.create("Anna", "Berg", ""))
           .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void wirdGetrimmtGespeichert() {
-      Lehrkraft lehrkraft = Lehrkraft.stelleEin("  Anna ", " Berg", " BER ");
+    void isStoredTrimmed() {
+      Lehrkraft lehrkraft = Lehrkraft.create("  Anna ", " Berg", " BER ");
 
-      assertThat(lehrkraft.vorname()).isEqualTo("Anna");
-      assertThat(lehrkraft.nachname()).isEqualTo("Berg");
+      assertThat(lehrkraft.firstName()).isEqualTo("Anna");
+      assertThat(lehrkraft.lastName()).isEqualTo("Berg");
       assertThat(lehrkraft.kuerzel()).isEqualTo("BER");
     }
 
     @Test
-    void heisstNachAussenVornameDannNachname() {
-      assertThat(Lehrkraft.stelleEin("Anna", "Berg", "BER").anzeigeName()).isEqualTo("Anna Berg");
+    void isDisplayedAsFirstNameThenLastName() {
+      assertThat(Lehrkraft.create("Anna", "Berg", "BER").displayName()).isEqualTo("Anna Berg");
     }
 
     @Test
-    void laesstSichUmbenennen() {
-      Lehrkraft lehrkraft = Lehrkraft.stelleEin("Anna", "Berg", "BER");
+    void canBeRenamed() {
+      Lehrkraft lehrkraft = Lehrkraft.create("Anna", "Berg", "BER");
 
-      lehrkraft.benenne("Anna", "Berg-Adler", "BEA");
+      lehrkraft.rename("Anna", "Berg-Adler", "BEA");
 
-      assertThat(lehrkraft.nachname()).isEqualTo("Berg-Adler");
+      assertThat(lehrkraft.lastName()).isEqualTo("Berg-Adler");
       assertThat(lehrkraft.kuerzel()).isEqualTo("BEA");
     }
 
     @Test
-    void aendertSichNichtMehr_wennSieStillgelegtIst() {
-      Lehrkraft lehrkraft = Lehrkraft.stelleEin("Anna", "Berg", "BER");
-      lehrkraft.legeStill();
+    void noLongerChanges_whenStillgelegt() {
+      Lehrkraft lehrkraft = Lehrkraft.create("Anna", "Berg", "BER");
+      lehrkraft.stilllegen();
 
-      assertThat(lehrkraft.istStillgelegt()).isTrue();
-      assertThatThrownBy(() -> lehrkraft.benenne("Anna", "Adler", "ADL"))
+      assertThat(lehrkraft.isStillgelegt()).isTrue();
+      assertThatThrownBy(() -> lehrkraft.rename("Anna", "Adler", "ADL"))
           .isInstanceOf(StammdatumStillgelegtException.class);
     }
 
     @Test
-    void laesstSichZweimalStilllegen_ohneDassEtwasPassiert() {
-      Lehrkraft lehrkraft = Lehrkraft.stelleEin("Anna", "Berg", "BER");
+    void canBeStillgelegtTwice_withoutAnyEffect() {
+      Lehrkraft lehrkraft = Lehrkraft.create("Anna", "Berg", "BER");
 
-      lehrkraft.legeStill();
-      lehrkraft.legeStill();
+      lehrkraft.stilllegen();
+      lehrkraft.stilllegen();
 
-      assertThat(lehrkraft.istStillgelegt()).isTrue();
+      assertThat(lehrkraft.isStillgelegt()).isTrue();
     }
 
     @Test
-    void beginntMitVersionNull_weilSieNochNieGespeichertWurde() {
-      assertThat(Lehrkraft.stelleEin("Anna", "Berg", "BER").version()).isZero();
+    void startsWithVersionZero_becauseItWasNeverSaved() {
+      assertThat(Lehrkraft.create("Anna", "Berg", "BER").version()).isZero();
     }
   }
 
   @Nested
-  class EineKlasse {
+  class AKlasse {
 
     @Test
-    void brauchtEinenNamen() {
-      assertThatThrownBy(() -> Klasse.richteEin("  ")).isInstanceOf(IllegalArgumentException.class);
+    void requiresAName() {
+      assertThatThrownBy(() -> Klasse.create("  ")).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void laesstSichUmbenennen() {
-      Klasse klasse = Klasse.richteEin("5a");
+    void canBeRenamed() {
+      Klasse klasse = Klasse.create("5a");
 
-      klasse.benenne("6a");
+      klasse.rename("6a");
 
       assertThat(klasse.name()).isEqualTo("6a");
     }
 
     @Test
-    void aendertSichNichtMehr_wennSieStillgelegtIst() {
-      Klasse klasse = Klasse.richteEin("5a");
-      klasse.legeStill();
+    void noLongerChanges_whenStillgelegt() {
+      Klasse klasse = Klasse.create("5a");
+      klasse.stilllegen();
 
-      assertThatThrownBy(() -> klasse.benenne("6a"))
+      assertThatThrownBy(() -> klasse.rename("6a"))
           .isInstanceOf(StammdatumStillgelegtException.class);
     }
   }
 
   @Nested
-  class EinFach {
+  class AFach {
 
     @Test
-    void brauchtNameUndKuerzel() {
-      assertThatThrownBy(() -> Fach.fuehreEin("", "D")).isInstanceOf(IllegalArgumentException.class);
-      assertThatThrownBy(() -> Fach.fuehreEin("Deutsch", " "))
+    void requiresNameAndKuerzel() {
+      assertThatThrownBy(() -> Fach.create("", "D")).isInstanceOf(IllegalArgumentException.class);
+      assertThatThrownBy(() -> Fach.create("Deutsch", " "))
           .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void laesstSichUmbenennen() {
-      Fach fach = Fach.fuehreEin("Deutsch", "D");
+    void canBeRenamed() {
+      Fach fach = Fach.create("Deutsch", "D");
 
-      fach.benenne("Deutsch als Zweitsprache", "DaZ");
+      fach.rename("Deutsch als Zweitsprache", "DaZ");
 
       assertThat(fach.name()).isEqualTo("Deutsch als Zweitsprache");
       assertThat(fach.kuerzel()).isEqualTo("DaZ");
     }
 
     @Test
-    void aendertSichNichtMehr_wennEsStillgelegtIst() {
-      Fach fach = Fach.fuehreEin("Deutsch", "D");
-      fach.legeStill();
+    void noLongerChanges_whenStillgelegt() {
+      Fach fach = Fach.create("Deutsch", "D");
+      fach.stilllegen();
 
-      assertThatThrownBy(() -> fach.benenne("Englisch", "E"))
+      assertThatThrownBy(() -> fach.rename("Englisch", "E"))
           .isInstanceOf(StammdatumStillgelegtException.class);
     }
   }
 
   @Nested
-  class EinLehrauftrag {
+  class ALehrauftrag {
 
-    private final LehrkraftId lehrkraft = LehrkraftId.neu();
-    private final KlasseId klasse = KlasseId.neu();
-    private final FachId fach = FachId.neu();
+    private final LehrkraftId lehrkraft = LehrkraftId.generate();
+    private final KlasseId klasse = KlasseId.generate();
+    private final FachId fach = FachId.generate();
 
     @Test
-    void verweistAufLehrkraftKlasseUndFach() {
-      Lehrauftrag auftrag = Lehrauftrag.erteile(lehrkraft, klasse, fach);
+    void refersToLehrkraftKlasseAndFach() {
+      Lehrauftrag auftrag = Lehrauftrag.erteilen(lehrkraft, klasse, fach);
 
       assertThat(auftrag.lehrkraft()).isEqualTo(lehrkraft);
       assertThat(auftrag.klasse()).isEqualTo(klasse);
@@ -153,12 +153,12 @@ class StammdatenTest {
     }
 
     @Test
-    void brauchtAlleDreiVerweise() {
-      assertThatThrownBy(() -> Lehrauftrag.erteile(null, klasse, fach))
+    void requiresAllThreeReferences() {
+      assertThatThrownBy(() -> Lehrauftrag.erteilen(null, klasse, fach))
           .isInstanceOf(NullPointerException.class);
-      assertThatThrownBy(() -> Lehrauftrag.erteile(lehrkraft, null, fach))
+      assertThatThrownBy(() -> Lehrauftrag.erteilen(lehrkraft, null, fach))
           .isInstanceOf(NullPointerException.class);
-      assertThatThrownBy(() -> Lehrauftrag.erteile(lehrkraft, klasse, null))
+      assertThatThrownBy(() -> Lehrauftrag.erteilen(lehrkraft, klasse, null))
           .isInstanceOf(NullPointerException.class);
     }
 
@@ -168,44 +168,44 @@ class StammdatenTest {
      * dafür alle laden. Sie steht als Constraint in der Datenbank (Issue #140).
      */
     @Test
-    void kenntDieEindeutigkeitNicht() {
-      Lehrauftrag einer = Lehrauftrag.erteile(lehrkraft, klasse, fach);
-      Lehrauftrag derselbeInhalt = Lehrauftrag.erteile(lehrkraft, klasse, fach);
+    void doesNotKnowTheUniqueness() {
+      Lehrauftrag one = Lehrauftrag.erteilen(lehrkraft, klasse, fach);
+      Lehrauftrag sameContent = Lehrauftrag.erteilen(lehrkraft, klasse, fach);
 
-      assertThat(derselbeInhalt.id()).isNotEqualTo(einer.id());
+      assertThat(sameContent.id()).isNotEqualTo(one.id());
     }
 
     @Test
-    void laesstSichStilllegen() {
-      Lehrauftrag auftrag = Lehrauftrag.erteile(lehrkraft, klasse, fach);
+    void canBeStillgelegt() {
+      Lehrauftrag auftrag = Lehrauftrag.erteilen(lehrkraft, klasse, fach);
 
-      auftrag.legeStill();
+      auftrag.stilllegen();
 
-      assertThat(auftrag.istStillgelegt()).isTrue();
+      assertThat(auftrag.isStillgelegt()).isTrue();
     }
   }
 
   @Nested
-  class EineWiederhergestellteLehrkraft {
+  class AReconstitutedLehrkraft {
 
     @Test
-    void traegtIdUndVersionUnveraendert() {
+    void keepsIdAndVersionUnchanged() {
       UUID id = UUID.randomUUID();
 
       Lehrkraft lehrkraft =
-          Lehrkraft.rekonstruiere(LehrkraftId.von(id), 7L, "Anna", "Berg", "BER", false);
+          Lehrkraft.reconstitute(LehrkraftId.of(id), 7L, "Anna", "Berg", "BER", false);
 
-      assertThat(lehrkraft.id().wert()).isEqualTo(id);
+      assertThat(lehrkraft.id().value()).isEqualTo(id);
       assertThat(lehrkraft.version()).isEqualTo(7L);
     }
 
     /** Rekonstruieren prüft keine Übergänge — sonst käme ein stillgelegter Datensatz nie zurück. */
     @Test
-    void kommtAuchStillgelegtZurueck() {
+    void alsoComesBackStillgelegt() {
       Lehrkraft lehrkraft =
-          Lehrkraft.rekonstruiere(LehrkraftId.neu(), 3L, "Anna", "Berg", "BER", true);
+          Lehrkraft.reconstitute(LehrkraftId.generate(), 3L, "Anna", "Berg", "BER", true);
 
-      assertThat(lehrkraft.istStillgelegt()).isTrue();
+      assertThat(lehrkraft.isStillgelegt()).isTrue();
     }
   }
 }

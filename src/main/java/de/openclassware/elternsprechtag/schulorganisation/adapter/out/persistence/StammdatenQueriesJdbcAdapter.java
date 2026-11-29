@@ -1,6 +1,6 @@
 package de.openclassware.elternsprechtag.schulorganisation.adapter.out.persistence;
 
-import de.openclassware.elternsprechtag.schulorganisation.application.port.out.Stammdatenansichten;
+import de.openclassware.elternsprechtag.schulorganisation.application.port.out.StammdatenQueries;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -20,7 +20,7 @@ import org.springframework.stereotype.Component;
  */
 @RequiredArgsConstructor
 @Component
-class StammdatenJdbcAdapter implements Stammdatenansichten {
+class StammdatenQueriesJdbcAdapter implements StammdatenQueries {
 
   private static final String LEHRAUFTRAG =
       """
@@ -37,14 +37,14 @@ class StammdatenJdbcAdapter implements Stammdatenansichten {
         join faecher f on f.id = la.fach_id
       """;
 
-  private static final String NACH_ID = LEHRAUFTRAG + " where la.id = :id";
+  private static final String BY_ID = LEHRAUFTRAG + " where la.id = :id";
 
   /**
    * Stillgelegt heißt: nimmt an nichts Neuem mehr teil. Die Bedingung gilt für alle vier beteiligten
    * Datensätze — eine stillgelegte Lehrkraft steht auch dann nicht zur Wahl, wenn ihr Lehrauftrag
    * noch aktiv ist.
    */
-  private static final String NACH_KLASSE =
+  private static final String BY_KLASSE =
       LEHRAUFTRAG
           + """
            where la.klasse_id = :klasseId
@@ -61,16 +61,16 @@ class StammdatenJdbcAdapter implements Stammdatenansichten {
         from klassen
       """;
 
-  private static final String AKTIVE_KLASSEN = KLASSEN + " where not stillgelegt order by name";
+  private static final String ACTIVE_KLASSEN = KLASSEN + " where not stillgelegt order by name";
 
-  private static final String ALLE_KLASSEN = KLASSEN + " order by name";
+  private static final String ALL_KLASSEN = KLASSEN + " order by name";
 
-  private static final RowMapper<KlasseDaten> KLASSE_MAPPER =
-      (rs, zeile) -> new KlasseDaten(rs.getObject("id", UUID.class), rs.getString("name"));
+  private static final RowMapper<KlasseData> KLASSE_MAPPER =
+      (rs, row) -> new KlasseData(rs.getObject("id", UUID.class), rs.getString("name"));
 
-  private static final RowMapper<LehrauftragDaten> LEHRAUFTRAG_MAPPER =
-      (rs, zeile) ->
-          new LehrauftragDaten(
+  private static final RowMapper<LehrauftragData> LEHRAUFTRAG_MAPPER =
+      (rs, row) ->
+          new LehrauftragData(
               rs.getObject("id", UUID.class),
               rs.getObject("lehrer_id", UUID.class),
               rs.getString("kuerzel"),
@@ -82,22 +82,22 @@ class StammdatenJdbcAdapter implements Stammdatenansichten {
   private final NamedParameterJdbcTemplate jdbc;
 
   @Override
-  public List<LehrauftragDaten> lehrauftraegeEinerKlasse(UUID klasseId) {
-    return jdbc.query(NACH_KLASSE, Map.of("klasseId", klasseId), LEHRAUFTRAG_MAPPER);
+  public List<LehrauftragData> lehrauftraegeByKlasse(UUID klasseId) {
+    return jdbc.query(BY_KLASSE, Map.of("klasseId", klasseId), LEHRAUFTRAG_MAPPER);
   }
 
   @Override
-  public Optional<LehrauftragDaten> lehrauftrag(UUID lehrauftragId) {
-    return jdbc.query(NACH_ID, Map.of("id", lehrauftragId), LEHRAUFTRAG_MAPPER).stream().findFirst();
+  public Optional<LehrauftragData> lehrauftrag(UUID lehrauftragId) {
+    return jdbc.query(BY_ID, Map.of("id", lehrauftragId), LEHRAUFTRAG_MAPPER).stream().findFirst();
   }
 
   @Override
-  public List<KlasseDaten> aktiveKlassen() {
-    return jdbc.query(AKTIVE_KLASSEN, Map.of(), KLASSE_MAPPER);
+  public List<KlasseData> activeKlassen() {
+    return jdbc.query(ACTIVE_KLASSEN, Map.of(), KLASSE_MAPPER);
   }
 
   @Override
-  public List<KlasseDaten> alleKlassen() {
-    return jdbc.query(ALLE_KLASSEN, Map.of(), KLASSE_MAPPER);
+  public List<KlasseData> allKlassen() {
+    return jdbc.query(ALL_KLASSEN, Map.of(), KLASSE_MAPPER);
   }
 }

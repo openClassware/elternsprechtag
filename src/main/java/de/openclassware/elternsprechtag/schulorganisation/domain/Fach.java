@@ -1,6 +1,6 @@
 package de.openclassware.elternsprechtag.schulorganisation.domain;
 
-import static de.openclassware.elternsprechtag.schulorganisation.domain.Pflichttext.pflicht;
+import static de.openclassware.elternsprechtag.schulorganisation.domain.RequiredText.require;
 
 import java.util.Objects;
 
@@ -11,7 +11,7 @@ import java.util.Objects;
  * <p>Trotzdem eine eigene Wurzel und kein Wertobjekt am Lehrauftrag: Ein Fach wird umbenannt und
  * stillgelegt, ohne dass ein Lehrauftrag davon weiß, und es überlebt jeden einzelnen von ihnen.
  */
-public final class Fach implements Aggregat {
+public final class Fach implements Aggregate {
 
   private final FachId id;
 
@@ -25,33 +25,33 @@ public final class Fach implements Aggregat {
   private Fach(FachId id, long version, String name, String kuerzel, boolean stillgelegt) {
     this.id = Objects.requireNonNull(id, "id");
     this.version = version;
-    this.name = pflicht(name, "Fachname");
-    this.kuerzel = pflicht(kuerzel, "Fachkürzel");
+    this.name = require(name, "Fachname");
+    this.kuerzel = require(kuerzel, "Fachkürzel");
     this.stillgelegt = stillgelegt;
   }
 
   /** Ein neues Fach. */
-  public static Fach fuehreEin(String name, String kuerzel) {
-    return new Fach(FachId.neu(), 0L, name, kuerzel, false);
+  public static Fach create(String name, String kuerzel) {
+    return new Fach(FachId.generate(), 0L, name, kuerzel, false);
   }
 
   /** Setzt ein gespeichertes Fach unverändert wieder zusammen — für den Persistenz-Adapter. */
-  public static Fach rekonstruiere(
+  public static Fach reconstitute(
       FachId id, long version, String name, String kuerzel, boolean stillgelegt) {
     return new Fach(id, version, name, kuerzel, stillgelegt);
   }
 
-  public void benenne(String name, String kuerzel) {
+  public void rename(String name, String kuerzel) {
     if (stillgelegt) {
       throw new StammdatumStillgelegtException(
           "Stillgelegtes Fach lässt sich nicht mehr ändern: " + this.name);
     }
-    this.name = pflicht(name, "Fachname");
-    this.kuerzel = pflicht(kuerzel, "Fachkürzel");
+    this.name = require(name, "Fachname");
+    this.kuerzel = require(kuerzel, "Fachkürzel");
   }
 
-  /** Siehe {@link Lehrkraft#legeStill()}. */
-  public void legeStill() {
+  /** Siehe {@link Lehrkraft#stilllegen()}. */
+  public void stilllegen() {
     this.stillgelegt = true;
   }
 
@@ -71,7 +71,7 @@ public final class Fach implements Aggregat {
     return kuerzel;
   }
 
-  public boolean istStillgelegt() {
+  public boolean isStillgelegt() {
     return stillgelegt;
   }
 }

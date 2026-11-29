@@ -8,6 +8,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.annotation.Version;
+import org.springframework.data.relational.core.mapping.Column;
 import org.springframework.data.relational.core.mapping.Table;
 
 /**
@@ -27,11 +28,15 @@ import org.springframework.data.relational.core.mapping.Table;
 @NoArgsConstructor
 @AllArgsConstructor
 @EqualsAndHashCode(of = "id")
-class LehrkraftZeile {
+class LehrkraftRow {
 
   @Id private UUID id;
-  private String vorname;
-  private String nachname;
+  @Column("vorname")
+  private String firstName;
+
+  @Column("nachname")
+  private String lastName;
+
   private String kuerzel;
   private boolean stillgelegt;
   @Version private long version;

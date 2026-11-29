@@ -15,41 +15,41 @@ import java.util.UUID;
  * <p>Bis dahin sind die Service-Tests ihr einziger Aufrufer — sie legen ihre Stammdaten über diese
  * Ports an, sodass der Weg nicht unbenutzt und damit ungeprüft bleibt.
  *
- * <p><b>Warum es kein {@code aktualisiereLehrauftrag} gibt:</b> Ein Lehrauftrag ist sein Tripel aus
+ * <p><b>Warum es kein {@code updateLehrauftrag} gibt:</b> Ein Lehrauftrag ist sein Tripel aus
  * Lehrkraft, Klasse und Fach. Ein anderes Tripel ist ein anderer Lehrauftrag — der alte wird
  * stillgelegt, der neue erteilt. Siehe {@code Lehrauftrag}.
  */
-public interface Stammdatenpflege {
+public interface MaintainStammdaten {
 
-  UUID legeLehrkraftAn(String vorname, String nachname, String kuerzel);
+  UUID createLehrkraft(String firstName, String lastName, String kuerzel);
 
   /**
-   * @throws de.openclassware.elternsprechtag.schulorganisation.domain.StammdatumNichtGefundenException
+   * @throws de.openclassware.elternsprechtag.schulorganisation.domain.StammdatumNotFoundException
    *     wenn es die Lehrkraft nicht gibt
    * @throws de.openclassware.elternsprechtag.schulorganisation.domain.StammdatumStillgelegtException
    *     wenn sie stillgelegt ist
    */
-  void aktualisiereLehrkraft(UUID id, String vorname, String nachname, String kuerzel);
+  void updateLehrkraft(UUID id, String firstName, String lastName, String kuerzel);
 
   /** Nimmt die Lehrkraft aus dem Angebot, ohne sie zu löschen. Zweimal aufgerufen: unverändert. */
-  void legeLehrkraftStill(UUID id);
+  void lehrkraftStilllegen(UUID id);
 
-  UUID legeKlasseAn(String name);
+  UUID createKlasse(String name);
 
-  void aktualisiereKlasse(UUID id, String name);
+  void updateKlasse(UUID id, String name);
 
-  void legeKlasseStill(UUID id);
+  void klasseStilllegen(UUID id);
 
-  UUID legeFachAn(String name, String kuerzel);
+  UUID createFach(String name, String kuerzel);
 
-  void aktualisiereFach(UUID id, String name, String kuerzel);
+  void updateFach(UUID id, String name, String kuerzel);
 
-  void legeFachStill(UUID id);
+  void fachStilllegen(UUID id);
 
   /**
    * @throws org.springframework.dao.DuplicateKeyException wenn es das Tripel schon gibt
    */
-  UUID erteileLehrauftrag(UUID lehrkraftId, UUID klasseId, UUID fachId);
+  UUID lehrauftragErteilen(UUID lehrkraftId, UUID klasseId, UUID fachId);
 
-  void legeLehrauftragStill(UUID id);
+  void lehrauftragStilllegen(UUID id);
 }

@@ -13,23 +13,23 @@ import java.util.UUID;
  * hier ohne Folgen: Wer auf ihrer Grundlage bucht, prüft beim Schreiben ohnehin erneut am Termin-
  * Aggregat, und das Buchungsziel wird im selben Moment eingefroren.
  */
-public interface Stammdatenansichten {
+public interface StammdatenQueries {
 
   /**
    * Die aktiven Lehraufträge einer Klasse, nach Fachname aufsteigend. Unbekannte oder stillgelegte
    * Klasse: leere Liste.
    */
-  List<LehrauftragDaten> lehrauftraegeEinerKlasse(UUID klasseId);
+  List<LehrauftragData> lehrauftraegeByKlasse(UUID klasseId);
 
   /**
    * Ein einzelner Lehrauftrag, <b>auch wenn er stillgelegt ist</b>. Auf ihn beruft sich eine
    * Buchung, und eine Buchung muss lesbar bleiben, nachdem der Lehrauftrag aus dem Angebot genommen
    * wurde.
    */
-  Optional<LehrauftragDaten> lehrauftrag(UUID lehrauftragId);
+  Optional<LehrauftragData> lehrauftrag(UUID lehrauftragId);
 
   /** Die aktiven Klassen, nach Namen aufsteigend. */
-  List<KlasseDaten> aktiveKlassen();
+  List<KlasseData> activeKlassen();
 
   /**
    * Alle Klassen, <b>auch stillgelegte</b>, nach Namen aufsteigend — um den Namen einer Klasse
@@ -37,20 +37,20 @@ public interface Stammdatenansichten {
    * mehr zur Wahl, aber ein Sprechtag, der sie schon eingeladen hat, muss sie weiter benennen
    * können.
    */
-  List<KlasseDaten> alleKlassen();
+  List<KlasseData> allKlassen();
 
   /**
    * Ein Lehrauftrag, flach und ohne Objektgraph — so, wie ihn ein fremder Kontext braucht. Vorname
    * und Nachname stehen getrennt, weil die Auswertung nach Nachname sortiert.
    */
-  record LehrauftragDaten(
+  record LehrauftragData(
       UUID id,
       UUID lehrkraftId,
       String kuerzel,
-      String vorname,
-      String nachname,
+      String firstName,
+      String lastName,
       String klasse,
       String fach) {}
 
-  record KlasseDaten(UUID id, String name) {}
+  record KlasseData(UUID id, String name) {}
 }

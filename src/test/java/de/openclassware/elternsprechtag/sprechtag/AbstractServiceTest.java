@@ -1,6 +1,6 @@
 package de.openclassware.elternsprechtag.sprechtag;
 
-import de.openclassware.elternsprechtag.schulorganisation.application.port.in.Stammdatenpflege;
+import de.openclassware.elternsprechtag.schulorganisation.application.port.in.MaintainStammdaten;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Absagen;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.AngabenEntfernen;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Abschliessen;
@@ -74,7 +74,7 @@ public abstract class AbstractServiceTest {
    * Weg, den später der Import geht. Das ist kein Umweg, sondern der Grund, warum die Schreibseite
    * dieses Kontexts nicht ungeprüft bleibt, solange es den Import noch nicht gibt.
    */
-  @Autowired protected Stammdatenpflege stammdatenpflege;
+  @Autowired protected MaintainStammdaten maintainStammdaten;
 
   /** Die Schreibwege auf die Aggregate — dieselben Ports, die die Use Cases benutzen. */
   @Autowired protected Sprechtage sprechtage;
@@ -171,19 +171,19 @@ public abstract class AbstractServiceTest {
   // Anwendung über die Grenze reicht.
 
   protected UUID persistFach(String name, String kuerzel) {
-    return stammdatenpflege.legeFachAn(name, kuerzel);
+    return maintainStammdaten.createFach(name, kuerzel);
   }
 
   protected UUID persistLehrkraft(String vorname, String nachname, String kuerzel) {
-    return stammdatenpflege.legeLehrkraftAn(vorname, nachname, kuerzel);
+    return maintainStammdaten.createLehrkraft(vorname, nachname, kuerzel);
   }
 
   protected UUID persistKlasse(String name) {
-    return stammdatenpflege.legeKlasseAn(name);
+    return maintainStammdaten.createKlasse(name);
   }
 
   protected UUID persistLehrauftrag(UUID lehrkraft, UUID klasse, UUID fach) {
-    return stammdatenpflege.erteileLehrauftrag(lehrkraft, klasse, fach);
+    return maintainStammdaten.lehrauftragErteilen(lehrkraft, klasse, fach);
   }
 
   /**

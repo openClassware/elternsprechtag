@@ -10,7 +10,7 @@ import java.util.Objects;
  * sich laden, ohne drei weitere Aggregate mitzuladen, und keine Änderung an einer Lehrkraft
  * durchdringt versehentlich ihre Lehraufträge (ADR 0003).
  *
- * <p>Er hat keine {@code benenne}-Methode, und das ist kein Versehen: Ein Lehrauftrag <em>ist</em>
+ * <p>Er hat keine {@code rename}-Methode, und das ist kein Versehen: Ein Lehrauftrag <em>ist</em>
  * sein Tripel. Wechselt einer der drei Verweise, ist es ein anderer Lehrauftrag — der alte wird
  * stillgelegt, der neue erteilt. Alles andere hieße, den Auftrag „Deutsch in der 5a" still in „Mathe
  * in der 7b" zu verwandeln, während Buchungen auf ihn zeigen.
@@ -19,7 +19,7 @@ import java.util.Objects;
  * Datenbank-Constraint: Sie spannt über alle Lehraufträge, und ein Aggregat, das sie prüfen wollte,
  * müsste dafür alle laden.
  */
-public final class Lehrauftrag implements Aggregat {
+public final class Lehrauftrag implements Aggregate {
 
   private final LehrauftragId id;
 
@@ -47,14 +47,14 @@ public final class Lehrauftrag implements Aggregat {
   }
 
   /** Ein neuer Lehrauftrag. */
-  public static Lehrauftrag erteile(LehrkraftId lehrkraft, KlasseId klasse, FachId fach) {
-    return new Lehrauftrag(LehrauftragId.neu(), 0L, lehrkraft, klasse, fach, false);
+  public static Lehrauftrag erteilen(LehrkraftId lehrkraft, KlasseId klasse, FachId fach) {
+    return new Lehrauftrag(LehrauftragId.generate(), 0L, lehrkraft, klasse, fach, false);
   }
 
   /**
    * Setzt einen gespeicherten Lehrauftrag unverändert wieder zusammen — für den Persistenz-Adapter.
    */
-  public static Lehrauftrag rekonstruiere(
+  public static Lehrauftrag reconstitute(
       LehrauftragId id,
       long version,
       LehrkraftId lehrkraft,
@@ -69,7 +69,7 @@ public final class Lehrauftrag implements Aggregat {
    * Buchungsziel kopiert haben (#138) — genau das ist die Voraussetzung dafür, dass hier überhaupt
    * etwas stillgelegt werden darf.
    */
-  public void legeStill() {
+  public void stilllegen() {
     this.stillgelegt = true;
   }
 
@@ -93,7 +93,7 @@ public final class Lehrauftrag implements Aggregat {
     return fach;
   }
 
-  public boolean istStillgelegt() {
+  public boolean isStillgelegt() {
     return stillgelegt;
   }
 }

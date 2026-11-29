@@ -12,7 +12,7 @@ import java.util.Optional;
  */
 public interface Lehrauftraege {
 
-  Optional<Lehrauftrag> lade(LehrauftragId id);
+  Optional<Lehrauftrag> load(LehrauftragId id);
 
   /**
    * Schreibt das Aggregat.
@@ -22,5 +22,5 @@ public interface Lehrauftraege {
    *     Teil-Index in der Datenbank, nicht als Invariante im Aggregat. Stillgelegte Lehraufträge
    *     stehen ihr nicht im Weg: Dasselbe Tripel darf im nächsten Schuljahr wieder erteilt werden.
    */
-  void speichere(Lehrauftrag lehrauftrag);
+  void save(Lehrauftrag lehrauftrag);
 }

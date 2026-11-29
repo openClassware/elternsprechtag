@@ -8,14 +8,14 @@ package de.openclassware.elternsprechtag.schulorganisation.domain;
  * Rand nichts aussagt — ein Fach „ Deutsch" und ein Fach „Deutsch" sind dasselbe Fach, und die
  * Eindeutigkeit in der Datenbank soll das auch so sehen.
  */
-final class Pflichttext {
+final class RequiredText {
 
-  private Pflichttext() {}
+  private RequiredText() {}
 
-  static String pflicht(String wert, String feld) {
-    if (wert == null || wert.isBlank()) {
-      throw new IllegalArgumentException(feld + " ist eine Pflichtangabe");
+  static String require(String value, String field) {
+    if (value == null || value.isBlank()) {
+      throw new IllegalArgumentException(field + " ist eine Pflichtangabe");
     }
-    return wert.trim();
+    return value.trim();
   }
 }
