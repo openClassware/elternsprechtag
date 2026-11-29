@@ -38,16 +38,17 @@
         <openpdf.version>3.0.5</openpdf.version>
     </properties>
     <dependencies>
-        <!-- Spring Data JDBC trägt die Aggregate beider Kontexte (ADR 0004). JPA/Hibernate ist
-             mit der letzten Scheibe des Umbaus ersatzlos entfallen — es gibt keine Entity mehr. -->
+        <!-- Spring Data JDBC carries the aggregates of both contexts (ADR 0004). JPA/Hibernate was
+             dropped without replacement with the last slice of the rebuild — there is no entity any
+             more. -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-data-jdbc</artifactId>
         </dependency>
-        <!-- Flyway besitzt das Datenbankschema in allen Profilen, und seit dem Wegfall von
-             Hibernate ist es die einzige Stelle, die es überhaupt kennt.
-             flyway-database-postgresql ist seit Flyway 10 ein eigenes Modul: ohne es findet Flyway
-             zur Laufzeit keinen Postgres-Dialekt und bricht beim Start ab. -->
+        <!-- Flyway owns the database schema in all profiles, and since Hibernate is gone it is the
+             only place that knows it at all.
+             flyway-database-postgresql has been a module of its own since Flyway 10: without it
+             Flyway finds no Postgres dialect at runtime and aborts on start. -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-flyway</artifactId>
@@ -60,15 +61,15 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-mail</artifactId>
         </dependency>
-        <!-- Die Tagespläne der Lehrkräfte als PDF (Issue #120). Bleibt hinter dem Port
-             Tagesplandruck im Adapter adapter/out/pdf. -->
+        <!-- The Tagespläne of the Lehrkräfte as a PDF (Issue #120). Stays behind the port
+             TagesplanPrinter in the adapter adapter/out/pdf. -->
         <dependency>
             <groupId>com.github.librepdf</groupId>
             <artifactId>openpdf</artifactId>
             <version>${openpdf.version}</version>
         </dependency>
-        <!-- Liberation Sans regulär und fett als eingebettete Schrift: Die Standard-Helvetica kann
-             nur WinAnsi, Namen wie „Yılmaz" oder „Łukasz" kämen verstümmelt aufs Blatt. -->
+        <!-- Liberation Sans regular and bold as an embedded font: the standard Helvetica can only do
+             WinAnsi, names like "Yılmaz" or "Łukasz" would get onto the sheet garbled. -->
         <dependency>
             <groupId>com.github.librepdf</groupId>
             <artifactId>openpdf-fonts-extra</artifactId>
@@ -109,7 +110,7 @@
             <artifactId>spring-boot-starter-data-jdbc-test</artifactId>
             <scope>test</scope>
         </dependency>
-        <!-- Die Architekturregeln aus ADR 0003 stehen als Test im Build, nicht nur in Markdown. -->
+        <!-- The architecture rules from ADR 0003 stand as a test in the build, not only in Markdown. -->
         <dependency>
             <groupId>com.tngtech.archunit</groupId>
             <artifactId>archunit</artifactId>
@@ -214,10 +215,10 @@
 
     <profiles>
         <!--
-            Production-Build: erzeugt das optimierte Vaadin-Frontend-Bundle (Production Mode).
-            Der Default-Build enthält bewusst KEINEN build-frontend-Hook — im Dev-Modus baut
-            Vaadin das Frontend on-the-fly. Der speicher- und zeitintensive Production-Build
-            läuft nur mit `-Pproduction` (im Docker-Image-Build, nicht zur Laufzeit).
+            Production build: generates the optimized Vaadin frontend bundle (production mode).
+            The default build deliberately contains NO build-frontend hook — in dev mode Vaadin
+            builds the frontend on the fly. The memory- and time-intensive production build runs
+            only with `-Pproduction` (in the Docker image build, not at runtime).
         -->
         <profile>
             <id>production</id>
@@ -229,9 +230,9 @@
                         <version>${vaadin.version}</version>
                         <executions>
                             <!--
-                                Ohne explizite <phase>: prepare-frontend und build-frontend
-                                binden an ihre Vaadin-Standardphasen (process-resources bzw.
-                                compile) — konventionskonform statt beide in eine Phase zu zwingen.
+                                Without an explicit <phase>: prepare-frontend and build-frontend
+                                bind to their Vaadin default phases (process-resources and
+                                compile) — by convention instead of forcing both into one phase.
                             -->
                             <execution>
                                 <id>frontend</id>
