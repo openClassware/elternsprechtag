@@ -68,7 +68,7 @@ Stand das `latest` eines neueren überholt.
 
 Daneben baut ein zweiter Job **`doku`** die Anwender-Doku aus `site/` — derselbe Ablauf wie im
 Workflow [`docs.yml`](../.github/workflows/docs.yml), nur ohne Image-Push. Beide teilen ihn
-über die Composite-Action [`.github/actions/doku-site`](../.github/actions/doku-site/action.yml):
+über die Composite-Action [`.github/actions/docs-site`](../.github/actions/docs-site/action.yml):
 Postgres und das Production-JAR mit Profil `demo` starten, die Prüfregeln testen, die Screenshots
 erzeugen und die Site bauen. Rot wird er bei einer verletzten Fallseiten-Vorlage, einem Bild ohne
 Alt-Text, einem toten internen Link und einem Screenshot-Modul, dessen Selektor nicht mehr greift.
