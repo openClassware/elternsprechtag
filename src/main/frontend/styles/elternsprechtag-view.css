@@ -1,4 +1,4 @@
-/* Public parent-facing Sprechtag page. */
+/* Public Eltern-facing Sprechtag page. */
 .elternsprechtag-view {
     display: flex;
     flex-direction: column;
@@ -21,7 +21,7 @@
     color: #111827;
 }
 
-/* Single continuous booking card: head, sections, footer flush inside. */
+/* Single continuous Buchung card: head, sections, footer flush inside. */
 .elternsprechtag-view__card {
     box-sizing: border-box;
     width: 100%;
@@ -34,12 +34,12 @@
 }
 
 /* Sprechtag head: the only top-level section set off by a border, like the header. */
-.elternsprechtag-view__kopf {
+.elternsprechtag-view__head {
     padding: 2rem;
     border-bottom: 1px solid #e5e7eb;
 }
 
-/* Body holds the booking steps flush, with an even vertical rhythm. */
+/* Body holds the Buchung steps flush, with an even vertical rhythm. */
 .elternsprechtag-view__body {
     padding: 2rem;
 }
@@ -94,7 +94,7 @@
     margin-top: 1.5rem;
 }
 
-/* Step head: numbered title with the slot legend beside it. */
+/* Step head: numbered title with the Slot legend beside it. */
 .elternsprechtag-view__step-head {
     display: flex;
     align-items: center;
@@ -103,16 +103,16 @@
     gap: 12px;
 }
 
-/* Step 2: teacher list. Einspaltig, damit das Terminraster eindeutig unter seiner Karte sitzt. */
-.elternsprechtag-view__lehrkraft-liste {
+/* Step 2: Lehrkraft list. Single-column, so that the Termin grid sits clearly below its card. */
+.elternsprechtag-view__lehrkraft-list {
     display: flex;
     flex-direction: column;
     gap: 12px;
     margin-top: 1.5rem;
 }
 
-/* Karte plus aufgeklapptes Terminraster: ein zusammenhängender Block. */
-.elternsprechtag-view__lehrkraft-item--offen .elternsprechtag-view__lehrkraft {
+/* Card plus opened Termin grid: one connected block. */
+.elternsprechtag-view__lehrkraft-item--open .elternsprechtag-view__lehrkraft {
     border-bottom-left-radius: 0;
     border-bottom-right-radius: 0;
 }
@@ -139,9 +139,9 @@
     transition: border-color 0.15s, background-color 0.15s;
 }
 
-/* Hover hebt nur die Ruhelage an. Ohne das :not() gewänne er über die Spezifität gegen
-   --selected, und die aufgeklappte Karte stünde grau über ihrem blau gerahmten Terminraster —
-   der Zeiger liegt nach dem Klick ja genau auf ihr. */
+/* Hover only lifts the resting state. Without the :not() it would win over --selected by
+   specificity, and the opened card would stand grey above its blue-framed Termin grid — after
+   the click the pointer is exactly on it. */
 .elternsprechtag-view__lehrkraft:not(.elternsprechtag-view__lehrkraft--selected):hover {
     border-color: #cbd5e1;
 }
@@ -206,15 +206,15 @@
     height: 12px;
 }
 
-/* Lehrkraft ohne freien Termin: tritt zurück, bleibt aber klickbar. Gedämpft wird nur der Inhalt,
-   nicht die Karte — aufgeklappt behält sie den Rahmen, der sie mit ihrem Raster verbindet. Die
-   Aussage selbst trägt die Pille in Worten. */
-.elternsprechtag-view__lehrkraft--nichts-frei .elternsprechtag-view__lehrkraft-badge,
-.elternsprechtag-view__lehrkraft--nichts-frei .elternsprechtag-view__lehrkraft-info {
+/* Lehrkraft without a buchbarer Termin: steps back but stays clickable. Only the content is
+   dimmed, not the card — opened it keeps the frame that connects it with its grid. The statement
+   itself is carried by the pill in words. */
+.elternsprechtag-view__lehrkraft--none-buchbar .elternsprechtag-view__lehrkraft-badge,
+.elternsprechtag-view__lehrkraft--none-buchbar .elternsprechtag-view__lehrkraft-info {
     opacity: 0.55;
 }
 
-.elternsprechtag-view__lehrkraft-pill--nichts-frei {
+.elternsprechtag-view__lehrkraft-pill--none-buchbar {
     background-color: #eef1f5;
     color: #4b5563;
     font-weight: 500;
@@ -240,11 +240,11 @@
     border: 1px solid #e5e7eb;
 }
 
-.elternsprechtag-view__legend-swatch--frei {
+.elternsprechtag-view__legend-swatch--buchbar {
     background-color: #ffffff;
 }
 
-.elternsprechtag-view__legend-swatch--belegt {
+.elternsprechtag-view__legend-swatch--not-buchbar {
     background-color: #eef1f5;
 }
 
@@ -281,16 +281,16 @@
     border-color: var(--aura-accent-color);
 }
 
-.elternsprechtag-view__slot--belegt,
-.elternsprechtag-view__slot--belegt:hover {
+.elternsprechtag-view__slot--not-buchbar,
+.elternsprechtag-view__slot--not-buchbar:hover {
     background-color: #eef1f5;
     color: #b0b6c0;
     border-color: #eef1f5;
     cursor: not-allowed;
 }
 
-.elternsprechtag-view__slot--konflikt,
-.elternsprechtag-view__slot--konflikt:hover {
+.elternsprechtag-view__slot--zeitkonflikt,
+.elternsprechtag-view__slot--zeitkonflikt:hover {
     background-color: #eef2ff;
     color: #a5b4fc;
     border-color: #e0e7ff;
@@ -328,7 +328,7 @@
     color: #8a909a;
 }
 
-/* Step 3: selected appointments. */
+/* Step 3: selected Termine. */
 .elternsprechtag-view__summary-container {
     margin-top: 1.5rem;
 }
@@ -402,7 +402,7 @@
     color: #6b7280;
 }
 
-/* Notiz der Zeile: ungekürzt, umbrechend, mit erhaltenen Zeilenumbrüchen. */
+/* Notiz of the row: unabridged, wrapping, with line breaks kept. */
 .elternsprechtag-view__summary-notiz {
     margin: 6px 0 0;
     padding-left: 10px;
@@ -414,7 +414,7 @@
     overflow-wrap: anywhere;
 }
 
-/* Klickfläche der Auswahl-Zeile: springt zur Lehrkraft, ohne den Entfernen-Button einzuschließen. */
+/* Click area of the selection row: jumps to the Lehrkraft without including the remove button. */
 .elternsprechtag-view__summary-link {
     display: flex;
     align-items: flex-start;
@@ -428,12 +428,12 @@
     flex-shrink: 0;
 }
 
-/* Notizfeld im aufgeklappten Panel: sitzt unter dem Terminraster der gewählten Lehrkraft. */
+/* Notiz field in the opened panel: sits below the Termin grid of the selected Lehrkraft. */
 .elternsprechtag-view__notiz-field {
     margin-top: 14px;
 }
 
-/* Submit footer bar: full-width bottom bar of the booking card. */
+/* Submit footer bar: full-width bottom bar of the Buchung card. */
 .elternsprechtag-view__footer {
     display: flex;
     align-items: center;
@@ -456,7 +456,7 @@
     }
 }
 
-/* Confirmation page: success banner as the first card section, mirroring the __kopf border. */
+/* Confirmation page: success banner as the first card section, mirroring the __head border. */
 .elternsprechtag-view__confirm-success {
     display: flex;
     align-items: flex-start;
@@ -490,7 +490,7 @@
     line-height: 1.5;
 }
 
-/* Recipient block above the booked-appointments panel. */
+/* Empfänger block above the panel of gebuchte Termine. */
 .elternsprechtag-view__confirm-for {
     font-weight: 600;
     color: #111827;
@@ -503,13 +503,14 @@
     color: #6b7280;
 }
 
-/* Zieladresse der Bestätigungsmail: lange Adressen brechen um, statt die Karte zu sprengen. */
+/* Target address of the Buchungsbestätigung mail: long addresses wrap instead of bursting the
+   card. */
 .elternsprechtag-view__confirm-mail {
     overflow-wrap: anywhere;
 }
 
-/* Hinweisseite (#123, #131): Überschrift als erste Kartensektion wie das Erfolgs-Banner, dann der
-   Sprechtag-Kopf, dann Hinweis und Schulkontakt. */
+/* Hinweisseite (#123, #131): heading as the first card section like the success banner, then the
+   Sprechtag head, then notice and Schulkontakt. */
 .elternsprechtag-view__hinweisseite-title {
     margin: 0;
     padding: 2rem;
@@ -526,13 +527,13 @@
     line-height: 1.5;
 }
 
-/* Nach __hinweisseite-text: gleiche Spezifität, der Abstand muss dessen margin: 0 überstimmen. */
+/* After __hinweisseite-text: same specificity, the spacing has to outvote its margin: 0. */
 .elternsprechtag-view__body--hinweisseite > * + * {
     margin-top: 1rem;
 }
 
-/* Die Hauptaussage der Seite: Zeilen des gepflegten Kontakts bleiben erhalten (pre-line), lange
-   Adressen brechen um, statt die Karte zu sprengen. */
+/* The main statement of the page: lines of the maintained Schulkontakt are kept (pre-line),
+   long addresses wrap instead of bursting the card. */
 .elternsprechtag-view__schulkontakt {
     padding: 1rem 1.25rem;
     border-left: 4px solid var(--aura-accent-color);
@@ -570,7 +571,7 @@
         padding: 1.25rem 1rem 2rem;
     }
 
-    .elternsprechtag-view__kopf,
+    .elternsprechtag-view__head,
     .elternsprechtag-view__body,
     .elternsprechtag-view__hinweisseite-title {
         padding: 1.25rem;
@@ -580,7 +581,7 @@
         margin-top: 1.5rem;
     }
 
-    /* Nach __body: gleiche Spezifität, der engere Abstand muss die Regel davor überstimmen. */
+    /* After __body: same specificity, the tighter spacing has to outvote the rule before it. */
     .elternsprechtag-view__body--hinweisseite > * + * {
         margin-top: 1rem;
     }

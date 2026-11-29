@@ -4,7 +4,7 @@ import de.openclassware.elternsprechtag.sprechtag.application.port.in.AngabenEnt
 import de.openclassware.elternsprechtag.sprechtag.application.port.out.Sprechtage;
 import de.openclassware.elternsprechtag.sprechtag.application.port.out.Termine;
 import de.openclassware.elternsprechtag.sprechtag.domain.BuchungId;
-import de.openclassware.elternsprechtag.sprechtag.domain.BuchungNichtGefundenException;
+import de.openclassware.elternsprechtag.sprechtag.domain.BuchungNotFoundException;
 import de.openclassware.elternsprechtag.sprechtag.domain.Sprechtag;
 import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagStatus;
 import de.openclassware.elternsprechtag.sprechtag.domain.Termin;
@@ -15,11 +15,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Zieht die Anonymisierung für eine einzelne Buchung vor (Issue #129). Wann das geht, entscheidet
- * der {@link Termin}; der Use Case liest nur den Status des Sprechtags und reicht ihn hinein.
+ * Brings the Anonymisierung forward for a single Buchung (Issue #129). When that is possible is
+ * decided by the {@link Termin}; the use case only reads the status of the Sprechtag and passes it
+ * in.
  *
- * <p>Der Sprechtag wird gelesen, verändert wird allein der Termin — „eine Transaktion, ein Aggregat"
- * bleibt gewahrt (ADR 0005). Verschickt wird nichts, ein Ereignis gibt es nicht.
+ * <p>The Sprechtag is read, only the Termin is changed — "one transaction, one aggregate" is upheld
+ * (ADR 0005). Nothing is sent, there is no domain event.
  */
 @RequiredArgsConstructor
 @Service
@@ -27,27 +28,29 @@ class AngabenEntfernenService implements AngabenEntfernen {
 
   private final Termine termine;
   private final Sprechtage sprechtage;
-  private final Pseudonymgeber pseudonymgeber;
+  private final PseudonymProvider pseudonymProvider;
 
   @Override
   @Transactional
-  public void entferne(UUID buchungId) {
-    BuchungId id = BuchungId.von(buchungId);
+  public void angabenEntfernen(UUID buchungId) {
+    BuchungId id = BuchungId.of(buchungId);
     Termin termin =
         termine
-            .ladeZuBuchung(id)
+            .loadByBuchung(id)
             .orElseThrow(
-                () -> new BuchungNichtGefundenException("Buchung nicht gefunden: " + buchungId));
+                () -> new BuchungNotFoundException("Buchung not found: " + buchungId));
     Sprechtag sprechtag =
         sprechtage
-            .lade(termin.sprechtag())
+            .load(termin.sprechtag())
             .orElseThrow(
-                () -> new IllegalStateException("Termin ohne Sprechtag: " + termin.id().wert()));
+                () ->
+                    new IllegalStateException(
+                        "Termin without a Sprechtag: " + termin.id().value()));
 
     boolean veroeffentlicht = sprechtag.status() == SprechtagStatus.VEROEFFENTLICHT;
-    if (termin.entferneAngaben(
-        id, pseudonymgeber.neuerLauf(), LocalDateTime.now(), veroeffentlicht)) {
-      termine.speichere(termin);
+    if (termin.angabenEntfernen(
+        id, pseudonymProvider.newRun(), LocalDateTime.now(), veroeffentlicht)) {
+      termine.save(termin);
     }
   }
 }

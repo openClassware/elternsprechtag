@@ -1,33 +1,33 @@
-// Liest die Mail-Ablage der App. Läuft die Doku-Instanz mit ELTERNSPRECHTAG_MAIL_ABLAGE, legt sie
-// jede Mail als Datei ab, statt sie zu versenden (`DateiBenachrichtigungSender`): `An:`, `Betreff:`,
-// eine Leerzeile, dann der Text. Der Teil ohne Dateisystem steht hier und ist per plain
-// `node --test` geprüft; das Warten auf eine Mail steht in `werkzeug.mjs`.
+// Reads the mail directory of the app. If the docs instance runs with ELTERNSPRECHTAG_MAIL_ABLAGE, it
+// puts every mail down as a file instead of sending it (`FileBenachrichtigungSender`): `An:`,
+// `Betreff:`, an empty line, then the text. The part without file system stands here and is checked
+// by plain `node --test`; waiting for a mail stands in `toolkit.mjs`.
 
-/** Zerlegt eine abgelegte Mail. Ohne Kopf ist es keine Mail der App, sondern ein Fehler. */
-export function leseMail(inhalt) {
-	const zeilen = inhalt.replaceAll('\r\n', '\n').split('\n');
-	if (!zeilen[0]?.startsWith('An: ') || !zeilen[1]?.startsWith('Betreff: ') || zeilen[2] !== '') {
-		throw new Error(`Keine Mail der App — erwartet sind die Zeilen „An:“ und „Betreff:“, dann eine Leerzeile:\n${inhalt.slice(0, 200)}`);
+/** Takes a stored mail apart. Without a header it is no mail of the app but an error. */
+export function parseMail(content) {
+	const lines = content.replaceAll('\r\n', '\n').split('\n');
+	if (!lines[0]?.startsWith('An: ') || !lines[1]?.startsWith('Betreff: ') || lines[2] !== '') {
+		throw new Error(`Not a mail of the app — expected are the lines "An:" and "Betreff:", then an empty line:\n${content.slice(0, 200)}`);
 	}
 	return {
-		an: zeilen[0].slice('An: '.length),
-		betreff: zeilen[1].slice('Betreff: '.length),
-		text: zeilen.slice(3).join('\n'),
+		to: lines[0].slice('An: '.length),
+		subject: lines[1].slice('Betreff: '.length),
+		text: lines.slice(3).join('\n'),
 	};
 }
 
 /**
- * Was die Seite *Welche E-Mails Eltern bekommen* zeigt: Betreff und Text. Die Adresse fehlt — sie
- * ist aus dem Lauf erfunden und sagt dem Leser nichts.
+ * What the page *Welche E-Mails Eltern bekommen* shows: subject and text. The address is missing — it
+ * is made up in the run and tells the reader nothing.
  */
-export function alsTextblock(mail) {
-	return `Betreff: ${mail.betreff}\n\n${mail.text}\n`;
+export function toTextBlock(mail) {
+	return `Betreff: ${mail.subject}\n\n${mail.text}\n`;
 }
 
 /**
- * Die Mails, die seit `vorher` hinzugekommen sind, in Versandreihenfolge — die App benennt sie so,
- * dass der Name danach ordnet. Nur fertige `.txt`, keine, die gerade geschrieben wird.
+ * The mails that have been added since `before`, in dispatch order — the app names them such that the
+ * name sorts by it. Only finished `.txt`, none that is just being written.
  */
-export function neueDateien(vorher, jetzt) {
-	return jetzt.filter((datei) => datei.endsWith('.txt') && !vorher.includes(datei)).sort();
+export function newFiles(before, now) {
+	return now.filter((file) => file.endsWith('.txt') && !before.includes(file)).sort();
 }

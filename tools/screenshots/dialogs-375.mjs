@@ -20,44 +20,44 @@ await page.waitForTimeout(1500);
 
 for (const width of [375, 640, 1024]) {
   await page.setViewportSize({ width, height: width === 375 ? 667 : 900 });
-  for (const [name, pattern] of [["share", /link|teilen/i], ["cancel", /absagen/i]]) {
+  for (const [name, pattern] of [["share", /link|teilen/i], ["absagen", /absagen/i]]) {
     await page.goto("http://localhost:8080/sprechtage", { waitUntil: "networkidle" });
     await page.waitForTimeout(1200);
     await openMenuItem(page, pattern);
     const file = path.join(OUT, `dialog-${name}-${width}${suffix}.png`);
     await page.screenshot({ path: file });
     console.log(`\n=== ${name} @ ${width}px -> ${file}`);
-    console.log(JSON.stringify(await page.evaluate(mess), null, 2));
+    console.log(JSON.stringify(await page.evaluate(measure), null, 2));
 
     if (name === "share" && width === 375) {
       await page.getByRole("button", { name: /kopieren/i }).click();
       await page.waitForTimeout(600);
-      const inhalt = await page.evaluate(() => navigator.clipboard.readText());
-      console.log("Zwischenablage nach Klick:", JSON.stringify(inhalt));
+      const content = await page.evaluate(() => navigator.clipboard.readText());
+      console.log("Clipboard after click:", JSON.stringify(content));
     }
   }
 }
 await browser.close();
 
-function mess() {
+function measure() {
   const box = (el) => {
     const r = el.getBoundingClientRect();
     return { l: Math.round(r.left), r: Math.round(r.right), t: Math.round(r.top), b: Math.round(r.bottom), w: Math.round(r.width), h: Math.round(r.height) };
   };
   const dlg = document.querySelector("vaadin-dialog[opened]");
-  if (!dlg) return "kein Dialog offen";
-  const alle = [...dlg.querySelectorAll("*")];
-  const sichtbar = alle.filter((e) => e.getBoundingClientRect().width > 0);
+  if (!dlg) return "no dialog open";
+  const all = [...dlg.querySelectorAll("*")];
+  const visible = all.filter((e) => e.getBoundingClientRect().width > 0);
   const linkBox = dlg.querySelector(".share-link-dialog__link");
   return {
     viewport: `${innerWidth}x${innerHeight}`,
     link: linkBox ? { ...box(linkBox), scrollWidth: linkBox.scrollWidth, clientWidth: linkBox.clientWidth, text: linkBox.textContent } : null,
-    buttons: alle.filter((e) => e.tagName.toLowerCase() === "vaadin-button").map((b) => ({ t: b.textContent.trim(), ...box(b) })),
-    ueberlauf: sichtbar
+    buttons: all.filter((e) => e.tagName.toLowerCase() === "vaadin-button").map((b) => ({ t: b.textContent.trim(), ...box(b) })),
+    overflow: visible
       .filter((e) => { const r = e.getBoundingClientRect(); return r.right > innerWidth + 1 || r.bottom > innerHeight + 1 || r.left < -1 || r.top < -1; })
       .slice(0, 10)
       .map((e) => `${e.tagName.toLowerCase()}.${e.className || "-"} ${JSON.stringify(box(e))}`),
-    dokumentUeberlauf: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    documentOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
   };
 }
 
@@ -76,5 +76,5 @@ async function openMenuItem(page, pattern) {
     await page.keyboard.press("Escape");
     await page.waitForTimeout(300);
   }
-  throw new Error(`Kein Menüeintrag für ${pattern}`);
+  throw new Error(`No menu entry for ${pattern}`);
 }

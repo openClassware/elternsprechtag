@@ -7,12 +7,12 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 /**
- * Löst nachts einen Abschluss-Lauf über {@link Abschliessen} aus (Issue #124) — sonst nichts.
+ * Triggers an Abschluss run through {@link Abschliessen} at night (Issue #124) — nothing else.
  *
- * <p>Eine Löschfrist, die an einem vergessenen Handgriff hängt, ist keine Frist (`ABDECKUNG.md`
- * Z. 431): Dass der Sprechtag vorbei ist, stellt die Maschine fest. Die Uhrzeit ist eigens
- * konfigurierbar ({@code elternsprechtag.scheduler.abschluss-cron}) und bewusst vom
- * {@link ErinnerungsScheduler} getrennt.
+ * <p>A deletion period that hangs on a forgotten manual step is no period (`ABDECKUNG.md` line
+ * 431): that the Sprechtag is over is established by the machine. The time of day is configurable
+ * on its own ({@code elternsprechtag.scheduler.abschluss-cron}) and deliberately separate from the
+ * {@link ErinnerungScheduler}.
  */
 @Component
 @RequiredArgsConstructor
@@ -22,8 +22,8 @@ class AbschlussScheduler {
   private final Abschliessen abschliessen;
 
   @Scheduled(cron = "${elternsprechtag.scheduler.abschluss-cron}")
-  void laufe() {
-    int anzahl = abschliessen.schliesseVorbeiAb();
-    log.info("Abschluss-Lauf: {} Sprechtag(e) abgeschlossen", anzahl);
+  void run() {
+    int count = abschliessen.abschliessenAllPast();
+    log.info("Abschluss run: {} Sprechtag(e) abgeschlossen", count);
   }
 }

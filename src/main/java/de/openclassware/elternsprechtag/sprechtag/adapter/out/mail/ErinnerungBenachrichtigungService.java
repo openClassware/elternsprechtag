@@ -3,14 +3,14 @@ package de.openclassware.elternsprechtag.sprechtag.adapter.out.mail;
 import com.vaadin.flow.i18n.I18NProvider;
 import de.openclassware.elternsprechtag.config.ElternsprechtagProperties;
 import de.openclassware.elternsprechtag.sprechtag.adapter.Formats;
-import de.openclassware.elternsprechtag.sprechtag.adapter.out.mail.BenachrichtigungSender.Nachricht;
-import de.openclassware.elternsprechtag.sprechtag.application.port.out.Benachrichtigungen.Versand;
-import de.openclassware.elternsprechtag.sprechtag.application.port.out.BuchungsAnsichten;
-import de.openclassware.elternsprechtag.sprechtag.application.port.out.BuchungsAnsichten.BelegZeile;
-import de.openclassware.elternsprechtag.sprechtag.application.port.out.SprechtagAnsichten;
+import de.openclassware.elternsprechtag.sprechtag.adapter.out.mail.BenachrichtigungSender.Message;
+import de.openclassware.elternsprechtag.sprechtag.application.port.out.Benachrichtigungen.Dispatch;
+import de.openclassware.elternsprechtag.sprechtag.application.port.out.BuchungQueries;
+import de.openclassware.elternsprechtag.sprechtag.application.port.out.BuchungQueries.ReceiptRow;
+import de.openclassware.elternsprechtag.sprechtag.application.port.out.SprechtagQueries;
 import de.openclassware.elternsprechtag.sprechtag.domain.BuchungId;
 import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagId;
-import de.openclassware.elternsprechtag.sprechtag.domain.Zustellergebnis;
+import de.openclassware.elternsprechtag.sprechtag.domain.ZustellungResult;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -24,16 +24,16 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 /**
- * Formuliert die Erinnerungsmail vor dem Sprechtag und übergibt sie als fertige {@link Nachricht}
- * an den {@link BenachrichtigungSender}-Port — drittes Geschwister neben
- * {@link AbsageBenachrichtigungService} und {@link BuchungBestaetigungService}. Ausgelöst wird sie
- * über {@link MailBenachrichtigungen}, nach dem Ereignis, das {@code ErinnernService} am Ende eines
- * Scheduler-Laufs veröffentlicht.
+ * Words the Erinnerung mail before the Sprechtag and hands it as a finished {@link Message} to the
+ * {@link BenachrichtigungSender} port — third sibling next to {@link AbsageBenachrichtigungService}
+ * and {@link BuchungsbestaetigungService}. It is triggered through {@link MailBenachrichtigungen},
+ * after the domain event that {@code SendErinnerungenService} publishes at the end of a scheduler
+ * run.
  *
- * <p>Ein Lauf erinnert typischerweise mehrere Familien an mehreren Sprechtagen in einem Zug; die
- * Buchungen werden deshalb erst je {@link Empfaenger} gruppiert — ein Kind mit mehreren Terminen am
- * selben Sprechtag bekommt eine Mail, keine je Termin; Geschwister an derselben Adresse je eine
- * eigene (ADR 0007).
+ * <p>A run typically reminds several Familien at several Sprechtage in one go; the Buchungen are
+ * therefore first grouped per {@link Empfaenger} — a Schüler with several Termine at the same
+ * Sprechtag gets one mail, not one per Termin; siblings at the same address each get one of their
+ * own (ADR 0007).
  */
 @RequiredArgsConstructor
 @Service
@@ -42,117 +42,123 @@ class ErinnerungBenachrichtigungService {
 
   private static final Locale LOCALE = Locale.GERMANY;
 
-  private final BuchungsAnsichten buchungsAnsichten;
-  private final SprechtagAnsichten sprechtagAnsichten;
+  private final BuchungQueries buchungQueries;
+  private final SprechtagQueries sprechtagQueries;
   private final BenachrichtigungSender sender;
   private final I18NProvider i18n;
   private final ElternsprechtagProperties properties;
 
-  /** Ein erinnerter Termin dieses Kindes an diesem Sprechtag. */
-  private record ErinnerungsPosition(LocalTime zeit, String lehrkraft, String fach) {}
+  /** A Termin of this Schüler at this Sprechtag that is being reminded of. */
+  private record ErinnerungPosition(LocalTime time, String lehrkraft, String fach) {}
 
   /**
-   * Erinnert die Familien genau dieser Buchungen — je Sprechtag, Adresse und Kind eine Nachricht.
-   * Eine leere Id-Liste oder durchweg unbekannte Ids führen zu keinem Sende-Aufruf und zu keinem
-   * Fehler. Der Versand ist best-effort: Scheitert der Sender, wird der Fehler protokolliert, als
-   * {@link Zustellergebnis#FEHLGESCHLAGEN} gemeldet und mit den übrigen Gruppen fortgefahren; fehlt
-   * der Sprechtag inzwischen, entsteht für die Gruppe gar keine Nachricht.
+   * Reminds the Familien of exactly these Buchungen — one message per Sprechtag, address and
+   * Schüler. An empty list of ids or ids that are all unknown lead to no send call and to no error.
+   * The dispatch is best-effort: if the sender fails, the error is logged, reported as {@link
+   * ZustellungResult#FEHLGESCHLAGEN} and the other groups are carried on with; if the Sprechtag is
+   * missing by now, no message at all comes into being for the group.
    *
-   * @return je verschickter oder gescheiterter Nachricht die Buchungen, die sie trug
+   * @return per message sent or failed the Buchungen it carried
    */
-  public List<Versand> erinnere(List<BuchungId> buchungIds) {
+  public List<Dispatch> send(List<BuchungId> buchungIds) {
     if (buchungIds == null || buchungIds.isEmpty()) {
       return List.of();
     }
-    List<BelegZeile> zeilen = buchungsAnsichten.belege(buchungIds);
-    if (zeilen.isEmpty()) {
+    List<ReceiptRow> rows = buchungQueries.receipts(buchungIds);
+    if (rows.isEmpty()) {
       return List.of();
     }
 
-    Map<Empfaenger, List<BelegZeile>> gruppen = Empfaenger.gruppiere(zeilen);
+    Map<Empfaenger, List<ReceiptRow>> groups = Empfaenger.group(rows);
 
-    // Je Sprechtag genau einmal geladen: Ein Lauf erinnert typischerweise viele Familien
-    // desselben Sprechtags, und der Kopf ändert sich nicht zwischen zwei Gruppen.
-    Map<UUID, Optional<SprechtagAnsichten.Kopf>> koepfe = new LinkedHashMap<>();
-    List<Versand> versand = new ArrayList<>();
-    for (Map.Entry<Empfaenger, List<BelegZeile>> gruppe : gruppen.entrySet()) {
-      Optional<SprechtagAnsichten.Kopf> kopf =
-          koepfe.computeIfAbsent(
-              gruppe.getKey().sprechtagId(),
-              id -> sprechtagAnsichten.kopf(SprechtagId.von(id)));
-      sendeAn(gruppe.getKey(), gruppe.getValue(), kopf).ifPresent(versand::add);
+    // Loaded exactly once per Sprechtag: a run typically reminds many Familien of the same
+    // Sprechtag, and the header does not change between two groups.
+    Map<UUID, Optional<SprechtagQueries.Header>> headers = new LinkedHashMap<>();
+    List<Dispatch> dispatches = new ArrayList<>();
+    for (Map.Entry<Empfaenger, List<ReceiptRow>> group : groups.entrySet()) {
+      Optional<SprechtagQueries.Header> header =
+          headers.computeIfAbsent(
+              group.getKey().sprechtagId(),
+              id -> sprechtagQueries.header(SprechtagId.of(id)));
+      sendTo(group.getKey(), group.getValue(), header).ifPresent(dispatches::add);
     }
-    return versand;
+    return dispatches;
   }
 
-  private Optional<Versand> sendeAn(
-      Empfaenger empfaenger, List<BelegZeile> zeilen, Optional<SprechtagAnsichten.Kopf> kopf) {
-    if (kopf.isEmpty()) {
-      log.warn("Erinnerung an {} übersprungen: Sprechtag nicht mehr gefunden", empfaenger.elternEmail());
+  private Optional<Dispatch> sendTo(
+      Empfaenger empfaenger, List<ReceiptRow> rows, Optional<SprechtagQueries.Header> header) {
+    if (header.isEmpty()) {
+      log.warn("Erinnerung to {} skipped: Sprechtag no longer found", empfaenger.elternEmail());
       return Optional.empty();
     }
-    List<BuchungId> buchungen = zeilen.stream().map(BelegZeile::buchung).toList();
+    List<BuchungId> buchungen = rows.stream().map(ReceiptRow::buchung).toList();
     try {
-      String datum = Formats.dateLong(kopf.get().datum());
-      String betreff = i18n.getTranslation("erinnerung.mail.subject", LOCALE, kopf.get().titel(), datum);
-      String text = baueText(kopf.get(), datum, empfaenger, positionen(zeilen));
-      sender.sende(new Nachricht(empfaenger.elternEmail(), betreff, text));
-      return Optional.of(new Versand(buchungen, Zustellergebnis.ABGESCHICKT));
+      String date = Formats.dateLong(header.get().date());
+      String subject =
+          i18n.getTranslation("erinnerung.mail.subject", LOCALE, header.get().title(), date);
+      String text = buildText(header.get(), date, empfaenger, positions(rows));
+      sender.send(new Message(empfaenger.elternEmail(), subject, text));
+      return Optional.of(new Dispatch(buchungen, ZustellungResult.ABGESCHICKT));
     } catch (RuntimeException e) {
-      log.warn("Erinnerung an {} fehlgeschlagen: {}", empfaenger.elternEmail(), e.getMessage());
-      return Optional.of(new Versand(buchungen, Zustellergebnis.FEHLGESCHLAGEN));
+      log.warn("Erinnerung to {} failed: {}", empfaenger.elternEmail(), e.getMessage());
+      return Optional.of(new Dispatch(buchungen, ZustellungResult.FEHLGESCHLAGEN));
     }
   }
 
-  private List<ErinnerungsPosition> positionen(List<BelegZeile> zeilen) {
-    List<ErinnerungsPosition> positionen = new ArrayList<>();
-    for (BelegZeile zeile : zeilen) {
-      positionen.add(new ErinnerungsPosition(zeile.zeit(), zeile.lehrkraftName(), zeile.fach()));
+  private List<ErinnerungPosition> positions(List<ReceiptRow> rows) {
+    List<ErinnerungPosition> positions = new ArrayList<>();
+    for (ReceiptRow row : rows) {
+      positions.add(new ErinnerungPosition(row.time(), row.lehrkraftName(), row.fach()));
     }
-    return positionen;
+    return positions;
   }
 
   /**
-   * Setzt den Fließtext aus den i18n-Bausteinen zusammen — Spiegelbild von
-   * {@code BuchungBestaetigungService.baueText}, ohne Notiz: Die Erinnerung fasst nur zusammen,
-   * was bereits bestätigt ist.
+   * Puts the body text together from the i18n building blocks — mirror image of {@code
+   * BuchungsbestaetigungService.buildText}, without a Notiz: the Erinnerung only sums up what is
+   * already confirmed.
    */
-  private String baueText(
-      SprechtagAnsichten.Kopf sprechtag,
-      String datum,
+  private String buildText(
+      SprechtagQueries.Header sprechtag,
+      String date,
       Empfaenger empfaenger,
-      List<ErinnerungsPosition> termine) {
-    List<String> absaetze = new ArrayList<>();
-    absaetze.add(i18n.getTranslation("erinnerung.mail.greeting", LOCALE));
-    absaetze.add(i18n.getTranslation("erinnerung.mail.intro", LOCALE, sprechtag.titel(), datum));
+      List<ErinnerungPosition> termine) {
+    List<String> paragraphs = new ArrayList<>();
+    paragraphs.add(i18n.getTranslation("erinnerung.mail.greeting", LOCALE));
+    paragraphs.add(i18n.getTranslation("erinnerung.mail.intro", LOCALE, sprechtag.title(), date));
 
-    List<String> kopf = new ArrayList<>();
-    kopf.add(i18n.getTranslation("erinnerung.mail.sprechtag", LOCALE, sprechtag.titel(), datum));
-    if (hatInhalt(sprechtag.ort())) {
-      kopf.add(i18n.getTranslation("erinnerung.mail.ort", LOCALE, sprechtag.ort().trim()));
+    List<String> header = new ArrayList<>();
+    header.add(i18n.getTranslation("erinnerung.mail.sprechtag", LOCALE, sprechtag.title(), date));
+    if (hasContent(sprechtag.location())) {
+      header.add(
+          i18n.getTranslation("erinnerung.mail.location", LOCALE, sprechtag.location().trim()));
     }
-    kopf.add(
+    header.add(
         i18n.getTranslation(
-            "erinnerung.mail.kind", LOCALE, empfaenger.schuelerName(), empfaenger.klasse()));
-    absaetze.add(String.join("\n", kopf));
+            "erinnerung.mail.schueler", LOCALE, empfaenger.schuelerName(), empfaenger.klasse()));
+    paragraphs.add(String.join("\n", header));
 
-    List<String> liste = new ArrayList<>();
-    liste.add(i18n.getTranslation("erinnerung.mail.termine", LOCALE));
-    for (ErinnerungsPosition termin : termine) {
-      liste.add(
+    List<String> list = new ArrayList<>();
+    list.add(i18n.getTranslation("erinnerung.mail.termine", LOCALE));
+    for (ErinnerungPosition termin : termine) {
+      list.add(
           i18n.getTranslation(
-              "erinnerung.mail.termin", LOCALE, Formats.time(termin.zeit()), termin.lehrkraft(), termin.fach()));
+              "erinnerung.mail.termin",
+              LOCALE,
+              Formats.time(termin.time()),
+              termin.lehrkraft(),
+              termin.fach()));
     }
-    absaetze.add(String.join("\n", liste));
+    paragraphs.add(String.join("\n", list));
 
-    absaetze.add(
+    paragraphs.add(
         i18n.getTranslation(
             "erinnerung.mail.schulkontakt", LOCALE, sprechtag.schulkontakt().trim()));
-    absaetze.add(i18n.getTranslation("erinnerung.mail.closing", LOCALE, properties.getSchoolname()));
-    return String.join("\n\n", absaetze);
+    paragraphs.add(i18n.getTranslation("erinnerung.mail.closing", LOCALE, properties.getSchoolname()));
+    return String.join("\n\n", paragraphs);
   }
 
-  private static boolean hatInhalt(String wert) {
-    return wert != null && !wert.isBlank();
+  private static boolean hasContent(String value) {
+    return value != null && !value.isBlank();
   }
 }

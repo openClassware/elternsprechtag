@@ -15,44 +15,44 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Gemeinsame Spring-Test-Konfiguration der Use-Case-Naht.
+ * Common Spring test configuration of the use case seam.
  *
- * <p>Bündelt an einer Stelle, was bisher auf jeder Service-Testklasse einzeln stand. Der Grund ist
- * nicht Schreibersparnis: Die Konfiguration hier entscheidet, gegen welche Datenbank getestet wird.
- * Verstreut auf fünf Klassen genügt eine vergessene Annotation, damit ein neuer Service-Test still
- * gegen eine andere Datenbank läuft als alle anderen.
+ * <p>Bundles in one place what so far stood on every service test class separately. The reason is
+ * not saving typing: the configuration here decides against which database testing happens.
+ * Scattered across five classes, one forgotten annotation is enough for a new service test to
+ * silently run against a different database than all the others.
  *
- * <p>Sie liegt im Wurzelpaket des Kontexts, weil beide Seiten sie brauchen: die Use-Case-Tests unter
- * {@code application.service} und die Versand-Tests unter {@code adapter.out.mail}, die denselben
- * Aufbau samt Fixtures verlangen.
+ * <p>It lies in the root package of the context because both sides need it: the use case tests
+ * under {@code application.service} and the dispatch tests under {@code adapter.out.mail}, which
+ * demand the same setup including fixtures.
  *
- * <p>Die fachlichen {@code @Import}-Listen bleiben bewusst bei den einzelnen Testklassen — die
- * unterscheiden sich je Test und gehören dorthin, wo man sie liest.
+ * <p>The {@code @Import} lists specific to the domain deliberately stay with the individual test
+ * classes — they differ per test and belong where they are read.
  */
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
 @Documented
 @Inherited
 @DataJdbcTest
-// Gegen die konfigurierte Postgres testen, nicht gegen eine untergeschobene Datenbank.
-// Der Slice ersetzt die Datasource sonst per Default (Replace.NON_TEST) durch eine
-// eingebettete — die Suite bliebe grün, liefe aber gegen eine andere Datenbank als die
-// Produktion. Nur so läuft dieselbe Migrationskette auch in Tests.
-// Preis: die Use-Case-Tests brauchen eine laufende Datenbank (siehe docs/ci.md).
+// Test against the configured Postgres, not against a substituted database. Otherwise the slice
+// replaces the data source by default (Replace.NON_TEST) with an embedded one — the suite would
+// stay green, but would run against a different database than production. Only this way does the
+// same migration chain run in tests, too. The price: the use case tests need a running database
+// (see docs/ci.md).
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-// Flyway gehört nicht zum Umfang des @DataJdbcTest-Schnitts. Ohne diese Zeile stünde die
-// Test-Datenbank ohne Schema da und jeder Zugriff liefe gegen leere Tabellen. Mit ihr läuft in
-// Tests dieselbe Migrationskette wie im Betrieb — und weil seit dem Wegfall von Hibernate niemand
-// mehr beim Kontextstart prüft, ob Schema und Persistenzmodell zusammenpassen, ist das hier die
-// Stelle, an der eine vergessene Migration auffliegt.
+// Flyway is not part of the @DataJdbcTest slice. Without this line the test database would stand
+// there without a schema and every access would run against empty tables. With it, the same
+// migration chain runs in tests as in operation — and because since Hibernate was dropped nobody
+// checks any more at context start whether schema and persistence model match, this here is the
+// place where a forgotten migration comes to light.
 @ImportAutoConfiguration(FlywayAutoConfiguration.class)
-// Eigene Test-Datenbank statt der Entwicklungsdatenbank. Zwingend, nicht kosmetisch: Die
-// Fixture-Reinigung in AbstractServiceTest räumt vor jedem Test alle Tabellen ab — gegen
-// `elternsprechtag` würde ein Testlauf die Daten leeren, mit denen gerade entwickelt wird.
-// Siehe src/test/resources/application-test.properties.
+// A test database of its own instead of the development database. Mandatory, not cosmetic: the
+// fixture cleanup in AbstractServiceTest clears all tables before every test — against
+// `elternsprechtag` a test run would empty the data someone is currently developing with. See
+// src/test/resources/application-test.properties.
 @ActiveProfiles("test")
-// Keine umschließende Test-Transaktion: die Fixture-Saves committen sofort, sodass die eigenen
-// Transaktionsgrenzen der Services real beobachtbar bleiben. Übernommen aus den bisherigen
-// Testklassen — siehe AbstractServiceTest.
+// No enclosing test transaction: the fixture saves commit immediately, so that the services' own
+// transaction boundaries stay observable for real. Taken over from the previous test classes — see
+// AbstractServiceTest.
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 public @interface ServiceTest {}

@@ -22,17 +22,17 @@ public class StatusBadge extends Span {
 
   private String modifier(SprechtagStatus status) {
     return switch (status) {
-      case ENTWURF -> "status-badge--draft";
-      case VEROEFFENTLICHT -> "status-badge--active";
-      case ABGESAGT -> "status-badge--cancelled";
-      case ABGESCHLOSSEN -> "status-badge--done";
+      case ENTWURF -> "status-badge--entwurf";
+      case VEROEFFENTLICHT -> "status-badge--veroeffentlicht";
+      case ABGESAGT -> "status-badge--abgesagt";
+      case ABGESCHLOSSEN -> "status-badge--abgeschlossen";
     };
   }
 
   private String labelKey(SprechtagStatus status) {
     return switch (status) {
       case ENTWURF -> "sprechtag.status.entwurf";
-      case VEROEFFENTLICHT -> "sprechtag.status.aktiv";
+      case VEROEFFENTLICHT -> "sprechtag.status.veroeffentlicht";
       case ABGESAGT -> "sprechtag.status.abgesagt";
       case ABGESCHLOSSEN -> "sprechtag.status.abgeschlossen";
     };

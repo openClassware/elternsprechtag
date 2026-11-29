@@ -1,21 +1,21 @@
 package de.openclassware.elternsprechtag.sprechtag.domain;
 
 /**
- * Wie lang ein einzelnes Gespräch dauert, in Minuten. Muss positiv sein — eine Dauer von null
- * Minuten ließe die Slot-Berechnung endlos laufen, eine negative erst recht.
+ * How long a single conversation takes, in minutes. Must be positive — a duration of zero minutes
+ * would let the Slot calculation run endlessly, a negative one even more so.
  *
- * <p>Dass die Oberfläche das Feld nicht leer lassen darf (`ABDECKUNG.md` Z. 95), ist dieselbe Regel
- * an anderer Stelle: Hier scheitert {@code null} spätestens beim Anlegen des Wertes.
+ * <p>That the user interface must not leave the field empty (`ABDECKUNG.md` line 95) is the same
+ * rule in another place: here {@code null} fails at the latest when the value is created.
  */
-public record Slotdauer(int minuten) {
+public record Slotdauer(int minutes) {
 
   public Slotdauer {
-    if (minuten <= 0) {
-      throw new IllegalArgumentException("Die Slot-Dauer muss positiv sein: " + minuten);
+    if (minutes <= 0) {
+      throw new IllegalArgumentException("The Slotdauer must be positive: " + minutes);
     }
   }
 
-  public static Slotdauer vonMinuten(int minuten) {
-    return new Slotdauer(minuten);
+  public static Slotdauer ofMinutes(int minutes) {
+    return new Slotdauer(minutes);
   }
 }

@@ -10,11 +10,11 @@ services:
     restart: always
     volumes:
       - 'postgres_data:/var/lib/postgresql/data'
-      # Legt beim ersten Start zusätzlich `elternsprechtag_test` an — die Datenbank, gegen die
-      # die Testsuite läuft. Getrennt von der Entwicklungsdatenbank, weil die Service-Tests vor
-      # jedem Test alle Tabellen abräumen und sonst die Daten leeren würden, mit denen gerade
-      # entwickelt wird. Bei bereits bestehendem Volume greift das Skript nicht mehr; siehe den
-      # Hinweis in der Datei selbst.
+      # On the first start additionally creates `elternsprechtag_test` — the database the test suite
+      # runs against. Separate from the development database because the service tests clear all
+      # tables before every test and would otherwise empty the data that is just being developed with.
+      # With an already existing volume the script no longer takes effect; see the notice in the file
+      # itself.
       - './docker/init-test-db.sql:/docker-entrypoint-initdb.d/10-test-db.sql:ro'
 
 volumes:

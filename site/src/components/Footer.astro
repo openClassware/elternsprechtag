@@ -1,7 +1,7 @@
 ---
-// Starlight-Override: Der Standard-Footer bleibt, darunter stehen auf jeder Seite Impressum und
-// Datenschutzerklärung von openClassware. Die URLs stehen fest drin wie `site:` — die Doku ist die
-// Veröffentlichung von openClassware, keine Build-Variable.
+// Starlight override: the default footer stays, below it imprint and privacy policy of openClassware
+// stand on every page. The URLs are fixed in here like `site:` — the docs are the publication of
+// openClassware, not a build variable.
 import Default from '@astrojs/starlight/components/Footer.astro';
 
 const LINKS = [
@@ -11,12 +11,12 @@ const LINKS = [
 ---
 
 <Default />
-<nav class="rechtliches" aria-label="Rechtliches">
-	{LINKS.map(({ label, href }) => <a class="rechtliches__link" href={href}>{label}</a>)}
+<nav class="legal" aria-label="Rechtliches">
+	{LINKS.map(({ label, href }) => <a class="legal__link" href={href}>{label}</a>)}
 </nav>
 
 <style>
-	.rechtliches {
+	.legal {
 		display: flex;
 		flex-wrap: wrap;
 		justify-content: center;
@@ -24,10 +24,10 @@ const LINKS = [
 		margin-top: 1.5rem;
 		font-size: var(--sl-text-sm);
 	}
-	.rechtliches__link {
+	.legal__link {
 		color: var(--sl-color-gray-3);
 	}
-	.rechtliches__link:hover {
+	.legal__link:hover {
 		color: var(--sl-color-white);
 	}
 </style>

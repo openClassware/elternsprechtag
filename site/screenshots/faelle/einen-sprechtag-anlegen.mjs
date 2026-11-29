@@ -1,28 +1,28 @@
-// Einen Sprechtag anlegen: der Block „Termin & Zeiten“ mit den errechneten Tagen unter Erinnerung
-// und Anmeldefrist. Fotografiert wird das Formular des Entwurfs aus dem Demo-Seed — es ist dasselbe
-// wie beim Anlegen, hat aber schon ein Datum. Der Lauf setzt nur die Erinnerung, gespeichert wird
-// nie; der Demo-Seed bleibt unverändert.
+// Einen Sprechtag anlegen: the block "Termin & Zeiten" with the calculated days below Erinnerung and
+// Anmeldefrist. Photographed is the form of the Entwurf from the demo seed — it is the same as when
+// creating, but already has a date. The run only sets the Erinnerung, nothing is ever saved; the demo
+// seed stays unchanged.
 
-/** Der Entwurf aus dem Demo-Seed. */
+/** The Entwurf from the demo seed. */
 const SPRECHTAG = 'Elternsprechtag Sommer';
 
-export default async function ({ page, basis, foto, bereit }) {
-	await page.goto(`${basis}/sprechtage`, { waitUntil: 'networkidle' });
-	await bereit(page);
+export default async function ({ page, baseUrl, photo, settle }) {
+	await page.goto(`${baseUrl}/sprechtage`, { waitUntil: 'networkidle' });
+	await settle(page);
 
-	const zeile = page.locator('.sprechtag-table__row').filter({ hasText: SPRECHTAG });
-	await zeile.locator('.sprechtag-table__menu').click();
+	const row = page.locator('.sprechtag-table__row').filter({ hasText: SPRECHTAG });
+	await row.locator('.sprechtag-table__menu').click();
 	await page.locator('vaadin-context-menu-item').filter({ hasText: 'Bearbeiten' }).click();
 	await page.waitForURL(/\/sprechtag\//);
-	await bereit(page);
+	await settle(page);
 
-	// Mit Erinnerung zeigt das Feld darunter den errechneten Tag, ohne nur „0 = keine Erinnerung“.
+	// With an Erinnerung the field shows the calculated day below it, without one only "0 = keine Erinnerung".
 	const erinnerung = page.locator('vaadin-integer-field').filter({ hasText: 'Erinnerung' }).locator('input');
 	await erinnerung.fill('1');
-	// Kein Fokus im Bild: Der Wert gilt mit dem Verlassen des Feldes, danach bleibt nichts markiert.
+	// No focus in the image: the value takes effect on leaving the field, after that nothing stays marked.
 	await erinnerung.blur();
-	await bereit(page);
+	await settle(page);
 
 	const block = page.locator('.form-panel').filter({ has: page.locator('.form-panel__title', { hasText: 'Termin & Zeiten' }) });
-	await foto(block, 'termin-und-zeiten');
+	await photo(block, 'termin-und-zeiten');
 }

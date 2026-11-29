@@ -1,28 +1,28 @@
-// Die Buchungen eines Sprechtags einsehen: die Filterzeile der Auswertung mit eingeschaltetem
-// „Stornierte anzeigen“ und der Block einer Lehrkraft, in dem eine stornierte Zeile steht. Den
-// Schalter gibt es nur, weil der Demo-Seed am aktiven Sprechtag eine stornierte Buchung hat.
+// Die Buchungen eines Sprechtags einsehen: the filter row of the Auswertung with "Stornierte
+// anzeigen" switched on and the block of a Lehrkraft in which a stornierte row stands. The toggle
+// exists only because the demo seed has a stornierte Buchung at the veröffentlichter Sprechtag.
 
-/** Der aktive Sprechtag aus dem Demo-Seed. */
+/** The veröffentlichter Sprechtag from the demo seed. */
 const SPRECHTAG = 'Elternsprechtag Klassen 5 und 6';
 
-/** Die Lehrkraft, bei der der Demo-Seed eine stornierte Buchung hat. */
+/** The Lehrkraft with whom the demo seed has a stornierte Buchung. */
 const LEHRKRAFT = 'Anna Krause';
 
-export default async function ({ page, basis, foto, bereit }) {
-	await page.goto(`${basis}/sprechtage`, { waitUntil: 'networkidle' });
-	await bereit(page);
+export default async function ({ page, baseUrl, photo, settle }) {
+	await page.goto(`${baseUrl}/sprechtage`, { waitUntil: 'networkidle' });
+	await settle(page);
 
-	const zeile = page.locator('.sprechtag-table__row').filter({ hasText: SPRECHTAG });
-	await zeile.locator('.sprechtag-table__menu').click();
+	const row = page.locator('.sprechtag-table__row').filter({ hasText: SPRECHTAG });
+	await row.locator('.sprechtag-table__menu').click();
 	await page.locator('vaadin-context-menu-item').filter({ hasText: 'Auswerten' }).click();
 	await page.waitForURL(/\/auswertung\//);
-	await bereit(page);
+	await settle(page);
 
-	await page.locator('.auswertung__stornierte-schalter').click();
+	await page.locator('.auswertung__stornierte-toggle').click();
 	const block = page.locator('.auswertung__section').filter({ hasText: LEHRKRAFT });
 	await block.locator('.auswertung__row--storniert').waitFor();
-	await bereit(page);
+	await settle(page);
 
-	await foto(page.locator('.auswertung__filter'), 'filter');
-	await foto(block, 'plan-mit-stornierter');
+	await photo(page.locator('.auswertung__filter'), 'filter');
+	await photo(block, 'plan-mit-stornierter');
 }

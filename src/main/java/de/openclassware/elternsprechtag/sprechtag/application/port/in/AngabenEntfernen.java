@@ -1,28 +1,28 @@
 package de.openclassware.elternsprechtag.sprechtag.application.port.in;
 
-import de.openclassware.elternsprechtag.sprechtag.domain.BuchungNichtGefundenException;
-import de.openclassware.elternsprechtag.sprechtag.domain.BuchungNochAktivException;
+import de.openclassware.elternsprechtag.sprechtag.domain.BuchungNotFoundException;
+import de.openclassware.elternsprechtag.sprechtag.domain.BuchungStillActiveException;
 import java.util.UUID;
 
 /**
- * Use Case: der Organizer entfernt die Angaben einer einzelnen Buchung — das Löschverlangen einer
- * Familie (Issue #129). Die Anonymisierung nach Ablauf der Aufbewahrungsfrist, vorgezogen auf eine
- * Buchung: Die Familie weicht einem Pseudonym, die Notiz fällt, Status und Belegung bleiben — die
- * Auslastungszahl bleibt unverfälscht.
+ * Use case: the Organizer removes the Angaben of a single Buchung — the deletion request of a
+ * Familie (Issue #129). The Anonymisierung after expiry of the Aufbewahrungsfrist, brought forward
+ * to one Buchung: the Familie gives way to a Pseudonym, the Notiz is dropped, status and occupancy
+ * stay — the utilization figure stays undistorted.
  *
- * <p>Genau eine Buchung, keine Familie: Weitere Termine derselben Familie entfernt der Organizer
- * einzeln. Ein Protokoll, wer entfernt hat, gibt es bewusst nicht — nur den Zeitpunkt an der
- * Buchung. Verschickt wird nichts.
+ * <p>Exactly one Buchung, no Familie: further Termine of the same Familie are removed by the
+ * Organizer one by one. There is deliberately no log of who removed them — only the point in time
+ * at the Buchung. Nothing is sent.
  */
 public interface AngabenEntfernen {
 
   /**
-   * Entfernt die Angaben der Buchung. Eine Buchung, deren Angaben schon gefallen sind, bleibt
-   * unverändert — ein zweiter Klick aus einem alten Tab ist kein Fehler.
+   * Removes the Angaben of the Buchung. A Buchung whose Angaben have already been dropped stays
+   * unchanged — a second click from an old tab is no error.
    *
-   * @throws BuchungNichtGefundenException wenn es die Buchung nicht gibt
-   * @throws BuchungNochAktivException wenn sie an einem veröffentlichten Sprechtag noch gilt — dort
-   *     ist das Löschverlangen ein Storno mit entfernten Angaben ({@link Stornieren})
+   * @throws BuchungNotFoundException if the Buchung does not exist
+   * @throws BuchungStillActiveException if it still holds at a veröffentlichter Sprechtag — there
+   *     the deletion request is a Storno with entfernte Angaben ({@link Stornieren})
    */
-  void entferne(UUID buchungId);
+  void angabenEntfernen(UUID buchungId);
 }

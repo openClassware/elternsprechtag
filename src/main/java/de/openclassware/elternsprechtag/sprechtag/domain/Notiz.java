@@ -3,30 +3,30 @@ package de.openclassware.elternsprechtag.sprechtag.domain;
 import java.util.Optional;
 
 /**
- * Das Anliegen, das genau einer Lehrkraft gilt — Freitext, höchstens {@value #MAX_ZEICHEN} Zeichen.
- * Dieselbe Grenze zieht die Buchungsoberfläche und seit V2 auch die Spalte; sie steht hier, damit
- * sie nicht erst am INSERT auffällt.
+ * The concern meant for exactly one Lehrkraft — free text, at most {@value #MAX_CHARS} characters.
+ * The Buchung user interface draws the same limit, and since V2 the column as well; it stands here
+ * so that it does not only show at the INSERT.
  *
- * <p>Eine Notiz ist immer inhaltlich vorhanden: Leerraum ist keine Notiz, sondern keine — dafür
- * gibt es {@link #vielleicht(String)}.
+ * <p>A Notiz always has content: blank space is not a Notiz but none — that is what {@link
+ * #ofNullable(String)} is for.
  */
 public record Notiz(String text) {
 
-  public static final int MAX_ZEICHEN = 500;
+  public static final int MAX_CHARS = 500;
 
   public Notiz {
     if (text == null || text.isBlank()) {
-      throw new IllegalArgumentException("Eine Notiz ohne Inhalt ist keine Notiz");
+      throw new IllegalArgumentException("A Notiz without content is not a Notiz");
     }
     text = text.trim();
-    if (text.length() > MAX_ZEICHEN) {
+    if (text.length() > MAX_CHARS) {
       throw new IllegalArgumentException(
-          "Die Notiz ist länger als " + MAX_ZEICHEN + " Zeichen: " + text.length());
+          "The Notiz is longer than " + MAX_CHARS + " characters: " + text.length());
     }
   }
 
-  /** Aus Rohtext von außen: leer oder {@code null} ergibt keine Notiz, nicht eine leere. */
-  public static Optional<Notiz> vielleicht(String roh) {
-    return roh == null || roh.isBlank() ? Optional.empty() : Optional.of(new Notiz(roh));
+  /** From raw text from outside: empty or {@code null} yields no Notiz, not an empty one. */
+  public static Optional<Notiz> ofNullable(String raw) {
+    return raw == null || raw.isBlank() ? Optional.empty() : Optional.of(new Notiz(raw));
   }
 }

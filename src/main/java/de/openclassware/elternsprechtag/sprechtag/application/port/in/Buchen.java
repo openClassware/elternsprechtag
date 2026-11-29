@@ -1,36 +1,36 @@
 package de.openclassware.elternsprechtag.sprechtag.application.port.in;
 
-import de.openclassware.elternsprechtag.sprechtag.domain.ElternbuchungGeschlossenException;
-import de.openclassware.elternsprechtag.sprechtag.domain.TerminBelegtException;
+import de.openclassware.elternsprechtag.sprechtag.domain.ElternBuchungClosedException;
+import de.openclassware.elternsprechtag.sprechtag.domain.TerminVergebenException;
 import java.util.List;
 import java.util.UUID;
 
 /**
- * Use Case: einen Buchungsvorgang festschreiben. Der einzige Eingang zum Buchen — Presenter rufen
- * ihn, nie ein Repository.
+ * Use case: commit a Buchungsvorgang. The only entrance to the Buchen — presenters call it, never a
+ * repository.
  *
- * <p>Die Anfrage kommt mit rohen {@link UUID}s herein, weil sie aus der Oberfläche stammt; die
- * typisierten Ids der Domäne entstehen dahinter.
+ * <p>The request comes in with raw {@link UUID}s because it originates from the user interface; the
+ * typed ids of the domain come into being behind it.
  */
 public interface Buchen {
 
   /**
-   * Schreibt den Vorgang als N Buchungen fest — <b>alles oder nichts</b>. Ist auch nur ein Slot
-   * nicht mehr zu haben, rollt die gesamte Transaktion zurück, es wird kein Ereignis veröffentlicht
-   * und {@link TerminBelegtException} geworfen. Gibt die Anzahl gebuchter Termine zurück.
+   * Commits the Buchungsvorgang as N Buchungen — <b>all or nothing</b>. If even one Slot is no
+   * longer to be had, the entire transaction rolls back, no domain event is published and {@link
+   * TerminVergebenException} is thrown. Returns the number of gebuchte Termine.
    *
-   * @throws ElternbuchungGeschlossenException wenn der Anmeldeschluss eines gewünschten Termins
-   *     vorbei oder sein Sprechtag nicht (mehr) veröffentlicht ist — dann wird nichts geschrieben
+   * @throws ElternBuchungClosedException if the Anmeldeschluss of a Termin wished for has passed or
+   *     its Sprechtag is not (or no longer) veröffentlicht — then nothing is written
    */
-  int buchen(BuchungsAnfrage anfrage);
+  int buchen(BuchungRequest request);
 
   /**
-   * Ein einzelner gewünschter Termin: welcher Lehrauftrag (Klasse+Fach+Lehrkraft) zu welchem Slot —
-   * samt der Notiz, die genau dieser Lehrkraft gilt. {@code notiz} darf {@code null} sein.
+   * A single Termin wished for: which Lehrauftrag (Klasse+Fach+Lehrkraft) at which Slot — together
+   * with the Notiz meant for exactly this Lehrkraft. {@code notiz} may be {@code null}.
    */
   record BuchungsWunsch(UUID lehrauftragId, UUID terminId, String notiz) {}
 
-  /** Ein kompletter Eltern-Submit: Angaben zur Familie plus alle gewählten Fach-Slots. */
-  record BuchungsAnfrage(
+  /** A complete submit by the Eltern: Angaben about the Familie plus all selected Fach Slots. */
+  record BuchungRequest(
       String elternName, String schuelerName, String elternEmail, List<BuchungsWunsch> wuensche) {}
 }

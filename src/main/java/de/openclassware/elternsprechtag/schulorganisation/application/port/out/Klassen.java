@@ -4,10 +4,10 @@ import de.openclassware.elternsprechtag.schulorganisation.domain.Klasse;
 import de.openclassware.elternsprechtag.schulorganisation.domain.KlasseId;
 import java.util.Optional;
 
-/** Aggregat-Repository der Klassen. Siehe {@link Lehrkraefte} für die gemeinsamen Zusagen. */
+/** Aggregate repository of the Klassen. See {@link Lehrkraefte} for the common guarantees. */
 public interface Klassen {
 
-  Optional<Klasse> lade(KlasseId id);
+  Optional<Klasse> load(KlasseId id);
 
-  void speichere(Klasse klasse);
+  void save(Klasse klasse);
 }

@@ -2,21 +2,21 @@ package de.openclassware.elternsprechtag.sprechtag.adapter.out.mail;
 
 import de.openclassware.elternsprechtag.sprechtag.AbstractServiceTest;
 import de.openclassware.elternsprechtag.sprechtag.ServiceTest;
-import de.openclassware.elternsprechtag.SprechtagKontextTestConfig;
+import de.openclassware.elternsprechtag.SprechtagContextTestConfig;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.tuple;
 
-import de.openclassware.elternsprechtag.sprechtag.application.port.out.Benachrichtigungen.Versand;
+import de.openclassware.elternsprechtag.sprechtag.application.port.out.Benachrichtigungen.Dispatch;
 import de.openclassware.elternsprechtag.sprechtag.domain.Buchung;
 import de.openclassware.elternsprechtag.sprechtag.domain.BuchungId;
 import de.openclassware.elternsprechtag.sprechtag.domain.Sprechtag;
 import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagId;
 import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagStatus;
 import de.openclassware.elternsprechtag.sprechtag.domain.Termin;
-import de.openclassware.elternsprechtag.sprechtag.domain.Zustellergebnis;
-import de.openclassware.elternsprechtag.sprechtag.adapter.out.mail.BenachrichtigungSender.Nachricht;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchen.BuchungsAnfrage;
+import de.openclassware.elternsprechtag.sprechtag.domain.ZustellungResult;
+import de.openclassware.elternsprechtag.sprechtag.adapter.out.mail.BenachrichtigungSender.Message;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchen.BuchungRequest;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchen.BuchungsWunsch;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -28,10 +28,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
 
 @ServiceTest
-@Import({SprechtagKontextTestConfig.Kern.class, MailVersandTestConfig.class})
+@Import({SprechtagContextTestConfig.Core.class, MailDispatchTestConfig.class})
 class AbsageBenachrichtigungServiceTest extends AbstractServiceTest {
 
-  // In der Zukunft: Der Elternlink bucht nur bis zum Anmeldeschluss (Issue #122).
+  // In the future: the Zugangs-Link accepts Buchungen only until the Anmeldeschluss (Issue #122).
   private static final LocalDate DATE = LocalDate.of(2099, 7, 20);
 
   @Autowired private AbsageBenachrichtigungService absageBenachrichtigungService;
@@ -42,10 +42,10 @@ class AbsageBenachrichtigungServiceTest extends AbstractServiceTest {
     sender.reset();
   }
 
-  /** Ein veröffentlichter Sprechtag mit einer Lehrkraft (4 materialisierte Slots). */
+  /** A veröffentlichter Sprechtag with one Lehrkraft (4 created Slots). */
   private record Fixture(Sprechtag sprechtag, UUID lehrauftrag, UUID lehrkraft) {}
 
-  private Fixture publishedSprechtag() {
+  private Fixture veroeffentlichterSprechtag() {
     UUID klasse = persistKlasse("5a");
     UUID lehrkraft = persistLehrkraft("Anna", "Berg", "BER");
     UUID fach = persistFach("Deutsch", "D");
@@ -54,89 +54,90 @@ class AbsageBenachrichtigungServiceTest extends AbstractServiceTest {
         persistSprechtag(
             "Frühling", DATE, LocalTime.of(14, 0), LocalTime.of(15, 0), 15,
             SprechtagStatus.ENTWURF, klasse);
-    veroeffentlichen.veroeffentliche(sprechtag.id().wert());
+    veroeffentlichen.veroeffentlichen(sprechtag.id().value());
     return new Fixture(sprechtag, lehrauftrag, lehrkraft);
   }
 
-  /** Bucht einen Slot mit gegebener Eltern-E-Mail. */
-  private void book(UUID auftrag, Termin termin, String email) {
-    bookFuer(auftrag, termin, "Kind " + email, email);
+  /** Makes a Buchung for a Slot with the given email of the Eltern. */
+  private void buchen(UUID lehrauftrag, Termin termin, String email) {
+    buchenFor(lehrauftrag, termin, "Kind " + email, email);
   }
 
-  /** Bucht einen Slot für dieses Kind an dieser Adresse. */
-  private void bookFuer(UUID auftrag, Termin termin, String kind, String email) {
+  /** Makes a Buchung for a Slot for this Schüler at this address. */
+  private void buchenFor(UUID lehrauftrag, Termin termin, String schuelerName, String email) {
     buchen.buchen(
-        new BuchungsAnfrage(
+        new BuchungRequest(
             "Eltern " + email,
-            kind,
+            schuelerName,
             email,
-            List.of(new BuchungsWunsch(auftrag, termin.id().wert(), "n"))));
+            List.of(new BuchungsWunsch(lehrauftrag, termin.id().value(), "n"))));
   }
 
   @Test
-  void benachrichtige_activeBookings_yieldOneRecipientEach() {
-    Fixture f = publishedSprechtag();
-    List<Termin> slots = alleTermine();
-    book(f.lehrauftrag(), slots.get(0), "a@example.com");
-    book(f.lehrauftrag(), slots.get(1), "b@example.com");
+  void send_activeBuchungen_yieldOneEmpfaengerEach() {
+    Fixture f = veroeffentlichterSprechtag();
+    List<Termin> slots = allTermine();
+    buchen(f.lehrauftrag(), slots.get(0), "a@example.com");
+    buchen(f.lehrauftrag(), slots.get(1), "b@example.com");
 
-    absageBenachrichtigungService.benachrichtige(f.sprechtag().id());
+    absageBenachrichtigungService.send(f.sprechtag().id());
 
-    assertThat(sender.empfangen)
-        .extracting(Nachricht::empfaenger)
+    assertThat(sender.received)
+        .extracting(Message::empfaenger)
         .containsExactlyInAnyOrder("a@example.com", "b@example.com");
   }
 
   @Test
-  void benachrichtige_sameChildMultipleBookings_dedupedToOne() {
-    Fixture f = publishedSprechtag();
-    List<Termin> slots = alleTermine();
-    // Dasselbe Kind an zwei Slots — darf nur eine Benachrichtigung erzeugen.
+  void send_sameSchuelerMultipleBuchungen_dedupedToOne() {
+    Fixture f = veroeffentlichterSprechtag();
+    List<Termin> slots = allTermine();
+    // The same Schüler at two Slots — may create only one Benachrichtigung.
     buchen.buchen(
-        new BuchungsAnfrage(
+        new BuchungRequest(
             "Eltern Müller",
             "Kind Müller",
             "mueller@example.com",
             List.of(
-                new BuchungsWunsch(f.lehrauftrag(), slots.get(0).id().wert(), "n"),
-                new BuchungsWunsch(f.lehrauftrag(), slots.get(1).id().wert(), "n"))));
+                new BuchungsWunsch(f.lehrauftrag(), slots.get(0).id().value(), "n"),
+                new BuchungsWunsch(f.lehrauftrag(), slots.get(1).id().value(), "n"))));
 
-    List<Versand> versand = absageBenachrichtigungService.benachrichtige(f.sprechtag().id());
+    List<Dispatch> dispatches = absageBenachrichtigungService.send(f.sprechtag().id());
 
-    assertThat(sender.empfangen)
-        .extracting(Nachricht::empfaenger)
+    assertThat(sender.received)
+        .extracting(Message::empfaenger)
         .containsExactly("mueller@example.com");
-    // Issue #110: Die eine Nachricht trägt beide Buchungen — ihr Ergebnis gilt für jede davon.
-    assertThat(versand).singleElement().satisfies(
-        nachricht -> {
-          assertThat(nachricht.buchungen())
+    // Issue #110: the one message carries both Buchungen — its result holds for each of them.
+    assertThat(dispatches).singleElement().satisfies(
+        dispatch -> {
+          assertThat(dispatch.buchungen())
               .containsExactlyInAnyOrderElementsOf(
-                  alleBuchungen().stream().map(Buchung::id).toList());
-          assertThat(nachricht.ergebnis()).isEqualTo(Zustellergebnis.ABGESCHICKT);
+                  allBuchungen().stream().map(Buchung::id).toList());
+          assertThat(dispatch.result()).isEqualTo(ZustellungResult.ABGESCHICKT);
         });
   }
 
   /**
-   * Issue #148, ADR 0007: Drei Familien ohne eigene Adresse an der Stellvertreteradresse — das
-   * Sekretariat bekommt je Kind eine Absage mit Name, Klasse und Terminen und kann einzeln anrufen.
+   * Issue #148, ADR 0007: three Familien without an address of their own at the
+   * Stellvertreteradresse — the school office gets one Absage per Schüler with name, Klasse and
+   * Termine and can call individually.
    */
   @Test
-  void benachrichtige_stellvertreteradresse_jeKindEineAbsageMitNamenUndTerminen() {
-    Fixture f = publishedSprechtag();
-    List<Termin> slots = alleTermine();
-    String sekretariat = "sekretariat@schule.example";
-    bookFuer(f.lehrauftrag(), slots.get(0), "Lena Müller", sekretariat);
-    bookFuer(f.lehrauftrag(), slots.get(1), "Ben Yilmaz", sekretariat);
-    bookFuer(f.lehrauftrag(), slots.get(2), "Clara Nowak", sekretariat);
+  void send_stellvertreteradresse_oneAbsagePerSchuelerWithNameAndTermine() {
+    Fixture f = veroeffentlichterSprechtag();
+    List<Termin> slots = allTermine();
+    String schoolEmail = "sekretariat@schule.example";
+    buchenFor(f.lehrauftrag(), slots.get(0), "Lena Müller", schoolEmail);
+    buchenFor(f.lehrauftrag(), slots.get(1), "Ben Yilmaz", schoolEmail);
+    buchenFor(f.lehrauftrag(), slots.get(2), "Clara Nowak", schoolEmail);
 
-    List<Versand> versand = absageBenachrichtigungService.benachrichtige(f.sprechtag().id());
+    List<Dispatch> dispatches = absageBenachrichtigungService.send(f.sprechtag().id());
 
-    assertThat(sender.empfangen)
-        .extracting(Nachricht::empfaenger)
-        .containsOnly(sekretariat)
+    assertThat(sender.received)
+        .extracting(Message::empfaenger)
+        .containsOnly(schoolEmail)
         .hasSize(3);
-    assertThat(sender.empfangen)
-        .extracting(Nachricht::text)
+    assertThat(sender.received)
+        .extracting(Message::text)
         .anySatisfy(
             text ->
                 assertThat(text)
@@ -152,38 +153,39 @@ class AbsageBenachrichtigungServiceTest extends AbstractServiceTest {
                 assertThat(text)
                     .contains("Kind: Clara Nowak (Klasse 5a)", "- 14:30 Uhr")
                     .doesNotContain("Lena Müller", "Ben Yilmaz"));
-    // Issue #110: Jede Nachricht trägt genau die Buchung ihres Kindes.
-    assertThat(versand).hasSize(3).allSatisfy(n -> assertThat(n.buchungen()).hasSize(1));
+    // Issue #110: every message carries exactly the Buchung of its Schüler.
+    assertThat(dispatches).hasSize(3).allSatisfy(n -> assertThat(n.buchungen()).hasSize(1));
   }
 
   @Test
-  void benachrichtige_cancelledBookingsExcluded_activeIncluded() {
-    Fixture f = publishedSprechtag();
-    List<Termin> slots = alleTermine();
-    book(f.lehrauftrag(), slots.get(0), "aktiv@example.com");
-    book(f.lehrauftrag(), slots.get(1), "storniert@example.com");
-    storniere(b -> b.familie().email().equals("storniert@example.com"));
+  void send_stornierteBuchungenExcluded_activeIncluded() {
+    Fixture f = veroeffentlichterSprechtag();
+    List<Termin> slots = allTermine();
+    buchen(f.lehrauftrag(), slots.get(0), "aktiv@example.com");
+    buchen(f.lehrauftrag(), slots.get(1), "storniert@example.com");
+    stornieren(b -> b.familie().email().equals("storniert@example.com"));
 
-    absageBenachrichtigungService.benachrichtige(f.sprechtag().id());
+    absageBenachrichtigungService.send(f.sprechtag().id());
 
-    assertThat(sender.empfangen)
-        .extracting(Nachricht::empfaenger)
+    assertThat(sender.received)
+        .extracting(Message::empfaenger)
         .containsExactly("aktiv@example.com");
   }
 
   @Test
-  void benachrichtige_message_carriesBetreffUndText() {
-    Fixture f = publishedSprechtag();
-    book(f.lehrauftrag(), alleTermine().get(0), "eltern@example.com");
+  void send_message_carriesSubjectAndText() {
+    Fixture f = veroeffentlichterSprechtag();
+    buchen(f.lehrauftrag(), allTermine().get(0), "eltern@example.com");
 
-    absageBenachrichtigungService.benachrichtige(f.sprechtag().id());
+    absageBenachrichtigungService.send(f.sprechtag().id());
 
-    assertThat(sender.empfangen).hasSize(1);
-    Nachricht nachricht = sender.empfangen.get(0);
-    assertThat(nachricht.empfaenger()).isEqualTo("eltern@example.com");
-    // Titel und Datum (zentral formatiert) im Betreff, Schulname als Absenderzeile im Text.
-    assertThat(nachricht.betreff()).isEqualTo("Sprechtag „Frühling“ am 20. Juli 2099 abgesagt");
-    assertThat(nachricht.text())
+    assertThat(sender.received).hasSize(1);
+    Message message = sender.received.get(0);
+    assertThat(message.empfaenger()).isEqualTo("eltern@example.com");
+    // Title and date (formatted centrally) in the subject, name of the school as sender line in the
+    // text.
+    assertThat(message.subject()).isEqualTo("Sprechtag „Frühling“ am 20. Juli 2099 abgesagt");
+    assertThat(message.text())
         .isEqualTo(
             """
             Guten Tag,
@@ -204,45 +206,45 @@ class AbsageBenachrichtigungServiceTest extends AbstractServiceTest {
 
 
   @Test
-  void benachrichtige_sprechtagWithoutActiveBooking_sendsNothing() {
-    Fixture f = publishedSprechtag();
+  void send_sprechtagWithoutActiveBuchung_sendsNothing() {
+    Fixture f = veroeffentlichterSprechtag();
 
-    absageBenachrichtigungService.benachrichtige(f.sprechtag().id());
+    absageBenachrichtigungService.send(f.sprechtag().id());
 
-    assertThat(sender.empfangen).isEmpty();
+    assertThat(sender.received).isEmpty();
   }
 
   @Test
-  void benachrichtige_unknownSprechtag_sendsNothingAndDoesNotThrow() {
-    assertThatCode(() -> absageBenachrichtigungService.benachrichtige(SprechtagId.neu()))
+  void send_unknownSprechtag_sendsNothingAndDoesNotThrow() {
+    assertThatCode(() -> absageBenachrichtigungService.send(SprechtagId.generate()))
         .doesNotThrowAnyException();
-    assertThat(sender.empfangen).isEmpty();
+    assertThat(sender.received).isEmpty();
   }
 
   @Test
-  void benachrichtige_senderFailsForOneAddress_othersStillDelivered() {
-    Fixture f = publishedSprechtag();
-    List<Termin> slots = alleTermine();
-    book(f.lehrauftrag(), slots.get(0), "fehlerhaft@example.com");
-    book(f.lehrauftrag(), slots.get(1), "ok@example.com");
-    sender.scheitertFuer.add("fehlerhaft@example.com");
+  void send_senderFailsForOneAddress_othersStillDelivered() {
+    Fixture f = veroeffentlichterSprechtag();
+    List<Termin> slots = allTermine();
+    buchen(f.lehrauftrag(), slots.get(0), "fehlerhaft@example.com");
+    buchen(f.lehrauftrag(), slots.get(1), "ok@example.com");
+    sender.failsFor.add("fehlerhaft@example.com");
 
-    List<Versand> versand = absageBenachrichtigungService.benachrichtige(f.sprechtag().id());
+    List<Dispatch> dispatches = absageBenachrichtigungService.send(f.sprechtag().id());
 
-    // Der Fehler bei der ersten Adresse stoppt den Versand an die übrigen nicht.
-    assertThat(sender.empfangen)
-        .extracting(Nachricht::empfaenger)
+    // The error at the first address does not stop the dispatch to the others.
+    assertThat(sender.received)
+        .extracting(Message::empfaenger)
         .containsExactly("ok@example.com");
-    // Issue #110: Der Fehlschlag bleibt nicht im Log, er kommt als Ergebnis zurück.
-    assertThat(versand)
-        .extracting(Versand::buchungen, Versand::ergebnis)
+    // Issue #110: the failure does not stay in the log, it comes back as a result.
+    assertThat(dispatches)
+        .extracting(Dispatch::buchungen, Dispatch::result)
         .containsExactlyInAnyOrder(
-            tuple(List.of(buchungVon("fehlerhaft@example.com")), Zustellergebnis.FEHLGESCHLAGEN),
-            tuple(List.of(buchungVon("ok@example.com")), Zustellergebnis.ABGESCHICKT));
+            tuple(List.of(buchungOf("fehlerhaft@example.com")), ZustellungResult.FEHLGESCHLAGEN),
+            tuple(List.of(buchungOf("ok@example.com")), ZustellungResult.ABGESCHICKT));
   }
 
-  private BuchungId buchungVon(String email) {
-    return alleBuchungen().stream()
+  private BuchungId buchungOf(String email) {
+    return allBuchungen().stream()
         .filter(b -> b.familie().email().equals(email))
         .map(Buchung::id)
         .findFirst()

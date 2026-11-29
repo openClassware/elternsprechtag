@@ -55,7 +55,7 @@ Buchungsbestätigung. Die Buchung stornieren Sie danach wieder, den Sprechtag sa
 Kommt keine E-Mail an, sehen Sie im Log nach:
 
 ```sh
-docker compose logs app | grep -i -E "fehlgeschlagen|kein SMTP"
+docker compose logs app | grep -i -E "failed|no SMTP"
 ```
 
 ## Wenn der Versand scheitert
@@ -68,7 +68,7 @@ Lehnt der Mailserver eine E-Mail ab oder ist er nicht erreichbar:
 
 - **Die Anwendung versucht es nicht noch einmal.** Die E-Mail ist verloren.
 - **Das Log** nennt die Empfängeradresse und den Grund, etwa
-  `Buchungsbestätigung an anna@example.org fehlgeschlagen: Mail server connection failed`.
+  `Buchungsbestätigung to anna@example.org failed: Mail server connection failed`.
 - **Der Organisator sieht es in der Anwendung.** In **Elternsprechtage verwalten** steht beim
   Sprechtag ein Hinweis wie **1 Nachricht nicht zugestellt**, und die Auswertung listet die Familie
   im Block **Nicht erreicht (1)**, die Zahl in Klammern zählt die Einträge. Was er dann tut, steht unter
@@ -90,7 +90,7 @@ Ist `SPRING_MAIL_HOST` nicht gesetzt, versendet die Anwendung **nichts** und sch
 Empfänger und Betreff jeder E-Mail ins Log:
 
 ```
-Benachrichtigung (kein SMTP konfiguriert) an anna@example.org — "Ihre Termine am …"
+Benachrichtigung (no SMTP configured) to anna@example.org — "Ihre Termine am …"
 ```
 
 Die Oberfläche verhält sich dabei unverändert, und der Hinweis auf nicht zugestellte Nachrichten

@@ -4,23 +4,23 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * Der Schlüssel zum anonymen Elternlink. Es gibt bewusst keine Eltern-Accounts; dieser Wert ist die
- * einzige Zugangsbedingung und darf deshalb nicht leer sein.
+ * The key to the anonymous Zugangs-Link. There are deliberately no Eltern accounts; this value is
+ * the only condition for access and must therefore not be empty.
  */
-public record AccessToken(String wert) {
+public record AccessToken(String value) {
 
   public AccessToken {
-    Objects.requireNonNull(wert, "wert");
-    if (wert.isBlank()) {
-      throw new IllegalArgumentException("Ein leeres Zugangs-Token gibt keinen Zugang");
+    Objects.requireNonNull(value, "value");
+    if (value.isBlank()) {
+      throw new IllegalArgumentException("An empty Access-Token gives no access");
     }
   }
 
-  public static AccessToken neu() {
+  public static AccessToken generate() {
     return new AccessToken(UUID.randomUUID().toString());
   }
 
-  public static AccessToken von(String wert) {
-    return new AccessToken(wert);
+  public static AccessToken of(String value) {
+    return new AccessToken(value);
   }
 }

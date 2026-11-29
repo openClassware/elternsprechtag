@@ -17,61 +17,61 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
- * Erfüllt die vier Aggregat-Repositories dieses Kontexts über Spring Data JDBC.
+ * Fulfills the four aggregate repositories of this context through Spring Data JDBC.
  *
- * <p><b>Ein Adapter für vier Ports</b>, entgegen der sonstigen Eins-zu-eins-Zuordnung: Die vier
- * Stammdaten-Aggregate liegen je in genau einer Tabelle ohne Kindzeilen, und ihre Übersetzung ist
- * viermal dieselbe Bewegung — laden, mappen, speichern. Vier Klassen dafür wären vier Dateien mit
- * identischer Struktur und ohne eigene Entscheidung. Die Ports bleiben getrennt, und genau darauf
- * kommt es an: Jeder Use Case bekommt weiterhin nur das Repository, das er braucht, und wenn ein
- * Aggregat später eine eigene Persistenzfrage aufwirft, zieht es hier allein aus.
+ * <p><b>One adapter for four ports</b>, contrary to the usual one-to-one assignment: the four
+ * Stammdaten aggregates each lie in exactly one table without child rows, and their translation is
+ * four times the same movement — load, map, save. Four classes for that would be four files with
+ * identical structure and no decision of their own. The ports stay separate, and that is exactly
+ * what matters: every use case still gets only the repository it needs, and if an aggregate later
+ * raises a persistence question of its own, it alone moves out of here.
  */
 @RequiredArgsConstructor
 @Component
 class StammdatenPersistenceAdapter implements Lehrkraefte, Klassen, Faecher, Lehrauftraege {
 
-  private final LehrkraftZeilen lehrkraefte;
-  private final KlasseZeilen klassen;
-  private final FachZeilen faecher;
-  private final LehrauftragZeilen lehrauftraege;
+  private final LehrkraftRows lehrkraefte;
+  private final KlasseRows klassen;
+  private final FachRows faecher;
+  private final LehrauftragRows lehrauftraege;
 
   @Override
-  public Optional<Lehrkraft> lade(LehrkraftId id) {
-    return lehrkraefte.findById(id.wert()).map(StammdatenMapper::zuAggregat);
+  public Optional<Lehrkraft> load(LehrkraftId id) {
+    return lehrkraefte.findById(id.value()).map(StammdatenMapper::toAggregate);
   }
 
   @Override
-  public void speichere(Lehrkraft lehrkraft) {
-    lehrkraefte.save(StammdatenMapper.zuZeile(lehrkraft));
+  public void save(Lehrkraft lehrkraft) {
+    lehrkraefte.save(StammdatenMapper.toRow(lehrkraft));
   }
 
   @Override
-  public Optional<Klasse> lade(KlasseId id) {
-    return klassen.findById(id.wert()).map(StammdatenMapper::zuAggregat);
+  public Optional<Klasse> load(KlasseId id) {
+    return klassen.findById(id.value()).map(StammdatenMapper::toAggregate);
   }
 
   @Override
-  public void speichere(Klasse klasse) {
-    klassen.save(StammdatenMapper.zuZeile(klasse));
+  public void save(Klasse klasse) {
+    klassen.save(StammdatenMapper.toRow(klasse));
   }
 
   @Override
-  public Optional<Fach> lade(FachId id) {
-    return faecher.findById(id.wert()).map(StammdatenMapper::zuAggregat);
+  public Optional<Fach> load(FachId id) {
+    return faecher.findById(id.value()).map(StammdatenMapper::toAggregate);
   }
 
   @Override
-  public void speichere(Fach fach) {
-    faecher.save(StammdatenMapper.zuZeile(fach));
+  public void save(Fach fach) {
+    faecher.save(StammdatenMapper.toRow(fach));
   }
 
   @Override
-  public Optional<Lehrauftrag> lade(LehrauftragId id) {
-    return lehrauftraege.findById(id.wert()).map(StammdatenMapper::zuAggregat);
+  public Optional<Lehrauftrag> load(LehrauftragId id) {
+    return lehrauftraege.findById(id.value()).map(StammdatenMapper::toAggregate);
   }
 
   @Override
-  public void speichere(Lehrauftrag lehrauftrag) {
-    lehrauftraege.save(StammdatenMapper.zuZeile(lehrauftrag));
+  public void save(Lehrauftrag lehrauftrag) {
+    lehrauftraege.save(StammdatenMapper.toRow(lehrauftrag));
   }
 }

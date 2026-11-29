@@ -1,7 +1,7 @@
 package de.openclassware.elternsprechtag.sprechtag.domain;
 
 /**
- * Ein veröffentlichter Sprechtag wurde abgesagt. Trägt nur die Id — wer daran hängt (der Versand an
- * die betroffenen Eltern), ermittelt die nötigen Daten selbst.
+ * A veröffentlichter Sprechtag was abgesagt. Carries only the id — whoever hangs on it (the
+ * dispatch to the affected Eltern) determines the necessary data themselves.
  */
-public record SprechtagAbgesagt(SprechtagId sprechtag) implements Ereignis {}
+public record SprechtagAbgesagt(SprechtagId sprechtag) implements DomainEvent {}

@@ -1,22 +1,22 @@
-# Veröffentlicht die Anwendung als Image `ghcr.io/openclassware/elternsprechtag` nach GHCR.
+# Publishes the application as the image `ghcr.io/openclassware/elternsprechtag` to GHCR.
 #
-#   Test-Gate (mvn verify) -> Image bauen -> nach GHCR pushen (`latest` und Commit-SHA)
+#   Test-Gate (mvn verify) -> build image -> push to GHCR (`latest` and commit SHA)
 #
-# Ausgerollt wird hier nichts: Wo das Image läuft, weiß dieses Repo nicht (#232). Der teure
-# Vaadin-Production-Build läuft auf dem Runner, ein Betreiber zieht nur das fertige Image. Ein
-# rotes Test-Gate bricht ab, bevor irgendetwas gepusht wird.
+# Nothing is rolled out here: where the image runs, this repo does not know (#232). The expensive
+# Vaadin production build runs on the runner, an operator only pulls the finished image. A red
+# Test-Gate aborts before anything is pushed.
 #
-# Das Doku-Image aus `docs.yml` trägt dieselben Tags; so gibt es zu jedem Commit auf `main` App
-# und Doku im selben Stand.
-name: Image veröffentlichen
+# The docs image from `docs.yml` carries the same tags; that way there are app and docs in the same
+# state for every commit on `main`.
+name: Publish image
 
 on:
   push:
     branches: [main]
   workflow_dispatch:
 
-# Ein laufender Lauf wird nicht abgebrochen, der nächste reiht sich ein — so überholt kein
-# älterer Stand das `latest` eines neueren.
+# A run in progress is not cancelled, the next one queues up — that way no older state overtakes the
+# `latest` of a newer one.
 concurrency:
   group: image
   cancel-in-progress: false
@@ -31,13 +31,13 @@ jobs:
   test:
     name: Test-Gate
     runs-on: ubuntu-latest
-    # Die Suite braucht eine erreichbare Postgres: `ElternsprechtagApplicationTests` startet
-    # den echten Context und damit die Default-Datasource aus application.properties, und die
-    # Service-Tests laufen über `@ServiceTest` (Replace.NONE) gegen dieselbe Datenbank statt
-    # gegen eine untergeschobene In-Memory-Instanz. Fehlt dieser Container, ist die Suite rot
-    # — sie weicht nicht auf einen Ersatz aus. Lokal bedient die Entwickler-Postgres aus
-    # `compose.yaml` denselben Zweck. Werte, Port und Datenbankname stimmen deshalb
-    # absichtlich mit `compose.yaml` und mit dem Test-Gate in `ci.yml` überein.
+    # The suite needs a reachable Postgres: `ElternsprechtagApplicationTests` starts the real context
+    # and thereby the default datasource from application.properties, and the service tests run
+    # through `@ServiceTest` (Replace.NONE) against the same database instead of against an in-memory
+    # instance slipped in. If this container is missing, the suite is red — it does not fall back to a
+    # substitute. Locally the developer Postgres from `compose.yaml` serves the same purpose. Values,
+    # port and database name therefore intentionally match `compose.yaml` and the Test-Gate in
+    # `ci.yml`.
     services:
       database:
         image: postgres:17
@@ -47,7 +47,7 @@ jobs:
           POSTGRES_PASSWORD: mysecret
         ports:
           - 5432:5432
-        # Ohne Healthcheck startet Maven, bevor Postgres Verbindungen annimmt.
+        # Without a health check Maven starts before Postgres accepts connections.
         options: >-
           --health-cmd "pg_isready -U myuser -d elternsprechtag"
           --health-interval 5s
@@ -62,47 +62,47 @@ jobs:
           java-version: '25'
           cache: maven
 
-      # Die Testsuite läuft gegen eine eigene Datenbank, nicht gegen die der Anwendung (siehe
-      # src/test/resources/application-test.properties). Lokal legt docker/init-test-db.sql sie
-      # beim ersten Containerstart an; ein Service-Container kann kein Init-Skript aus dem
-      # Repository mounten, weil er vor dem Checkout startet — deshalb hier als eigener Schritt.
-      - name: Test-Datenbank anlegen
+      # The test suite runs against a database of its own, not against that of the application (see
+      # src/test/resources/application-test.properties). Locally docker/init-test-db.sql creates it on
+      # the first start of the container; a service container cannot mount an init script from the
+      # repository because it starts before the checkout — hence here as a step of its own.
+      - name: Create test database
         run: PGPASSWORD=mysecret psql -h localhost -U myuser -d elternsprechtag -c 'CREATE DATABASE elternsprechtag_test'
 
       - name: mvn verify
         run: ./mvnw -B verify
 
-  # Ein eigener Job, damit das Schreibrecht auf GHCR nicht in dem Job liegt, der Maven und die
-  # Tests ausführt.
+  # A job of its own, so that the write permission on GHCR does not lie in the job that executes Maven
+  # and the tests.
   image:
-    name: Image bauen & pushen
+    name: Build & push image
     needs: test
-    # `workflow_dispatch` lässt sich auf jedem Branch starten; `latest` soll trotzdem `main` sein.
+    # `workflow_dispatch` can be started on any branch; `latest` is nevertheless supposed to be `main`.
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      # Für den Push nach GHCR mit dem automatischen GITHUB_TOKEN.
+      # For the push to GHCR with the automatic GITHUB_TOKEN.
       packages: write
     steps:
       - uses: actions/checkout@v7
 
       - uses: docker/setup-buildx-action@v4
 
-      - name: Bei GHCR anmelden
+      - name: Log in to GHCR
         uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Bauen und pushen
+      - name: Build and push
         uses: docker/build-push-action@v7
         with:
           context: .
           push: true
-          # `latest` als sprechender Zeiger, der Commit-SHA als unveränderlicher Tag — wer
-          # gegen den SHA ausrollt, bemerkt den Wechsel sicher und kann gezielt zurückrollen.
+          # `latest` as a speaking pointer, the commit SHA as an immutable tag — whoever rolls out
+          # against the SHA reliably notices the change and can roll back specifically.
           tags: |
             ${{ env.IMAGE }}:latest
             ${{ env.IMAGE }}:${{ github.sha }}

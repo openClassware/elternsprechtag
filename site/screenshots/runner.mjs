@@ -1,90 +1,90 @@
 #!/usr/bin/env node
 /**
- * Erzeugt die Screenshots und Mailtexte der Site aus einer laufenden `demo`-Instanz.
+ * Generates the screenshots and mail texts of the site from a running `demo` instance.
  *
- *   npm run screenshots                 alle Module
- *   npm run screenshots -- <slug> ...   nur diese
+ *   npm run screenshots                 all modules
+ *   npm run screenshots -- <slug> ...   only these
  *
- * Je Seite höchstens ein Modul: `faelle/<slug>.mjs` für eine Fallseite, `referenz/<slug>.mjs` für
- * eine Seite der Referenz. Was es erzeugt, landet unter `src/assets/screenshots/<slug>/` (gitignored)
- * und wird vor jedem Lauf des Moduls geleert.
- * Jedes Modul läuft in einem eigenen, frisch angemeldeten Browser-Kontext — die Reihenfolge ist
- * also beliebig. Zerstörerische Abläufe fotografiert ein Modul nur bis zum offenen Dialog, damit
- * der Demo-Seed unverändert bleibt. Wer etwas auslösen muss — die Mails —, tut es an einem eigenen
- * Sprechtag (`eigener-sprechtag.mjs`), den kein anderes Modul anfasst.
+ * At most one module per page: `faelle/<slug>.mjs` for a use case page, `referenz/<slug>.mjs` for a
+ * page of the reference. What it generates ends up under `src/assets/screenshots/<slug>/` (gitignored)
+ * and is emptied before every run of the module.
+ * Every module runs in a browser context of its own, freshly logged in — so the order is arbitrary.
+ * Destructive flows are photographed by a module only up to the open dialog, so that the demo seed
+ * stays unchanged. Whoever has to trigger something — the mails —, does so on an own Sprechtag
+ * (`own-sprechtag.mjs`) that no other module touches.
  *
- * Umgebung: ORGANIZER_PASSWORD (Pflicht, wird nie ausgegeben), ORGANIZER_USERNAME (Default
- * `user`), BASE_URL (Default `http://localhost:8080`), MAIL_ABLAGE (die Mail-Ablage der App, nur
- * für Module, die Mails abgreifen).
+ * Environment: ORGANIZER_PASSWORD (mandatory, is never printed), ORGANIZER_USERNAME (default
+ * `user`), BASE_URL (default `http://localhost:8080`), MAIL_ABLAGE (the mail directory of the app,
+ * only for modules that pick up mails).
  */
 import { chromium } from 'playwright-core';
 import { readdir, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { BEREICHE, waehleModule } from './auswahl.mjs';
-import { FENSTER, ablage, anmelden, aufnahme, bereit, postfach, rahmen } from './werkzeug.mjs';
+import { AREAS, selectModules } from './selection.mjs';
+import { VIEWPORT, capture, fileStore, highlight, login, mailbox, settle } from './toolkit.mjs';
 
 const SITE = path.resolve(import.meta.dirname, '..');
-const SEITEN = path.join(SITE, 'src/content/docs');
-const ABLAGE = path.join(SITE, 'src/assets/screenshots');
+const PAGES = path.join(SITE, 'src/content/docs');
+const OUTPUT = path.join(SITE, 'src/assets/screenshots');
 
-const basis = (process.env.BASE_URL ?? 'http://localhost:8080').replace(/\/$/, '');
-const benutzer = process.env.ORGANIZER_USERNAME ?? 'user';
-const passwort = process.env.ORGANIZER_PASSWORD;
-const mails = postfach(process.env.MAIL_ABLAGE);
+const baseUrl = (process.env.BASE_URL ?? 'http://localhost:8080').replace(/\/$/, '');
+const username = process.env.ORGANIZER_USERNAME ?? 'user';
+const password = process.env.ORGANIZER_PASSWORD;
+const mails = mailbox(process.env.MAIL_ABLAGE);
 
-/** Die Dateien eines Verzeichnisses als `<präfix>/<slug>`, ohne Überblicksseite `index`. */
-const pfade = async (verzeichnis, praefix, endung) =>
-	(await readdir(verzeichnis).catch(() => []))
-		.filter((datei) => endung.test(datei) && !datei.startsWith('index.'))
-		.map((datei) => `${praefix}/${datei.replace(endung, '')}`);
-const alle = async (liste) => (await Promise.all(liste)).flat();
+/** The files of a directory as `<prefix>/<slug>`, without the overview page `index`. */
+const paths = async (directory, prefix, extension) =>
+	(await readdir(directory).catch(() => []))
+		.filter((file) => extension.test(file) && !file.startsWith('index.'))
+		.map((file) => `${prefix}/${file.replace(extension, '')}`);
+const all = async (list) => (await Promise.all(list)).flat();
 
-let auswahl;
+let selection;
 try {
-	auswahl = waehleModule({
-		module: await alle(Object.keys(BEREICHE).map((modul) => pfade(path.join(import.meta.dirname, modul), modul, /\.mjs$/))),
-		seiten: await alle(Object.values(BEREICHE).map((bereich) => pfade(path.join(SEITEN, bereich), bereich, /\.mdx?$/))),
-		angefragt: process.argv.slice(2),
+	selection = selectModules({
+		modules: await all(Object.keys(AREAS).map((module) => paths(path.join(import.meta.dirname, module), module, /\.mjs$/))),
+		pages: await all(Object.values(AREAS).map((area) => paths(path.join(PAGES, area), area, /\.mdx?$/))),
+		requested: process.argv.slice(2),
 	});
-} catch (fehler) {
-	abbrechen(fehler.message);
+} catch (error) {
+	abort(error.message);
 }
-if (!passwort) {
-	abbrechen(
-		'ORGANIZER_PASSWORD ist nicht gesetzt — ohne Anmeldung sind die Organisator-Seiten nicht erreichbar.\n' +
+if (!password) {
+	abort(
+		'ORGANIZER_PASSWORD is not set — without a login the Organizer pages are not reachable.\n' +
 			"PowerShell:  $env:ORGANIZER_PASSWORD = '...'\n" +
 			'bash:        export ORGANIZER_PASSWORD=...',
 	);
 }
 
 const browser = await chromium.launch({ channel: 'chrome' });
-let gescheitert = 0;
+let failed = 0;
 try {
-	for (const modulpfad of auswahl) {
-		const slug = path.basename(modulpfad);
-		const ziel = path.join(ABLAGE, slug);
-		await rm(ziel, { recursive: true, force: true });
-		const kontext = await browser.newContext(FENSTER);
+	for (const modulePath of selection) {
+		const slug = path.basename(modulePath);
+		const target = path.join(OUTPUT, slug);
+		await rm(target, { recursive: true, force: true });
+		const context = await browser.newContext(VIEWPORT);
 		try {
-			const page = await kontext.newPage();
-			await anmelden(page, { basis, benutzer, passwort });
-			const { default: modul } = await import(pathToFileURL(path.join(import.meta.dirname, `${modulpfad}.mjs`)).href);
-			await modul({ page, basis, foto: aufnahme(ziel), ablegen: ablage(ziel), rahmen, bereit, mails });
+			const page = await context.newPage();
+			await login(page, { baseUrl, username, password });
+			const { default: module } = await import(pathToFileURL(path.join(import.meta.dirname, `${modulePath}.mjs`)).href);
+			await module({ page, baseUrl, photo: capture(target), storeFile: fileStore(target), highlight, settle, mails });
 			console.log(`✔ ${slug}`);
-		} catch (fehler) {
-			gescheitert++;
-			console.error(`✖ ${slug}: ${fehler.message}`);
+		} catch (error) {
+			failed++;
+			console.error(`✖ ${slug}: ${error.message}`);
 		} finally {
-			await kontext.close();
+			await context.close();
 		}
 	}
 } finally {
 	await browser.close();
 }
-if (gescheitert > 0) abbrechen(`${gescheitert} von ${auswahl.length} Screenshot-Modulen gescheitert.`);
+if (failed > 0) abort(`${failed} of ${selection.length} screenshot modules failed.`);
 
-function abbrechen(meldung) {
-	console.error(meldung);
+function abort(message) {
+	console.error(message);
 	process.exit(1);
 }

@@ -1,7 +1,4 @@
 package de.openclassware.elternsprechtag.sprechtag.domain;
 
-/**
- * Ein Sprechtag ist veröffentlicht: Ab jetzt trägt der Elternlink, und die Zeitstruktur ist
- * eingefroren.
- */
-public record SprechtagVeroeffentlicht(SprechtagId sprechtag) implements Ereignis {}
+/** A Sprechtag is veröffentlicht: from now on the Zugangs-Link works, and the Rahmen is frozen. */
+public record SprechtagVeroeffentlicht(SprechtagId sprechtag) implements DomainEvent {}

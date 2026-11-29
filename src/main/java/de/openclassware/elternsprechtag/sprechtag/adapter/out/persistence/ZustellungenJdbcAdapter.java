@@ -11,10 +11,10 @@ import org.springframework.jdbc.core.namedparam.SqlParameterSource;
 import org.springframework.stereotype.Component;
 
 /**
- * Erfüllt den {@code Zustellungen}-Port mit handgeschriebenem SQL statt Spring Data JDBC: Der
- * Schlüssel ist zusammengesetzt (Buchung, Art), und geschrieben wird immer als Upsert — eine neue
- * Nachricht derselben Art ersetzt die vorige, ohne dass jemand sie vorher laden müsste. Version und
- * Neu-Erkennung, für die Spring Data hier sorgen würde, braucht dieses Aggregat nicht.
+ * Fulfills the {@code Zustellungen} port with handwritten SQL instead of Spring Data JDBC: the key
+ * is composite (Buchung, type), and writing is always an upsert — a new message of the same type
+ * replaces the previous one without anybody having to load it first. Version and detection of new
+ * rows, which Spring Data would take care of here, are not needed by this aggregate.
  */
 @RequiredArgsConstructor
 @Component
@@ -31,20 +31,20 @@ class ZustellungenJdbcAdapter implements Zustellungen {
   private final NamedParameterJdbcTemplate jdbc;
 
   @Override
-  public void speichere(List<Zustellung> zustellungen) {
+  public void save(List<Zustellung> zustellungen) {
     if (zustellungen.isEmpty()) {
       return;
     }
-    SqlParameterSource[] zeilen =
+    SqlParameterSource[] rows =
         zustellungen.stream()
             .map(
                 zustellung ->
                     new MapSqlParameterSource()
-                        .addValue("buchungId", zustellung.buchung().wert())
-                        .addValue("art", zustellung.art().name())
-                        .addValue("ergebnis", zustellung.ergebnis().name())
-                        .addValue("zeitpunkt", Timestamp.valueOf(zustellung.zeitpunkt())))
+                        .addValue("buchungId", zustellung.buchung().value())
+                        .addValue("art", zustellung.type().name())
+                        .addValue("ergebnis", zustellung.result().name())
+                        .addValue("zeitpunkt", Timestamp.valueOf(zustellung.timestamp())))
             .toArray(SqlParameterSource[]::new);
-    jdbc.batchUpdate(UPSERT, zeilen);
+    jdbc.batchUpdate(UPSERT, rows);
   }
 }

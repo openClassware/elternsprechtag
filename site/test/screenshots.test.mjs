@@ -1,11 +1,11 @@
-// Auswahl der Screenshot-Module: Der Runner bricht ab, bevor er einen Browser startet, wenn ein
-// Modul keine Seite hat oder ein angefragter Slug kein Modul.
+// Selection of the screenshot modules: the runner aborts before it starts a browser if a module has
+// no page or a requested slug no module.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { waehleModule } from '../screenshots/auswahl.mjs';
+import { selectModules } from '../screenshots/selection.mjs';
 
-const module = ['faelle/einen-sprechtag-absagen', 'faelle/eine-buchung-stornieren', 'referenz/welche-e-mails-eltern-bekommen'];
-const seiten = [
+const modules = ['faelle/einen-sprechtag-absagen', 'faelle/eine-buchung-stornieren', 'referenz/welche-e-mails-eltern-bekommen'];
+const pages = [
 	'anwendungsfaelle/einen-sprechtag-absagen',
 	'anwendungsfaelle/eine-buchung-stornieren',
 	'anwendungsfaelle/einen-entwurf-loeschen',
@@ -13,60 +13,60 @@ const seiten = [
 	'referenz/glossar',
 ];
 
-test('ohne Argument laufen alle Module', () => {
-	assert.deepEqual(waehleModule({ module, seiten, angefragt: [] }), module);
+test('without an argument all modules run', () => {
+	assert.deepEqual(selectModules({ modules, pages, requested: [] }), modules);
 });
 
-test('mit Slug läuft nur dieses Modul', () => {
-	assert.deepEqual(waehleModule({ module, seiten, angefragt: ['eine-buchung-stornieren'] }), [
+test('with a slug only this module runs', () => {
+	assert.deepEqual(selectModules({ modules, pages, requested: ['eine-buchung-stornieren'] }), [
 		'faelle/eine-buchung-stornieren',
 	]);
 });
 
-test('ein Modul der Referenz wird über seinen Slug gefunden', () => {
-	assert.deepEqual(waehleModule({ module, seiten, angefragt: ['welche-e-mails-eltern-bekommen'] }), [
+test('a module of the reference is found by its slug', () => {
+	assert.deepEqual(selectModules({ modules, pages, requested: ['welche-e-mails-eltern-bekommen'] }), [
 		'referenz/welche-e-mails-eltern-bekommen',
 	]);
 });
 
-test('eine Seite ohne Modul ist erlaubt — sie hat keine Bilder', () => {
-	assert.doesNotThrow(() => waehleModule({ module, seiten, angefragt: [] }));
+test('a page without a module is allowed — it has no images', () => {
+	assert.doesNotThrow(() => selectModules({ modules, pages, requested: [] }));
 });
 
-test('ein verwaistes Modul bricht ab und nennt die fehlende Seite', () => {
+test('an orphaned module aborts and names the missing page', () => {
 	assert.throws(
-		() => waehleModule({ module: [...module, 'faelle/einen-sprechtag-verlegen'], seiten, angefragt: [] }),
+		() => selectModules({ modules: [...modules, 'faelle/einen-sprechtag-verlegen'], pages, requested: [] }),
 		/faelle\/einen-sprechtag-verlegen\.mjs.*anwendungsfaelle\/einen-sprechtag-verlegen\.mdx/s,
 	);
 });
 
-test('ein Modul der Referenz braucht seine Seite in der Referenz, nicht unter den Fällen', () => {
+test('a module of the reference needs its page in the reference, not among the use cases', () => {
 	assert.throws(
 		() =>
-			waehleModule({
-				module: ['referenz/einen-sprechtag-absagen'],
-				seiten,
-				angefragt: [],
+			selectModules({
+				modules: ['referenz/einen-sprechtag-absagen'],
+				pages,
+				requested: [],
 			}),
 		/referenz\/einen-sprechtag-absagen\.mjs.*referenz\/einen-sprechtag-absagen\.mdx/s,
 	);
 });
 
-test('ein verwaistes Modul bricht auch ab, wenn nur ein anderes angefragt ist', () => {
+test('an orphaned module also aborts if only another one is requested', () => {
 	assert.throws(
 		() =>
-			waehleModule({
-				module: [...module, 'faelle/einen-sprechtag-verlegen'],
-				seiten,
-				angefragt: ['einen-sprechtag-absagen'],
+			selectModules({
+				modules: [...modules, 'faelle/einen-sprechtag-verlegen'],
+				pages,
+				requested: ['einen-sprechtag-absagen'],
 			}),
 		/einen-sprechtag-verlegen/,
 	);
 });
 
-test('ein angefragter Slug ohne Modul bricht ab und nennt die vorhandenen', () => {
+test('a requested slug without a module aborts and names the available ones', () => {
 	assert.throws(
-		() => waehleModule({ module, seiten, angefragt: ['einen-entwurf-loeschen'] }),
+		() => selectModules({ modules, pages, requested: ['einen-entwurf-loeschen'] }),
 		/einen-entwurf-loeschen.*einen-sprechtag-absagen, eine-buchung-stornieren, welche-e-mails-eltern-bekommen/s,
 	);
 });

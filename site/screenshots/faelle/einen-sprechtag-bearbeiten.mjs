@@ -1,20 +1,20 @@
-// Einen Sprechtag bearbeiten: der Block „Termin & Zeiten“ eines veröffentlichten Sprechtags, mit
-// gesperrtem Datum, gesperrten Zeiten und der Begründung darunter. Gespeichert wird nie.
+// Einen Sprechtag bearbeiten: the block "Termin & Zeiten" of a veröffentlichter Sprechtag, with
+// locked date, locked times and the reason below them. Nothing is ever saved.
 
-/** Der aktive Sprechtag aus dem Demo-Seed. */
+/** The veröffentlichter Sprechtag from the demo seed. */
 const SPRECHTAG = 'Elternsprechtag Klassen 5 und 6';
 
-export default async function ({ page, basis, foto, bereit }) {
-	await page.goto(`${basis}/sprechtage`, { waitUntil: 'networkidle' });
-	await bereit(page);
+export default async function ({ page, baseUrl, photo, settle }) {
+	await page.goto(`${baseUrl}/sprechtage`, { waitUntil: 'networkidle' });
+	await settle(page);
 
-	const zeile = page.locator('.sprechtag-table__row').filter({ hasText: SPRECHTAG });
-	await zeile.locator('.sprechtag-table__menu').click();
+	const row = page.locator('.sprechtag-table__row').filter({ hasText: SPRECHTAG });
+	await row.locator('.sprechtag-table__menu').click();
 	await page.locator('vaadin-context-menu-item').filter({ hasText: 'Bearbeiten' }).click();
 	await page.waitForURL(/\/sprechtag\//);
-	await bereit(page);
+	await settle(page);
 
 	const block = page.locator('.form-panel').filter({ has: page.locator('.form-panel__title', { hasText: 'Termin & Zeiten' }) });
 	await block.getByText('Liegt seit dem Veröffentlichen fest').waitFor();
-	await foto(block, 'gesperrte-zeiten');
+	await photo(block, 'gesperrte-zeiten');
 }

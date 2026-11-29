@@ -1,35 +1,35 @@
 package de.openclassware.elternsprechtag.sprechtag.application.port.in;
 
-import de.openclassware.elternsprechtag.sprechtag.domain.BuchungBereitsStorniertException;
-import de.openclassware.elternsprechtag.sprechtag.domain.BuchungNichtGefundenException;
-import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagNichtVeroeffentlichtException;
+import de.openclassware.elternsprechtag.sprechtag.domain.BuchungAlreadyStorniertException;
+import de.openclassware.elternsprechtag.sprechtag.domain.BuchungNotFoundException;
+import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagNotVeroeffentlichtException;
 import java.util.UUID;
 
 /**
- * Use Case: der Organizer nimmt eine Buchung zurück — der einzige Storno-Weg im Produkt.
+ * Use case: the Organizer takes a Buchung back — the only way to a Storno in the product.
  *
- * <p>Eltern stornieren bewusst nicht selbst: Sie rufen an, der Organizer nimmt die Buchung aus dem
- * Plan (`ABDECKUNG.md`, Phase 3). Das Storno verschickt <b>nichts</b> — kein Ereignis, keine Mail.
- * Der Anlass ist praktisch immer der Anruf der Familie; beim Tippfehler in der Adresse ginge eine
- * Mail erneut an einen Dritten, beim Löschverlangen wäre sie widersinnig.
+ * <p>Eltern deliberately do not stornieren themselves: they call, the Organizer takes the Buchung
+ * out of the plan (`ABDECKUNG.md`, Phase 3). The Storno sends <b>nothing</b> — no domain event, no
+ * mail. The occasion is practically always the call of the Familie; with a typing error in the
+ * address a mail would go to a third party once more, with a deletion request it would be absurd.
  */
 public interface Stornieren {
 
   /**
-   * Nimmt die Buchung zurück: Sie geht auf {@code STORNIERT}, ihr Termin ist danach wieder buchbar.
+   * Takes the Buchung back: it goes to {@code STORNIERT}, its Termin is buchbar again afterwards.
    *
-   * <p>Mit {@code angabenEntfernen} fallen im selben Zug die Angaben der Familie — das
-   * Löschverlangen vor dem Sprechtag (Issue #129). Dieselbe Anonymisierung wie nach Ablauf der
-   * Aufbewahrungsfrist; ohne den Haken bleiben die Angaben bis dahin stehen.
+   * <p>With {@code angabenEntfernen} the Angaben of the Familie are dropped in the same go — the
+   * deletion request before the Sprechtag (Issue #129). The same Anonymisierung as after expiry of
+   * the Aufbewahrungsfrist; without the check mark the Angaben stay until then.
    *
-   * @throws BuchungNichtGefundenException wenn es die Buchung nicht gibt
-   * @throws BuchungBereitsStorniertException wenn sie nicht (mehr) die aktive Buchung ihres Termins
-   *     ist — ein zweites Storno derselben Zeile scheitert und lässt einen inzwischen neu gebuchten
-   *     Termin unangetastet. Dieselbe Ausnahme trägt den Versionskonflikt, wenn zwei Tabs die Zeile
-   *     gleichzeitig stornieren
-   * @throws SprechtagNichtVeroeffentlichtException wenn ihr Sprechtag nicht veröffentlicht ist. Die
-   *     Prüfung liegt hier und nicht nur in der Oberfläche: Die Auswertungs-Route ist per URL für
-   *     jeden Sprechtag-Status erreichbar
+   * @throws BuchungNotFoundException if the Buchung does not exist
+   * @throws BuchungAlreadyStorniertException if it is not (or no longer) the active Buchung of its
+   *     Termin — a second Storno of the same row fails and leaves a Termin that got a new Buchung
+   *     in the meantime untouched. The same exception carries the version conflict if two tabs
+   *     stornieren the row at the same time
+   * @throws SprechtagNotVeroeffentlichtException if its Sprechtag is not veröffentlicht. The check
+   *     lies here and not only in the user interface: the Auswertung route is reachable by URL for
+   *     every Sprechtag status
    */
-  void storniere(UUID buchungId, boolean angabenEntfernen);
+  void stornieren(UUID buchungId, boolean angabenEntfernen);
 }

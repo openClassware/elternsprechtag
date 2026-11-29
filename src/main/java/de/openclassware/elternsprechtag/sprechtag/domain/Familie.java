@@ -1,25 +1,26 @@
 package de.openclassware.elternsprechtag.sprechtag.domain;
 
 /**
- * Wer gebucht hat: Elternteil, Kind und die Kontakt-E-Mail. Die Buchung hält diese Angaben an sich
- * selbst — es gibt bewusst keine Eltern-Entity, und ein Import darf sie nie überschreiben (ADR 0003).
+ * Who made the Buchung: Eltern, Schüler and the contact e-mail. The Buchung keeps these Angaben
+ * itself — there is deliberately no Eltern entity, and an import must never overwrite them (ADR
+ * 0003).
  *
- * <p>Die E-Mail ist Pflicht: An ihr hängen die Absage-Benachrichtigung (ADR 0001) und die
- * Buchungsbestätigung (ADR 0002). Geprüft wird nur „nicht leer" — eine Syntaxprüfung gehört an die
- * Oberfläche, nicht an das Aggregat.
+ * <p>The e-mail is required: the Absage-Benachrichtigung (ADR 0001) and the Buchungsbestätigung
+ * (ADR 0002) hang on it. Only "not empty" is checked — a syntax check belongs to the user
+ * interface, not to the aggregate.
  */
 public record Familie(String elternName, String schuelerName, String email) {
 
   public Familie {
-    elternName = pflicht(elternName, "elternName");
-    schuelerName = pflicht(schuelerName, "schuelerName");
-    email = pflicht(email, "email");
+    elternName = required(elternName, "elternName");
+    schuelerName = required(schuelerName, "schuelerName");
+    email = required(email, "email");
   }
 
-  private static String pflicht(String wert, String feld) {
-    if (wert == null || wert.isBlank()) {
-      throw new IllegalArgumentException("Pflichtangabe fehlt: " + feld);
+  private static String required(String value, String field) {
+    if (value == null || value.isBlank()) {
+      throw new IllegalArgumentException(field + " is required");
     }
-    return wert.trim();
+    return value.trim();
   }
 }

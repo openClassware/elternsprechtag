@@ -33,13 +33,13 @@ Alles Fachliche gehört in einen der beiden Kontexte. Die Grenze zwischen ihnen 
   Schulorganisation, nie umgekehrt; geteilte Typen gibt es über die Grenze nicht — dort gehen
   `UUID`s und Text.
 - Presenter rufen **ausschließlich Use-Case-Ports** (`port/in`), auch für Abfragen. Die Records
-  liegen dort, nicht im Service — `Buchen.BuchungsAnfrage`, `Auswerten.SprechtagAuswertung`.
+  liegen dort, nicht im Service — `Buchen.BuchungRequest`, `ViewAuswertung.SprechtagAuswertung`.
 - **Kein View und keine UI-Komponente hält je ein Aggregat** — über die Presenter-Grenze gehen
   ausschließlich Records.
 - Views sind **so dumm wie möglich**: Anzeige- und Entscheidungslogik liegt im Presenter,
   nicht im View. Presenter sind **zustandslos** (Singletons) — Per-View-Zustand bleibt im View.
 - **Komplexe UI-Entscheidungslogik** (mit Zustand) gehört in ein **Vaadin-freies Modell**
-  (z. B. `BookingSession`), das der View hält — so bleibt sie per plain JUnit testbar.
+  (z. B. `BuchungsvorgangSession`), das der View hält — so bleibt sie per plain JUnit testbar.
 - **Zwei Wege in die Datenbank**: Aggregat-Repository zum Schreiben, Query-Port mit
   handgeschriebenem SQL zum Lesen. **Read-Modelle dürfen veraltet sein**; jede Entscheidung darauf
   wird beim Schreiben am Aggregat erneut geprüft.
@@ -47,16 +47,42 @@ Alles Fachliche gehört in einen der beiden Kontexte. Die Grenze zwischen ihnen 
   in Java zusammen.
 - Das **Aggregat meldet** Ereignisse, der **Use Case bündelt und veröffentlicht** sie über den
   Ereignis-Port.
-- Ein Aggregat ist nach `Termine.speichere` **verbraucht** — wer weiterarbeitet, lädt neu.
+- Ein Aggregat ist nach `Termine.save` **verbraucht** — wer weiterarbeitet, lädt neu.
 - **Ein Adapter kennt keinen zweiten.** Was sich zwei teilen, liegt eine Ebene höher
   (`sprechtag/adapter/Formats`).
 - **Sichtbarkeit**: Use-Case-Services, Outbound-Adapter, Mapper, Persistenzmodelle und Presenter
   sind **package-private** — nach außen gilt der Port. Öffentlich sind Ports, Domäne und
   View-Klassen (Vaadin-Route); deren Konstruktoren wieder package-private.
-- **Sprache**: Fachsprache deutsch (`Termin.buche(...)`, `Lehrauftrag`), Architekturvokabular
-  englisch (`port/in`, `adapter`, `domain`, `application`).
-- Diese Regeln stehen als **ArchUnit-Test** (`ArchitekturTest`) im Build. Wer sie ändert, ändert
+- Diese Regeln stehen als **ArchUnit-Test** (`ArchitectureTest`) im Build. Wer sie ändert, ändert
   dort mit.
+
+## Sprache
+
+**Code ist englisch. Glossarbegriffe sind deutsche Eigennamen darin** (`activeBuchung()`,
+`BuchungNotFoundException`) — [ADR 0008](docs/adr/0008-code-englisch-glossarbegriffe-deutsch.md).
+
+- **Glossarbegriff** ist, was in einem `GLOSSARY.md` oder in `GLOSSARY-MAP.md` **definiert** ist:
+  Überschrift, fett, Code oder „Sprachgebrauch" — sofern der Eintrag den Begriff **einführt**. Bloße
+  Betonung, Verweise auf Klassen oder Methoden und Fließtext zählen nicht (`date`, nicht `datum`).
+- **Glossarverben** bleiben deutsch: buchen, stornieren, umbuchen, nachtragen, nachbuchen, absagen,
+  veröffentlichen, abschließen, stilllegen, erteilen, anonymisieren, löschen. Alle anderen Verben
+  sind englisch.
+- Methoden im **Infinitiv** (`stornieren`), Ereignisse und Zustände im **Partizip**
+  (`BuchungStorniert`, `isStorniert`). Glossarverb mit Objekt: Objekt vor dem Infinitiv
+  (`lehrkraftStilllegen`).
+- Zusammensetzungen **Wort für Wort**, ohne Fugen-s vor einem englischen Wort (`BuchungRequest`);
+  definierte Komposita bleiben ganz (`Buchungsziel`). Deutsche Plurale (`termine`, nie `Termins`),
+  Umlaute in Bezeichnern als `ae`/`oe`/`ue`; in Kommentaren und Exception-Texten bleiben sie.
+- Use-Case-Ports ohne Glossarverb englisch mit Objekt (`CreateSprechtag`), Glossarverben allein
+  (`Umbuchen`).
+- **Englisch** auch: CSS, i18n-Schlüssel, Skripte, GitHub Actions, Frontmatter-Schlüssel,
+  Kommentare, Testnamen, Exception- und Logtexte. **Deutsch** bleiben Prosa, Issues, PRs, Commits,
+  UI-Texte, Anwender-Doku und Testdaten.
+- **Nie umbenennen**: bestehende Dateien unter `src/main/resources/db/**`, gespeicherte Enum-Werte,
+  Properties und Umgebungsvariablen (samt Feldern von `ElternsprechtagProperties`), Routen, Slugs der
+  Doku-Site. Ein umbenanntes Feld eines Persistenzmodells bekommt `@Column` mit dem alten
+  Spaltennamen.
+- Wörter aus „Begriffe, die wir nicht benutzen" lehnt `ForbiddenWordsTest` in Typnamen ab.
 
 ## Auth
 
@@ -76,7 +102,7 @@ Alles Fachliche gehört in einen der beiden Kontexte. Die Grenze zwischen ihnen 
   Datenbank), **Persistenz-Adapter ⇒ `@DataJdbcTest`**, **Use Case ⇒ `@ServiceTest`** (gegen eine
   echte Postgres). Eine Regel, die ins Aggregat gehört, wird nicht auf Service-Ebene getestet.
 - Views bleiben dumm und testfrei.
-- Ausnahme: Vaadin-freie UI-Modelle (z. B. `BookingSession`) tragen Entscheidungslogik und
+- Ausnahme: Vaadin-freie UI-Modelle (z. B. `BuchungsvorgangSession`) tragen Entscheidungslogik und
   bekommen **plain-JUnit-Tests** ohne Spring-Kontext.
 - **Ausgangsadapter ohne Datenbank ⇒ plain JUnit** (z. B. der PDF-Druck in `adapter/out/pdf`): Er
   wird direkt konstruiert, sein Ergebnis zurückgelesen — kein Spring-Kontext, keine Postgres.

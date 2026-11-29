@@ -1,15 +1,15 @@
 package de.openclassware.elternsprechtag.sprechtag.adapter.in.web;
 
-import de.openclassware.elternsprechtag.sprechtag.adapter.Elternlink;
+import de.openclassware.elternsprechtag.sprechtag.adapter.ZugangsLink;
 import de.openclassware.elternsprechtag.sprechtag.adapter.Formats;
-import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.SprechtagMeldungen.Meldung;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Anlegen;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Bearbeiten;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Klassenauswahl;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Klassenauswahl.KlasseOption;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.SprechtagFormular;
+import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.SprechtagMessages.Message;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.CreateSprechtag;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.EditSprechtag;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.SelectKlassen;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.SelectKlassen.KlasseOption;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.SprechtagForm;
 import de.openclassware.elternsprechtag.sprechtag.domain.Anmeldefrist;
-import de.openclassware.elternsprechtag.sprechtag.domain.ErinnerungsVorlauf;
+import de.openclassware.elternsprechtag.sprechtag.domain.ErinnerungLeadTime;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -24,106 +24,105 @@ import org.springframework.stereotype.Component;
 @Component
 class EditSprechtagPresenter {
 
-  private final Klassenauswahl klassenauswahl;
-  private final Anlegen anlegen;
-  private final Bearbeiten bearbeiten;
-  private final Elternlink elternlink;
+  private final SelectKlassen selectKlassen;
+  private final CreateSprechtag createSprechtag;
+  private final EditSprechtag editSprechtag;
+  private final ZugangsLink zugangsLink;
 
   /**
-   * Was die Klassen-Auswahl anbieten darf: die aktiven Klassen plus die, die dieser Sprechtag schon
-   * gewählt hat. Beim Anlegen ist {@code bereitsGewaehlt} leer.
+   * What the Klassen selection may offer: the active Klassen plus those this Sprechtag has already
+   * selected. When creating, {@code alreadySelected} is empty.
    */
-  List<KlasseOption> waehlbareKlassen(Collection<UUID> bereitsGewaehlt) {
-    return klassenauswahl.waehlbareKlassen(bereitsGewaehlt);
+  List<KlasseOption> selectableKlassen(Collection<UUID> alreadySelected) {
+    return selectKlassen.selectableKlassen(alreadySelected);
   }
 
-  /** Der Elternlink zum Weitergeben — derselbe, den die Ausfall-Mail verschickt (Issue #109). */
-  String elternlink(String accessToken) {
-    return elternlink.zu(accessToken);
+  /** The Zugangs-Link for passing on — the same one the Ausfall mail sends (Issue #109). */
+  String zugangsLink(String accessToken) {
+    return zugangsLink.urlFor(accessToken);
   }
 
-  Optional<SprechtagFormular> loadForm(UUID id) {
-    return bearbeiten.ladeFormular(id);
+  Optional<SprechtagForm> loadForm(UUID id) {
+    return editSprechtag.loadForm(id);
   }
 
   /**
-   * Legt an ({@code id == null}) oder schreibt zurück. Der Status bleibt unberührt — Speichern ist
-   * kein Statuswechsel; dass es früher einer war, war der Weg, auf dem sich ein abgesagter
-   * Sprechtag wiederbeleben ließ.
+   * Creates ({@code id == null}) or writes back. The status stays untouched — saving is no status
+   * change; that it once was one was the way by which an abgesagter Sprechtag could be revived.
    */
-  UUID speichere(UUID id, SprechtagFormular formular) {
+  UUID save(UUID id, SprechtagForm form) {
     if (id == null) {
-      return anlegen.lege(formular);
+      return createSprechtag.create(form);
     }
-    bearbeiten.bearbeite(id, formular);
+    editSprechtag.edit(id, form);
     return id;
   }
 
   /**
-   * Legt einen neuen Sprechtag an und veröffentlicht ihn in einem Zug — der Anlege-Knopf.
+   * Creates a new Sprechtag and veröffentlicht it in one go — the create button.
    *
-   * @return die Hinweise, die der View danach zeigt; leer, wenn es nichts zu sagen gibt
+   * @return the notices the view shows afterwards; empty if there is nothing to say
    */
-  List<Meldung> legeAnUndVeroeffentliche(SprechtagFormular formular) {
-    return SprechtagMeldungen.hinweiseZu(anlegen.legeUndVeroeffentliche(formular));
+  List<Message> createAndVeroeffentlichen(SprechtagForm form) {
+    return SprechtagMessages.noticesFor(createSprechtag.createAndVeroeffentlichen(form));
   }
 
-  /** Ein Hilfetext als i18n-Schlüssel samt Parametern — übersetzt wird am View. */
-  record Hilfetext(String schluessel, Object... parameter) {}
+  /** A help text as i18n key with parameters — it is translated at the view. */
+  record HelpText(String key, Object... parameters) {}
 
   /**
-   * Der Hilfetext unter der Anmeldefrist: der errechnete Anmeldeschluss, sobald ein Datum gewählt
-   * ist; ohne Datum eine Erklärung der Frist; bei einer Frist außerhalb ihres Bereichs nichts — dort
-   * spricht die Validierung. Gerechnet wird mit derselben {@link Anmeldefrist}, die das Aggregat
-   * hält: Hilfetext und Elternlink sollen nie verschiedene Zeitpunkte nennen.
+   * The help text below the Anmeldefrist: the calculated Anmeldeschluss as soon as a date is
+   * selected; without a date an explanation of the Anmeldefrist; nothing at an Anmeldefrist outside
+   * its range — there the validation speaks. The calculation uses the same {@link Anmeldefrist} the
+   * aggregate holds: help text and Zugangs-Link are never to name different points in time.
    *
-   * <p>Bei Frist 0 schließt die Anmeldung mit dem Beginn (Issue #118), der Text nennt dann die
-   * Uhrzeit — solange noch kein Beginn gewählt ist, steht dort die Erklärung.
+   * <p>At Anmeldefrist 0 the Anmeldung closes with the start (Issue #118), the text then names the
+   * time — as long as no start is selected yet, the explanation is there.
    */
-  Optional<Hilfetext> anmeldefristHilfetext(
-      LocalDate datum, LocalTime beginn, Integer anmeldefristTage) {
-    if (datum == null) {
-      return Optional.of(new Hilfetext("edit-sprechtag.field.anmeldefrist.helper-ohne-datum"));
+  Optional<HelpText> anmeldefristHelpText(
+      LocalDate date, LocalTime start, Integer anmeldefristDays) {
+    if (date == null) {
+      return Optional.of(new HelpText("edit-sprechtag.field.anmeldefrist.helper-without-date"));
     }
-    if (anmeldefristTage == null || !Anmeldefrist.istZulaessig(anmeldefristTage)) {
+    if (anmeldefristDays == null || !Anmeldefrist.isAllowed(anmeldefristDays)) {
       return Optional.empty();
     }
-    Anmeldefrist frist = Anmeldefrist.vonTagen(anmeldefristTage);
-    if (!frist.schliesstMitBeginn()) {
+    Anmeldefrist anmeldefrist = Anmeldefrist.ofDays(anmeldefristDays);
+    if (!anmeldefrist.closesAtStart()) {
       return Optional.of(
-          new Hilfetext(
+          new HelpText(
               "edit-sprechtag.field.anmeldefrist.helper",
-              Formats.weekdayDateShort(frist.letzterTagFuer(datum))));
+              Formats.weekdayDateShort(anmeldefrist.lastDayFor(date))));
     }
-    if (beginn == null) {
-      return Optional.of(new Hilfetext("edit-sprechtag.field.anmeldefrist.helper-ohne-datum"));
+    if (start == null) {
+      return Optional.of(new HelpText("edit-sprechtag.field.anmeldefrist.helper-without-date"));
     }
-    LocalDateTime schluss = frist.anmeldeschlussFuer(datum, beginn);
+    LocalDateTime anmeldeschluss = anmeldefrist.anmeldeschlussFor(date, start);
     return Optional.of(
-        new Hilfetext(
-            "edit-sprechtag.field.anmeldefrist.helper-mit-uhrzeit",
-            Formats.weekdayDateShort(schluss.toLocalDate()),
-            Formats.time(schluss.toLocalTime())));
+        new HelpText(
+            "edit-sprechtag.field.anmeldefrist.helper-with-time",
+            Formats.weekdayDateShort(anmeldeschluss.toLocalDate()),
+            Formats.time(anmeldeschluss.toLocalTime())));
   }
 
   /**
-   * Der Hilfetext unter der Erinnerung — nach demselben Muster wie bei der Anmeldefrist: der Tag
-   * des Versands, sobald ein Datum gewählt ist; bei 0 der Hinweis, dass keine Erinnerung läuft;
-   * außerhalb der festen Optionen nichts, dort spricht die Validierung.
+   * The help text below the Erinnerung — on the same model as for the Anmeldefrist: the day of the
+   * dispatch as soon as a date is selected; at 0 the notice that no Erinnerung runs; nothing
+   * outside the fixed options, there the validation speaks.
    */
-  Optional<Hilfetext> erinnerungHilfetext(LocalDate datum, Integer erinnerungTage) {
-    if (erinnerungTage == null || !ErinnerungsVorlauf.istZulaessig(erinnerungTage)) {
+  Optional<HelpText> erinnerungHelpText(LocalDate date, Integer erinnerungDays) {
+    if (erinnerungDays == null || !ErinnerungLeadTime.isAllowed(erinnerungDays)) {
       return Optional.empty();
     }
-    if (ErinnerungsVorlauf.vonTagen(erinnerungTage) == ErinnerungsVorlauf.KEINE) {
-      return Optional.of(new Hilfetext("edit-sprechtag.field.erinnerung.helper-keine"));
+    if (ErinnerungLeadTime.ofDays(erinnerungDays) == ErinnerungLeadTime.KEINE) {
+      return Optional.of(new HelpText("edit-sprechtag.field.erinnerung.helper-none"));
     }
-    if (datum == null) {
-      return Optional.of(new Hilfetext("edit-sprechtag.field.erinnerung.helper-ohne-datum"));
+    if (date == null) {
+      return Optional.of(new HelpText("edit-sprechtag.field.erinnerung.helper-without-date"));
     }
     return Optional.of(
-        new Hilfetext(
+        new HelpText(
             "edit-sprechtag.field.erinnerung.helper",
-            Formats.weekdayDateShort(datum.minusDays(erinnerungTage))));
+            Formats.weekdayDateShort(date.minusDays(erinnerungDays))));
   }
 }

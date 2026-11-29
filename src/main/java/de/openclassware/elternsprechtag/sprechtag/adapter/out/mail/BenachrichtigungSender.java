@@ -1,27 +1,26 @@
 package de.openclassware.elternsprechtag.sprechtag.adapter.out.mail;
 
 /**
- * Port für den Versand genau einer Benachrichtigung an genau einen Empfänger. Der Port ist
- * <b>anlassneutral</b>: Er transportiert nur Empfänger, Betreff und Text und weiß nicht, worum es
- * geht — Betreff und Text entstehen im jeweiligen Fachservice (z. B. {@link
- * AbsageBenachrichtigungService}). So braucht eine weitere Mailart keine zweite Methode am Port.
+ * Port for sending exactly one Benachrichtigung to exactly one Empfänger. The port is <b>neutral
+ * towards the reason</b>: it only transports Empfänger, subject and text and does not know what it
+ * is about — subject and text come into being in the respective service (e.g. {@link
+ * AbsageBenachrichtigungService}). That way a further mail type needs no second method at the port.
  *
- * <p>In Produktion versendet der {@link JavaMailBenachrichtigungSender} echte Mails, sobald SMTP
- * konfiguriert ist; ohne Konfiguration protokolliert die Log-Attrappe nur (kein echtes SMTP).
+ * <p>In production the {@link JavaMailBenachrichtigungSender} sends real mails as soon as SMTP is
+ * configured; without configuration the logging stand-in only logs (no real SMTP).
  */
 interface BenachrichtigungSender {
 
   /**
-   * Vollständiger Vertrag zwischen Kernlogik und Sender: fertig formulierte Nachricht an eine
-   * Adresse. Eine Implementierung braucht keinerlei Entities, Repository-Zugriff oder Kenntnis des
-   * Anlasses.
+   * Complete contract between core logic and sender: a finished, worded message to one address. An
+   * implementation needs no entities, repository access or knowledge of the reason whatsoever.
    */
-  record Nachricht(String empfaenger, String betreff, String text) {}
+  record Message(String empfaenger, String subject, String text) {}
 
   /**
-   * Versendet die Nachricht an den Empfänger. Darf bei Zustellproblemen eine
-   * {@link RuntimeException} werfen; die aufrufende Kernlogik fängt Einzelfehler ab und versendet
-   * best-effort an die übrigen Empfänger weiter.
+   * Sends the message to the Empfänger. May throw a {@link RuntimeException} on delivery problems;
+   * the calling core logic catches individual errors and carries on sending to the other Empfänger
+   * best-effort.
    */
-  void sende(Nachricht nachricht);
+  void send(Message message);
 }

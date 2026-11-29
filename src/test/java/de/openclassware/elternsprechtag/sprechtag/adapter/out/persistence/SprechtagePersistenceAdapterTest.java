@@ -6,7 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import de.openclassware.elternsprechtag.sprechtag.domain.AccessToken;
 import de.openclassware.elternsprechtag.sprechtag.domain.Anmeldefrist;
 import de.openclassware.elternsprechtag.sprechtag.domain.Aufbewahrungsfrist;
-import de.openclassware.elternsprechtag.sprechtag.domain.ErinnerungsVorlauf;
+import de.openclassware.elternsprechtag.sprechtag.domain.ErinnerungLeadTime;
 import de.openclassware.elternsprechtag.sprechtag.domain.KlasseId;
 import de.openclassware.elternsprechtag.sprechtag.domain.Schulkontakt;
 import de.openclassware.elternsprechtag.sprechtag.domain.Slotdauer;
@@ -34,29 +34,29 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 
 /**
- * Dieselbe Frage wie in {@code TerminePersistenceAdapterTest}, für das zweite Aggregat: Trägt Spring
- * Data JDBC den Sprechtag samt seiner Kindzeilen?
+ * The same question as in {@code TerminePersistenceAdapterTest}, for the second aggregate: does
+ * Spring Data JDBC carry the Sprechtag together with its child rows?
  *
- * <p>Die Teilnehmerliste ist eine {@code Set}-Kindbeziehung <b>ohne eigene Id</b> — anders als die
- * Buchung am Termin. Beim Speichern schreibt Spring Data JDBC sie neu (Delete-and-Insert); dass
- * dabei genau die gewählten Klassen übrig bleiben und der Primärschlüssel aus V5 nicht dazwischenkommt,
- * ist hier bewiesen statt angenommen.
+ * <p>The list of participants is a {@code Set} child relation <b>without an id of its own</b> —
+ * unlike the Buchung at the Termin. When saving, Spring Data JDBC rewrites it (delete and insert);
+ * that exactly the selected Klassen are left in doing so and the primary key from V5 does not get
+ * in the way is proven here instead of assumed.
  *
- * <p>Ebenso geprüft: das optimistische Sperren am Root — und der Fall, an dem es kippen würde, wenn
- * die Version einer Bestandszeile auf 0 stünde. Spring Data JDBC hielte sie dann für neu und
- * schriebe ein INSERT statt eines UPDATE (siehe Migration V5).
+ * <p>Checked as well: the optimistic locking at the root — and the case in which it would tip over
+ * if the version of an existing row stood at 0. Spring Data JDBC would then take it for new and
+ * write an INSERT instead of an UPDATE (see migration V5).
  */
 @DataJdbcTest
-// Gegen die konfigurierte Postgres testen statt gegen eine untergeschobene Datenbank — Mapping,
-// Kindzeilen und Locking sollen gegen dasselbe Schema laufen wie im Betrieb.
+// Test against the configured Postgres instead of a substituted database — mapping, child rows and
+// locking should run against the same schema as in operation.
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @ImportAutoConfiguration(FlywayAutoConfiguration.class)
 @ActiveProfiles("test")
 @Import(SprechtagePersistenceAdapter.class)
 class SprechtagePersistenceAdapterTest {
 
-  private static final LocalDate DATUM = LocalDate.of(2026, 7, 20);
-  private static final Zeitfenster NACHMITTAG =
+  private static final LocalDate DATE = LocalDate.of(2026, 7, 20);
+  private static final Zeitfenster AFTERNOON =
       new Zeitfenster(LocalTime.of(14, 0), LocalTime.of(15, 0));
 
   @Autowired private SprechtagePersistenceAdapter sprechtage;
@@ -66,8 +66,8 @@ class SprechtagePersistenceAdapterTest {
   private KlasseId klasse7b;
 
   /**
-   * Fremdschlüssel-Kulisse per SQL statt über die Fixtures der Use-Case-Naht: Dieser Test kennt
-   * bewusst nur den Persistenz-Adapter, nicht die halbe Anwendung.
+   * Foreign key backdrop by SQL instead of through the fixtures of the use case seam: this test
+   * deliberately knows only the persistence adapter, not half the application.
    */
   @BeforeEach
   void stammdaten() {
@@ -75,8 +75,8 @@ class SprechtagePersistenceAdapterTest {
     jdbc.update("delete from termin");
     jdbc.update("delete from sprechtage");
     jdbc.update("delete from klassen");
-    klasse5a = KlasseId.von(persistKlasse("5a"));
-    klasse7b = KlasseId.von(persistKlasse("7b"));
+    klasse5a = KlasseId.of(persistKlasse("5a"));
+    klasse7b = KlasseId.of(persistKlasse("7b"));
   }
 
   private UUID persistKlasse(String name) {
@@ -86,246 +86,247 @@ class SprechtagePersistenceAdapterTest {
   }
 
   private Sprechtag entwurf(KlasseId... klassen) {
-    return Sprechtag.entwirf(
+    return Sprechtag.createEntwurf(
         "Frühling",
         "Aula",
         "Bitte pünktlich",
-        Schulkontakt.von("Sekretariat, Tel. 0123 456789"),
-        DATUM,
-        NACHMITTAG,
-        Slotdauer.vonMinuten(15),
+        Schulkontakt.of("Sekretariat, Tel. 0123 456789"),
+        DATE,
+        AFTERNOON,
+        Slotdauer.ofMinutes(15),
         List.of(klassen),
-        ErinnerungsVorlauf.KEINE,
-        Anmeldefrist.STANDARD);
+        ErinnerungLeadTime.KEINE,
+        Anmeldefrist.DEFAULT);
   }
 
   @Test
-  void speichertUndLaedtDasGanzeAggregat() {
+  void savesAndLoadsTheWholeAggregate() {
     Sprechtag sprechtag = entwurf(klasse5a, klasse7b);
 
-    sprechtage.speichere(sprechtag);
+    sprechtage.save(sprechtag);
 
-    Sprechtag geladen = sprechtage.lade(sprechtag.id()).orElseThrow();
-    assertThat(geladen.titel()).isEqualTo("Frühling");
-    assertThat(geladen.ort()).isEqualTo("Aula");
-    assertThat(geladen.beschreibung()).isEqualTo("Bitte pünktlich");
-    assertThat(geladen.schulkontakt()).isEqualTo(sprechtag.schulkontakt());
-    assertThat(geladen.accessToken()).isEqualTo(sprechtag.accessToken());
-    assertThat(geladen.datum()).isEqualTo(DATUM);
-    assertThat(geladen.zeitfenster()).isEqualTo(NACHMITTAG);
-    assertThat(geladen.slotdauer()).isEqualTo(Slotdauer.vonMinuten(15));
-    assertThat(geladen.status()).isEqualTo(SprechtagStatus.ENTWURF);
-    assertThat(geladen.klassen()).containsExactlyInAnyOrder(klasse5a, klasse7b);
-    assertThat(geladen.anonymisiertAm()).isEmpty();
+    Sprechtag loaded = sprechtage.load(sprechtag.id()).orElseThrow();
+    assertThat(loaded.title()).isEqualTo("Frühling");
+    assertThat(loaded.location()).isEqualTo("Aula");
+    assertThat(loaded.description()).isEqualTo("Bitte pünktlich");
+    assertThat(loaded.schulkontakt()).isEqualTo(sprechtag.schulkontakt());
+    assertThat(loaded.accessToken()).isEqualTo(sprechtag.accessToken());
+    assertThat(loaded.date()).isEqualTo(DATE);
+    assertThat(loaded.zeitfenster()).isEqualTo(AFTERNOON);
+    assertThat(loaded.slotdauer()).isEqualTo(Slotdauer.ofMinutes(15));
+    assertThat(loaded.status()).isEqualTo(SprechtagStatus.ENTWURF);
+    assertThat(loaded.klassen()).containsExactlyInAnyOrder(klasse5a, klasse7b);
+    assertThat(loaded.anonymisiertAm()).isEmpty();
   }
 
-  /** Issue #126: Der Vermerk der Anonymisierung übersteht Speichern und Laden. */
+  /** Issue #126: the remark of the Anonymisierung survives saving and loading. */
   @Test
-  void anonymisiertAm_uebersteht_speichernUndLaden() {
+  void anonymisiertAm_survivesSavingAndLoading() {
     Sprechtag sprechtag = entwurf(klasse5a);
-    sprechtag.veroeffentliche();
-    sprechtag.sageAb();
-    LocalDateTime jetzt = DATUM.plusDays(31).atTime(3, 0);
-    sprechtag.vermerkeAnonymisierung(Aufbewahrungsfrist.vonTagen(30), jetzt);
+    sprechtag.veroeffentlichen();
+    sprechtag.absagen();
+    LocalDateTime now = DATE.plusDays(31).atTime(3, 0);
+    sprechtag.recordAnonymisierung(Aufbewahrungsfrist.ofDays(30), now);
 
-    sprechtage.speichere(sprechtag);
+    sprechtage.save(sprechtag);
 
-    assertThat(sprechtage.lade(sprechtag.id()).orElseThrow().anonymisiertAm()).contains(jetzt);
+    assertThat(sprechtage.load(sprechtag.id()).orElseThrow().anonymisiertAm()).contains(now);
   }
 
   /**
-   * Eigener Test statt einer Assertion in {@link #speichertUndLaedtDasGanzeAggregat()}: Der
-   * Standardwert {@code KEINE} dort würde einen falschen Spaltennamen, eine falsche
-   * Enum-Konvertierung oder einen zu engen Check-Constraint nicht aufdecken.
+   * A test of its own instead of an assertion in {@link #savesAndLoadsTheWholeAggregate()}: the
+   * default value {@code KEINE} there would not uncover a wrong column name, a wrong enum
+   * conversion or a check constraint that is too narrow.
    */
   @Test
-  void erinnerungsVorlaufWirdMitgespeichert() {
+  void erinnerungLeadTimeIsSavedToo() {
     Sprechtag sprechtag = entwurf(klasse5a);
-    sprechtag.aendereErinnerungsVorlauf(ErinnerungsVorlauf.ZWEI_TAGE);
+    sprechtag.changeErinnerungLeadTime(ErinnerungLeadTime.ZWEI_TAGE);
 
-    sprechtage.speichere(sprechtag);
+    sprechtage.save(sprechtag);
 
-    Sprechtag geladen = sprechtage.lade(sprechtag.id()).orElseThrow();
-    assertThat(geladen.erinnerungsVorlauf()).isEqualTo(ErinnerungsVorlauf.ZWEI_TAGE);
+    Sprechtag loaded = sprechtage.load(sprechtag.id()).orElseThrow();
+    assertThat(loaded.erinnerungLeadTime()).isEqualTo(ErinnerungLeadTime.ZWEI_TAGE);
   }
 
-  /** Eigener Test aus demselben Grund: Der Standardwert 1 deckte einen Mapping-Fehler nicht auf. */
+  /**
+   * A test of its own for the same reason: the default value 1 would not uncover a mapping error.
+   */
   @Test
-  void anmeldefristWirdMitgespeichert() {
+  void anmeldefristIsSavedToo() {
     Sprechtag sprechtag = entwurf(klasse5a);
-    sprechtag.aendereAnmeldefrist(Anmeldefrist.vonTagen(28));
+    sprechtag.changeAnmeldefrist(Anmeldefrist.ofDays(28));
 
-    sprechtage.speichere(sprechtag);
+    sprechtage.save(sprechtag);
 
-    Sprechtag geladen = sprechtage.lade(sprechtag.id()).orElseThrow();
-    assertThat(geladen.anmeldefrist()).isEqualTo(Anmeldefrist.vonTagen(28));
+    Sprechtag loaded = sprechtage.load(sprechtag.id()).orElseThrow();
+    assertThat(loaded.anmeldefrist()).isEqualTo(Anmeldefrist.ofDays(28));
   }
 
-  /** Der Bereich 0–28 gilt auch am Aggregat vorbei — für ein Skript oder einen Datenbank-Client. */
+  /** The range 0–28 also applies past the aggregate — for a script or a database client. */
   @Test
-  void eineFristAusserhalbDesBereichsWeistDieDatenbankAb() {
+  void databaseRejectsAnAnmeldefristOutsideTheRange() {
     Sprechtag sprechtag = entwurf(klasse5a);
-    sprechtage.speichere(sprechtag);
+    sprechtage.save(sprechtag);
 
     assertThatThrownBy(
             () ->
                 jdbc.update(
                     "update sprechtage set anmeldefrist_tage = 29 where id = ?",
-                    sprechtag.id().wert()))
+                    sprechtag.id().value()))
         .isInstanceOf(DataIntegrityViolationException.class)
         .hasMessageContaining("sprechtage_anmeldefrist_tage_check");
   }
 
   @Test
-  void ortUndBeschreibungDuerfenFehlen() {
+  void locationAndDescriptionMayBeMissing() {
     Sprechtag sprechtag =
-        Sprechtag.entwirf(
+        Sprechtag.createEntwurf(
             "Ohne Angaben",
             null,
             null,
-            Schulkontakt.von("Sekretariat"),
-            DATUM,
-            NACHMITTAG,
-            Slotdauer.vonMinuten(15),
+            Schulkontakt.of("Sekretariat"),
+            DATE,
+            AFTERNOON,
+            Slotdauer.ofMinutes(15),
             List.of(klasse5a),
-            ErinnerungsVorlauf.KEINE,
-            Anmeldefrist.STANDARD);
+            ErinnerungLeadTime.KEINE,
+            Anmeldefrist.DEFAULT);
 
-    sprechtage.speichere(sprechtag);
+    sprechtage.save(sprechtag);
 
-    Sprechtag geladen = sprechtage.lade(sprechtag.id()).orElseThrow();
-    assertThat(geladen.ort()).isNull();
-    assertThat(geladen.beschreibung()).isNull();
+    Sprechtag loaded = sprechtage.load(sprechtag.id()).orElseThrow();
+    assertThat(loaded.location()).isNull();
+    assertThat(loaded.description()).isNull();
   }
 
-  /** Die Teilnehmerliste wird beim Speichern neu geschrieben — es bleibt genau die neue Auswahl. */
+  /** The list of participants is rewritten when saving — exactly the new selection remains. */
   @Test
-  void geaenderteKlassenlisteErsetztDieAlte() {
+  void changedListOfKlassenReplacesTheOldOne() {
     Sprechtag sprechtag = entwurf(klasse5a, klasse7b);
-    sprechtage.speichere(sprechtag);
+    sprechtage.save(sprechtag);
 
-    Sprechtag neuGeladen = sprechtage.lade(sprechtag.id()).orElseThrow();
-    neuGeladen.legeZeitstrukturFest(
-        DATUM, NACHMITTAG, Slotdauer.vonMinuten(15), List.of(klasse7b));
-    sprechtage.speichere(neuGeladen);
+    Sprechtag reloadedSprechtag = sprechtage.load(sprechtag.id()).orElseThrow();
+    reloadedSprechtag.defineRahmen(
+        DATE, AFTERNOON, Slotdauer.ofMinutes(15), List.of(klasse7b));
+    sprechtage.save(reloadedSprechtag);
 
-    assertThat(sprechtage.lade(sprechtag.id()).orElseThrow().klassen()).containsExactly(klasse7b);
+    assertThat(sprechtage.load(sprechtag.id()).orElseThrow().klassen()).containsExactly(klasse7b);
     assertThat(jdbc.queryForObject("select count(*) from sprechtage_klassen", Long.class))
-        .as("keine Karteileichen in der Verknüpfungstabelle")
+        .as("no dead entries in the link table")
         .isEqualTo(1);
   }
 
   @Test
-  void findetDenSprechtagUeberSeinZugangsToken() {
+  void findsTheSprechtagByItsAccessToken() {
     Sprechtag sprechtag = entwurf(klasse5a);
-    sprechtage.speichere(sprechtag);
+    sprechtage.save(sprechtag);
 
-    Sprechtag geladen = sprechtage.ladeNachAccessToken(sprechtag.accessToken()).orElseThrow();
+    Sprechtag loaded = sprechtage.loadByAccessToken(sprechtag.accessToken()).orElseThrow();
 
-    assertThat(geladen.id()).isEqualTo(sprechtag.id());
-    assertThat(geladen.klassen()).as("auch über diesen Weg ein ganzes Aggregat").hasSize(1);
+    assertThat(loaded.id()).isEqualTo(sprechtag.id());
+    assertThat(loaded.klassen()).as("a whole aggregate by this way, too").hasSize(1);
   }
 
   @Test
-  void unbekanntesTokenLiefertNichts() {
-    assertThat(sprechtage.ladeNachAccessToken(AccessToken.neu())).isEmpty();
+  void unknownTokenReturnsNothing() {
+    assertThat(sprechtage.loadByAccessToken(AccessToken.generate())).isEmpty();
   }
 
   @Test
-  void unbekannteIdLiefertNichts() {
-    assertThat(sprechtage.lade(SprechtagId.neu())).isEmpty();
+  void unknownIdReturnsNothing() {
+    assertThat(sprechtage.load(SprechtagId.generate())).isEmpty();
   }
 
   /**
-   * Der erste INSERT hebt die Version auf 1. Das ist die Zusicherung, auf der die Migration V5
-   * aufsetzt, wenn sie Bestandszeilen auf 1 statt auf 0 stellt.
+   * The first INSERT raises the version to 1. That is the assurance on which migration V5 builds
+   * when it sets existing rows to 1 instead of 0.
    */
   @Test
-  void dieVersionBeginntNachDemSpeichernBeiEins() {
+  void versionStartsAtOneAfterSaving() {
     Sprechtag sprechtag = entwurf(klasse5a);
     assertThat(sprechtag.version()).isZero();
 
-    sprechtage.speichere(sprechtag);
+    sprechtage.save(sprechtag);
 
-    assertThat(sprechtage.lade(sprechtag.id()).orElseThrow().version()).isEqualTo(1L);
+    assertThat(sprechtage.load(sprechtag.id()).orElseThrow().version()).isEqualTo(1L);
   }
 
   /**
-   * Ein Aggregat ist nach dem Speichern verbraucht: Es trägt noch die alte Version, die Datenbank
-   * längst die neue. Ein zweites {@code speichere} derselben Instanz meldet deshalb einen Konflikt,
-   * auch wenn niemand dazwischengekommen ist.
+   * An aggregate is used up after saving: it still carries the old version, the database has long
+   * had the new one. A second {@code save} of the same instance therefore reports a conflict even
+   * if nobody got in between.
    *
-   * <p>Bei einem frisch angelegten Sprechtag steht die Version der Instanz weiter auf 0 — Spring
-   * Data JDBC hält sie darum für neu und setzt ein zweites INSERT auf dieselbe Id ab. Die Datenbank
-   * meldet den Konflikt hier also als Schlüsseldublette und nicht als Versionskonflikt; Letzteren
-   * zeigt {@link #zweiFensterAufDemselbenSprechtag_dasZweiteSchreibenScheitert()} am geladenen
-   * Aggregat.
+   * <p>With a freshly created Sprechtag the version of the instance still stands at 0 — Spring Data
+   * JDBC therefore takes it for new and issues a second INSERT on the same id. So here the database
+   * reports the conflict as a duplicate key and not as a version conflict; the latter is shown by
+   * {@link #twoWindowsOnTheSameSprechtag_theSecondWriteFails()} at the loaded aggregate.
    */
   @Test
-  void zweimalSpeichernDerselbenInstanzMeldetEinenKonflikt() {
+  void savingTheSameInstanceTwiceReportsAConflict() {
     Sprechtag sprechtag = entwurf(klasse5a);
-    sprechtage.speichere(sprechtag);
+    sprechtage.save(sprechtag);
 
-    assertThatThrownBy(() -> sprechtage.speichere(sprechtag))
-        .as("verbrauchtes Aggregat, Version 0 — INSERT auf eine Id, die schon steht")
+    assertThatThrownBy(() -> sprechtage.save(sprechtag))
+        .as("used-up aggregate, version 0 — INSERT on an id that already exists")
         .isInstanceOf(DuplicateKeyException.class);
   }
 
   @Test
-  void zweiFensterAufDemselbenSprechtag_dasZweiteSchreibenScheitert() {
+  void twoWindowsOnTheSameSprechtag_theSecondWriteFails() {
     Sprechtag sprechtag = entwurf(klasse5a);
-    sprechtage.speichere(sprechtag);
+    sprechtage.save(sprechtag);
 
-    Sprechtag fensterA = sprechtage.lade(sprechtag.id()).orElseThrow();
-    Sprechtag fensterB = sprechtage.lade(sprechtag.id()).orElseThrow();
+    Sprechtag windowA = sprechtage.load(sprechtag.id()).orElseThrow();
+    Sprechtag windowB = sprechtage.load(sprechtag.id()).orElseThrow();
 
-    fensterA.veroeffentliche();
-    sprechtage.speichere(fensterA);
+    windowA.veroeffentlichen();
+    sprechtage.save(windowA);
 
-    fensterB.beschreibeNeu(
+    windowB.changeDetails(
         "Anderer Titel",
         null,
         null,
-        Schulkontakt.von("Sekretariat"));
-    assertThatThrownBy(() -> sprechtage.speichere(fensterB))
+        Schulkontakt.of("Sekretariat"));
+    assertThatThrownBy(() -> sprechtage.save(windowB))
         .isInstanceOf(OptimisticLockingFailureException.class);
 
-    assertThat(sprechtage.lade(sprechtag.id()).orElseThrow().status())
+    assertThat(sprechtage.load(sprechtag.id()).orElseThrow().status())
         .isEqualTo(SprechtagStatus.VEROEFFENTLICHT);
   }
 
-  /** Issue #132: Entfernen nimmt die Teilnehmerliste mit — sie gehört zum Aggregat. */
+  /** Issue #132: deleting takes the list of participants along — it belongs to the aggregate. */
   @Test
-  void entferntDasGanzeAggregatSamtKlassen() {
+  void deletesTheWholeAggregateIncludingKlassen() {
     Sprechtag sprechtag = entwurf(klasse5a, klasse7b);
-    sprechtage.speichere(sprechtag);
+    sprechtage.save(sprechtag);
 
-    sprechtage.entferne(sprechtage.lade(sprechtag.id()).orElseThrow());
+    sprechtage.delete(sprechtage.load(sprechtag.id()).orElseThrow());
 
-    assertThat(sprechtage.lade(sprechtag.id())).isEmpty();
+    assertThat(sprechtage.load(sprechtag.id())).isEmpty();
     assertThat(jdbc.queryForObject("select count(*) from sprechtage_klassen", Long.class))
         .isZero();
   }
 
   /**
-   * Entfernt wird gegen die geladene Version: Was ein anderes Fenster inzwischen veröffentlicht hat,
-   * bleibt stehen. Mit {@code deleteById} statt {@code delete(entity)} fiele dieser Test durch.
+   * Deleting happens against the loaded version: what another window has set veröffentlicht in the
+   * meantime stays. With {@code deleteById} instead of {@code delete(entity)} this test would fail.
    */
   @Test
-  void zweiFensterAufDemselbenSprechtag_dasEntfernenNachDemVeroeffentlichenScheitert() {
+  void twoWindowsOnTheSameSprechtag_deletingAfterVeroeffentlichenFails() {
     Sprechtag sprechtag = entwurf(klasse5a);
-    sprechtage.speichere(sprechtag);
+    sprechtage.save(sprechtag);
 
-    Sprechtag fensterA = sprechtage.lade(sprechtag.id()).orElseThrow();
-    Sprechtag fensterB = sprechtage.lade(sprechtag.id()).orElseThrow();
+    Sprechtag windowA = sprechtage.load(sprechtag.id()).orElseThrow();
+    Sprechtag windowB = sprechtage.load(sprechtag.id()).orElseThrow();
 
-    fensterA.veroeffentliche();
-    sprechtage.speichere(fensterA);
+    windowA.veroeffentlichen();
+    sprechtage.save(windowA);
 
-    assertThatThrownBy(() -> sprechtage.entferne(fensterB))
+    assertThatThrownBy(() -> sprechtage.delete(windowB))
         .isInstanceOf(OptimisticLockingFailureException.class);
 
-    assertThat(sprechtage.lade(sprechtag.id()).orElseThrow().status())
+    assertThat(sprechtage.load(sprechtag.id()).orElseThrow().status())
         .isEqualTo(SprechtagStatus.VEROEFFENTLICHT);
   }
 }

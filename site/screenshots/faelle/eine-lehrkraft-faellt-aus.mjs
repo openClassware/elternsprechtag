@@ -1,34 +1,34 @@
-// Eine Lehrkraft fällt aus: der Dialog mit den Terminen der Lehrkraft, zwei gebuchte angehakt, damit
-// die Zusammenfassung „… Termine ausgewählt · etwa … Kinder betroffen“ etwas zeigt. Der Lauf bricht
-// im Dialog ab — entfallen lässt er nie, der Demo-Seed bleibt unverändert.
+// Eine Lehrkraft fällt aus: the dialog with the Termine of the Lehrkraft, two vergebene ones ticked,
+// so that the summary "… Termine ausgewählt · etwa … Kinder betroffen" shows something. The run aborts
+// in the dialog — no Termin is ever marked entfallen, the demo seed stays unchanged.
 
-/** Der aktive Sprechtag aus dem Demo-Seed: Die Anmeldung läuft, die Mail führt zurück in die Buchung. */
+/** The veröffentlichter Sprechtag from the demo seed: the Anmeldung is running, the mail leads back into the Buchung. */
 const SPRECHTAG = 'Elternsprechtag Klassen 5 und 6';
 
-/** Die Lehrkraft, bei der der Demo-Seed gleich zu Beginn zwei geltende Buchungen hat. */
+/** The Lehrkraft with whom the demo seed has two Buchungen that hold right at the start. */
 const LEHRKRAFT = 'Anna Krause';
 
-export default async function ({ page, basis, foto, bereit }) {
-	await page.goto(`${basis}/sprechtage`, { waitUntil: 'networkidle' });
-	await bereit(page);
+export default async function ({ page, baseUrl, photo, settle }) {
+	await page.goto(`${baseUrl}/sprechtage`, { waitUntil: 'networkidle' });
+	await settle(page);
 
-	const zeile = page.locator('.sprechtag-table__row').filter({ hasText: SPRECHTAG });
-	await zeile.locator('.sprechtag-table__menu').click();
+	const row = page.locator('.sprechtag-table__row').filter({ hasText: SPRECHTAG });
+	await row.locator('.sprechtag-table__menu').click();
 	await page.locator('vaadin-context-menu-item').filter({ hasText: 'Auswerten' }).click();
 	await page.waitForURL(/\/auswertung\//);
-	await bereit(page);
+	await settle(page);
 
 	const block = page.locator('.auswertung__section').filter({ hasText: LEHRKRAFT });
 	await block.locator('.auswertung__ausfall-button').click();
 
 	const dialog = page.locator('vaadin-dialog.ausfall-dialog');
-	const gebucht = dialog.locator('.ausfall-dialog__row').filter({ hasText: 'gebucht' });
-	await gebucht.first().waitFor();
+	const vergeben = dialog.locator('.ausfall-dialog__row').filter({ hasText: 'gebucht' });
+	await vergeben.first().waitFor();
 	for (let i = 0; i < 2; i++) {
-		await gebucht.nth(i).locator('vaadin-checkbox').click();
-		await bereit(page);
+		await vergeben.nth(i).locator('vaadin-checkbox').click();
+		await settle(page);
 	}
-	await foto(dialog.locator('[part="overlay"]'), 'dialog');
+	await photo(dialog.locator('[part="overlay"]'), 'dialog');
 
 	await dialog.getByRole('button', { name: 'Abbrechen' }).click();
 }

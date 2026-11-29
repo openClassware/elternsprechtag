@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
- * Einmal-Skript für Issue 19/20: Formular und die beiden Dialoge bei 375 px aufnehmen.
- * Passwort ausschließlich aus ORGANIZER_PASSWORD, wird nie ausgegeben.
+ * One-off script for Issue 19/20: capture form and the two dialogs at 375 px.
+ * Password exclusively from ORGANIZER_PASSWORD, is never printed.
  *
- * Aufruf (App muss laufen), aus dem Projekt-Root:
- *   node <dieses-skript> [suffix]
+ * Call (app has to be running), from the project root:
+ *   node <this-script> [suffix]
  */
 
 import { chromium } from "playwright-core";
@@ -18,7 +18,7 @@ const password = process.env.ORGANIZER_PASSWORD;
 const suffix = process.argv[2] ? `-${process.argv[2]}` : "";
 
 if (!password) {
-  console.error("ORGANIZER_PASSWORD ist nicht gesetzt.");
+  console.error("ORGANIZER_PASSWORD is not set.");
   process.exit(1);
 }
 
@@ -40,35 +40,35 @@ try {
 
   await mkdir(OUT_DIR, { recursive: true });
 
-  // --- Issue 19: Formular ---
+  // --- Issue 19: form ---
   await page.goto(`${baseUrl}/sprechtag`, { waitUntil: "networkidle" });
   await settle(page);
   await shot(page, `formular${suffix}`, true);
-  console.log("Überlauf Formular:", await overflow(page));
+  console.log("Overflow form:", await overflow(page));
   await writeFile(
     path.join(OUT_DIR, `formular-dom${suffix}.html`),
     await page.evaluate(() => document.querySelector(".edit-sprechtag-view")?.outerHTML ?? ""),
   );
 
-  // Validierungsfehler erzwingen: leer speichern
+  // Force validation errors: save empty
   await page.getByRole("button", { name: /anlegen|speichern/i }).first().click();
   await page.waitForTimeout(600);
   await shot(page, `formular-fehler${suffix}`, true);
-  console.log("Überlauf Formular (Fehler):", await overflow(page));
+  console.log("Overflow form (errors):", await overflow(page));
 
-  // Datepicker öffnen
+  // Open date picker
   await page.goto(`${baseUrl}/sprechtag`, { waitUntil: "networkidle" });
   await settle(page);
   await page.locator("vaadin-date-picker").first().click();
   await page.waitForTimeout(800);
   await shot(page, `formular-datepicker${suffix}`, false);
 
-  // --- Issue 20: Dialoge ---
+  // --- Issue 20: dialogs ---
   await page.goto(`${baseUrl}/sprechtage`, { waitUntil: "networkidle" });
   await settle(page);
   await openMenuItem(page, /link|teilen/i);
   await shot(page, `dialog-share${suffix}`, false);
-  console.log("Überlauf Share-Dialog:", await dialogOverflow(page));
+  console.log("Overflow share dialog:", await dialogOverflow(page));
   await writeFile(
     path.join(OUT_DIR, `dialog-share-dom${suffix}.html`),
     await page.evaluate(() => document.querySelector("vaadin-dialog-overlay")?.outerHTML ?? ""),
@@ -77,13 +77,13 @@ try {
   await page.goto(`${baseUrl}/sprechtage`, { waitUntil: "networkidle" });
   await settle(page);
   await openMenuItem(page, /absagen/i);
-  await shot(page, `dialog-cancel${suffix}`, false);
-  console.log("Überlauf Absage-Dialog:", await dialogOverflow(page));
+  await shot(page, `dialog-absagen${suffix}`, false);
+  console.log("Overflow Absage dialog:", await dialogOverflow(page));
 } finally {
   await browser.close();
 }
 
-/** Öffnet das Zeilenmenü der ersten Zeile, die den passenden Eintrag anbietet. */
+/** Opens the row menu of the first row that offers the matching entry. */
 async function openMenuItem(page, pattern) {
   const menus = page.locator(".sprechtag-table__menu");
   const count = await menus.count();
@@ -99,7 +99,7 @@ async function openMenuItem(page, pattern) {
     await page.keyboard.press("Escape");
     await page.waitForTimeout(300);
   }
-  throw new Error(`Kein Menüeintrag für ${pattern} gefunden`);
+  throw new Error(`No menu entry for ${pattern} found`);
 }
 
 async function shot(page, name, fullPage) {
@@ -108,7 +108,7 @@ async function shot(page, name, fullPage) {
   console.log(`  -> ${file}`);
 }
 
-/** Waagerechter Überlauf des Dokuments. */
+/** Horizontal overflow of the document. */
 function overflow(page) {
   return page.evaluate(() => ({
     scrollWidth: document.documentElement.scrollWidth,
@@ -120,11 +120,11 @@ function overflow(page) {
   }));
 }
 
-/** Maße des offenen Overlays gegen den Viewport. */
+/** Dimensions of the open overlay against the viewport. */
 function dialogOverflow(page) {
   return page.evaluate(() => {
     const overlay = document.querySelector("vaadin-dialog-overlay");
-    if (!overlay) return "kein Overlay gefunden";
+    if (!overlay) return "no overlay found";
     const r = overlay.getBoundingClientRect();
     const inner = overlay.shadowRoot?.querySelector('[part="overlay"]');
     const ir = inner?.getBoundingClientRect();

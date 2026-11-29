@@ -1,15 +1,15 @@
--- Legt die Datenbank an, gegen die die Testsuite läuft.
+-- Creates the database the test suite runs against.
 --
--- Warum getrennt von der Entwicklungsdatenbank: Die Service-Tests räumen vor jedem Test alle
--- Tabellen ab (siehe AbstractServiceTest#cleanDb). Liefen sie gegen `elternsprechtag`, würde
--- ein `./mvnw verify` die Daten leeren, mit denen gerade entwickelt wird — und zwar lautlos,
--- auch während die Anwendung läuft.
+-- Why separate from the development database: the service tests clear all tables before every test
+-- (see AbstractServiceTest#cleanDb). If they ran against `elternsprechtag`, a `./mvnw verify` would
+-- empty the data that is just being developed with — and silently so, even while the application is
+-- running.
 --
--- Dieses Skript führt das Postgres-Image nur beim ERSTEN Start aus, also bei leerem
--- Datenverzeichnis. Existiert der Container bereits, legt man die Datenbank einmalig von Hand an:
+-- The Postgres image executes this script only on the FIRST start, that is with an empty data
+-- directory. If the container already exists, one creates the database once by hand:
 --
 --   docker exec elternsprechtag-database-1 \
 --     psql -U myuser -d elternsprechtag -c 'CREATE DATABASE elternsprechtag_test'
 --
--- oder man verwirft das Volume mit `docker compose down -v` und startet neu.
+-- or one discards the volume with `docker compose down -v` and starts anew.
 CREATE DATABASE elternsprechtag_test;

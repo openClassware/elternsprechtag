@@ -1,12 +1,11 @@
 /**
- * Spielt eine vollständige Buchung in der Eltern-Ansicht bei 375 x 667 px durch und prüft nach
- * jedem Schritt, dass das Dokument nicht breiter ist als der Viewport. Die Route ist öffentlich,
- * es wird kein Passwort gebraucht.
+ * Plays through a complete Buchung in the Eltern view at 375 x 667 px and checks after every step
+ * that the document is not wider than the viewport. The route is public, no password is needed.
  *
- * Aufruf (App muss laufen, Sprechtag muss veröffentlicht sein):
+ * Call (app has to be running, Sprechtag has to be veröffentlicht):
  *   node tools/screenshots/buchung-375.mjs <access-token>
  *
- * Schreibt eine echte Buchung in die Datenbank — nur gegen eine lokale Umgebung laufen lassen.
+ * Writes a real Buchung into the database — run only against a local environment.
  */
 import { chromium } from "playwright-core";
 import { mkdir } from "node:fs/promises";
@@ -14,7 +13,7 @@ import path from "node:path";
 
 const token = process.argv[2];
 if (!token) {
-  console.error("Kein Access-Token angegeben. Beispiel: node buchung-375.mjs cfe70d1d-...");
+  console.error("No Access-Token given. Example: node buchung-375.mjs cfe70d1d-...");
   process.exit(1);
 }
 
@@ -31,14 +30,14 @@ const context = await browser.newContext({
 });
 const page = await context.newPage();
 
-const ueberlauf = [];
+const overflowing = [];
 
 await page.goto(`${baseUrl}/elternsprechtag/${token}`, { waitUntil: "networkidle" });
 await settle();
-await pruefeUeberlauf("1 Buchungsansicht geladen");
+await checkOverflow("1 Buchung view loaded");
 await shot("1-start");
 
-// Schritt 1: Angaben ausfüllen und Klasse wählen — erst danach kennt die View die Lehrkräfte.
+// Step 1: fill in Angaben and select Klasse — only after that does the view know the Lehrkräfte.
 await page.locator("vaadin-text-field input").first().fill("Anna Müller");
 await page.locator("vaadin-text-field input").nth(1).fill("Lukas Müller");
 await page.locator("vaadin-email-field input").first().fill("anna.mueller@example.com");
@@ -49,76 +48,76 @@ const klasse = page.locator("vaadin-select-item").first();
 console.log("      Klasse:", (await klasse.textContent()).trim());
 await klasse.click();
 await settle();
-await pruefeUeberlauf("2 Angaben ausgefüllt, Klasse gewählt");
+await checkOverflow("2 Angaben filled in, Klasse selected");
 await shot("2-angaben");
 
-// Schritt 2: Lehrkraft
+// Step 2: Lehrkraft
 const lehrkraefte = page.locator(".elternsprechtag-view__lehrkraft");
 console.log("      Lehrkräfte:", await lehrkraefte.count());
 await lehrkraefte.first().click();
 await settle();
-await pruefeUeberlauf("3 Lehrkraft gewählt");
+await checkOverflow("3 Lehrkraft selected");
 await shot("3-lehrkraft");
 
-// Schritt 3: erster freier Termin
+// Step 3: first buchbarer Termin
 const slots = page.locator(
-  ".elternsprechtag-view__slot:not(.elternsprechtag-view__slot--belegt):not(.elternsprechtag-view__slot--konflikt)",
+  ".elternsprechtag-view__slot:not(.elternsprechtag-view__slot--not-buchbar):not(.elternsprechtag-view__slot--zeitkonflikt)",
 );
-console.log("      freie Slots:", await slots.count());
+console.log("      buchbare Slots:", await slots.count());
 await slots.first().click();
 await settle();
-await pruefeUeberlauf("4 Termin gewählt");
+await checkOverflow("4 Termin selected");
 await shot("4-termin");
 
-// Schritt 4: Notiz, dann absenden
+// Step 4: Notiz, then submit
 await page.locator("vaadin-text-area textarea").fill("Bitte über Mathe sprechen.");
 await settle();
 const buchen = page.locator(".elternsprechtag-view__footer vaadin-button").first();
-console.log("      Buchen-Button aktiv:", !(await buchen.isDisabled()));
+console.log("      Buchen button enabled:", !(await buchen.isDisabled()));
 await buchen.click();
 await page.waitForTimeout(2500);
 await settle();
-await pruefeUeberlauf("5 Bestätigungsseite");
+await checkOverflow("5 confirmation page");
 await shot("5-bestaetigung");
 
-const bestaetigt = (await page.locator(".elternsprechtag-view__confirm-success").count()) > 0;
-console.log("      Bestätigungsbanner sichtbar:", bestaetigt);
+const confirmed = (await page.locator(".elternsprechtag-view__confirm-success").count()) > 0;
+console.log("      Confirmation banner visible:", confirmed);
 
 await browser.close();
 
 console.log(
-  ueberlauf.length === 0
-    ? "\nERGEBNIS: kein horizontaler Überlauf"
-    : `\nERGEBNIS: Überlauf bei ${ueberlauf.join(", ")}`,
+  overflowing.length === 0
+    ? "\nRESULT: no horizontal overflow"
+    : `\nRESULT: overflow at ${overflowing.join(", ")}`,
 );
-if (!bestaetigt || ueberlauf.length > 0) {
+if (!confirmed || overflowing.length > 0) {
   process.exit(1);
 }
 
 /**
- * Beobachtbares Verhalten statt Umsetzung: läuft die Seite über den rechten Rand hinaus? Bei
- * einem Treffer werden die ersten Elemente genannt, die rechts aus dem Viewport ragen.
+ * Observable behavior instead of implementation: does the page run beyond the right edge? On a hit,
+ * the first elements are named that stick out of the viewport on the right.
  */
-async function pruefeUeberlauf(schritt) {
-  const messung = await page.evaluate(() => ({
+async function checkOverflow(step) {
+  const measurement = await page.evaluate(() => ({
     scrollWidth: document.documentElement.scrollWidth,
     clientWidth: document.documentElement.clientWidth,
-    kandidaten: [...document.querySelectorAll("*")]
+    candidates: [...document.querySelectorAll("*")]
       .filter((el) => el.getBoundingClientRect().right > window.innerWidth + 1)
       .slice(0, 5)
       .map((el) => `${el.tagName.toLowerCase()}.${el.className || "-"}`.slice(0, 90)),
   }));
-  const ok = messung.scrollWidth <= messung.clientWidth;
+  const ok = measurement.scrollWidth <= measurement.clientWidth;
   console.log(
-    `${ok ? "OK  " : "FAIL"} ${schritt}: scrollWidth=${messung.scrollWidth} clientWidth=${messung.clientWidth}`,
+    `${ok ? "OK  " : "FAIL"} ${step}: scrollWidth=${measurement.scrollWidth} clientWidth=${measurement.clientWidth}`,
   );
   if (!ok) {
-    console.log("      Kandidaten:", messung.kandidaten.join(" | "));
-    ueberlauf.push(schritt);
+    console.log("      Candidates:", measurement.candidates.join(" | "));
+    overflowing.push(step);
   }
 }
 
-/** Vaadin baut die View erst nach dem Roundtrip auf; auf definierte Custom Elements warten. */
+/** Vaadin builds up the view only after the roundtrip; wait for defined custom elements. */
 async function settle() {
   await page
     .waitForFunction(() => document.querySelectorAll("vaadin-button:not(:defined)").length === 0)

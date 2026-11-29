@@ -1,0 +1,54 @@
+/*
+ * Outermost frame of every view (Issue #230): content fills at least the window height minus the
+ * footer, the footer stands below it in the flow — never fixed, so that on no screen it covers
+ * content or the submit bar of the Buchung.
+ */
+.page-layout {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+/* Holds the routed view (MainLayout, login, Eltern Buchung). */
+.page-layout__content {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+  min-width: 0;
+}
+
+/* Footer with the links to imprint and privacy policy; wraps instead of scrolling. */
+.page-layout__footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem 1.5rem;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 1rem 1.5rem;
+  font-size: 0.875rem;
+}
+
+.page-layout__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: #4b5563;
+  text-decoration: none;
+}
+
+.page-layout__link:hover {
+  color: var(--aura-accent-color);
+  text-decoration: underline;
+}
+
+.page-layout__link:focus-visible {
+  outline: 2px solid var(--aura-accent-color);
+  outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  .page-layout__footer {
+    padding: 0.5rem 1rem;
+  }
+}

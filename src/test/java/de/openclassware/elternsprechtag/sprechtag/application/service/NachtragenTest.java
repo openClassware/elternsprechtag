@@ -3,19 +3,19 @@ package de.openclassware.elternsprechtag.sprechtag.application.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import de.openclassware.elternsprechtag.SprechtagKontextTestConfig;
+import de.openclassware.elternsprechtag.SprechtagContextTestConfig;
 import de.openclassware.elternsprechtag.sprechtag.AbstractServiceTest;
 import de.openclassware.elternsprechtag.sprechtag.ServiceTest;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchen.BuchungsAnfrage;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchen.BuchungRequest;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchen.BuchungsWunsch;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Nachtragen.NachtragsAnfrage;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Nachtragen.NachtragsWunsch;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.Nachtragen.NachtragenRequest;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.Nachtragen.NachtragenWunsch;
 import de.openclassware.elternsprechtag.sprechtag.domain.Buchung;
 import de.openclassware.elternsprechtag.sprechtag.domain.Sprechtag;
-import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagNichtVeroeffentlichtException;
+import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagNotVeroeffentlichtException;
 import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagStatus;
 import de.openclassware.elternsprechtag.sprechtag.domain.Termin;
-import de.openclassware.elternsprechtag.sprechtag.domain.TerminBelegtException;
+import de.openclassware.elternsprechtag.sprechtag.domain.TerminVergebenException;
 import de.openclassware.elternsprechtag.sprechtag.domain.ZeitkonfliktException;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -26,22 +26,22 @@ import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.Import;
 
 /**
- * Der Organizer-Nachtrag gegen eine echte Datenbank — Nachfolger-Gegenstück zu
- * {@link BuchenUndAuswertenTest}: fachlich derselbe Vorgang, nur über den eigenen Port {@code
- * Nachtragen} angestoßen. Die Kernregeln (alles-oder-nichts, Zeitkonflikt, Rollback) sind dort
- * bereits erschöpfend geprüft, weil sie aus der geteilten {@link BuchungsVorgangService} kommen;
- * hier steht nur, was den Nachtrag von ihm unterscheidet.
+ * The Nachtragen by the Organizer against a real database — successor counterpart to {@link
+ * BuchenAndViewAuswertungTest}: to the domain the same operation, only started through its own port
+ * {@code Nachtragen}. The core rules (all or nothing, Zeitkonflikt, rollback) are already checked
+ * exhaustively there because they come from the shared {@link BuchungsvorgangService}; here stands
+ * only what distinguishes the Nachtragen from it.
  */
 @ServiceTest
-@Import(SprechtagKontextTestConfig.class)
+@Import(SprechtagContextTestConfig.class)
 class NachtragenTest extends AbstractServiceTest {
 
-  // In der Zukunft: Der Elternlink bucht nur bis zum Anmeldeschluss (Issue #122).
+  // In the future: the Zugangs-Link accepts Buchungen only until the Anmeldeschluss (Issue #122).
   private static final LocalDate DATE = LocalDate.of(2099, 7, 20);
 
   private record Fixture(Sprechtag sprechtag, UUID klasse, UUID lehrauftrag, UUID lehrkraft) {}
 
-  private Fixture publishedSprechtag() {
+  private Fixture veroeffentlichterSprechtag() {
     UUID klasse = persistKlasse("5a");
     UUID lehrkraft = persistLehrkraft("Anna", "Berg", "BER");
     UUID fach = persistFach("Deutsch", "D");
@@ -50,186 +50,188 @@ class NachtragenTest extends AbstractServiceTest {
         persistSprechtag(
             "Frühling", DATE, LocalTime.of(14, 0), LocalTime.of(15, 0), 15,
             SprechtagStatus.ENTWURF, klasse);
-    veroeffentlichen.veroeffentliche(sprechtag.id().wert());
+    veroeffentlichen.veroeffentlichen(sprechtag.id().value());
     return new Fixture(sprechtag, klasse, lehrauftrag, lehrkraft);
   }
 
-  private NachtragsAnfrage anfrage(UUID lehrauftrag, Termin... termine) {
-    List<NachtragsWunsch> wuensche =
+  private NachtragenRequest request(UUID lehrauftrag, Termin... termine) {
+    List<NachtragenWunsch> wuensche =
         Arrays.stream(termine)
-            .map(t -> new NachtragsWunsch(lehrauftrag, t.id().wert(), "Bitte pünktlich"))
+            .map(t -> new NachtragenWunsch(lehrauftrag, t.id().value(), "Bitte pünktlich"))
             .toList();
-    return new NachtragsAnfrage(
+    return new NachtragenRequest(
         "Eltern Müller", "Kind Müller", "eltern.mueller@example.com", wuensche);
   }
 
   @Test
-  void trageNach_happyPath_createsBuchungAndMarksTerminBelegt() {
-    Fixture f = publishedSprechtag();
-    Termin termin = alleTermine().get(0);
+  void nachtragen_happyPath_createsBuchungAndMakesTerminVergeben() {
+    Fixture f = veroeffentlichterSprechtag();
+    Termin termin = allTermine().get(0);
 
-    int gebucht = nachtragen.trageNach(anfrage(f.lehrauftrag(), termin));
+    int gebucht = nachtragen.nachtragen(request(f.lehrauftrag(), termin));
 
     assertThat(gebucht).isEqualTo(1);
-    assertThat(alleBuchungen()).hasSize(1);
-    Buchung persisted = alleBuchungen().get(0);
-    assertThat(persisted.istAktiv()).isTrue();
+    assertThat(allBuchungen()).hasSize(1);
+    Buchung persisted = allBuchungen().get(0);
+    assertThat(persisted.isActive()).isTrue();
     assertThat(persisted.familie().elternName()).isEqualTo("Eltern Müller");
-    assertThat(termine.lade(termin.id()).orElseThrow().istBuchbar()).isFalse();
+    assertThat(termine.load(termin.id()).orElseThrow().isBuchbar()).isFalse();
   }
 
   @Test
-  void trageNach_multipleWuensche_allOrNothing() {
-    Fixture f = publishedSprechtag();
-    List<Termin> frei = alleTermine();
+  void nachtragen_multipleWuensche_allOrNothing() {
+    Fixture f = veroeffentlichterSprechtag();
+    List<Termin> buchbare = allTermine();
 
-    int gebucht = nachtragen.trageNach(anfrage(f.lehrauftrag(), frei.get(0), frei.get(1)));
+    int gebucht = nachtragen.nachtragen(request(f.lehrauftrag(), buchbare.get(0), buchbare.get(1)));
 
     assertThat(gebucht).isEqualTo(2);
-    assertThat(alleBuchungen()).hasSize(2);
+    assertThat(allBuchungen()).hasSize(2);
   }
 
   @Test
-  void trageNach_slotAlreadyBelegt_throwsAndPersistsNothing() {
-    Fixture f = publishedSprechtag();
-    Termin termin = alleTermine().get(0);
-    nachtragen.trageNach(anfrage(f.lehrauftrag(), termin));
+  void nachtragen_slotAlreadyVergeben_throwsAndPersistsNothing() {
+    Fixture f = veroeffentlichterSprechtag();
+    Termin termin = allTermine().get(0);
+    nachtragen.nachtragen(request(f.lehrauftrag(), termin));
 
-    Termin veraltet = termine.lade(termin.id()).orElseThrow();
-    assertThatThrownBy(() -> nachtragen.trageNach(anfrage(f.lehrauftrag(), veraltet)))
-        .isInstanceOf(TerminBelegtException.class);
-    assertThat(alleBuchungen()).hasSize(1);
+    Termin outdated = termine.load(termin.id()).orElseThrow();
+    assertThatThrownBy(() -> nachtragen.nachtragen(request(f.lehrauftrag(), outdated)))
+        .isInstanceOf(TerminVergebenException.class);
+    assertThat(allBuchungen()).hasSize(1);
   }
 
   @Test
-  void trageNach_allOrNothing_rollsBackEarlierSlotWhenLaterSlotTaken() {
-    Fixture f = publishedSprechtag();
-    List<Termin> frei = alleTermine();
-    Termin first = frei.get(0);
-    Termin second = frei.get(1);
-    // Zweiter Slot wird zwischenzeitlich vergeben — von einer anderen Familie.
-    nachtragen.trageNach(
-        new NachtragsAnfrage(
+  void nachtragen_allOrNothing_rollsBackEarlierSlotWhenLaterSlotVergeben() {
+    Fixture f = veroeffentlichterSprechtag();
+    List<Termin> buchbare = allTermine();
+    Termin first = buchbare.get(0);
+    Termin second = buchbare.get(1);
+    // The second Slot becomes vergeben in the meantime — to another Familie.
+    nachtragen.nachtragen(
+        new NachtragenRequest(
             "Eltern Schmidt",
             "Kind Schmidt",
             "schmidt@example.com",
-            List.of(new NachtragsWunsch(f.lehrauftrag(), second.id().wert(), null))));
+            List.of(new NachtragenWunsch(f.lehrauftrag(), second.id().value(), null))));
 
-    assertThatThrownBy(() -> nachtragen.trageNach(anfrage(f.lehrauftrag(), first, second)))
-        .isInstanceOf(TerminBelegtException.class);
+    assertThatThrownBy(() -> nachtragen.nachtragen(request(f.lehrauftrag(), first, second)))
+        .isInstanceOf(TerminVergebenException.class);
 
-    // Kronjuwel: der bereits verarbeitete erste Slot wurde zurückgerollt, keine Buchung übrig.
-    assertThat(termine.lade(first.id()).orElseThrow().istBuchbar())
-        .as("erster Slot muss nach Rollback wieder buchbar sein")
+    // Crown jewel: the first Slot, already processed, was rolled back, no Buchung left.
+    assertThat(termine.load(first.id()).orElseThrow().isBuchbar())
+        .as("first Slot must be buchbar again after the rollback")
         .isTrue();
-    assertThat(alleBuchungen()).hasSize(1);
+    assertThat(allBuchungen()).hasSize(1);
   }
 
   @Test
-  void trageNach_zweiWuenscheZurSelbenUhrzeit_wirdAbgewiesen() {
+  void nachtragen_twoWuenscheAtTheSameTimeOfDay_isRejected() {
     UUID klasse = persistKlasse("5a");
     UUID berg = persistLehrkraft("Anna", "Berg", "BER");
     UUID adler = persistLehrkraft("Carl", "Adler", "ADL");
-    UUID bergAuftrag = persistLehrauftrag(berg, klasse, persistFach("Deutsch", "D"));
-    UUID adlerAuftrag = persistLehrauftrag(adler, klasse, persistFach("Mathe", "M"));
+    UUID bergLehrauftrag = persistLehrauftrag(berg, klasse, persistFach("Deutsch", "D"));
+    UUID adlerLehrauftrag = persistLehrauftrag(adler, klasse, persistFach("Mathe", "M"));
     Sprechtag sprechtag =
         persistSprechtag(
             "Frühling", DATE, LocalTime.of(14, 0), LocalTime.of(15, 0), 15,
             SprechtagStatus.ENTWURF, klasse);
-    veroeffentlichen.veroeffentliche(sprechtag.id().wert());
-    Termin bergUmVierzehnUhr = termineVon(berg).get(0);
-    Termin adlerUmVierzehnUhr = termineVon(adler).get(0);
+    veroeffentlichen.veroeffentlichen(sprechtag.id().value());
+    Termin bergAtFourteen = termineOf(berg).get(0);
+    Termin adlerAtFourteen = termineOf(adler).get(0);
 
     assertThatThrownBy(
             () ->
-                nachtragen.trageNach(
-                    new NachtragsAnfrage(
+                nachtragen.nachtragen(
+                    new NachtragenRequest(
                         "Eltern Müller",
                         "Kind Müller",
                         "eltern.mueller@example.com",
                         List.of(
-                            new NachtragsWunsch(bergAuftrag, bergUmVierzehnUhr.id().wert(), null),
-                            new NachtragsWunsch(
-                                adlerAuftrag, adlerUmVierzehnUhr.id().wert(), null)))))
+                            new NachtragenWunsch(
+                                bergLehrauftrag, bergAtFourteen.id().value(), null),
+                            new NachtragenWunsch(
+                                adlerLehrauftrag, adlerAtFourteen.id().value(), null)))))
         .isInstanceOf(ZeitkonfliktException.class);
 
-    assertThat(alleBuchungen()).isEmpty();
+    assertThat(allBuchungen()).isEmpty();
   }
 
   @Test
-  void trageNach_amAbgeschlossenenSprechtag_wirdAbgewiesen() {
-    Fixture f = publishedSprechtag();
-    Termin termin = alleTermine().get(0);
-    schliesseAb(f.sprechtag().id().wert());
+  void nachtragen_atAbgeschlossenerSprechtag_isRejected() {
+    Fixture f = veroeffentlichterSprechtag();
+    Termin termin = allTermine().get(0);
+    abschliessen(f.sprechtag().id().value());
 
-    // Am Service vorbei an der Oberfläche: Die Route ist per URL für jeden Status erreichbar.
-    assertThatThrownBy(() -> nachtragen.trageNach(anfrage(f.lehrauftrag(), termin)))
-        .isInstanceOf(SprechtagNichtVeroeffentlichtException.class);
+    // Past the user interface at the service: the route is reachable by URL for every status.
+    assertThatThrownBy(() -> nachtragen.nachtragen(request(f.lehrauftrag(), termin)))
+        .isInstanceOf(SprechtagNotVeroeffentlichtException.class);
 
-    assertThat(alleBuchungen()).isEmpty();
+    assertThat(allBuchungen()).isEmpty();
   }
 
   @Test
-  void trageNach_amAbgesagtenSprechtag_wirdAbgewiesen() {
-    Fixture f = publishedSprechtag();
-    Termin termin = alleTermine().get(0);
-    absagen.sageAb(f.sprechtag().id().wert());
+  void nachtragen_atAbgesagterSprechtag_isRejected() {
+    Fixture f = veroeffentlichterSprechtag();
+    Termin termin = allTermine().get(0);
+    absagen.absagen(f.sprechtag().id().value());
 
-    assertThatThrownBy(() -> nachtragen.trageNach(anfrage(f.lehrauftrag(), termin)))
-        .isInstanceOf(SprechtagNichtVeroeffentlichtException.class);
+    assertThatThrownBy(() -> nachtragen.nachtragen(request(f.lehrauftrag(), termin)))
+        .isInstanceOf(SprechtagNotVeroeffentlichtException.class);
 
-    assertThat(alleBuchungen()).isEmpty();
+    assertThat(allBuchungen()).isEmpty();
   }
 
   @Test
-  void trageNach_amAbgeschlossenenSprechtagMitZeitkonflikt_meldetDenVeroeffentlichungsfehler() {
+  void nachtragen_atAbgeschlossenerSprechtagWithZeitkonflikt_reportsTheNotVeroeffentlichtError() {
     UUID klasse = persistKlasse("5a");
     UUID berg = persistLehrkraft("Anna", "Berg", "BER");
     UUID adler = persistLehrkraft("Carl", "Adler", "ADL");
-    UUID bergAuftrag = persistLehrauftrag(berg, klasse, persistFach("Deutsch", "D"));
-    UUID adlerAuftrag = persistLehrauftrag(adler, klasse, persistFach("Mathe", "M"));
+    UUID bergLehrauftrag = persistLehrauftrag(berg, klasse, persistFach("Deutsch", "D"));
+    UUID adlerLehrauftrag = persistLehrauftrag(adler, klasse, persistFach("Mathe", "M"));
     Sprechtag sprechtag =
         persistSprechtag(
             "Frühling", DATE, LocalTime.of(14, 0), LocalTime.of(15, 0), 15,
             SprechtagStatus.ENTWURF, klasse);
-    veroeffentlichen.veroeffentliche(sprechtag.id().wert());
-    Termin bergUmVierzehnUhr = termineVon(berg).get(0);
-    Termin adlerUmVierzehnUhr = termineVon(adler).get(0);
-    schliesseAb(sprechtag.id().wert());
+    veroeffentlichen.veroeffentlichen(sprechtag.id().value());
+    Termin bergAtFourteen = termineOf(berg).get(0);
+    Termin adlerAtFourteen = termineOf(adler).get(0);
+    abschliessen(sprechtag.id().value());
 
-    // Beides trifft zu — Zeitkonflikt und nicht veröffentlicht. Der grundsätzlichere Fehler muss
-    // gewinnen, sonst würde das Beheben des Zeitkonflikts den Nachtrag nicht durchlassen.
+    // Both apply — Zeitkonflikt and not veröffentlicht. The more fundamental error must win,
+    // otherwise resolving the Zeitkonflikt would not let the Nachtragen through.
     assertThatThrownBy(
             () ->
-                nachtragen.trageNach(
-                    new NachtragsAnfrage(
+                nachtragen.nachtragen(
+                    new NachtragenRequest(
                         "Eltern Müller",
                         "Kind Müller",
                         "eltern.mueller@example.com",
                         List.of(
-                            new NachtragsWunsch(bergAuftrag, bergUmVierzehnUhr.id().wert(), null),
-                            new NachtragsWunsch(
-                                adlerAuftrag, adlerUmVierzehnUhr.id().wert(), null)))))
-        .isInstanceOf(SprechtagNichtVeroeffentlichtException.class);
+                            new NachtragenWunsch(
+                                bergLehrauftrag, bergAtFourteen.id().value(), null),
+                            new NachtragenWunsch(
+                                adlerLehrauftrag, adlerAtFourteen.id().value(), null)))))
+        .isInstanceOf(SprechtagNotVeroeffentlichtException.class);
 
-    assertThat(alleBuchungen()).isEmpty();
+    assertThat(allBuchungen()).isEmpty();
   }
 
   @Test
-  void buchenUndNachtragen_nutzenDenselbenZeitkonflikt_amGleichenSprechtag() {
-    Fixture f = publishedSprechtag();
-    List<Termin> frei = alleTermine();
-    // Ein Eltern-Submit belegt den ersten Slot …
+  void buchenAndNachtragen_useTheSameCheck_atTheSameSprechtag() {
+    Fixture f = veroeffentlichterSprechtag();
+    List<Termin> buchbare = allTermine();
+    // A submit by the Eltern takes the first Slot …
     buchen.buchen(
-        new BuchungsAnfrage(
+        new BuchungRequest(
             "Eltern Schmidt",
             "Kind Schmidt",
             "schmidt@example.com",
-            List.of(new BuchungsWunsch(f.lehrauftrag(), frei.get(0).id().wert(), null))));
+            List.of(new BuchungsWunsch(f.lehrauftrag(), buchbare.get(0).id().value(), null))));
 
-    // … der Organizer-Nachtrag sieht denselben belegten Slot und wird ebenso abgewiesen.
-    Termin belegt = termine.lade(frei.get(0).id()).orElseThrow();
-    assertThatThrownBy(() -> nachtragen.trageNach(anfrage(f.lehrauftrag(), belegt)))
-        .isInstanceOf(TerminBelegtException.class);
+    // … the Nachtragen by the Organizer sees the same vergebener Slot and is rejected as well.
+    Termin vergeben = termine.load(buchbare.get(0).id()).orElseThrow();
+    assertThatThrownBy(() -> nachtragen.nachtragen(request(f.lehrauftrag(), vergeben)))
+        .isInstanceOf(TerminVergebenException.class);
   }
 }

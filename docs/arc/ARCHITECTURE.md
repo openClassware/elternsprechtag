@@ -2,7 +2,7 @@
 
 Lebende Architektur-Doku. Beschreibt den Zustand, der tatsächlich im Repo steht, und die geltenden
 Regeln. Kurzfassung der harten Regeln: [`/CLAUDE.md`](../../CLAUDE.md). Die harten Regeln stehen
-zusätzlich als Test im Build (`ArchitekturTest`) — der [Findings-Backlog](#findings-backlog) am
+zusätzlich als Test im Build (`ArchitectureTest`) — der [Findings-Backlog](#findings-backlog) am
 Ende ist deshalb geschlossen und nur noch Changelog.
 
 Was das Produkt an Fällen **jenseits des Happy Path** abdecken muss, steht nicht hier, sondern in
@@ -45,7 +45,7 @@ de.openclassware.elternsprechtag
 │       ├── Formats         geteilte Datums-/Zeit-Formatierung (Oberfläche wie Mailtext)
 │       ├── in/web          Views, Presenter, gemeinsame UI-Bausteine
 │       ├── in/scheduler    die täglichen Läufe (Erinnerung, Abschluss, Anonymisierung)
-│       ├── in/event        Vorgangs-Ereignisse nach dem Commit → Use Case `Benachrichtigen`
+│       ├── in/event        Vorgangs-Ereignisse nach dem Commit → Use Case `SendBenachrichtigungen`
 │       ├── out/persistence Persistenzmodell, Mapper, Query-SQL
 │       ├── out/mail        Versand (Bestätigung, Erinnerung, Absage, Ausfall), meldet den Ausgang
 │       ├── out/pdf         Tagespläne der Lehrkräfte als PDF/ZIP (OpenPDF)
@@ -58,7 +58,7 @@ de.openclassware.elternsprechtag
 Außerhalb der beiden Kontexte steht nur noch Verdrahtung: `config` (Spring-, Vaadin- und
 Security-Konfiguration) und `security` (die eine Organizer-Rolle).
 
-Die Regeln dieser Struktur stehen als **ArchUnit-Test** (`ArchitekturTest`) im Build — nicht nur
+Die Regeln dieser Struktur stehen als **ArchUnit-Test** (`ArchitectureTest`) im Build — nicht nur
 hier. Wer eine Grenze verletzt, bekommt einen roten Build, keine Review-Anmerkung.
 
 ## Schichten & Datenfluss
@@ -87,10 +87,10 @@ Adapter out/…       Spring Data JDBC, handgeschriebenes SQL, Mail, Events
   ausschließlich Records. Die Begründung ist heute eine andere als früher — es geht nicht mehr um
   Lazy Loading, sondern um die Aggregat-Grenze: Ein `Termin` im View wäre ein Schreibobjekt in
   einer Hand, die nicht schreiben darf.
-- Die Records liegen **im Use-Case-Port**, der sie zusagt (`Buchungsoptionen.LehrkraftOption`,
-  `Auswerten.SprechtagAuswertung`, `Buchen.BuchungsAnfrage`, `Sprechtagsuebersicht.SprechtagZeile`):
+- Die Records liegen **im Use-Case-Port**, der sie zusagt (`ViewBuchungOptions.LehrkraftOption`,
+  `ViewAuswertung.SprechtagAuswertung`, `Buchen.BuchungRequest`, `ViewSprechtagOverview.SprechtagRow`):
   Dort steht der Vertrag, und der Presenter kennt nur ihn. Die eine Ausnahme ist
-  `SprechtagFormular` — veränderlich, weil der Vaadin-`Binder` Feld für Feld hinein- und
+  `SprechtagForm` — veränderlich, weil der Vaadin-`Binder` Feld für Feld hinein- und
   herausschreibt.
 - **Die Domäne importiert nur JDK.** Kein Spring, kein Lombok, keine Persistenz, kein Vaadin.
   Aggregate referenzieren einander ausschließlich über typisierte Ids.
@@ -106,8 +106,8 @@ Adapter out/…       Spring Data JDBC, handgeschriebenes SQL, Mail, Events
   Presenter gelieferte View-Model.
 - **Presenter sind zustandslos** (`@Component`-Singletons). Per-View-Zustand (Filterauswahl,
   Buchungs-„Warenkorb") lebt im View bzw. in einem vom View gehaltenen Modell — nicht im Presenter.
-- **Komplexe UI-Entscheidungslogik gehört in ein Vaadin-freies Modell** (z. B. `BookingSession`
-  für den Eltern-Buchungsflow: Slot-Zustand inkl. Zeitkonflikt, Aufräumen nach Konflikt,
+- **Komplexe UI-Entscheidungslogik gehört in ein Vaadin-freies Modell** (z. B.
+  `BuchungsvorgangSession` für den Eltern-Buchungsflow: Slot-Zustand inkl. Zeitkonflikt, Aufräumen nach Konflikt,
   Anfrage-Bau). Bewusst ohne Vaadin-Abhängigkeit, damit die Logik per plain JUnit testbar ist —
   der View hält eine Instanz und rendert nur.
 - UI-Texte kommen über `getTranslation(...)`, nicht als String-Literal.
@@ -128,8 +128,8 @@ Kern-Kette: **Sprechtag → Termin → Buchung**, mit **Lehrauftrag** als Buchun
   Ziel einer Buchung.
 - **Termin** — Ein **materialisierter** Zeit-Slot einer Lehrkraft an einem Sprechtag. Ein
   **Aggregat-Root** mit den `Buchung`en darin (`sprechtag.domain.Termin`). Gespeichert ist nur
-  die `Verfuegbarkeit` (`VERFUEGBAR`/`ENTFAELLT`) — die Absicht des Organizers; „belegt" ist
-  abgeleitet (`istBuchbar()`) und hat keine Spalte mehr. Sprechtag und Lehrkraft stehen als
+  die `Availability` (`VERFUEGBAR`/`ENTFAELLT`) — die Absicht des Organizers; „belegt" ist
+  abgeleitet (`isBuchbar()`) und hat keine Spalte mehr. Sprechtag und Lehrkraft stehen als
   typisierte Ids darin, nicht als Objektverweis.
 - **Buchung** — **Innere Entity** von `Termin`, kein eigenes Aggregat: Nur so hat die Invariante
   *ein Slot, höchstens eine aktive Buchung* einen Hüter. Status `ZUGESAGT`/`STORNIERT` (nicht
@@ -141,13 +141,13 @@ Kern-Kette: **Sprechtag → Termin → Buchung**, mit **Lehrauftrag** als Buchun
 
 ### Slot-Materialisierung
 
-Beim Wechsel auf `VEROEFFENTLICHT` erzeugt der Use Case `Materialisieren` für **jede teilnehmende
+Beim Wechsel auf `VEROEFFENTLICHT` erzeugt der Use Case `CreateTermine` für **jede teilnehmende
 Lehrkraft × jeden Zeit-Slot** einen freien `Termin`. Die Slots rechnet das Sprechtag-Aggregat selbst
 aus (`Sprechtag.slots()`); ein Rest-Slot, der nicht mehr voll ins Zeitfenster passt, entfällt.
 Teilnehmende Lehrkräfte kommen über den `Lehrauftraege`-Port aus der Schulorganisation — jede genau
 einmal, geteilt über all ihre Fächer. Der Existenz-Check macht den Aufruf idempotent.
 
-Der Gegenzug ist `ZurueckAufEntwurf`: Es **verwirft** die Termine, denn sie haben ihre Grundlage
+Der Gegenzug ist `RevertToEntwurf`: Es **verwirft** die Termine, denn sie haben ihre Grundlage
 verloren. Nur so ist die Zeitstruktur danach wieder änderbar und das nächste Veröffentlichen rechnet
 neu. Gebucht sein darf dabei nichts — auch nicht storniert; benachrichtigt wurde trotzdem, und dann
 führt nur die Absage weiter.
@@ -160,24 +160,24 @@ Dieser Bereich gilt als solide und ist **bewusst** so gebaut:
   Narbe der JPA-Zeit — `open-in-view`, `@EntityGraph`, `LazyInitializationException` — ist mit
   ADR 0004 entfallen; wer sie in älteren Notizen findet, liest Geschichte.
 - **Optimistisches Locking** über `@Version` — am Persistenzmodell des jeweiligen Roots
-  (`TerminZeile`, `SprechtagZeile`), niemals am Aggregat. Am Termin trägt es die
+  (`TerminRow`, `SprechtagRow`), niemals am Aggregat. Am Termin trägt es die
   Buchungs-Kollision und sperrt ihn samt seiner Buchungen; am Sprechtag die harmlosere, aber ebenso
   reale Kollision zweier Organizer-Fenster.
 - **Atomare Buchung** (`BuchenService.buchen`): Ein Eltern-Submit mit N Wünschen ist
   „alles oder nichts". Ist auch nur ein Slot vergeben, rollt die ganze Transaktion zurück
-  (`TerminBelegtException`) und es wird kein Ereignis veröffentlicht. Jedes Aggregat wird sofort
+  (`TerminVergebenException`) und es wird kein Ereignis veröffentlicht. Jedes Aggregat wird sofort
   gespeichert, damit ein Versionskonflikt im `try`-Block auftritt und nicht erst beim Commit;
   parallele Doppelbuchung eines Slots ist fachlich derselbe Fall.
 - Das ist die **einzige** Stelle, die mehrere Aggregate in einer Transaktion ändert — ein benannter
   Bruch von „eine Transaktion, ein Aggregat" ([ADR 0005](../adr/0005-eltern-submit-bricht-eine-transaktion-ein-aggregat.md)).
-- **Domain-Events**: Das Aggregat *meldet* feinkörnig (`BuchungAngelegt`, `BuchungStorniert`,
+- **Domain-Events**: Das Aggregat *meldet* feinkörnig (`BuchungCreated`, `BuchungStorniert`,
   `SprechtagVeroeffentlicht`, `SprechtagAbgesagt`), der Use Case *holt ab und bündelt* — beim Buchen
-  zu `BuchungenBestaetigt`. Daran hängt der Versand; deshalb bekommt eine Familie mit vier Terminen
+  zu `BuchungenConfirmed`. Daran hängt der Versand; deshalb bekommt eine Familie mit vier Terminen
   eine Mail und nicht vier, und die Absage-Mails hängen an `SprechtagAbgesagt`. Veröffentlicht wird
-  über den `Ereignisse`-Port; dessen Adapter ist die einzige Stelle, die `ApplicationEventPublisher`
+  über den `DomainEvents`-Port; dessen Adapter ist die einzige Stelle, die `ApplicationEventPublisher`
   kennt. Semantik unverändert: `@TransactionalEventListener(AFTER_COMMIT)` plus `@Async`.
 - **Versand schreibt zurück** (#110): Die Ereignisse nimmt ein Eingangs-Adapter (`adapter/in/event`)
-  entgegen und ruft den Use Case `Benachrichtigen`. Der versendet über den Port `Benachrichtigungen`,
+  entgegen und ruft den Use Case `SendBenachrichtigungen`. Der versendet über den Port `Benachrichtigungen`,
   bekommt je Nachricht die getragenen Buchungen samt Ausgang zurück und hält ihn als eigenes
   Aggregat `Zustellung` fest — in eigener Transaktion (`REQUIRES_NEW`), ohne die Version des
   Termins zu berühren. Der Mail-Adapter kennt keine Persistenz.
@@ -188,7 +188,7 @@ Dieser Bereich gilt als solide und ist **bewusst** so gebaut:
 
 > Dies ist das Kronjuwel der App. Die Kernregel steht ohne Spring und ohne Datenbank
 > im Test (`TerminTest`), die Atomarität weiterhin gegen eine echte Postgres
-> (`BuchenUndAuswertenTest`).
+> (`BuchenAndViewAuswertungTest`).
 
 ## Zwei Wege in die Datenbank
 
@@ -196,17 +196,17 @@ Im migrierten Kontext gibt es sie bewusst:
 
 - **Aggregat-Repositories** (`Termine`, `Sprechtage`) — der Schreibweg. Laden und speichern ganze
   Aggregate.
-- **Query-Ports** (`TerminAnsichten`, `BuchungsAnsichten`, `SprechtagAnsichten`) — die Leseseite,
+- **Query-Ports** (`TerminQueries`, `BuchungQueries`, `SprechtagQueries`) — die Leseseite,
   handgeschriebenes SQL an den Aggregaten vorbei. Die Auswertung über Aggregate zu bauen wären rund
   600 Ladevorgänge.
 
-Eine Ausnahme, die man kennen sollte: Der **Eltern-Zugang** (`Sprechtagszugang`) liest über das
+Eine Ausnahme, die man kennen sollte: Der **Eltern-Zugang** (`OpenZugangsLink`) liest über das
 Aggregat, nicht über einen Query-Port. Es geht um genau einen Sprechtag, und „darf hier gebucht
 werden" ist keine Anzeigefrage — sie gehört an dieselbe Stelle wie die Regel.
 
 Daraus folgt eine Regel, die man kennen muss: **Read-Modelle dürfen veraltet sein.** Jede
 Entscheidung, die auf ihnen beruht, wird beim Schreiben am Aggregat erneut geprüft. Dass ein Slot in
-der Eltern-Ansicht als frei erscheint, ist keine Zusage; `Termin.buche` entscheidet.
+der Eltern-Ansicht als frei erscheint, ist keine Zusage; `Termin.buchen` entscheidet.
 
 **Kein SQL-Statement joint über die Kontextgrenze.** Wo ein Read-Modell Stammdaten und Buchungen
 braucht, liefern zwei Ports ihre Teile und der Use Case fügt sie in Java zusammen.
@@ -248,19 +248,20 @@ gehört, wird nicht auf Service-Ebene getestet**:
   `@DataJdbcTest` gegen eine echte Postgres): stabile Buchungs-Ids, optimistisches Sperren, und
   seit dem Wegfall von Hibernates `validate` auch die Frage, ob Migration und Persistenzmodell
   überhaupt zusammenpassen.
-- **Use Case** (`SprechtagUseCaseTest`, `BuchenUndAuswertenTest` und die Versand-Tests, alle über
+- **Use Case** (`SprechtagUseCaseTest`, `BuchenAndViewAuswertungTest` und die Versand-Tests, alle über
   die gemeinsame Naht `@ServiceTest`): Rollback, Materialisierung, Ereignisse, die Zusammenführung
   zweier Ports. Gegen dieselbe Postgres, mit derselben Migrationskette.
-- **Ausgangsadapter ohne Datenbank** (`PdfTagesplandruckTest`): plain JUnit, der Adapter wird
+- **Ausgangsadapter ohne Datenbank** (`PdfTagesplanPrinterTest`): plain JUnit, der Adapter wird
   direkt konstruiert und sein Ergebnis zurückgelesen — beim PDF über die Textextraktion von
   OpenPDF. Geprüft wird der Inhalt, nicht das Layout.
-- **Die Architekturregeln stehen als Test im Build** (`ArchitekturTest`, ArchUnit): Die Domäne
+- **Die Architekturregeln stehen als Test im Build** (`ArchitectureTest`, ArchUnit): Die Domäne
   importiert nur JDK, kein View kennt ein Aggregat, Adapter kennen einander nicht, die Anwendung
   kennt keinen Adapter, in die Schulorganisation führt nur ihr `port/in`, und Innenleben bleibt
   package-private. Regeln, die niemand prüfen kann, driften — F1–F9 sind der Beleg.
+- **Verbotene Glossarwörter** in Typnamen lehnt der `ForbiddenWordsTest` ab, ohne Ausnahmen.
 - Views bleiben dumm → kein Vaadin-E2E, keine View-Tests nötig. **Vaadin-freie UI-Modelle**
-  (z. B. `BookingSession`) sind die Ausnahme: Sie tragen Entscheidungslogik und werden per plain
-  JUnit getestet (`BookingSessionTest`) — ohne Spring-Kontext.
+  (z. B. `BuchungsvorgangSession`) sind die Ausnahme: Sie tragen Entscheidungslogik und werden per
+  plain JUnit getestet (`BuchungsvorgangSessionTest`) — ohne Spring-Kontext.
 
 ## Konventionen
 
@@ -270,9 +271,11 @@ gehört, wird nicht auf Service-Ebene getestet**:
   View-**Klassen** bleiben `public` (Vaadin-Route + paketübergreifende `X.ROUTE`/`X.class`-Referenzen),
   ihre **Konstruktoren** sind package-private (nur das Framework konstruiert sie). Dasselbe eine
   Schicht tiefer: Use-Case-Services und Outbound-Adapter sind package-private, öffentlich ist ihr
-  Port. Der `ArchitekturTest` prüft es.
-- **Sprache**: Fachsprache deutsch (`Termin.buche(...)`, `Sprechtag`, `Lehrauftrag`),
-  Architekturvokabular englisch (`port/in`, `adapter`, `domain`, `application`).
+  Port. Der `ArchitectureTest` prüft es.
+- **Sprache**: Code ist englisch, Glossarbegriffe sind deutsche Eigennamen darin
+  (`activeBuchung()`). Was als Glossarbegriff zählt, wie Namen gebildet werden und was unverändert
+  bleibt, steht in [ADR 0008](../adr/0008-code-englisch-glossarbegriffe-deutsch.md), die Kurzfassung
+  in `/CLAUDE.md`.
 
 ## Lizenz
 
@@ -295,11 +298,11 @@ gehört, wird nicht auf Service-Ebene getestet**:
 Presenter-Grenze, Lazy-Zugriffe, Logik im View. Sie sind nicht einzeln nachgepflegt worden, sondern
 mit dem Umbau (#137, Scheiben #138–#141) **überholt**: Die Strukturen, in denen sie auftreten
 konnten, gibt es nicht mehr, und was von ihnen als Regel übrig ist, steht seither im
-`ArchitekturTest` statt in dieser Tabelle.
+`ArchitectureTest` statt in dieser Tabelle.
 
 Genau das war die Lehre daraus, und sie steht so in ADR 0003: *Regeln, die niemand prüfen kann,
 driften.* Eine Liste bekannter Abweichungen ersetzt keinen Test. Neue Abweichungen gehören deshalb
-nicht wieder hierher, sondern entweder in eine Regel im `ArchitekturTest` oder in ein Issue.
+nicht wieder hierher, sondern entweder in eine Regel im `ArchitectureTest` oder in ein Issue.
 
 Die Tabelle bleibt als Changelog stehen:
 
@@ -312,5 +315,5 @@ Die Tabelle bleibt als Changelog stehen:
 | F5 | `OrganizerView` dumm, Logik ins View-Model                  | ✅ erledigt                    |
 | F6 | Sichtbarkeit von Presentern/Views vereinheitlicht           | ✅ erledigt, seither Regel     |
 | F7 | Filterlogik `ManageSprechtagView` → `…Presenter.filter(…)`  | ✅ erledigt                    |
-| F8 | Screen-Entscheidung Eltern-View → `…Presenter.pruefeZugang` | ✅ erledigt                    |
-| F9 | Buchungs-Warenkorb + Konfliktlogik → `BookingSession` (+Test)| ✅ erledigt                    |
+| F8 | Screen-Entscheidung Eltern-View → `…Presenter.checkZugang`  | ✅ erledigt                    |
+| F9 | Buchungs-Warenkorb + Konfliktlogik → `BuchungsvorgangSession` (+Test) | ✅ erledigt                    |

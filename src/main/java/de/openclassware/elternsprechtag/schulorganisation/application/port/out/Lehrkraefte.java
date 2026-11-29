@@ -5,20 +5,20 @@ import de.openclassware.elternsprechtag.schulorganisation.domain.LehrkraftId;
 import java.util.Optional;
 
 /**
- * Aggregat-Repository der Lehrkräfte: lädt und speichert ganze Aggregate — der Schreibweg in die
- * Datenbank. Die Leseseite geht den anderen Weg, über {@link Stammdatenansichten} (ADR 0003).
+ * Aggregate repository of the Lehrkräfte: loads and saves whole aggregates — the write path into
+ * the database. The read side goes the other way, through {@link StammdatenQueries} (ADR 0003).
  */
 public interface Lehrkraefte {
 
-  Optional<Lehrkraft> lade(LehrkraftId id);
+  Optional<Lehrkraft> load(LehrkraftId id);
 
   /**
-   * Schreibt das Aggregat. Wie überall in diesem Projekt ist es danach <b>verbraucht</b>: Der
-   * Adapter hebt die Version in der Datenbank, das Aggregat trägt sie unveränderlich. Wer
-   * weiterarbeiten will, lädt neu.
+   * Writes the aggregate. As everywhere in this project it is <b>used up</b> afterwards: the
+   * adapter raises the version in the database, the aggregate carries it immutably. Whoever wants
+   * to go on working loads anew.
    *
-   * @throws org.springframework.dao.OptimisticLockingFailureException wenn die Lehrkraft seit dem
-   *     Laden verändert wurde
+   * @throws org.springframework.dao.OptimisticLockingFailureException if the Lehrkraft has been
+   *     changed since loading
    */
-  void speichere(Lehrkraft lehrkraft);
+  void save(Lehrkraft lehrkraft);
 }

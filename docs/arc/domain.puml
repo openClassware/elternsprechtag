@@ -36,8 +36,8 @@ package "schulorganisation" <<Rectangle>> {
 
   class Lehrkraft <<Aggregat-Root>> {
     + id! : LehrkraftId
-    + vorname! : String
-    + nachname! : String
+    + firstName! : String
+    + lastName! : String
     + kuerzel! : String
     + stillgelegt! : boolean
   }
@@ -77,39 +77,39 @@ package "sprechtag" <<Rectangle>> {
 
   ' Kein "belegt": Das ist die Frage, ob eine aktive Buchung existiert, und wird abgeleitet.
   ' Gespeichert ist nur die Absicht des Organizers, den Slot anzubieten.
-  enum Verfuegbarkeit {
+  enum Availability {
     VERFUEGBAR
     ENTFAELLT
   }
 
   ' STORNIERT, nicht ABGESAGT: Eine Buchung wird storniert, ein Sprechtag wird abgesagt.
-  enum Buchungsstatus {
+  enum BuchungStatus {
     ZUGESAGT
     STORNIERT
   }
 
-  ' Die Zeitstruktur (datum, zeitfenster, slotdauer, klassen) friert ab VEROEFFENTLICHT ein:
-  ' genau aus ihr sind die Termine entstanden. Titel, Ort, Hinweis und Schulkontakt nicht.
+  ' Der Rahmen (date, zeitfenster, slotdauer, klassen) friert ab VEROEFFENTLICHT ein:
+  ' genau aus ihm sind die Termine entstanden. Titel, Ort, Hinweis und Schulkontakt nicht.
   class Sprechtag <<Aggregat-Root>> {
     + id! : SprechtagId
-    + titel! : String
-    + datum! : Date
+    + title! : String
+    + date! : Date
     + zeitfenster! : Zeitfenster
     + slotdauer! : Slotdauer
     + klassen! : List<KlasseId>
-    + zugangstoken! : AccessToken
-    + ort? : String
-    + hinweis? : String
+    + accessToken! : AccessToken
+    + location? : String
+    + description? : String
     + schulkontakt! : Schulkontakt
     + status! : SprechtagStatus
     --
-    + legeZeitstrukturFest(...)
-    + beschreibeNeu(...)
-    + veroeffentliche()
-    + sageAb()
-    + schliesseAbWennVorbei(LocalDateTime) : boolean
-    + nimmVeroeffentlichungZurueck(boolean)
-    + slots() : List<Zeitraum>
+    + defineRahmen(...)
+    + changeDetails(...)
+    + veroeffentlichen()
+    + absagen()
+    + abschliessenIfPast(LocalDateTime) : boolean
+    + revertToEntwurf(boolean)
+    + slots() : List<TimeRange>
   }
 
   ' Der Huether der Kernregel: ein Slot, hoechstens eine aktive Buchung. Sie gilt genau
@@ -118,20 +118,20 @@ package "sprechtag" <<Rectangle>> {
     + id! : TerminId
     + sprechtag! : SprechtagId
     + lehrkraft! : LehrkraftId
-    + zeitraum! : Zeitraum
-    + verfuegbarkeit! : Verfuegbarkeit
+    + timeRange! : TimeRange
+    + availability! : Availability
     --
-    + buche(...) : BuchungId
-    + storniere(BuchungId)
-    + istBuchbar() : boolean
+    + buchen(...) : BuchungId
+    + stornieren(BuchungId)
+    + isBuchbar() : boolean
   }
 
   class Buchung <<innere Entity>> {
     + id! : BuchungId
-    + erstelltAm! : DateTime
-    + status! : Buchungsstatus
+    + createdAt! : DateTime
+    + status! : BuchungStatus
     + familie! : Familie
-    + ziel! : Buchungsziel
+    + buchungsziel! : Buchungsziel
     + notiz? : Notiz
   }
 
@@ -145,7 +145,7 @@ package "sprechtag" <<Rectangle>> {
   ' vergangenen Sprechtags nicht veraendern. Die Namen stehen als Text darin, nicht als
   ' Beziehung — sie kommen aus dem fremden Kontext und altern dort weiter.
   class Buchungsziel <<Value Object>> {
-    + herkunft! : LehrauftragId
+    + origin! : LehrauftragId
     + lehrkraft! : LehrkraftId
     + lehrkraftName! : String
     + lehrkraftKuerzel! : String
@@ -163,12 +163,12 @@ package "sprechtag" <<Rectangle>> {
   Sprechtag "1" <.. "0..*" Termin : SprechtagId
 
   Sprechtag ..> SprechtagStatus
-  Termin ..> Verfuegbarkeit
-  Buchung ..> Buchungsstatus
+  Termin ..> Availability
+  Buchung ..> BuchungStatus
 }
 
 ' Ueber die Kontextgrenze: nur Ids. Der Sprechtag liest die Schulorganisation ueber deren
-' port/in; die Gegenrichtung gibt es nicht (ArchitekturTest).
+' port/in; die Gegenrichtung gibt es nicht (ArchitectureTest).
 Klasse "1" <.. "0..*" Sprechtag : KlasseId
 Lehrkraft "1" <.. "0..*" Termin : LehrkraftId
 Lehrauftrag "1" <.. "0..*" Buchungsziel : LehrauftragId\n(nur Herkunftsspur)

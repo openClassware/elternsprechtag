@@ -2,7 +2,7 @@ package de.openclassware.elternsprechtag.sprechtag.application.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import de.openclassware.elternsprechtag.SprechtagKontextTestConfig;
+import de.openclassware.elternsprechtag.SprechtagContextTestConfig;
 import de.openclassware.elternsprechtag.sprechtag.AbstractServiceTest;
 import de.openclassware.elternsprechtag.sprechtag.ServiceTest;
 import de.openclassware.elternsprechtag.sprechtag.domain.Sprechtag;
@@ -13,44 +13,46 @@ import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.Import;
 
 /**
- * Der tägliche Abschluss-Lauf (Issue #124) gegen eine echte Datenbank: Kandidaten kommen aus dem
- * Query-Port, entschieden wird am {@code Sprechtag}-Aggregat. Die Grenzfälle der Regel — Endzeit
- * am selben Tag, Endzustände — stehen ohne Spring in {@code SprechtagTest}.
+ * The daily Abschluss run (Issue #124) against a real database: candidates come from the query
+ * port, the decision is made at the {@code Sprechtag} aggregate. The edge cases of the rule — end
+ * time on the same day, final states — stand without Spring in {@code SprechtagTest}.
  */
 @ServiceTest
-@Import(SprechtagKontextTestConfig.class)
+@Import(SprechtagContextTestConfig.class)
 class AbschliessenTest extends AbstractServiceTest {
 
-  private Sprechtag sprechtag(LocalDate datum, SprechtagStatus status) {
+  private Sprechtag sprechtag(LocalDate date, SprechtagStatus status) {
     return persistSprechtag(
         "Frühling",
-        datum,
+        date,
         LocalTime.of(14, 0),
         LocalTime.of(15, 0),
         15,
         status,
-        persistKlasse("5a-" + datum + "-" + status));
+        persistKlasse("5a-" + date + "-" + status));
   }
 
   @Test
-  void schliesseVorbeiAb_schliesstDenVergangenenSprechtagAbUndZaehltIhn() {
-    Sprechtag gestern = sprechtag(LocalDate.now().minusDays(1), SprechtagStatus.VEROEFFENTLICHT);
+  void abschliessenAllPast_setsThePastSprechtagAbgeschlossenAndCountsIt() {
+    Sprechtag yesterday = sprechtag(LocalDate.now().minusDays(1), SprechtagStatus.VEROEFFENTLICHT);
 
-    int anzahl = abschliessen.schliesseVorbeiAb();
+    int count = abschliessen.abschliessenAllPast();
 
-    assertThat(anzahl).isEqualTo(1);
-    assertThat(ladeSprechtag(gestern.id().wert()).status()).isEqualTo(SprechtagStatus.ABGESCHLOSSEN);
+    assertThat(count).isEqualTo(1);
+    assertThat(loadSprechtag(yesterday.id().value()).status())
+        .isEqualTo(SprechtagStatus.ABGESCHLOSSEN);
   }
 
   @Test
-  void schliesseVorbeiAb_laesstKuenftigeUndAbgesagteSprechtageStehen() {
-    Sprechtag morgen = sprechtag(LocalDate.now().plusDays(1), SprechtagStatus.VEROEFFENTLICHT);
+  void abschliessenAllPast_leavesFutureAndAbgesagteSprechtageUntouched() {
+    Sprechtag tomorrow = sprechtag(LocalDate.now().plusDays(1), SprechtagStatus.VEROEFFENTLICHT);
     Sprechtag abgesagt = sprechtag(LocalDate.now().minusDays(1), SprechtagStatus.ABGESAGT);
 
-    int anzahl = abschliessen.schliesseVorbeiAb();
+    int count = abschliessen.abschliessenAllPast();
 
-    assertThat(anzahl).isZero();
-    assertThat(ladeSprechtag(morgen.id().wert()).status()).isEqualTo(SprechtagStatus.VEROEFFENTLICHT);
-    assertThat(ladeSprechtag(abgesagt.id().wert()).status()).isEqualTo(SprechtagStatus.ABGESAGT);
+    assertThat(count).isZero();
+    assertThat(loadSprechtag(tomorrow.id().value()).status())
+        .isEqualTo(SprechtagStatus.VEROEFFENTLICHT);
+    assertThat(loadSprechtag(abgesagt.id().value()).status()).isEqualTo(SprechtagStatus.ABGESAGT);
   }
 }

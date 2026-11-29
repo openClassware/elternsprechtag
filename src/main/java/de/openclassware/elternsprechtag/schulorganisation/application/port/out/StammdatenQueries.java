@@ -1,0 +1,54 @@
+package de.openclassware.elternsprechtag.schulorganisation.application.port.out;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * The read path into the database: handwritten SQL over the Stammdaten tables, past the aggregates
+ * (ADR 0003/0004).
+ *
+ * <p>Loading four aggregates individually to show one Lehrauftrag with names would be four queries
+ * for one line of text. The price of this second way is that the read models may be outdated —
+ * without consequences here: whoever makes a Buchung based on them checks again at the Termin
+ * aggregate when writing anyway, and the Buchungsziel is frozen in the same moment.
+ */
+public interface StammdatenQueries {
+
+  /**
+   * The active Lehraufträge of a Klasse, ascending by Fach name. Unknown or stillgelegte Klasse:
+   * empty list.
+   */
+  List<LehrauftragData> lehrauftraegeByKlasse(UUID klasseId);
+
+  /**
+   * A single Lehrauftrag, <b>even if it is stillgelegt</b>. A Buchung refers to it, and a Buchung
+   * must stay readable after the Lehrauftrag has been taken off the offer.
+   */
+  Optional<LehrauftragData> lehrauftrag(UUID lehrauftragId);
+
+  /** The active Klassen, ascending by name. */
+  List<KlasseData> activeKlassen();
+
+  /**
+   * All Klassen, <b>including stillgelegte</b>, ascending by name — to resolve the name of a Klasse
+   * that takes part in an existing Sprechtag. A stillgelegte Klasse is no longer selectable, but a
+   * Sprechtag that has already invited it must be able to go on naming it.
+   */
+  List<KlasseData> allKlassen();
+
+  /**
+   * A Lehrauftrag, flat and without an object graph — the way a foreign context needs it. First
+   * name and last name are kept apart because the Auswertung sorts by last name.
+   */
+  record LehrauftragData(
+      UUID id,
+      UUID lehrkraftId,
+      String kuerzel,
+      String firstName,
+      String lastName,
+      String klasse,
+      String fach) {}
+
+  record KlasseData(UUID id, String name) {}
+}

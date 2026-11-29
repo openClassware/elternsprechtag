@@ -10,11 +10,11 @@ import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.router.Route;
 import de.openclassware.elternsprechtag.security.Roles;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Sprechtagsuebersicht.SprechtagZeile;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewSprechtagOverview.SprechtagRow;
 import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagStatus;
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.Breadcrumb;
-import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.CancelSprechtagDialog;
-import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.DeleteSprechtagDialog;
+import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.SprechtagAbsagenDialog;
+import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.SprechtagLoeschenDialog;
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.ShareLinkDialog;
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.SprechtagFilterBar;
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.SprechtagTable;
@@ -35,7 +35,7 @@ public class ManageSprechtagView extends Div {
   private final TextField search;
   private final Div filterRow;
 
-  private List<SprechtagZeile> sprechtage;
+  private List<SprechtagRow> sprechtage;
   private SprechtagFilterBar filterBar;
   private SprechtagStatus statusFilter;
 
@@ -45,7 +45,7 @@ public class ManageSprechtagView extends Div {
     addClassName("manage-sprechtag-view");
     this.table =
         new SprechtagTable(
-            sprechtage, this::onStatusChange, this::onDuplicate, this::onShare, this::onDelete);
+            sprechtage, this::onStatusChange, this::onDuplicate, this::onShare, this::onLoeschen);
     this.search = createSearch();
     this.filterBar = new SprechtagFilterBar(sprechtage, statusFilter, this::onStatusSelected);
     this.filterRow = createFilterRow();
@@ -55,7 +55,7 @@ public class ManageSprechtagView extends Div {
   private Breadcrumb createBreadcrumb() {
     Breadcrumb breadcrumb = new Breadcrumb();
     breadcrumb.addClassName("manage-sprechtag-view__breadcrumb");
-    breadcrumb.addLink(getTranslation("breadcrumb.uebersicht"), OrganizerView.class);
+    breadcrumb.addLink(getTranslation("breadcrumb.overview"), OrganizerView.class);
     breadcrumb.addCurrent(getTranslation("manage-sprechtag.header.title"));
     return breadcrumb;
   }
@@ -99,40 +99,40 @@ public class ManageSprechtagView extends Div {
     applyFilters();
   }
 
-  private void onStatusChange(SprechtagZeile sprechtag, SprechtagStatus newStatus) {
+  private void onStatusChange(SprechtagRow sprechtag, SprechtagStatus newStatus) {
     if (newStatus == SprechtagStatus.ABGESAGT) {
-      long betroffene = presenter.zaehleBetroffeneKinder(sprechtag.id());
-      new CancelSprechtagDialog(
-              sprechtag.titel(), betroffene, () -> applyStatusChange(sprechtag, newStatus))
+      long affectedEmpfaenger = presenter.countAffectedEmpfaenger(sprechtag.id());
+      new SprechtagAbsagenDialog(
+              sprechtag.title(), affectedEmpfaenger, () -> applyStatusChange(sprechtag, newStatus))
           .open();
       return;
     }
     applyStatusChange(sprechtag, newStatus);
   }
 
-  private void applyStatusChange(SprechtagZeile sprechtag, SprechtagStatus newStatus) {
+  private void applyStatusChange(SprechtagRow sprechtag, SprechtagStatus newStatus) {
     presenter
-        .wechsleStatus(sprechtag.id(), newStatus)
-        .forEach(meldung -> SprechtagMeldungen.zeige(this, meldung));
+        .changeStatus(sprechtag.id(), newStatus)
+        .forEach(message -> SprechtagMessages.show(this, message));
     reload();
   }
 
-  private void onDuplicate(SprechtagZeile sprechtag) {
+  private void onDuplicate(SprechtagRow sprechtag) {
     UUID copyId = presenter.duplicate(sprechtag.id());
     getUI().ifPresent(ui -> ui.navigate(EditSprechtagView.ROUTE + "/" + copyId));
   }
 
-  private void onDelete(SprechtagZeile sprechtag) {
-    new DeleteSprechtagDialog(sprechtag.titel(), () -> applyDelete(sprechtag)).open();
+  private void onLoeschen(SprechtagRow sprechtag) {
+    new SprechtagLoeschenDialog(sprechtag.title(), () -> applyLoeschen(sprechtag)).open();
   }
 
-  private void applyDelete(SprechtagZeile sprechtag) {
-    presenter.loesche(sprechtag.id()).forEach(meldung -> SprechtagMeldungen.zeige(this, meldung));
+  private void applyLoeschen(SprechtagRow sprechtag) {
+    presenter.loeschen(sprechtag.id()).forEach(message -> SprechtagMessages.show(this, message));
     reload();
   }
 
-  private void onShare(SprechtagZeile sprechtag) {
-    new ShareLinkDialog(presenter.elternlink(sprechtag.accessToken())).open();
+  private void onShare(SprechtagRow sprechtag) {
+    new ShareLinkDialog(presenter.zugangsLink(sprechtag.accessToken())).open();
   }
 
   private void reload() {

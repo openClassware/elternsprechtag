@@ -8,8 +8,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
- * Der zweite Weg über die Kontextgrenze, neben {@link LehrauftraegeAdapter}: die Klassen der
- * Schulorganisation, gelesen über deren {@code port/in}.
+ * The second way across the context boundary, next to {@link LehrauftraegeAdapter}: the Klassen of
+ * the Schulorganisation, read through its {@code port/in}.
  */
 @RequiredArgsConstructor
 @Component
@@ -18,16 +18,16 @@ class KlassenAdapter implements Klassen {
   private final Stammdaten stammdaten;
 
   @Override
-  public List<KlasseDaten> waehlbare() {
-    return zuDaten(stammdaten.waehlbareKlassen());
+  public List<KlasseData> selectable() {
+    return toData(stammdaten.selectableKlassen());
   }
 
   @Override
-  public List<KlasseDaten> alle() {
-    return zuDaten(stammdaten.alleKlassen());
+  public List<KlasseData> all() {
+    return toData(stammdaten.allKlassen());
   }
 
-  private static List<KlasseDaten> zuDaten(List<KlasseOption> optionen) {
-    return optionen.stream().map(option -> new KlasseDaten(option.id(), option.name())).toList();
+  private static List<KlasseData> toData(List<KlasseOption> options) {
+    return options.stream().map(option -> new KlasseData(option.id(), option.name())).toList();
   }
 }

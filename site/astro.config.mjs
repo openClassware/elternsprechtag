@@ -3,22 +3,22 @@ import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import starlightLinksValidator from 'starlight-links-validator';
 import { satteri } from '@astrojs/markdown-satteri';
-import { vorlagenPruefung, vorlagenPruefungMarkdown } from './src/vorlage/pruefung.mjs';
+import { templateCheck, templateCheckMarkdown } from './src/template/check.mjs';
 
-// Ohne Basis-Pfad: die Site liegt auf eigener Subdomain.
+// Without base path: the site lies on a subdomain of its own.
 export default defineConfig({
 	site: 'https://docs.openclassware.de',
-	// Die Vorlage der Fallseiten und die Alt-Texte der ganzen Site als Build-Prüfung: Ein Verstoß
-	// lässt den Build scheitern. Starlight hängt seine eigenen Plugins an denselben Prozessor an.
+	// The template of the use case pages and the alt texts of the whole site as a build check: a
+	// violation makes the build fail. Starlight attaches its own plugins to the same processor.
 	markdown: {
-		processor: satteri({ mdastPlugins: [vorlagenPruefung()] }),
+		processor: satteri({ mdastPlugins: [templateCheck()] }),
 	},
 	integrations: [
 		starlight({
 			title: 'Elternsprechtag',
-			// Nur eine Sprache, als Root-Locale: keine /de/-Präfixe in den URLs. `lang` steht als
-			// <html lang="de"> in jeder Seite, daraus wählt Pagefind die deutsche Stammformbildung
-			// („Lehrkräfte“ trifft *Lehrkraft*).
+			// Only one language, as root locale: no /de/ prefixes in the URLs. `lang` stands as
+			// <html lang="de"> in every page, from that Pagefind selects the German stemming
+			// ("Lehrkräfte" matches *Lehrkraft*).
 			defaultLocale: 'root',
 			locales: {
 				root: { label: 'Deutsch', lang: 'de' },
@@ -30,8 +30,8 @@ export default defineConfig({
 				PageTitle: './src/components/PageTitle.astro',
 				Footer: './src/components/Footer.astro',
 			},
-			// Die fünf Bereiche nach Dokumentart, in fester Reihenfolge. Seiten eines Bereichs
-			// kommen von selbst hinzu, sobald sie in seinem Verzeichnis liegen.
+			// The five areas by kind of document, in fixed order. Pages of an area are added by
+			// themselves as soon as they lie in its directory.
 			sidebar: [
 				{ label: 'Einstieg', items: [{ autogenerate: { directory: 'einstieg' } }] },
 				{ label: 'Anwendungsfälle', items: [{ autogenerate: { directory: 'anwendungsfaelle' } }] },
@@ -39,9 +39,9 @@ export default defineConfig({
 				{ label: 'Datenschutz', items: [{ autogenerate: { directory: 'datenschutz' } }] },
 				{ label: 'Referenz', items: [{ autogenerate: { directory: 'referenz' } }] },
 			],
-			// Ein toter interner Link lässt den Build scheitern, lokal wie in CI.
+			// A dead internal link makes the build fail, locally as in CI.
 			plugins: [starlightLinksValidator()],
 		}),
-		vorlagenPruefungMarkdown(),
+		templateCheckMarkdown(),
 	],
 });

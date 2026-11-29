@@ -4,11 +4,11 @@ import de.openclassware.elternsprechtag.sprechtag.application.port.in.Stornieren
 import de.openclassware.elternsprechtag.sprechtag.application.port.out.Sprechtage;
 import de.openclassware.elternsprechtag.sprechtag.application.port.out.Termine;
 import de.openclassware.elternsprechtag.sprechtag.domain.Buchung;
-import de.openclassware.elternsprechtag.sprechtag.domain.BuchungBereitsStorniertException;
+import de.openclassware.elternsprechtag.sprechtag.domain.BuchungAlreadyStorniertException;
 import de.openclassware.elternsprechtag.sprechtag.domain.BuchungId;
-import de.openclassware.elternsprechtag.sprechtag.domain.BuchungNichtGefundenException;
+import de.openclassware.elternsprechtag.sprechtag.domain.BuchungNotFoundException;
 import de.openclassware.elternsprechtag.sprechtag.domain.Sprechtag;
-import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagNichtVeroeffentlichtException;
+import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagNotVeroeffentlichtException;
 import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagStatus;
 import de.openclassware.elternsprechtag.sprechtag.domain.Termin;
 import java.time.LocalDateTime;
@@ -20,20 +20,20 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Nimmt eine Buchung zurück — die Gegenbewegung zum Buchen und der Weg, auf dem im Abdeckungs-Maßstab
- * mehrere Fälle ruhen: Eltern-Storno per Anruf, Dubletten, Tippfehler in der Adresse, Löschverlangen
- * vor dem Sprechtag. Für Letzteres fallen mit {@code angabenEntfernen} die Angaben der Familie im
- * selben Zug, am selben Termin (Issue #129).
+ * Takes a Buchung back — the counter-movement to the Buchen and the way on which several cases of
+ * the coverage benchmark rest: Storno for Eltern by call, duplicates, typing errors in the address,
+ * deletion requests before the Sprechtag. For the latter, {@code angabenEntfernen} drops the
+ * Angaben of the Familie in the same go, at the same Termin (Issue #129).
  *
- * <p>Der Vorgang <b>verschickt nichts</b>. Das Aggregat meldet zwar {@code BuchungStorniert}; die
- * Meldung wird hier abgeholt und verworfen, statt sie über den Ereignis-Port zu veröffentlichen. Die
- * Entscheidung steht in {@link Stornieren} und ist Teil des Vertrags — eine Storno-Mail wäre der
- * dritte Zweck der Eltern-Adresse und bräuchte einen eigenen ADR (ADR 0002).
+ * <p>The operation <b>sends nothing</b>. The aggregate does raise {@code BuchungStorniert}; it is
+ * pulled here and discarded instead of being published through the domain event port. The decision
+ * stands in {@link Stornieren} and is part of the contract — a Storno mail would be the third
+ * purpose of the address of the Eltern and would need an ADR of its own (ADR 0002).
  *
- * <p>Drei Vorbedingungen, jede mit eigener Ausnahme: Die Buchung existiert, sie ist die
- * <em>aktive</em> Buchung ihres Termins, und ihr Sprechtag ist veröffentlicht. Die letzte gehört
- * hierher und nicht bloß in die Oberfläche — die Auswertungs-Route ist per URL für jeden
- * Sprechtag-Status erreichbar.
+ * <p>Three preconditions, each with its own exception: the Buchung exists, it is the
+ * <em>active</em> Buchung of its Termin, and its Sprechtag is veröffentlicht. The last one belongs
+ * here and not merely in the user interface — the Auswertung route is reachable by URL for every
+ * Sprechtag status.
  */
 @RequiredArgsConstructor
 @Service
@@ -41,62 +41,62 @@ class StornierenService implements Stornieren {
 
   private final Termine termine;
   private final Sprechtage sprechtage;
-  private final Pseudonymgeber pseudonymgeber;
+  private final PseudonymProvider pseudonymProvider;
 
   @Override
   @Transactional
-  public void storniere(UUID buchungId, boolean angabenEntfernen) {
-    BuchungId id = BuchungId.von(buchungId);
+  public void stornieren(UUID buchungId, boolean angabenEntfernen) {
+    BuchungId id = BuchungId.of(buchungId);
     Termin termin =
         termine
-            .ladeZuBuchung(id)
+            .loadByBuchung(id)
             .orElseThrow(
-                () -> new BuchungNichtGefundenException("Buchung nicht gefunden: " + buchungId));
+                () -> new BuchungNotFoundException("Buchung not found: " + buchungId));
 
-    // Der Sprechtag wird nur gelesen, verändert wird allein der Termin — die Regel „eine
-    // Transaktion, ein Aggregat" bleibt gewahrt.
+    // The Sprechtag is only read, only the Termin is changed — the rule "one transaction, one
+    // aggregate" is upheld.
     Sprechtag sprechtag =
         sprechtage
-            .lade(termin.sprechtag())
+            .load(termin.sprechtag())
             .orElseThrow(
                 () ->
                     new IllegalStateException(
-                        "Termin ohne Sprechtag: " + termin.id().wert()));
+                        "Termin without a Sprechtag: " + termin.id().value()));
     if (sprechtag.status() != SprechtagStatus.VEROEFFENTLICHT) {
-      throw new SprechtagNichtVeroeffentlichtException(
-          "Storno nur an einem veröffentlichten Sprechtag, nicht bei " + sprechtag.status());
+      throw new SprechtagNotVeroeffentlichtException(
+          "Storno only at a veröffentlichter Sprechtag, not at " + sprechtag.status());
     }
 
-    // Das Aggregat storniert idempotent — es hat keinen Grund, sich über einen zweiten Aufruf zu
-    // beschweren. Hier gibt es einen: Nach dem Storno kann eine andere Familie den Slot gebucht
-    // haben, und ein zweiter Klick aus einem alten Browser-Tab soll das nicht stillschweigend
-    // übergehen. Storniert wird deshalb nur, was gerade die aktive Buchung ist.
-    Optional<Buchung> aktive = termin.aktiveBuchung();
-    if (aktive.isEmpty() || !aktive.get().id().equals(id)) {
-      throw new BuchungBereitsStorniertException(
-          "Buchung ist nicht die aktive Buchung ihres Termins: " + buchungId);
+    // The aggregate's stornieren is idempotent — it has no reason to complain about a second call.
+    // Here there is one: after the Storno another Familie may hold a Buchung of the Slot, and a
+    // second click from an old browser tab should not silently pass over that. Therefore only what
+    // is the active Buchung right now is storniert.
+    Optional<Buchung> active = termin.activeBuchung();
+    if (active.isEmpty() || !active.get().id().equals(id)) {
+      throw new BuchungAlreadyStorniertException(
+          "Buchung is not the active Buchung of its Termin: " + buchungId);
     }
 
-    termin.storniere(id);
+    termin.stornieren(id);
     if (angabenEntfernen) {
-      // Dasselbe Aggregat, dieselbe Transaktion: storniert ohne entfernte Angaben gibt es nicht als
-      // Zwischenstand, wenn die Familie die Löschung verlangt hat (Issue #129).
-      termin.entferneAngaben(id, pseudonymgeber.neuerLauf(), LocalDateTime.now(), true);
+      // The same aggregate, the same transaction: storniert without entfernte Angaben does not
+      // exist as an intermediate state if the Familie demanded the deletion (Issue #129).
+      termin.angabenEntfernen(id, pseudonymProvider.newRun(), LocalDateTime.now(), true);
     }
     try {
-      // Sofort speichern, nach dem Muster aus dem Buchen: Ein Versionskonflikt soll hier auftreten
-      // und nicht erst beim Commit, wo ihn kein catch mehr übersetzen könnte.
-      termine.speichere(termin);
-    } catch (OptimisticLockingFailureException konflikt) {
-      // Zwei Organizer-Tabs haben dieselbe Zeile gleichzeitig storniert — fachlich derselbe Fall
-      // wie der zweite Klick oben, nur eine Spur später bemerkt. Ohne diese Übersetzung stünde der
-      // Organizer vor Vaadins Fehlerseite statt vor einer Begründung.
-      throw new BuchungBereitsStorniertException(
-          "Buchung wurde soeben von anderer Stelle verändert: " + buchungId);
+      // Save immediately, following the pattern from the Buchen: a version conflict should occur
+      // here and not only on commit, where no catch could translate it any more.
+      termine.save(termin);
+    } catch (OptimisticLockingFailureException conflict) {
+      // Two Organizer tabs called stornieren on the same row at the same time — to the domain the
+      // same case as the second click above, only noticed a little later. Without this translation
+      // the Organizer would face Vaadin's error page instead of a reason.
+      throw new BuchungAlreadyStorniertException(
+          "Buchung has just been changed from elsewhere: " + buchungId);
     }
-    // Abgeholt und verworfen: Das Storno benachrichtigt niemanden. Ohne dieses Abholen bliebe die
-    // Meldung im Puffer eines Aggregats liegen, das ohnehin verbraucht ist — die Zeile steht hier,
-    // damit die Absicht sichtbar ist und nicht wie ein Versehen aussieht.
-    termin.ereignisseAbholen();
+    // Pulled and discarded: the Storno notifies nobody. Without pulling here, what was raised would
+    // stay in the buffer of an aggregate that is used up anyway — the line stands here so that the
+    // intention is visible and does not look like an oversight.
+    termin.pullDomainEvents();
   }
 }

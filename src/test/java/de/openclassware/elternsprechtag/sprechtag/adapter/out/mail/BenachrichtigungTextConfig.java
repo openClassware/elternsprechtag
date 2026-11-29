@@ -10,11 +10,11 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 
 /**
- * Stellt den Service-Tests die Bausteine bereit, aus denen {@link AbsageBenachrichtigungService}
- * Betreff und Text formuliert: den echten {@link DefaultI18NProvider} auf
- * {@code vaadin-i18n/translations.properties} und die {@link ElternsprechtagProperties} aus
- * {@code application.properties}. Bewusst nicht {@link BenachrichtigungConfig} importiert — die
- * brächte zusätzlich einen echten Sender-Bean mit, wo die Tests die Attrappe wollen.
+ * Provides the service tests with the building blocks from which {@link
+ * AbsageBenachrichtigungService} words subject and text: the real {@link DefaultI18NProvider} on
+ * {@code vaadin-i18n/translations.properties} and the {@link ElternsprechtagProperties} from {@code
+ * application.properties}. Deliberately {@link BenachrichtigungConfig} is not imported — it would
+ * additionally bring along a real sender bean where the tests want the fake.
  */
 @TestConfiguration
 @EnableConfigurationProperties(ElternsprechtagProperties.class)

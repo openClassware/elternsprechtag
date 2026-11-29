@@ -1,12 +1,12 @@
 package de.openclassware.elternsprechtag.sprechtag;
 
 import de.openclassware.elternsprechtag.sprechtag.application.port.out.Benachrichtigungen;
-import de.openclassware.elternsprechtag.sprechtag.application.port.out.BuchungsAnsichten;
-import de.openclassware.elternsprechtag.sprechtag.application.port.out.BuchungsAnsichten.BelegZeile;
-import de.openclassware.elternsprechtag.sprechtag.domain.Anlass;
+import de.openclassware.elternsprechtag.sprechtag.application.port.out.BuchungQueries;
+import de.openclassware.elternsprechtag.sprechtag.application.port.out.BuchungQueries.ReceiptRow;
 import de.openclassware.elternsprechtag.sprechtag.domain.BuchungId;
+import de.openclassware.elternsprechtag.sprechtag.domain.Reason;
 import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagId;
-import de.openclassware.elternsprechtag.sprechtag.domain.Zustellergebnis;
+import de.openclassware.elternsprechtag.sprechtag.domain.ZustellungResult;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -15,68 +15,68 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Test-Attrappe des {@link Benachrichtigungen}-Ports für die Use-Case-Tests: bündelt wie der echte
- * Versand je Adresse und Kind zu einer Nachricht (ADR 0007), verschickt aber nichts. Eine Adresse in
- * {@link #scheitertFuer} meldet {@link Zustellergebnis#FEHLGESCHLAGEN}, jede andere
- * {@link Zustellergebnis#ABGESCHICKT}.
+ * Test double of the {@link Benachrichtigungen} port for the use case tests: like the real dispatch
+ * it bundles per address and Schüler into one message (ADR 0007), but sends nothing. An address in
+ * {@link #failsFor} reports {@link ZustellungResult#FEHLGESCHLAGEN}, every other {@link
+ * ZustellungResult#ABGESCHICKT}.
  *
- * <p>Formulierung und Text prüfen die Versand-Tests unter {@code adapter.out.mail} gegen den echten
- * Adapter; hier geht es nur darum, was der Use Case aus dem Ergebnis macht.
+ * <p>Wording and text are checked by the dispatch tests under {@code adapter.out.mail} against the
+ * real adapter; here it is only about what the use case makes of the result.
  */
 public class FakeBenachrichtigungen implements Benachrichtigungen {
 
-  public final Set<String> scheitertFuer = new HashSet<>();
+  public final Set<String> failsFor = new HashSet<>();
 
-  private final BuchungsAnsichten buchungsAnsichten;
+  private final BuchungQueries buchungQueries;
 
   private record Empfaenger(String elternEmail, String schuelerName, String klasse) {}
 
-  public FakeBenachrichtigungen(BuchungsAnsichten buchungsAnsichten) {
-    this.buchungsAnsichten = buchungsAnsichten;
+  public FakeBenachrichtigungen(BuchungQueries buchungQueries) {
+    this.buchungQueries = buchungQueries;
   }
 
   public void reset() {
-    scheitertFuer.clear();
+    failsFor.clear();
   }
 
   @Override
-  public List<Versand> bestaetige(List<BuchungId> buchungen, Anlass anlass) {
-    return jeEmpfaenger(buchungsAnsichten.belege(buchungen));
+  public List<Dispatch> sendBuchungsbestaetigung(List<BuchungId> buchungen, Reason reason) {
+    return byEmpfaenger(buchungQueries.receipts(buchungen));
   }
 
   @Override
-  public List<Versand> erinnere(List<BuchungId> buchungen) {
-    return jeEmpfaenger(buchungsAnsichten.belege(buchungen));
+  public List<Dispatch> sendErinnerung(List<BuchungId> buchungen) {
+    return byEmpfaenger(buchungQueries.receipts(buchungen));
   }
 
   @Override
-  public List<Versand> sageAb(SprechtagId sprechtag) {
-    return jeEmpfaenger(buchungsAnsichten.aktiveBelege(sprechtag));
+  public List<Dispatch> sendAbsage(SprechtagId sprechtag) {
+    return byEmpfaenger(buchungQueries.activeReceipts(sprechtag));
   }
 
   @Override
-  public List<Versand> meldeAusfall(List<BuchungId> buchungen, boolean nachbuchbar) {
-    return jeEmpfaenger(buchungsAnsichten.belege(buchungen));
+  public List<Dispatch> sendAusfall(List<BuchungId> buchungen, boolean nachbuchbar) {
+    return byEmpfaenger(buchungQueries.receipts(buchungen));
   }
 
-  private List<Versand> jeEmpfaenger(List<BelegZeile> zeilen) {
-    Map<Empfaenger, List<BuchungId>> gruppen = new LinkedHashMap<>();
-    for (BelegZeile zeile : zeilen) {
-      gruppen
+  private List<Dispatch> byEmpfaenger(List<ReceiptRow> rows) {
+    Map<Empfaenger, List<BuchungId>> groups = new LinkedHashMap<>();
+    for (ReceiptRow row : rows) {
+      groups
           .computeIfAbsent(
-              new Empfaenger(zeile.elternEmail(), zeile.schuelerName(), zeile.klasse()),
+              new Empfaenger(row.elternEmail(), row.schuelerName(), row.klasse()),
               k -> new ArrayList<>())
-          .add(zeile.buchung());
+          .add(row.buchung());
     }
-    List<Versand> versand = new ArrayList<>();
-    gruppen.forEach(
+    List<Dispatch> dispatches = new ArrayList<>();
+    groups.forEach(
         (empfaenger, ids) ->
-            versand.add(
-                new Versand(
+            dispatches.add(
+                new Dispatch(
                     ids,
-                    scheitertFuer.contains(empfaenger.elternEmail())
-                        ? Zustellergebnis.FEHLGESCHLAGEN
-                        : Zustellergebnis.ABGESCHICKT)));
-    return versand;
+                    failsFor.contains(empfaenger.elternEmail())
+                        ? ZustellungResult.FEHLGESCHLAGEN
+                        : ZustellungResult.ABGESCHICKT)));
+    return dispatches;
   }
 }

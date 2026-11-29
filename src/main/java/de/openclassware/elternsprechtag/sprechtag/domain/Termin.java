@@ -7,33 +7,34 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * Ein Slot einer Lehrkraft an einem Sprechtag — Aggregat-Wurzel über ihre {@link Buchung}en.
+ * A Slot of a Lehrkraft at a Sprechtag — aggregate root over its {@link Buchung}en.
  *
- * <p>Der Schnitt folgt der Invariante, nicht dem Lebenszyklus: <b>ein Slot, höchstens eine aktive
- * Buchung</b> liegt damit innerhalb einer Konsistenzgrenze und hat in diesem Objekt seinen Hüter.
- * Der Termin liegt bewusst <em>nicht</em> im Sprechtag, obwohl er daraus entsteht — ein Lock über
- * alle rund 600 Termine eines Sprechtags würde jede buchende Familie serialisieren (ADR 0003).
+ * <p>The cut follows the invariant, not the lifecycle: <b>one Slot, at most one active Buchung</b>
+ * thereby lies within one consistency boundary and has its guardian in this object. The Termin
+ * deliberately does <em>not</em> lie in the Sprechtag although it comes into being from it — a lock
+ * over all roughly 600 Termine of a Sprechtag would serialize every Familie making a Buchung (ADR
+ * 0003).
  *
- * <p>Es gibt keinen gespeicherten Zustand „belegt": Das ist die Frage, ob eine aktive Buchung
- * existiert, und wird abgeleitet. Gespeichert ist nur die {@link Verfuegbarkeit} — die Absicht des
- * Organizers, diesen Slot anzubieten oder nicht.
+ * <p>There is no stored state "vergeben": that is the question whether an active Buchung exists,
+ * and it is derived. Only the {@link Availability} is stored — the intention of the Organizer to
+ * offer this Slot or not.
  *
- * <p>Sprechtag und Lehrkraft stehen als {@link SprechtagId} bzw. {@link LehrkraftId} darin; es gibt
- * keine Objektnavigation über eine Aggregat-Grenze.
+ * <p>Sprechtag and Lehrkraft stand in it as {@link SprechtagId} and {@link LehrkraftId}; there is
+ * no object navigation across an aggregate boundary.
  */
 public final class Termin extends AggregateRoot {
 
   private final TerminId id;
   private final SprechtagId sprechtag;
   private final LehrkraftId lehrkraft;
-  private final Zeitraum zeitraum;
+  private final TimeRange timeRange;
   private final List<Buchung> buchungen;
-  private Verfuegbarkeit verfuegbarkeit;
+  private Availability availability;
 
   /**
-   * Der Stand des optimistischen Sperrens am Root, wie er geladen wurde. {@code 0} heißt „noch nie
-   * gespeichert". Das Aggregat zählt nicht selbst hoch — das tut der Persistenz-Adapter; hier steht
-   * der Wert nur, damit er beim Speichern mitgeht (ADR 0004, ADR 0005).
+   * The state of the optimistic locking at the root as it was loaded. {@code 0} means "never saved
+   * yet". The aggregate does not count up itself — the persistence adapter does that; the value
+   * only stands here so that it goes along when saving (ADR 0004, ADR 0005).
    */
   private final long version;
 
@@ -41,213 +42,224 @@ public final class Termin extends AggregateRoot {
       TerminId id,
       SprechtagId sprechtag,
       LehrkraftId lehrkraft,
-      Zeitraum zeitraum,
-      Verfuegbarkeit verfuegbarkeit,
+      TimeRange timeRange,
+      Availability availability,
       long version,
       List<Buchung> buchungen) {
     this.id = Objects.requireNonNull(id, "id");
     this.sprechtag = Objects.requireNonNull(sprechtag, "sprechtag");
     this.lehrkraft = Objects.requireNonNull(lehrkraft, "lehrkraft");
-    this.zeitraum = Objects.requireNonNull(zeitraum, "zeitraum");
-    this.verfuegbarkeit = Objects.requireNonNull(verfuegbarkeit, "verfuegbarkeit");
+    this.timeRange = Objects.requireNonNull(timeRange, "timeRange");
+    this.availability = Objects.requireNonNull(availability, "availability");
     this.version = version;
     this.buchungen = new ArrayList<>(buchungen);
   }
 
-  /** Ein frisch materialisierter, angebotener Slot ohne Buchung. */
-  public static Termin neu(SprechtagId sprechtag, LehrkraftId lehrkraft, Zeitraum zeitraum) {
+  /** A freshly created, offered Slot without a Buchung. */
+  public static Termin create(SprechtagId sprechtag, LehrkraftId lehrkraft, TimeRange timeRange) {
     return new Termin(
-        TerminId.neu(), sprechtag, lehrkraft, zeitraum, Verfuegbarkeit.VERFUEGBAR, 0L, List.of());
+        TerminId.generate(),
+        sprechtag,
+        lehrkraft,
+        timeRange,
+        Availability.VERFUEGBAR,
+        0L,
+        List.of());
   }
 
   /**
-   * Setzt einen gespeicherten Termin unverändert wieder zusammen — für den Persistenz-Adapter.
-   * Prüft keine Invarianten und meldet kein Ereignis.
+   * Puts a stored Termin back together unchanged — for the persistence adapter. Checks no
+   * invariants and raises no domain event.
    */
-  public static Termin rekonstruiere(
+  public static Termin reconstitute(
       TerminId id,
       SprechtagId sprechtag,
       LehrkraftId lehrkraft,
-      Zeitraum zeitraum,
-      Verfuegbarkeit verfuegbarkeit,
+      TimeRange timeRange,
+      Availability availability,
       long version,
       List<Buchung> buchungen) {
-    return new Termin(id, sprechtag, lehrkraft, zeitraum, verfuegbarkeit, version, buchungen);
+    return new Termin(id, sprechtag, lehrkraft, timeRange, availability, version, buchungen);
   }
 
   /**
-   * Sagt diesen Slot der Familie zu und meldet {@link BuchungAngelegt}.
+   * Promises this Slot to the Familie and raises {@link BuchungCreated}.
    *
-   * <p>Hier liegt die Kernregel: Ein Slot mit aktiver Buchung ist vergeben
-   * ({@link TerminBelegtException}), ein entfallender Slot wird nicht gebucht
-   * ({@link TerminEntfaelltException}), und das Ziel muss dieselbe Lehrkraft nennen wie der Termin
-   * ({@link FremdeLehrkraftException}). Geprüft wird beim Schreiben, nicht beim Anzeigen — zwischen
-   * „frei" in der Ansicht und dem Submit liegt beliebig viel Zeit.
+   * <p>Here lies the core rule: a Slot with an active Buchung is vergeben ({@link
+   * TerminVergebenException}), an entfallender Slot is not gebucht ({@link
+   * TerminEntfallenException}), and the Buchungsziel must name the same Lehrkraft as the Termin
+   * ({@link ForeignLehrkraftException}). The check happens when writing, not when displaying —
+   * between "frei" in the view and the submit lies any amount of time.
    *
-   * <p>Eine stornierte Buchung bleibt liegen und gibt den Slot frei; über die Zeit trägt ein Termin
-   * deshalb mehrere Buchungen, aber höchstens eine aktive.
+   * <p>A stornierte Buchung stays and releases the Slot; over time a Termin therefore carries
+   * several Buchungen, but at most one active one.
    *
-   * @param notiz darf {@code null} sein
-   * @return die Id der neuen Buchung — sie steht sofort fest, weil die Domäne ihre Ids selbst
-   *     vergibt
+   * @param notiz may be {@code null}
+   * @return the id of the new Buchung — it is fixed immediately because the domain assigns its ids
+   *     itself
    */
-  public BuchungId buche(Familie familie, Buchungsziel ziel, Notiz notiz, LocalDateTime jetzt) {
-    Objects.requireNonNull(ziel, "ziel");
-    if (verfuegbarkeit == Verfuegbarkeit.ENTFAELLT) {
-      throw new TerminEntfaelltException("Dieser Termin entfällt: " + zeitraum.beginn());
+  public BuchungId buchen(
+      Familie familie, Buchungsziel buchungsziel, Notiz notiz, LocalDateTime now) {
+    Objects.requireNonNull(buchungsziel, "buchungsziel");
+    if (availability == Availability.ENTFAELLT) {
+      throw new TerminEntfallenException("This Termin is entfallen: " + timeRange.start());
     }
-    if (aktiveBuchung().isPresent()) {
-      throw new TerminBelegtException("Termin ist bereits vergeben: " + zeitraum.beginn());
+    if (activeBuchung().isPresent()) {
+      throw new TerminVergebenException("Termin is already vergeben: " + timeRange.start());
     }
-    if (!lehrkraft.equals(ziel.lehrkraft())) {
-      throw new FremdeLehrkraftException(
-          "Termin und Buchungsziel gehören zu unterschiedlichen Lehrkräften.");
+    if (!lehrkraft.equals(buchungsziel.lehrkraft())) {
+      throw new ForeignLehrkraftException(
+          "Termin and Buchungsziel belong to different Lehrkräfte.");
     }
-    BuchungId buchungId = BuchungId.neu();
-    buchungen.add(Buchung.zugesagt(buchungId, jetzt, familie, ziel, notiz));
-    melde(new BuchungAngelegt(id, buchungId));
+    BuchungId buchungId = BuchungId.generate();
+    buchungen.add(Buchung.zugesagt(buchungId, now, familie, buchungsziel, notiz));
+    raise(new BuchungCreated(id, buchungId));
     return buchungId;
   }
 
   /**
-   * Nimmt eine Zusage zurück und meldet {@link BuchungStorniert}. Eine bereits stornierte Buchung
-   * bleibt wie sie ist und meldet nichts — dreimal stornieren verschickt nicht dreimal etwas.
+   * Takes a Zusage back and raises {@link BuchungStorniert}. An already stornierte Buchung stays as
+   * it is and raises nothing — three times stornieren does not send something three times.
    *
-   * @throws BuchungNichtGefundenException wenn die Buchung nicht zu diesem Termin gehört
+   * @throws BuchungNotFoundException if the Buchung does not belong to this Termin
    */
-  public void storniere(BuchungId buchungId) {
+  public void stornieren(BuchungId buchungId) {
     Buchung buchung =
         buchungen.stream()
-            .filter(kandidat -> kandidat.id().equals(buchungId))
+            .filter(candidate -> candidate.id().equals(buchungId))
             .findFirst()
             .orElseThrow(
                 () ->
-                    new BuchungNichtGefundenException(
-                        "Buchung gehört nicht zu diesem Termin: " + buchungId.wert()));
-    if (buchung.storniere()) {
-      melde(new BuchungStorniert(id, buchungId));
+                    new BuchungNotFoundException(
+                        "Buchung does not belong to this Termin: " + buchungId.value()));
+    if (buchung.stornieren()) {
+      raise(new BuchungStorniert(id, buchungId));
     }
   }
 
   /**
-   * Markiert die Erinnerung einer Buchung als versendet und meldet {@link BuchungErinnert} — für
-   * den Erinnerungs-Scheduler (Issue #107). Gibt zurück, ob sich dadurch etwas geändert hat:
-   * {@code false} bei einer bereits erinnerten oder einer inzwischen stornierten Buchung, ohne
-   * Fehler und ohne Meldung — der Scheduler geht dann einfach zur nächsten über.
+   * Marks the Erinnerung of a Buchung as sent and raises {@link BuchungReminded} — for the
+   * Erinnerung scheduler (Issue #107). Returns whether that changed anything: {@code false} for a
+   * Buchung that has already had its Erinnerung or has been storniert in the meantime, without an
+   * error and without raising anything — the scheduler then simply goes on to the next one.
    *
-   * @throws BuchungNichtGefundenException wenn die Buchung nicht zu diesem Termin gehört
+   * @throws BuchungNotFoundException if the Buchung does not belong to this Termin
    */
-  public boolean erinnereBuchung(BuchungId buchungId, LocalDateTime jetzt) {
+  public boolean remindBuchung(BuchungId buchungId, LocalDateTime now) {
     Buchung buchung =
         buchungen.stream()
-            .filter(kandidat -> kandidat.id().equals(buchungId))
+            .filter(candidate -> candidate.id().equals(buchungId))
             .findFirst()
             .orElseThrow(
                 () ->
-                    new BuchungNichtGefundenException(
-                        "Buchung gehört nicht zu diesem Termin: " + buchungId.wert()));
-    if (!buchung.erinnere(jetzt)) {
+                    new BuchungNotFoundException(
+                        "Buchung does not belong to this Termin: " + buchungId.value()));
+    if (!buchung.remind(now)) {
       return false;
     }
-    melde(new BuchungErinnert(id, buchungId));
+    raise(new BuchungReminded(id, buchungId));
     return true;
   }
 
   /**
-   * Nimmt den Slot aus dem Angebot und storniert eine daran hängende aktive Buchung mit — Absicht
-   * des Organizers, keine Folge einer Buchung (Sammelaktion „Lehrkraft fällt aus", Issue #156).
+   * Takes the Slot off the offer and carries out the Storno of an active Buchung hanging on it —
+   * the intention of the Organizer, no consequence of a Buchung (bulk action "Lehrkraft fällt aus",
+   * Issue #156).
    *
-   * <p>„Ein entfallender Termin hat keine aktive Buchung mehr" ist eine Aggregat-Invariante, keine
-   * Use-Case-Choreografie — die Kaskade liegt deshalb hier, in einer Operation, innerhalb dieses
-   * einen Aggregats. Eine aktive Buchung meldet dabei ihr eigenes {@link BuchungStorniert}.
+   * <p>"An entfallener Termin no longer has an active Buchung" is an aggregate invariant, no use
+   * case choreography — the cascade therefore lies here, in one operation, within this one
+   * aggregate. An active Buchung raises its own {@link BuchungStorniert} in doing so.
    *
-   * <p>Ein bereits entfallener Termin liefert {@code false} und meldet nichts — dreimal entfallen
-   * lassen verschickt nicht dreimal etwas. Gleiches Muster wie {@link #storniere} und
-   * {@link #erinnereBuchung}.
+   * <p>An already entfallener Termin returns {@code false} and raises nothing — marking it
+   * entfallen three times does not send something three times. Same pattern as {@link #stornieren}
+   * and {@link #remindBuchung}.
    *
-   * @return ob sich dadurch etwas geändert hat
+   * @return whether that changed anything
    */
-  public boolean lassEntfallen() {
-    if (verfuegbarkeit == Verfuegbarkeit.ENTFAELLT) {
+  public boolean markEntfallen() {
+    if (availability == Availability.ENTFAELLT) {
       return false;
     }
-    Optional<Buchung> aktive = aktiveBuchung();
-    if (aktive.isPresent() && aktive.get().storniere()) {
-      melde(new BuchungStorniert(id, aktive.get().id()));
+    Optional<Buchung> activeBuchung = activeBuchung();
+    if (activeBuchung.isPresent() && activeBuchung.get().stornieren()) {
+      raise(new BuchungStorniert(id, activeBuchung.get().id()));
     }
-    verfuegbarkeit = Verfuegbarkeit.ENTFAELLT;
-    melde(new TerminEntfallen(id));
+    availability = Availability.ENTFAELLT;
+    raise(new TerminEntfallen(id));
     return true;
   }
 
   /**
-   * Ersetzt die Familie jeder Buchung dieses Slots durch ein Pseudonym des Laufs und leert ihre
-   * Notiz — für den Anonymisierungs-Lauf nach Ablauf der {@link Aufbewahrungsfrist} (Issue #126).
+   * Replaces the Familie of every Buchung of this Slot with a Pseudonym of the run and empties
+   * their Notiz — for the Anonymisierung run after expiry of the {@link Aufbewahrungsfrist} (Issue
+   * #126).
    *
-   * <p>Alle Buchungen, auch stornierte: Personenbezogen sind sie genauso. Status, Verfügbarkeit und
-   * Belegung bleiben unverändert — die Auslastung ist das Wissen, aus dem der nächste Sprechtag
-   * geplant wird. Kein Ereignis: Es gibt niemanden mehr, dem etwas mitzuteilen wäre.
+   * <p>All Buchungen, including stornierte: they are just as personal. Status, availability and
+   * occupancy stay unchanged — the utilization is the knowledge from which the next Sprechtag is
+   * planned. No domain event: there is nobody left to whom anything would have to be communicated.
    *
-   * @return ob der Slot überhaupt Buchungen trug
+   * @return whether the Slot carried Buchungen at all
    */
-  public boolean anonymisiere(Pseudonymisierung pseudonyme, LocalDateTime jetzt) {
+  public boolean anonymisieren(Pseudonymization pseudonyme, LocalDateTime now) {
     Objects.requireNonNull(pseudonyme, "pseudonyme");
     for (Buchung buchung : buchungen) {
-      buchung.anonymisiere(pseudonyme.naechsteFamilie(), jetzt);
+      buchung.anonymisieren(pseudonyme.nextFamilie(), now);
     }
     return !buchungen.isEmpty();
   }
 
   /**
-   * Zieht die Anonymisierung für eine einzelne Buchung vor — das Löschverlangen einer Familie
-   * (Issue #129). Dieselbe Wirkung wie der Lauf nach Ablauf der Frist: Die Familie weicht einem
-   * Pseudonym, die Notiz fällt, Status und Belegung bleiben. Kein Ereignis.
+   * Brings the Anonymisierung forward for a single Buchung — the deletion request of a Familie
+   * (Issue #129). The same effect as the run after expiry of the Aufbewahrungsfrist: the Familie
+   * gives way to a Pseudonym, the Notiz is dropped, status and occupancy stay. No domain event.
    *
-   * <p>Ob der Sprechtag noch läuft, weiß der Termin nicht; die Antwort kommt als Parameter herein,
-   * entschieden wird hier. Eine noch geltende Zusage an einem veröffentlichten Sprechtag bleibt
-   * unberührt ({@link BuchungNochAktivException}) — ohne Storno bliebe ein Geistertermin.
+   * <p>Whether the Sprechtag is still running the Termin does not know; the answer comes in as a
+   * parameter, the decision is made here. A Zusage that still holds at a veröffentlichter Sprechtag
+   * stays untouched ({@link BuchungStillActiveException}) — without a Storno a ghost Termin would
+   * remain.
    *
-   * @param sprechtagVeroeffentlicht ob der Sprechtag dieses Termins gerade veröffentlicht ist
-   * @return ob sich etwas geändert hat; {@code false} für eine Buchung, deren Angaben schon
-   *     gefallen sind — ein zweiter Klick aus einem alten Tab ist kein Fehler
-   * @throws BuchungNichtGefundenException wenn die Buchung nicht zu diesem Termin gehört
+   * @param sprechtagVeroeffentlicht whether the Sprechtag of this Termin is currently
+   *     veröffentlicht
+   * @return whether anything changed; {@code false} for a Buchung whose Angaben have already been
+   *     dropped — a second click from an old tab is no error
+   * @throws BuchungNotFoundException if the Buchung does not belong to this Termin
    */
-  public boolean entferneAngaben(
+  public boolean angabenEntfernen(
       BuchungId buchungId,
-      Pseudonymisierung pseudonyme,
-      LocalDateTime jetzt,
+      Pseudonymization pseudonyme,
+      LocalDateTime now,
       boolean sprechtagVeroeffentlicht) {
     Objects.requireNonNull(pseudonyme, "pseudonyme");
     Buchung buchung = buchung(buchungId);
-    if (buchung.istAnonymisiert()) {
+    if (buchung.isAnonymisiert()) {
       return false;
     }
-    if (buchung.istAktiv() && sprechtagVeroeffentlicht) {
-      throw new BuchungNochAktivException(
-          "Die Buchung gilt noch; vor dem Sprechtag wird sie storniert: " + buchungId.wert());
+    if (buchung.isActive() && sprechtagVeroeffentlicht) {
+      throw new BuchungStillActiveException(
+          "The Buchung still holds; before the Sprechtag it is storniert: " + buchungId.value());
     }
-    buchung.anonymisiere(pseudonyme.naechsteFamilie(), jetzt);
+    buchung.anonymisieren(pseudonyme.nextFamilie(), now);
     return true;
   }
 
   private Buchung buchung(BuchungId buchungId) {
     return buchungen.stream()
-        .filter(kandidat -> kandidat.id().equals(buchungId))
+        .filter(candidate -> candidate.id().equals(buchungId))
         .findFirst()
         .orElseThrow(
             () ->
-                new BuchungNichtGefundenException(
-                    "Buchung gehört nicht zu diesem Termin: " + buchungId.wert()));
+                new BuchungNotFoundException(
+                    "Buchung does not belong to this Termin: " + buchungId.value()));
   }
 
-  /** Angeboten und frei. Abgeleitet, nicht gespeichert. */
-  public boolean istBuchbar() {
-    return verfuegbarkeit == Verfuegbarkeit.VERFUEGBAR && aktiveBuchung().isEmpty();
+  /** Offered and without an active Buchung. Derived, not stored. */
+  public boolean isBuchbar() {
+    return availability == Availability.VERFUEGBAR && activeBuchung().isEmpty();
   }
 
-  /** Die höchstens eine aktive Buchung dieses Slots. */
-  public Optional<Buchung> aktiveBuchung() {
-    return buchungen.stream().filter(Buchung::istAktiv).findFirst();
+  /** The at most one active Buchung of this Slot. */
+  public Optional<Buchung> activeBuchung() {
+    return buchungen.stream().filter(Buchung::isActive).findFirst();
   }
 
   public TerminId id() {
@@ -262,19 +274,21 @@ public final class Termin extends AggregateRoot {
     return lehrkraft;
   }
 
-  public Zeitraum zeitraum() {
-    return zeitraum;
+  public TimeRange timeRange() {
+    return timeRange;
   }
 
-  public Verfuegbarkeit verfuegbarkeit() {
-    return verfuegbarkeit;
+  public Availability availability() {
+    return availability;
   }
 
   public long version() {
     return version;
   }
 
-  /** Alle Buchungen dieses Slots, aktive und stornierte, in der Reihenfolge ihres Entstehens. */
+  /**
+   * All Buchungen of this Slot, active and stornierte, in the order in which they came into being.
+   */
   public List<Buchung> buchungen() {
     return List.copyOf(buchungen);
   }

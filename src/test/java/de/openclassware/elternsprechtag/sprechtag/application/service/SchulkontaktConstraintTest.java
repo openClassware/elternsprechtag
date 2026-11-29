@@ -2,7 +2,7 @@ package de.openclassware.elternsprechtag.sprechtag.application.service;
 
 import de.openclassware.elternsprechtag.sprechtag.AbstractServiceTest;
 import de.openclassware.elternsprechtag.sprechtag.ServiceTest;
-import de.openclassware.elternsprechtag.SprechtagKontextTestConfig;
+import de.openclassware.elternsprechtag.SprechtagContextTestConfig;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -21,16 +21,16 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
 
 /**
- * Der Check-Constraint aus Migration V3 — geprüft dort, wo er wirkt: am nackten SQL, an Aggregat
- * und Use Case vorbei.
+ * The check constraint from migration V3 — checked where it takes effect: at the bare SQL, past
+ * aggregate and use case.
  *
- * <p>Der Wert {@code Schulkontakt} der Domäne ist die getestete Wahrheit für die Anwendung;
- * dieser Test beantwortet die andere Frage: Kann ein Sprechtag ohne Schulkontakt überhaupt in der
- * Datenbank stehen? Er darf es nicht — in keinem Status und auch nicht durch ein Skript, einen
- * Datenbank-Client oder einen künftigen Schreibweg, der die Domäne umgeht.
+ * <p>The value {@code Schulkontakt} of the domain is the tested truth for the application; this
+ * test answers the other question: can a Sprechtag without a Schulkontakt stand in the database at
+ * all? It must not — in no status and not through a script, a database client or a future write
+ * path that bypasses the domain either.
  */
 @ServiceTest
-@Import(SprechtagKontextTestConfig.class)
+@Import(SprechtagContextTestConfig.class)
 class SchulkontaktConstraintTest extends AbstractServiceTest {
 
   @Autowired private DataSource dataSource;
@@ -38,17 +38,17 @@ class SchulkontaktConstraintTest extends AbstractServiceTest {
   private static final LocalDate DATE = LocalDate.of(2026, 7, 20);
 
   @Test
-  void insert_draftWithoutSchulkontakt_isRejected() {
+  void insert_entwurfWithoutSchulkontakt_isRejected() {
     assertThatThrownBy(() -> insertSprechtag("ENTWURF", null)).isInstanceOf(SQLException.class);
   }
 
   @Test
-  void insert_draftWithBlankSchulkontakt_isRejected() {
+  void insert_entwurfWithBlankSchulkontakt_isRejected() {
     assertThatThrownBy(() -> insertSprechtag("ENTWURF", "   ")).isInstanceOf(SQLException.class);
   }
 
   @Test
-  void insert_publishedWithoutSchulkontakt_isRejected() {
+  void insert_veroeffentlichtWithoutSchulkontakt_isRejected() {
     assertThatThrownBy(() -> insertSprechtag("VEROEFFENTLICHT", null))
         .isInstanceOf(SQLException.class);
   }
@@ -67,7 +67,9 @@ class SchulkontaktConstraintTest extends AbstractServiceTest {
         .isInstanceOf(SQLException.class);
   }
 
-  /** Legt eine Zeile per reinem SQL an — bewusst am Aggregat vorbei, damit nur die Datenbank urteilt. */
+  /**
+   * Creates a row by plain SQL — deliberately past the aggregate, so that only the database judges.
+   */
   private UUID insertSprechtag(String status, String schulkontakt) throws SQLException {
     UUID id = UUID.randomUUID();
     execute(

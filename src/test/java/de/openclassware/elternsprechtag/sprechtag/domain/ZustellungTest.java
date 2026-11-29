@@ -8,40 +8,40 @@ import org.junit.jupiter.api.Test;
 
 class ZustellungTest {
 
-  private static final LocalDateTime JETZT = LocalDateTime.of(2026, 7, 1, 9, 30);
+  private static final LocalDateTime NOW = LocalDateTime.of(2026, 7, 1, 9, 30);
 
   @Test
-  void fehlgeschlagen_heisst_dieFamilieHatNichtsBekommen() {
+  void fehlgeschlagen_means_theFamilieGotNothing() {
     Zustellung zustellung =
-        Zustellung.vermerke(
-            BuchungId.neu(), Mailart.ABSAGE, Zustellergebnis.FEHLGESCHLAGEN, JETZT);
+        Zustellung.record(
+            BuchungId.generate(), MailType.ABSAGE, ZustellungResult.FEHLGESCHLAGEN, NOW);
 
-    assertThat(zustellung.istFehlgeschlagen()).isTrue();
+    assertThat(zustellung.isFehlgeschlagen()).isTrue();
   }
 
   @Test
-  void abgeschickt_istKeinFehlschlag() {
+  void abgeschickt_isNotFehlgeschlagen() {
     Zustellung zustellung =
-        Zustellung.vermerke(
-            BuchungId.neu(), Mailart.BESTAETIGUNG, Zustellergebnis.ABGESCHICKT, JETZT);
+        Zustellung.record(
+            BuchungId.generate(), MailType.BESTAETIGUNG, ZustellungResult.ABGESCHICKT, NOW);
 
-    assertThat(zustellung.istFehlgeschlagen()).isFalse();
+    assertThat(zustellung.isFehlgeschlagen()).isFalse();
   }
 
   @Test
-  void vermerk_verlangtAlleAngaben() {
-    BuchungId buchung = BuchungId.neu();
+  void record_requiresAllValues() {
+    BuchungId buchung = BuchungId.generate();
 
     assertThatThrownBy(
-            () -> Zustellung.vermerke(null, Mailart.ABSAGE, Zustellergebnis.ABGESCHICKT, JETZT))
+            () -> Zustellung.record(null, MailType.ABSAGE, ZustellungResult.ABGESCHICKT, NOW))
         .isInstanceOf(NullPointerException.class);
     assertThatThrownBy(
-            () -> Zustellung.vermerke(buchung, null, Zustellergebnis.ABGESCHICKT, JETZT))
+            () -> Zustellung.record(buchung, null, ZustellungResult.ABGESCHICKT, NOW))
         .isInstanceOf(NullPointerException.class);
-    assertThatThrownBy(() -> Zustellung.vermerke(buchung, Mailart.ABSAGE, null, JETZT))
+    assertThatThrownBy(() -> Zustellung.record(buchung, MailType.ABSAGE, null, NOW))
         .isInstanceOf(NullPointerException.class);
     assertThatThrownBy(
-            () -> Zustellung.vermerke(buchung, Mailart.ABSAGE, Zustellergebnis.ABGESCHICKT, null))
+            () -> Zustellung.record(buchung, MailType.ABSAGE, ZustellungResult.ABGESCHICKT, null))
         .isInstanceOf(NullPointerException.class);
   }
 }

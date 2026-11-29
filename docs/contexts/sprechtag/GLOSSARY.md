@@ -36,12 +36,12 @@ Was er von ihnen kennt, sind ihre Ids und die Namen, die er anzeigt.
 
 ### Sprechtag
 
-Das Ereignis selbst: ein Datum mit Zeitfenster (Start-/Endzeit), einer **Slot-Dauer** in Minuten,
+Das Ereignis selbst: ein Datum mit **Zeitfenster** (Start-/Endzeit), einer **Slot-Dauer** in Minuten,
 optional Ort und Hinweistext, dem verpflichtenden **Schulkontakt**, den teilnehmenden Klassen und einem
 **Access-Token** für den Zugangs-Link.
 
 Der Sprechtag setzt den **Rahmen**: Aus Zeitfenster, Slot-Dauer und teilnehmenden Klassen entstehen
-beim Veröffentlichen die Termine. Danach steht der Rahmen fest — Datum, Zeitfenster, Slot-Dauer und
+beim **Veröffentlichen** die Termine. Danach steht der Rahmen fest — Datum, Zeitfenster, Slot-Dauer und
 Klassenliste sind ab `VEROEFFENTLICHT` unveränderlich, weil die bereits erzeugten Termine sonst aus
 ihm herausfielen. Titel, Ort und Hinweistext bleiben änderbar. Ein Sprechtag, der so nicht mehr
 stattfinden kann, wird **abgesagt**, nicht umgeschrieben.
@@ -72,7 +72,7 @@ Zwei Begriffe, einer gespeichert, einer errechnet:
 - **Anmeldefrist** — der Abstand „N Tage vor dem Sprechtag", den der Organizer einträgt und der am
   Sprechtag steht (`Anmeldefrist`). Pflichtfeld, vorbelegt mit **1** (Vortag), erlaubt sind 0
   (bis zum Beginn des Sprechtags) bis 28 — die Obergrenze fängt den Tippfehler 40 statt 4 ab.
-- **Anmeldeschluss** — der Zeitpunkt, der daraus folgt: mit dem **Beginn** des Sprechtags,
+- **Anmeldeschluss** — der Zeitpunkt, der daraus folgt: mit dem Beginn des Sprechtags,
   spätestens aber am Ende des Tages N Tage vorher. Ab N = 1 zählt der letzte Tag ganz: „Anmeldung
   bis 19.03." heißt, Eltern buchen den ganzen 19.03. über. Bei N = 0 schließt der Link mit dem
   Beginn — sonst stünden am Tag selbst Slots zur Wahl, die schon begonnen haben (#118). Im Code
@@ -81,7 +81,7 @@ Zwei Begriffe, einer gespeichert, einer errechnet:
 Der Anmeldeschluss schließt **nur den Zugangs-Link** — beim Öffnen der Seite ebenso wie beim
 Abschicken. Die Organizer-Strecke (**Nachtragen**) bleibt bis zum Abschluss offen: Wer am Tag
 selbst anruft oder vor der Tür steht, bekommt über den Organizer noch einen Termin. Ob der Link
-bucht, entscheidet genau eine Stelle, `Sprechtag.nimmtElternbuchungenAn(jetzt)`: veröffentlicht
+bucht, entscheidet genau eine Stelle, `Sprechtag.acceptsElternBuchungen(now)`: veröffentlicht
 **und** der Anmeldeschluss nicht erreicht. Eine Zeitprüfung je Slot gibt es deshalb nicht.
 
 Die Anmeldefrist gehört **nicht** zum Rahmen — sie erzeugt keinen Termin und macht keine
@@ -98,7 +98,7 @@ Nicht „Deadline".
 
 ### Aufbewahrungsfrist und Anonymisierung
 
-- **Aufbewahrungsfrist** — wie viele Tage nach dem **Ende des Sprechtags** (Datum und Endzeit) die
+- **Aufbewahrungsfrist** — wie viele Tage nach dem Ende des Sprechtags (Datum und Endzeit) die
   personenbezogenen Angaben seiner Buchungen stehen bleiben (`Aufbewahrungsfrist`). Betriebs-
   einstellung, keine Eingabe des Organizers; Default 30 Tage. Sie läuft ab der Endzeit, nicht ab
   dem Abschluss, und gilt deshalb genauso für einen **abgesagten** Sprechtag.
@@ -111,18 +111,18 @@ Nicht „Deadline".
   nachdem alle Termine anonymisiert sind; fehlt er, ist der Sprechtag noch nicht (vollständig)
   anonymisiert. Die Auswertung zeigt seinen Tag im Hinweis, der die Pseudonyme erklärt.
 - **Angaben entfernen** — die Anonymisierung, vorgezogen auf **eine** Buchung, weil die Familie die
-  Löschung verlangt (`AngabenEntfernen`, `Termin.entferneAngaben`). Dieselbe Wirkung wie der Lauf,
+  Löschung verlangt (`AngabenEntfernen`, `Termin.angabenEntfernen`). Dieselbe Wirkung wie der Lauf,
   nur für eine Zeile; Lehrkraft, Klasse, Fach und Uhrzeit bleiben. Vor dem Sprechtag geht das über
   das **Storno mit entfernten Angaben** — eine geltende Zusage am veröffentlichten Sprechtag bloß
-  zu anonymisieren, hinterließe einen Geistertermin (`BuchungNochAktivException`). Nach dem
+  zu anonymisieren, hinterließe einen Geistertermin (`BuchungStillActiveException`). Nach dem
   Sprechtag und an stornierten Buchungen direkt. Beim **Umbuchen** fallen die Angaben der alten
   Buchung immer; sie stehen in der neuen.
 - **`Buchung.anonymisiertAm`** — wann die Angaben einer einzelnen Buchung gefallen sind, ob per
   Einzelaktion oder im Lauf; ein zweites Entfernen ändert ihn nicht. Nur **wann**, nicht **wer** —
   ein Protokoll gibt es bewusst nicht.
-- **Datenfrist** — die Vorwarnung in der Sprechtag-Liste (`Sprechtagsuebersicht.Datenfrist`). An
+- **Datenfrist** — die Vorwarnung in der Sprechtag-Liste (`ViewSprechtagOverview.Datenfrist`). An
   jedem abgeschlossenen oder abgesagten Sprechtag steht entweder der letzte Tag, an dem die Angaben
-  noch vorhanden sind (`Aufbewahrungsfrist.verfuegbarBis`: der Kalendertag von Endzeit plus Frist),
+  noch vorhanden sind (`Aufbewahrungsfrist.availableUntil`: der Kalendertag von Endzeit plus Frist),
   oder, nach dem Lauf, der Tag von `anonymisiertAm`. Das Datum stimmt, weil der Lauf **nachts**
   läuft, vor der Uhrzeit, zu der ein Sprechtag endet.
 
@@ -204,8 +204,9 @@ Angaben der Familie, das festgehaltene Buchungsziel und eine optionale Notiz an 
 | `ZUGESAGT`   | Aktive Buchung; ihr Termin gilt als vergeben               |
 | `STORNIERT`  | Vom Organizer zurückgenommen; der Termin ist wieder buchbar. Endzustand |
 
-Sprachgebrauch: Eine **Buchung wird storniert**, ein **Sprechtag wird abgesagt**. Beides sind
-verschiedene Vorgänge und heißen deshalb verschieden — auch in Statuswerten und Methodennamen.
+Sprachgebrauch: Eine Familie **bucht** einen Termin. Eine **Buchung wird storniert**, ein
+**Sprechtag wird abgesagt** — das sind verschiedene Vorgänge und heißen deshalb verschieden, auch in
+Statuswerten und Methodennamen.
 
 **Wer storniert:** ausschließlich der Organizer, aus der Auswertung heraus. Eltern rufen an; ein
 Eltern-Storno bräuchte ein Token je Buchung und ist bewusst nicht vorgesehen (ADR 0002). Das Storno
@@ -229,8 +230,8 @@ Eigenschaften, die zur Domäne gehören (nicht nur zur Technik):
   fallen — man kann nicht an zwei Tischen gleichzeitig sitzen. Die Regel wird beim Speichern
   durchgesetzt (`Buchen`-Use-Case, `ZeitkonfliktException`) und gilt innerhalb eines
   Buchungsvorgangs;
-  `BookingSession` zeigt sie zusätzlich vorab an, damit Eltern gar nicht erst in den Konflikt
-  laufen.
+  `BuchungsvorgangSession` zeigt sie zusätzlich vorab an, damit Eltern gar nicht erst in den
+  Konflikt laufen.
 - **Die Buchung hält alles fest, was sie bezeugt.** Weder die Familie noch das Buchungsziel sind
   Verweise: Beides steht an der Buchung selbst, mit dem Stand vom Buchungszeitpunkt. Eine Buchung
   bleibt dadurch vollständig lesbar, auch wenn sich die Stammdaten später ändern.

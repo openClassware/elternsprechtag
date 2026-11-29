@@ -1,32 +1,30 @@
-# Monatliche Abhängigkeits-Aktualisierungen als Pull Request, damit Sicherheits-
-# aktualisierungen nicht liegen bleiben.
+# Monthly dependency updates as a pull request, so that security updates are not left lying around.
 #
-# Der Weg über einen Pull Request ist der Punkt: jede Aktualisierung läuft durch das
-# Test-Gate aus `.github/workflows/ci.yml` (Trigger `pull_request` gegen `main`), und der
-# Maintainer entscheidet am Prüfergebnis, ob sie gefahrlos gemerged werden kann. Der Lauf
-# braucht keine Secrets und nur `contents: read` — das reicht auch für das eingeschränkte
-# Token eines Dependabot-Pull-Requests.
+# The way through a pull request is the point: every update runs through the Test-Gate from
+# `.github/workflows/ci.yml` (trigger `pull_request` against `main`), and the maintainer decides by
+# the result of the check whether it can be merged without danger. The run needs no secrets and only
+# `contents: read` — that is also enough for the restricted token of a Dependabot pull request.
 #
-# Drei Ökosysteme, weil alle veralten können: die Maven-Abhängigkeiten der Anwendung, die
-# im Repository verwendeten GitHub-Actions und die npm-Abhängigkeiten der Doku-Site in
-# `site/`. Blieben die Actions außen vor, würde ausgerechnet die Pipeline, die alles andere
-# prüft, selbst nicht aktuell gehalten.
+# Three ecosystems, because all of them can become outdated: the Maven dependencies of the
+# application, the GitHub Actions used in the repository and the npm dependencies of the docs site in
+# `site/`. If the Actions were left out, precisely the pipeline that checks everything else would not
+# be kept up to date itself.
 version: 2
 updates:
-  # Anwendung: `pom.xml` im Repo-Root (Spring Boot, Vaadin, …).
+  # Application: `pom.xml` in the repo root (Spring Boot, Vaadin, …).
   - package-ecosystem: maven
     directory: /
     schedule:
       interval: monthly
-    # Ein gebündelter Pull Request statt eines pro Abhängigkeit: ein Maven-Build dauert
-    # hier Minuten, und Spring-Boot- wie Vaadin-Artefakte wandern ohnehin im Verbund.
+    # One bundled pull request instead of one per dependency: a Maven build takes minutes here, and
+    # Spring Boot as well as Vaadin artifacts move together anyway.
     groups:
       maven:
         patterns:
           - "*"
 
-  # Pipeline: alle Workflows unter `.github/workflows/`. Der Pfad ist bei diesem
-  # Ökosystem immer `/`, nicht das Workflow-Verzeichnis.
+  # Pipeline: all workflows under `.github/workflows/`. For this ecosystem the path is always `/`, not
+  # the workflow directory.
   - package-ecosystem: github-actions
     directory: /
     schedule:
@@ -36,14 +34,14 @@ updates:
         patterns:
           - "*"
 
-  # Doku-Site: `site/package.json` (Astro Starlight). Die Versionen sind exakt gepinnt, weil
-  # Starlight vor 1.0 steht; der gebündelte Pull Request ist das gesammelte Upgrade, und der
-  # Job `doku` in `ci.yml` baut die Site dafür.
+  # Docs site: `site/package.json` (Astro Starlight). The versions are pinned exactly because
+  # Starlight is before 1.0; the bundled pull request is the collected upgrade, and the job `doku` in
+  # `ci.yml` builds the site for it.
   - package-ecosystem: npm
     directory: /site
     schedule:
       interval: monthly
     groups:
-      doku-site:
+      docs-site:
         patterns:
           - "*"

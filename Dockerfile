@@ -2,46 +2,46 @@
 
 # ---------------------------------------------------------------------------
 # Stage 1: Build
-# JDK 25 + Maven (via Wrapper) bauen das Vaadin-Production-JAR. Der schwere
-# Frontend-Bundling-Schritt läuft hier auf dem Build-Host/Runner über das
-# `production`-Profil — nicht zur Laufzeit im Container.
+# JDK 25 + Maven (via wrapper) build the Vaadin production JAR. The heavy
+# frontend bundling step runs here on the build host/runner through the
+# `production` profile — not at runtime in the container.
 # ---------------------------------------------------------------------------
-# Java-Version an einer Stelle pflegen (Build- und Runtime-Stage teilen sie).
+# Maintain the Java version in one place (build and runtime stage share it).
 ARG JAVA_VERSION=25
 
 FROM eclipse-temurin:${JAVA_VERSION}-jdk AS build
 WORKDIR /app
 
-# Zuerst nur Wrapper + POM kopieren, damit die Dependency-Schicht gecacht wird
-# und nicht bei jeder Quellcode-Änderung neu aufgelöst werden muss.
+# First copy only wrapper + POM, so that the dependency layer is cached and does
+# not have to be resolved anew on every change to the source code.
 COPY .mvn/ .mvn/
 COPY mvnw pom.xml ./
 RUN chmod +x mvnw && ./mvnw -B -Pproduction dependency:go-offline || true
 
-# Quellcode kopieren und das Production-JAR bauen.
+# Copy the source code and build the production JAR.
 COPY src/ src/
 RUN ./mvnw -B -Pproduction clean package -DskipTests
 
 # ---------------------------------------------------------------------------
 # Stage 2: Runtime
-# Schlankes JRE-Image mit ausschliesslich dem fertigen Fat-JAR.
+# Slim JRE image with exclusively the finished fat JAR.
 # ---------------------------------------------------------------------------
 FROM eclipse-temurin:${JAVA_VERSION}-jre AS runtime
 WORKDIR /app
 
-# Als Nicht-Root laufen (Angriffsfläche minimieren).
+# Run as non-root (minimize the attack surface).
 RUN useradd --system --user-group --no-create-home app
-# Schreibbares Verzeichnis für eine optionale Logdatei (LOGGING_FILE_NAME). Ohne die Variable
-# bleibt es leer, und die Anwendung loggt wie gehabt nur auf die Standardausgabe. Ein Volume,
-# das hier eingehängt wird, übernimmt beim ersten Anlegen Eigentümer `app` von diesem Verzeichnis.
+# Writable directory for an optional log file (LOGGING_FILE_NAME). Without the variable it stays
+# empty, and the application logs only to standard output as before. A volume that is mounted here
+# takes over the owner `app` from this directory when it is first created.
 RUN mkdir /app/logs && chown app:app /app/logs
 USER app
 
-# spring-boot-repackage hinterlässt genau ein *.jar (das Original wird *.jar.original).
+# spring-boot-repackage leaves exactly one *.jar behind (the original becomes *.jar.original).
 COPY --from=build --chown=app:app /app/target/*.jar app.jar
 
 EXPOSE 8080
 
-# SPRING_PROFILES_ACTIVE (Deploy setzt `demo`) und die restliche Konfiguration
-# werden zur Laufzeit aus Umgebungsvariablen aufgelöst (siehe application.properties).
+# SPRING_PROFILES_ACTIVE (the deploy sets `demo`) and the remaining configuration are
+# resolved at runtime from environment variables (see application.properties).
 ENTRYPOINT ["java", "-jar", "app.jar"]

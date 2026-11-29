@@ -2,7 +2,7 @@ package de.openclassware.elternsprechtag.sprechtag.adapter.out.persistence;
 
 import de.openclassware.elternsprechtag.sprechtag.domain.AccessToken;
 import de.openclassware.elternsprechtag.sprechtag.domain.Anmeldefrist;
-import de.openclassware.elternsprechtag.sprechtag.domain.ErinnerungsVorlauf;
+import de.openclassware.elternsprechtag.sprechtag.domain.ErinnerungLeadTime;
 import de.openclassware.elternsprechtag.sprechtag.domain.KlasseId;
 import de.openclassware.elternsprechtag.sprechtag.domain.Schulkontakt;
 import de.openclassware.elternsprechtag.sprechtag.domain.Slotdauer;
@@ -14,54 +14,53 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Übersetzt in beide Richtungen zwischen Sprechtag-Aggregat und Persistenzmodell. Die einzige
- * Stelle, an der beide Formen einander sehen — daran hängt, dass die Domäne nichts von Spring Data
- * weiß.
+ * Translates in both directions between Sprechtag aggregate and persistence model. The only place
+ * where both forms see each other — on it hangs that the domain knows nothing of Spring Data.
  */
 final class SprechtagMapper {
 
   private SprechtagMapper() {}
 
-  static Sprechtag zuAggregat(SprechtagZeile zeile) {
+  static Sprechtag toAggregate(SprechtagRow row) {
     List<KlasseId> klassen =
-        zeile.getKlassen().stream().map(k -> KlasseId.von(k.klasseId())).toList();
-    return Sprechtag.rekonstruiere(
-        SprechtagId.von(zeile.getId()),
-        zeile.getVersion(),
-        zeile.getTitel(),
-        zeile.getLocation(),
-        zeile.getDescription(),
-        Schulkontakt.von(zeile.getSchulkontakt()),
-        AccessToken.von(zeile.getAccessToken()),
-        zeile.getStartDate(),
-        new Zeitfenster(zeile.getStartTime(), zeile.getEndTime()),
-        Slotdauer.vonMinuten(zeile.getSlotInMinutes()),
+        row.getKlassen().stream().map(k -> KlasseId.of(k.klasseId())).toList();
+    return Sprechtag.reconstitute(
+        SprechtagId.of(row.getId()),
+        row.getVersion(),
+        row.getTitle(),
+        row.getLocation(),
+        row.getDescription(),
+        Schulkontakt.of(row.getSchulkontakt()),
+        AccessToken.of(row.getAccessToken()),
+        row.getStartDate(),
+        new Zeitfenster(row.getStartTime(), row.getEndTime()),
+        Slotdauer.ofMinutes(row.getSlotInMinutes()),
         klassen,
-        zeile.getStatus(),
-        zeile.getErinnerungVorlauf(),
-        Anmeldefrist.vonTagen(zeile.getAnmeldefristTage()),
-        zeile.getAnonymisiertAm());
+        row.getStatus(),
+        row.getErinnerungLeadTime(),
+        Anmeldefrist.ofDays(row.getAnmeldefristDays()),
+        row.getAnonymisiertAm());
   }
 
-  static SprechtagZeile zuZeile(Sprechtag sprechtag) {
-    Set<SprechtagKlasseZeile> klassen = new LinkedHashSet<>();
+  static SprechtagRow toRow(Sprechtag sprechtag) {
+    Set<SprechtagKlasseRow> klassen = new LinkedHashSet<>();
     for (KlasseId klasse : sprechtag.klassen()) {
-      klassen.add(new SprechtagKlasseZeile(klasse.wert()));
+      klassen.add(new SprechtagKlasseRow(klasse.value()));
     }
-    return new SprechtagZeile(
-        sprechtag.id().wert(),
-        sprechtag.titel(),
-        sprechtag.ort(),
-        sprechtag.beschreibung(),
+    return new SprechtagRow(
+        sprechtag.id().value(),
+        sprechtag.title(),
+        sprechtag.location(),
+        sprechtag.description(),
         sprechtag.schulkontakt().text(),
-        sprechtag.datum(),
-        sprechtag.zeitfenster().beginn(),
-        sprechtag.zeitfenster().ende(),
-        sprechtag.slotdauer().minuten(),
-        sprechtag.accessToken().wert(),
+        sprechtag.date(),
+        sprechtag.zeitfenster().start(),
+        sprechtag.zeitfenster().end(),
+        sprechtag.slotdauer().minutes(),
+        sprechtag.accessToken().value(),
         sprechtag.status(),
-        sprechtag.erinnerungsVorlauf(),
-        sprechtag.anmeldefrist().tageVorher(),
+        sprechtag.erinnerungLeadTime(),
+        sprechtag.anmeldefrist().daysBefore(),
         sprechtag.anonymisiertAm().orElse(null),
         sprechtag.version(),
         klassen);

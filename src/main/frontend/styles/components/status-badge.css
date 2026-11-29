@@ -16,22 +16,22 @@
     background: currentColor;
 }
 
-.status-badge--active {
+.status-badge--veroeffentlicht {
     color: #15803d;
     background: color-mix(in srgb, #15803d 10%, #fff);
 }
 
-.status-badge--draft {
+.status-badge--entwurf {
     color: #6b7280;
     background: color-mix(in srgb, #6b7280 10%, #fff);
 }
 
-.status-badge--done {
+.status-badge--abgeschlossen {
     color: #c2410c;
     background: color-mix(in srgb, #c2410c 10%, #fff);
 }
 
-.status-badge--cancelled {
+.status-badge--abgesagt {
     color: #b91c1c;
     background: color-mix(in srgb, #b91c1c 10%, #fff);
 }
