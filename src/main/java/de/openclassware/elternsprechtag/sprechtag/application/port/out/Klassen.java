@@ -18,14 +18,14 @@ public interface Klassen {
    * Die Klassen, die ein Sprechtag einladen kann — nach Namen aufsteigend. Eine stillgelegte Klasse
    * ist nicht dabei.
    */
-  List<KlasseDaten> waehlbare();
+  List<KlasseData> selectable();
 
   /**
    * Alle Klassen, <b>auch stillgelegte</b>, nach Namen aufsteigend — zum Auflösen der Namen, die an
    * einem bestehenden Sprechtag hängen. Ein veröffentlichter Sprechtag hat seine Klassen
    * eingeladen; dass eine davon inzwischen stillgelegt ist, darf ihm den Namen nicht wegnehmen.
    */
-  List<KlasseDaten> alle();
+  List<KlasseData> all();
 
-  record KlasseDaten(UUID id, String name) {}
+  record KlasseData(UUID id, String name) {}
 }

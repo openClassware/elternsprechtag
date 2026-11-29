@@ -13,14 +13,14 @@ import java.util.Optional;
  */
 public interface Termine {
 
-  Optional<Termin> lade(TerminId id);
+  Optional<Termin> load(TerminId id);
 
   /**
    * Das Termin-Aggregat, zu dem diese Buchung gehört. Die Buchung ist innere Entity und hat kein
    * eigenes Repository — wer sie ändern will, braucht ihren Root. Die Oberfläche kennt von einer
    * Buchungszeile nur deren Id; den Weg zurück zum Aggregat geht dieser Port.
    */
-  Optional<Termin> ladeZuBuchung(BuchungId buchung);
+  Optional<Termin> loadByBuchung(BuchungId buchung);
 
   /**
    * Schreibt das ganze Aggregat. Gibt nichts zurück: Der Aufrufer behält bewusst das Aggregat in der
@@ -38,26 +38,26 @@ public interface Termine {
    * @throws org.springframework.dao.OptimisticLockingFailureException wenn der Termin seit dem Laden
    *     verändert wurde
    */
-  void speichere(Termin termin);
+  void save(Termin termin);
 
   /** Speichert mehrere frische Aggregate — die Materialisierung beim Veröffentlichen. */
-  void speichereAlle(List<Termin> termine);
+  void saveAll(List<Termin> termine);
 
   /** Ob für diesen Sprechtag schon materialisiert wurde. Macht die Materialisierung idempotent. */
-  boolean existierenFuer(SprechtagId sprechtag);
+  boolean existFor(SprechtagId sprechtag);
 
   /**
    * Ob an diesem Sprechtag jemals gebucht wurde — stornierte Buchungen zählen mit: Benachrichtigt
    * wurde trotzdem. Die Antwort entscheidet, ob sich die Veröffentlichung noch zurücknehmen lässt.
    */
-  boolean wurdeGebucht(SprechtagId sprechtag);
+  boolean wasGebucht(SprechtagId sprechtag);
 
   /**
    * Verwirft die materialisierten Termine eines Sprechtags — der Gegenzug zur Materialisierung, wenn
    * eine Veröffentlichung zurückgenommen wird.
    *
    * <p>Ausdrücklich nur für Termine ohne Buchung: Ob das zutrifft, entscheidet der Use Case über
-   * {@link #wurdeGebucht(SprechtagId)}, bevor er hierher kommt.
+   * {@link #wasGebucht(SprechtagId)}, bevor er hierher kommt.
    */
-  void entferneFuer(SprechtagId sprechtag);
+  void deleteFor(SprechtagId sprechtag);
 }

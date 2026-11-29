@@ -1,8 +1,8 @@
 package de.openclassware.elternsprechtag.sprechtag.application.port.in;
 
-import de.openclassware.elternsprechtag.sprechtag.domain.BuchungBereitsStorniertException;
-import de.openclassware.elternsprechtag.sprechtag.domain.BuchungNichtGefundenException;
-import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagNichtVeroeffentlichtException;
+import de.openclassware.elternsprechtag.sprechtag.domain.BuchungAlreadyStorniertException;
+import de.openclassware.elternsprechtag.sprechtag.domain.BuchungNotFoundException;
+import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagNotVeroeffentlichtException;
 import java.util.UUID;
 
 /**
@@ -22,14 +22,14 @@ public interface Stornieren {
    * Löschverlangen vor dem Sprechtag (Issue #129). Dieselbe Anonymisierung wie nach Ablauf der
    * Aufbewahrungsfrist; ohne den Haken bleiben die Angaben bis dahin stehen.
    *
-   * @throws BuchungNichtGefundenException wenn es die Buchung nicht gibt
-   * @throws BuchungBereitsStorniertException wenn sie nicht (mehr) die aktive Buchung ihres Termins
+   * @throws BuchungNotFoundException wenn es die Buchung nicht gibt
+   * @throws BuchungAlreadyStorniertException wenn sie nicht (mehr) die aktive Buchung ihres Termins
    *     ist — ein zweites Storno derselben Zeile scheitert und lässt einen inzwischen neu gebuchten
    *     Termin unangetastet. Dieselbe Ausnahme trägt den Versionskonflikt, wenn zwei Tabs die Zeile
    *     gleichzeitig stornieren
-   * @throws SprechtagNichtVeroeffentlichtException wenn ihr Sprechtag nicht veröffentlicht ist. Die
+   * @throws SprechtagNotVeroeffentlichtException wenn ihr Sprechtag nicht veröffentlicht ist. Die
    *     Prüfung liegt hier und nicht nur in der Oberfläche: Die Auswertungs-Route ist per URL für
    *     jeden Sprechtag-Status erreichbar
    */
-  void storniere(UUID buchungId, boolean angabenEntfernen);
+  void stornieren(UUID buchungId, boolean angabenEntfernen);
 }

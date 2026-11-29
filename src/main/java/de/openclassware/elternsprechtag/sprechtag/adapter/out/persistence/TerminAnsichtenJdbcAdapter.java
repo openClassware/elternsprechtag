@@ -1,6 +1,6 @@
 package de.openclassware.elternsprechtag.sprechtag.adapter.out.persistence;
 
-import de.openclassware.elternsprechtag.sprechtag.application.port.out.TerminAnsichten;
+import de.openclassware.elternsprechtag.sprechtag.application.port.out.TerminQueries;
 import de.openclassware.elternsprechtag.sprechtag.domain.LehrkraftId;
 import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagId;
 import de.openclassware.elternsprechtag.sprechtag.domain.TerminId;
@@ -14,13 +14,13 @@ import org.springframework.stereotype.Component;
  * Die Leseseite der Termine: ein Statement statt rund 600 Aggregat-Ladevorgänge (ADR 0003).
  *
  * <p>„Buchbar" wird hier abgeleitet — aus der Verfügbarkeit und der Existenz einer aktiven Buchung,
- * genau wie {@code Termin.istBuchbar()} es im Aggregat tut. Es gibt keine Spalte dafür, und es soll
+ * genau wie {@code Termin.isBuchbar()} es im Aggregat tut. Es gibt keine Spalte dafür, und es soll
  * auch keine geben: Zwei Wahrheiten für einen Fakt waren der Grund, {@code TerminStatusEnum}
  * abzuschaffen.
  */
 @RequiredArgsConstructor
 @Component
-class TerminAnsichtenJdbcAdapter implements TerminAnsichten {
+class TerminAnsichtenJdbcAdapter implements TerminQueries {
 
   private static final String SLOTS =
       """
@@ -100,12 +100,12 @@ class TerminAnsichtenJdbcAdapter implements TerminAnsichten {
   private final NamedParameterJdbcTemplate jdbc;
 
   @Override
-  public List<SlotZeile> slots(SprechtagId sprechtag) {
+  public List<SlotRow> slots(SprechtagId sprechtag) {
     return jdbc.query(
         SLOTS,
-        Map.of("sprechtagId", sprechtag.wert()),
+        Map.of("sprechtagId", sprechtag.value()),
         (rs, zeile) ->
-            new SlotZeile(
+            new SlotRow(
                 rs.getObject("termin_id", java.util.UUID.class),
                 rs.getObject("lehrer_id", java.util.UUID.class),
                 rs.getTimestamp("startzeit").toLocalDateTime().toLocalTime(),
@@ -113,18 +113,18 @@ class TerminAnsichtenJdbcAdapter implements TerminAnsichten {
   }
 
   @Override
-  public List<AusfallZeile> ausfallSlots(SprechtagId sprechtag, LehrkraftId lehrkraft) {
+  public List<AusfallRow> ausfallSlots(SprechtagId sprechtag, LehrkraftId lehrkraft) {
     return jdbc.query(
         AUSFALL_SLOTS,
-        Map.of("sprechtagId", sprechtag.wert(), "lehrkraftId", lehrkraft.wert()),
+        Map.of("sprechtagId", sprechtag.value(), "lehrkraftId", lehrkraft.value()),
         (rs, zeile) -> {
           String verfuegbarkeit = rs.getString("verfuegbarkeit");
           String elternEmail = rs.getString("eltern_email");
-          AusfallSlotZustand zustand =
+          AusfallSlotState zustand =
               "ENTFAELLT".equals(verfuegbarkeit)
-                  ? AusfallSlotZustand.ENTFALLEN
-                  : elternEmail != null ? AusfallSlotZustand.GEBUCHT : AusfallSlotZustand.FREI;
-          return new AusfallZeile(
+                  ? AusfallSlotState.ENTFALLEN
+                  : elternEmail != null ? AusfallSlotState.VERGEBEN : AusfallSlotState.BUCHBAR;
+          return new AusfallRow(
               rs.getObject("termin_id", java.util.UUID.class),
               rs.getTimestamp("startzeit").toLocalDateTime().toLocalTime(),
               zustand,
@@ -135,23 +135,23 @@ class TerminAnsichtenJdbcAdapter implements TerminAnsichten {
   }
 
   @Override
-  public List<EntfalleneZeile> entfalleneJeLehrkraft(SprechtagId sprechtag) {
+  public List<EntfallenRow> entfalleneByLehrkraft(SprechtagId sprechtag) {
     return jdbc.query(
         ENTFALLENE_JE_LEHRKRAFT,
-        Map.of("sprechtagId", sprechtag.wert()),
+        Map.of("sprechtagId", sprechtag.value()),
         (rs, zeile) ->
-            new EntfalleneZeile(
+            new EntfallenRow(
                 rs.getObject("lehrer_id", java.util.UUID.class), rs.getInt("anzahl")));
   }
 
   @Override
-  public List<TagesplanZeile> tagesplan(SprechtagId sprechtag) {
+  public List<TagesplanRow> tagesplan(SprechtagId sprechtag) {
     return jdbc.query(
         TAGESPLAN,
-        Map.of("sprechtagId", sprechtag.wert()),
+        Map.of("sprechtagId", sprechtag.value()),
         (rs, zeile) -> {
           java.sql.Timestamp anonymisiertAm = rs.getTimestamp("anonymisiert_am");
-          return new TagesplanZeile(
+          return new TagesplanRow(
               rs.getObject("lehrer_id", java.util.UUID.class),
               rs.getTimestamp("startzeit").toLocalDateTime().toLocalTime(),
               rs.getObject("buchung_id") != null,
@@ -167,10 +167,10 @@ class TerminAnsichtenJdbcAdapter implements TerminAnsichten {
   }
 
   @Override
-  public List<TerminId> mitBuchungen(SprechtagId sprechtag) {
+  public List<TerminId> withBuchungen(SprechtagId sprechtag) {
     return jdbc.query(
         MIT_BUCHUNGEN,
-        Map.of("sprechtagId", sprechtag.wert()),
-        (rs, zeile) -> TerminId.von(rs.getObject("id", java.util.UUID.class)));
+        Map.of("sprechtagId", sprechtag.value()),
+        (rs, zeile) -> TerminId.of(rs.getObject("id", java.util.UUID.class)));
   }
 }

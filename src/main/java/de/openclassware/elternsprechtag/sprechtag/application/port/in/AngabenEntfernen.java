@@ -1,7 +1,7 @@
 package de.openclassware.elternsprechtag.sprechtag.application.port.in;
 
-import de.openclassware.elternsprechtag.sprechtag.domain.BuchungNichtGefundenException;
-import de.openclassware.elternsprechtag.sprechtag.domain.BuchungNochAktivException;
+import de.openclassware.elternsprechtag.sprechtag.domain.BuchungNotFoundException;
+import de.openclassware.elternsprechtag.sprechtag.domain.BuchungStillActiveException;
 import java.util.UUID;
 
 /**
@@ -20,9 +20,9 @@ public interface AngabenEntfernen {
    * Entfernt die Angaben der Buchung. Eine Buchung, deren Angaben schon gefallen sind, bleibt
    * unverändert — ein zweiter Klick aus einem alten Tab ist kein Fehler.
    *
-   * @throws BuchungNichtGefundenException wenn es die Buchung nicht gibt
-   * @throws BuchungNochAktivException wenn sie an einem veröffentlichten Sprechtag noch gilt — dort
+   * @throws BuchungNotFoundException wenn es die Buchung nicht gibt
+   * @throws BuchungStillActiveException wenn sie an einem veröffentlichten Sprechtag noch gilt — dort
    *     ist das Löschverlangen ein Storno mit entfernten Angaben ({@link Stornieren})
    */
-  void entferne(UUID buchungId);
+  void angabenEntfernen(UUID buchungId);
 }

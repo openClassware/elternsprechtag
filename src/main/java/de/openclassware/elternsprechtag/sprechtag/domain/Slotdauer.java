@@ -7,15 +7,15 @@ package de.openclassware.elternsprechtag.sprechtag.domain;
  * <p>Dass die Oberfläche das Feld nicht leer lassen darf (`ABDECKUNG.md` Z. 95), ist dieselbe Regel
  * an anderer Stelle: Hier scheitert {@code null} spätestens beim Anlegen des Wertes.
  */
-public record Slotdauer(int minuten) {
+public record Slotdauer(int minutes) {
 
   public Slotdauer {
-    if (minuten <= 0) {
-      throw new IllegalArgumentException("Die Slot-Dauer muss positiv sein: " + minuten);
+    if (minutes <= 0) {
+      throw new IllegalArgumentException("Die Slot-Dauer muss positiv sein: " + minutes);
     }
   }
 
-  public static Slotdauer vonMinuten(int minuten) {
-    return new Slotdauer(minuten);
+  public static Slotdauer ofMinutes(int minutes) {
+    return new Slotdauer(minutes);
   }
 }

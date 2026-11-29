@@ -11,20 +11,20 @@ class SprechtagStatusTest {
   /** Den Abschluss stellt der Tagesjob fest, nicht der Organizer (#166). */
   @ParameterizedTest
   @EnumSource(SprechtagStatus.class)
-  void abschliessenIstNieVonHandWaehlbar(SprechtagStatus status) {
-    assertThat(status.waehlbareUebergaenge()).doesNotContain(SprechtagStatus.ABGESCHLOSSEN);
+  void abschliessenIsNeverSelectableByHand(SprechtagStatus status) {
+    assertThat(status.selectableTransitions()).doesNotContain(SprechtagStatus.ABGESCHLOSSEN);
   }
 
   @Test
-  void einVeroeffentlichterSprechtagBietetZuruecknehmenUndAbsagen() {
-    assertThat(SprechtagStatus.VEROEFFENTLICHT.waehlbareUebergaenge())
+  void veroeffentlichterSprechtagOffersRevertingAndAbsagen() {
+    assertThat(SprechtagStatus.VEROEFFENTLICHT.selectableTransitions())
         .containsExactlyInAnyOrder(SprechtagStatus.ENTWURF, SprechtagStatus.ABGESAGT);
   }
 
   /** Der Lebenszyklus selbst kennt den Abschluss weiter — sonst könnte ihn der Tagesjob nicht. */
   @Test
-  void derLebenszyklusKenntDenAbschlussWeiter() {
-    assertThat(SprechtagStatus.VEROEFFENTLICHT.erlaubteUebergaenge())
+  void theLifecycleStillKnowsTheAbschluss() {
+    assertThat(SprechtagStatus.VEROEFFENTLICHT.allowedTransitions())
         .contains(SprechtagStatus.ABGESCHLOSSEN);
   }
 }

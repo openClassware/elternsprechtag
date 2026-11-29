@@ -23,7 +23,7 @@ class AbschlussScheduler {
 
   @Scheduled(cron = "${elternsprechtag.scheduler.abschluss-cron}")
   void laufe() {
-    int anzahl = abschliessen.schliesseVorbeiAb();
+    int anzahl = abschliessen.abschliessenAllPast();
     log.info("Abschluss-Lauf: {} Sprechtag(e) abgeschlossen", anzahl);
   }
 }

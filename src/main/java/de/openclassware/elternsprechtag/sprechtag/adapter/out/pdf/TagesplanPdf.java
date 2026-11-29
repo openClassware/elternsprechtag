@@ -2,9 +2,9 @@ package de.openclassware.elternsprechtag.sprechtag.adapter.out.pdf;
 
 import com.vaadin.flow.i18n.I18NProvider;
 import de.openclassware.elternsprechtag.sprechtag.adapter.Formats;
-import de.openclassware.elternsprechtag.sprechtag.application.port.out.Tagesplandruck.Blatt;
-import de.openclassware.elternsprechtag.sprechtag.application.port.out.Tagesplandruck.Kopf;
-import de.openclassware.elternsprechtag.sprechtag.application.port.out.Tagesplandruck.Zeile;
+import de.openclassware.elternsprechtag.sprechtag.application.port.out.TagesplanPrinter.Header;
+import de.openclassware.elternsprechtag.sprechtag.application.port.out.TagesplanPrinter.Row;
+import de.openclassware.elternsprechtag.sprechtag.application.port.out.TagesplanPrinter.Sheet;
 import java.awt.Color;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -75,17 +75,17 @@ final class TagesplanPdf {
     this.vermerk = new Font(regular, 9f, Font.ITALIC, GRAU);
   }
 
-  byte[] setze(Kopf kopf, Blatt blatt, LocalDateTime stand) {
+  byte[] setze(Header kopf, Sheet blatt, LocalDateTime stand) {
     String standText = Formats.dateTimeShort(stand);
     return nummeriere(rohfassung(kopf, blatt, standText), blatt, standText);
   }
 
-  private byte[] rohfassung(Kopf kopf, Blatt blatt, String stand) {
+  private byte[] rohfassung(Header kopf, Sheet blatt, String stand) {
     ByteArrayOutputStream bytes = new ByteArrayOutputStream();
     // Unten mehr Rand: Dort setzt der zweite Durchgang die Fußzeile hinein.
     Document dokument = new Document(PageSize.A4.rotate(), RAND, RAND, RAND, RAND + 14f);
     PdfWriter.getInstance(dokument, bytes);
-    dokument.addTitle(blatt.anzeigeName() + " — " + kopf.titel());
+    dokument.addTitle(blatt.displayName() + " — " + kopf.title());
     dokument.open();
     dokument.add(kopfzeilen(kopf, blatt, stand));
     dokument.add(tabelle(blatt));
@@ -93,9 +93,9 @@ final class TagesplanPdf {
     return bytes.toByteArray();
   }
 
-  private Paragraph kopfzeilen(Kopf kopf, Blatt blatt, String stand) {
+  private Paragraph kopfzeilen(Header kopf, Sheet blatt, String stand) {
     Paragraph kopfzeilen = new Paragraph();
-    Phrase name = new Phrase(blatt.anzeigeName(), titel);
+    Phrase name = new Phrase(blatt.displayName(), titel);
     if (blatt.kuerzel() != null && !blatt.kuerzel().isBlank()) {
       name.add(new Chunk("  " + blatt.kuerzel(), text));
     }
@@ -103,10 +103,10 @@ final class TagesplanPdf {
     kopfzeilen.add(Chunk.NEWLINE);
 
     List<String> sprechtag = new ArrayList<>();
-    sprechtag.add(kopf.titel());
-    sprechtag.add(Formats.dateLong(kopf.datum()));
-    if (kopf.ort() != null && !kopf.ort().isBlank()) {
-      sprechtag.add(uebersetze("druck.kopf.ort", kopf.ort()));
+    sprechtag.add(kopf.title());
+    sprechtag.add(Formats.dateLong(kopf.date()));
+    if (kopf.location() != null && !kopf.location().isBlank()) {
+      sprechtag.add(uebersetze("druck.kopf.ort", kopf.location()));
     }
     kopfzeilen.add(new Phrase(String.join(" · ", sprechtag), fett));
     kopfzeilen.add(Chunk.NEWLINE);
@@ -122,7 +122,7 @@ final class TagesplanPdf {
     return kopfzeilen;
   }
 
-  private PdfPTable tabelle(Blatt blatt) {
+  private PdfPTable tabelle(Sheet blatt) {
     PdfPTable tabelle = new PdfPTable(SPALTEN);
     tabelle.setWidthPercentage(100f);
     // Die Kopfzeile wiederholt sich auf jeder Folgeseite.
@@ -140,31 +140,31 @@ final class TagesplanPdf {
       zelle.setBackgroundColor(KOPFGRUND);
       tabelle.addCell(zelle);
     }
-    if (blatt.zeilen().isEmpty()) {
+    if (blatt.rows().isEmpty()) {
       PdfPCell leer = zelle(new Phrase(uebersetze("druck.leer"), vermerk));
       leer.setColspan(SPALTEN.length);
       leer.setMinimumHeight(MINDESTZEILENHOEHE);
       tabelle.addCell(leer);
       return tabelle;
     }
-    for (Zeile zeile : blatt.zeilen()) {
+    for (Row zeile : blatt.rows()) {
       zeile(tabelle, zeile);
     }
     return tabelle;
   }
 
-  private void zeile(PdfPTable tabelle, Zeile zeile) {
-    if (zeile.frei()) {
+  private void zeile(PdfPTable tabelle, Row zeile) {
+    if (zeile.buchbar()) {
       // Ein freier Slot ist Platz für den Nachtrag am Tag selbst: Uhrzeit und Vermerk, die übrigen
       // Zellen bleiben leer — das Raster führt die Hand.
-      tabelle.addCell(inhaltszelle(new Phrase(Formats.time(zeile.startzeit()), text)));
+      tabelle.addCell(inhaltszelle(new Phrase(Formats.time(zeile.startTime()), text)));
       tabelle.addCell(inhaltszelle(new Phrase(uebersetze("druck.zeile.frei"), vermerk)));
       for (int spalte = 2; spalte < SPALTEN.length; spalte++) {
         tabelle.addCell(inhaltszelle(new Phrase("")));
       }
       return;
     }
-    tabelle.addCell(inhaltszelle(new Phrase(Formats.time(zeile.startzeit()), fett)));
+    tabelle.addCell(inhaltszelle(new Phrase(Formats.time(zeile.startTime()), fett)));
     tabelle.addCell(inhaltszelle(new Phrase(leerWennNull(zeile.schuelerName()), text)));
     tabelle.addCell(inhaltszelle(new Phrase(leerWennNull(zeile.klasse()), text)));
     tabelle.addCell(inhaltszelle(new Phrase(leerWennNull(zeile.fach()), text)));
@@ -172,9 +172,9 @@ final class TagesplanPdf {
     // Sind die Angaben entfernt, steht statt der (ohnehin leeren) Notiz der Vermerk — wie am
     // Bildschirm.
     Phrase notiz =
-        zeile.entferntAm() != null
+        zeile.anonymisiertAm() != null
             ? new Phrase(
-                uebersetze("auswertung.zeile.entfernt", Formats.dateLong(zeile.entferntAm())),
+                uebersetze("auswertung.zeile.entfernt", Formats.dateLong(zeile.anonymisiertAm())),
                 vermerk)
             : new Phrase(leerWennNull(zeile.notiz()), text);
     tabelle.addCell(inhaltszelle(notiz));
@@ -199,7 +199,7 @@ final class TagesplanPdf {
   }
 
   /** Zweiter Durchgang: Fußzeile mit Lehrkraft, Stand und „Seite x von y" auf jede Seite. */
-  private byte[] nummeriere(byte[] roh, Blatt blatt, String stand) {
+  private byte[] nummeriere(byte[] roh, Sheet blatt, String stand) {
     try {
       PdfReader leser = new PdfReader(roh);
       ByteArrayOutputStream bytes = new ByteArrayOutputStream();
@@ -212,7 +212,7 @@ final class TagesplanPdf {
         ColumnText.showTextAligned(
             ueber,
             Element.ALIGN_LEFT,
-            new Phrase(uebersetze("druck.fuss.links", blatt.anzeigeName(), stand), klein),
+            new Phrase(uebersetze("druck.fuss.links", blatt.displayName(), stand), klein),
             RAND,
             RAND - 4f,
             0f);

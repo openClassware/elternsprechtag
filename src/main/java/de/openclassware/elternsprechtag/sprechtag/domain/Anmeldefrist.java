@@ -17,56 +17,56 @@ import java.time.LocalTime;
  * Anmeldung sonst unbemerkt wochenlang vorher schlösse. Dass der Anmeldeschluss nie nach dem
  * Beginn liegt, folgt schon aus der Untergrenze.
  *
- * <p>Ist nicht Teil der Zeitstruktur ({@link Sprechtag#legeZeitstrukturFest}): Die Frist erzeugt
+ * <p>Ist nicht Teil der Zeitstruktur ({@link Sprechtag#defineRahmen}): Die Frist erzeugt
  * keinen Termin und macht keine Buchung ungültig, deshalb bleibt sie wie der {@link
- * ErinnerungsVorlauf} auch nach dem Veröffentlichen änderbar.
+ * ErinnerungLeadTime} auch nach dem Veröffentlichen änderbar.
  */
-public record Anmeldefrist(int tageVorher) {
+public record Anmeldefrist(int daysBefore) {
 
-  public static final int HOECHSTENS_TAGE = 28;
+  public static final int MAX_DAYS = 28;
 
   /** Der Vortag — was jeder neue Sprechtag vorgeschlagen bekommt. */
-  public static final Anmeldefrist STANDARD = new Anmeldefrist(1);
+  public static final Anmeldefrist DEFAULT = new Anmeldefrist(1);
 
   public Anmeldefrist {
-    if (!istZulaessig(tageVorher)) {
+    if (!isAllowed(daysBefore)) {
       throw new IllegalArgumentException(
-          "Die Anmeldefrist liegt zwischen 0 und " + HOECHSTENS_TAGE + " Tagen: " + tageVorher);
+          "Die Anmeldefrist liegt zwischen 0 und " + MAX_DAYS + " Tagen: " + daysBefore);
     }
   }
 
   /** Ob sich aus diesem Wert eine Anmeldefrist bilden lässt — für die Formularvalidierung. */
-  public static boolean istZulaessig(int tageVorher) {
-    return tageVorher >= 0 && tageVorher <= HOECHSTENS_TAGE;
+  public static boolean isAllowed(int daysBefore) {
+    return daysBefore >= 0 && daysBefore <= MAX_DAYS;
   }
 
-  public static Anmeldefrist vonTagen(int tageVorher) {
-    return new Anmeldefrist(tageVorher);
+  public static Anmeldefrist ofDays(int daysBefore) {
+    return new Anmeldefrist(daysBefore);
   }
 
   /**
    * Der Zeitpunkt, ab dem der Elternlink keine Buchung mehr annimmt — <b>ausschließlich</b>: Wer
    * davor abschickt, bucht noch. Als eine Regel: mit dem Beginn des Sprechtags, spätestens aber am
    * Ende des Tages {@code tageVorher} Tage vorher. Bei 0 greift der Beginn, sonst die Mitternacht
-   * nach dem {@link #letzterTagFuer letzten Buchungstag}.
+   * nach dem {@link #lastDayFor letzten Buchungstag}.
    */
-  public LocalDateTime anmeldeschlussFuer(LocalDate sprechtagDatum, LocalTime sprechtagBeginn) {
-    if (schliesstMitBeginn()) {
-      return sprechtagDatum.atTime(sprechtagBeginn);
+  public LocalDateTime anmeldeschlussFor(LocalDate sprechtagDate, LocalTime sprechtagStart) {
+    if (closesAtStart()) {
+      return sprechtagDate.atTime(sprechtagStart);
     }
-    return letzterTagFuer(sprechtagDatum).plusDays(1).atStartOfDay();
+    return lastDayFor(sprechtagDate).plusDays(1).atStartOfDay();
   }
 
   /**
    * Ob die Anmeldung mit dem Beginn des Sprechtags schließt statt zum Tageswechsel — dann nennt die
    * Anzeige eine Uhrzeit, sonst nur den letzten Tag.
    */
-  public boolean schliesstMitBeginn() {
-    return tageVorher == 0;
+  public boolean closesAtStart() {
+    return daysBefore == 0;
   }
 
   /** Der letzte Tag, an dem Eltern buchen können — ganz, bei 0 nur bis zum Beginn. */
-  public LocalDate letzterTagFuer(LocalDate sprechtagDatum) {
-    return sprechtagDatum.minusDays(tageVorher);
+  public LocalDate lastDayFor(LocalDate sprechtagDate) {
+    return sprechtagDate.minusDays(daysBefore);
   }
 }

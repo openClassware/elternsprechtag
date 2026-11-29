@@ -9,15 +9,15 @@ import java.util.Objects;
  * genau einmal heraus.
  *
  * <p>Das Aggregat veröffentlicht <em>nicht</em> selbst — es kennt keinen Publisher. Der Use Case
- * holt nach dem Speichern ab ({@link #ereignisseAbholen()}), bündelt und übergibt dem
+ * holt nach dem Speichern ab ({@link #pullDomainEvents()}), bündelt und übergibt dem
  * Ereignis-Port. Rollt die Transaktion zurück, wird nie gebündelt und nie veröffentlicht.
  */
 public abstract class AggregateRoot {
 
-  private final List<Ereignis> ereignisse = new ArrayList<>();
+  private final List<DomainEvent> domainEvents = new ArrayList<>();
 
-  protected void melde(Ereignis ereignis) {
-    ereignisse.add(Objects.requireNonNull(ereignis, "ereignis"));
+  protected void raise(DomainEvent domainEvent) {
+    domainEvents.add(Objects.requireNonNull(domainEvent, "ereignis"));
   }
 
   /**
@@ -25,9 +25,9 @@ public abstract class AggregateRoot {
    * Dass genau einmal abgeholt wird, ist die Zusage, auf der die Bündelung im Use Case beruht:
    * sonst bekäme eine Familie ihre Bestätigung zweimal.
    */
-  public List<Ereignis> ereignisseAbholen() {
-    List<Ereignis> abgeholt = List.copyOf(ereignisse);
-    ereignisse.clear();
-    return abgeholt;
+  public List<DomainEvent> pullDomainEvents() {
+    List<DomainEvent> pulled = List.copyOf(domainEvents);
+    domainEvents.clear();
+    return pulled;
   }
 }

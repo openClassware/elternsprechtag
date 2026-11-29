@@ -7,17 +7,17 @@ import java.util.UUID;
  * Typisierte Identität. Aggregate referenzieren einander ausschließlich über solche Ids, nie über
  * Objektnavigation (ADR 0003). Die Domäne vergibt sie selbst — nicht die Datenbank (ADR 0004).
  */
-public record BuchungId(UUID wert) {
+public record BuchungId(UUID value) {
 
   public BuchungId {
-    Objects.requireNonNull(wert, "wert");
+    Objects.requireNonNull(value, "wert");
   }
 
-  public static BuchungId neu() {
+  public static BuchungId generate() {
     return new BuchungId(UUID.randomUUID());
   }
 
-  public static BuchungId von(UUID wert) {
-    return new BuchungId(wert);
+  public static BuchungId of(UUID value) {
+    return new BuchungId(value);
   }
 }

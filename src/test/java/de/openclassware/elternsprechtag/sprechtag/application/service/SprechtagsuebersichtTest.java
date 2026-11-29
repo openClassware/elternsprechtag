@@ -6,10 +6,10 @@ import de.openclassware.elternsprechtag.SprechtagKontextTestConfig;
 import de.openclassware.elternsprechtag.sprechtag.AbstractServiceTest;
 import de.openclassware.elternsprechtag.sprechtag.ServiceTest;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Anonymisieren;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Nachtragen.NachtragsAnfrage;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Nachtragen.NachtragsWunsch;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Sprechtagsuebersicht.Datenfrist;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Sprechtagsuebersicht.SprechtagZeile;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.Nachtragen.NachtragenRequest;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.Nachtragen.NachtragenWunsch;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewSprechtagOverview.Datenfrist;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewSprechtagOverview.SprechtagRow;
 import de.openclassware.elternsprechtag.sprechtag.domain.Sprechtag;
 import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagStatus;
 import de.openclassware.elternsprechtag.sprechtag.domain.Termin;
@@ -49,23 +49,23 @@ class SprechtagsuebersichtTest extends AbstractServiceTest {
             15,
             SprechtagStatus.ENTWURF,
             klasse);
-    veroeffentlichen.veroeffentliche(sprechtag.id().wert());
+    veroeffentlichen.veroeffentlichen(sprechtag.id().value());
     return new Fixture(sprechtag, lehrauftrag);
   }
 
   /** Über den Organizer-Nachtrag: Er bleibt offen bis zum Abschluss, auch nach dem Datum. */
   private void buche(UUID lehrauftrag, Termin termin, String name) {
-    nachtragen.trageNach(
-        new NachtragsAnfrage(
+    nachtragen.nachtragen(
+        new NachtragenRequest(
             "Eltern " + name,
             "Kind " + name,
             name + "@example.com",
-            List.of(new NachtragsWunsch(lehrauftrag, termin.id().wert(), "Anliegen " + name))));
+            List.of(new NachtragenWunsch(lehrauftrag, termin.id().value(), "Anliegen " + name))));
   }
 
   /** Die Zeile eines Sprechtags in der Liste des Organizers. */
-  private SprechtagZeile zeileVon(UUID id) {
-    return sprechtagsuebersicht.alle().stream()
+  private SprechtagRow zeileVon(UUID id) {
+    return sprechtagsuebersicht.all().stream()
         .filter(zeile -> zeile.id().equals(id))
         .findFirst()
         .orElseThrow();
@@ -77,12 +77,12 @@ class SprechtagsuebersichtTest extends AbstractServiceTest {
     LocalDate datum = LocalDate.now().minusDays(10);
     Fixture f = veroeffentlichterSprechtag(datum);
     buche(f.lehrauftrag(), alleTermine().get(0), "mueller");
-    schliesseAb(f.sprechtag().id().wert());
+    schliesseAb(f.sprechtag().id().value());
 
-    SprechtagZeile zeile = zeileVon(f.sprechtag().id().wert());
+    SprechtagRow zeile = zeileVon(f.sprechtag().id().value());
 
     assertThat(zeile.datenfrist())
-        .isEqualTo(new Datenfrist(Datenfrist.Art.VERFUEGBAR_BIS, datum.plusDays(30)));
+        .isEqualTo(new Datenfrist(Datenfrist.Type.AVAILABLE_UNTIL, datum.plusDays(30)));
   }
 
   /** Die Frist gilt auch für den abgesagten Sprechtag — seine Buchungen fallen genauso. */
@@ -91,12 +91,12 @@ class SprechtagsuebersichtTest extends AbstractServiceTest {
     LocalDate datum = LocalDate.now().minusDays(10);
     Fixture f = veroeffentlichterSprechtag(datum);
     buche(f.lehrauftrag(), alleTermine().get(0), "mueller");
-    absagen.sageAb(f.sprechtag().id().wert());
+    absagen.absagen(f.sprechtag().id().value());
 
-    SprechtagZeile zeile = zeileVon(f.sprechtag().id().wert());
+    SprechtagRow zeile = zeileVon(f.sprechtag().id().value());
 
     assertThat(zeile.datenfrist())
-        .isEqualTo(new Datenfrist(Datenfrist.Art.VERFUEGBAR_BIS, datum.plusDays(30)));
+        .isEqualTo(new Datenfrist(Datenfrist.Type.AVAILABLE_UNTIL, datum.plusDays(30)));
   }
 
   /**
@@ -107,12 +107,12 @@ class SprechtagsuebersichtTest extends AbstractServiceTest {
   void abgesagtOhneBuchung_warntTrotzdem() {
     LocalDate datum = LocalDate.now().plusDays(5);
     Fixture f = veroeffentlichterSprechtag(datum);
-    absagen.sageAb(f.sprechtag().id().wert());
+    absagen.absagen(f.sprechtag().id().value());
 
-    SprechtagZeile zeile = zeileVon(f.sprechtag().id().wert());
+    SprechtagRow zeile = zeileVon(f.sprechtag().id().value());
 
     assertThat(zeile.datenfrist())
-        .isEqualTo(new Datenfrist(Datenfrist.Art.VERFUEGBAR_BIS, datum.plusDays(30)));
+        .isEqualTo(new Datenfrist(Datenfrist.Type.AVAILABLE_UNTIL, datum.plusDays(30)));
   }
 
   /** Nach dem Lauf nennt dieselbe Stelle den Tag, an dem er den Sprechtag erledigt hat. */
@@ -120,13 +120,13 @@ class SprechtagsuebersichtTest extends AbstractServiceTest {
   void nachDemLauf_nenntDenTagDerAnonymisierung() {
     Fixture f = veroeffentlichterSprechtag(LocalDate.now().minusDays(31));
     buche(f.lehrauftrag(), alleTermine().get(0), "mueller");
-    schliesseAb(f.sprechtag().id().wert());
-    anonymisieren.anonymisiere();
+    schliesseAb(f.sprechtag().id().value());
+    anonymisieren.anonymisieren();
 
-    SprechtagZeile zeile = zeileVon(f.sprechtag().id().wert());
+    SprechtagRow zeile = zeileVon(f.sprechtag().id().value());
 
     assertThat(zeile.datenfrist())
-        .isEqualTo(new Datenfrist(Datenfrist.Art.ENTFERNT_AM, LocalDate.now()));
+        .isEqualTo(new Datenfrist(Datenfrist.Type.REMOVED_ON, LocalDate.now()));
   }
 
   /**
@@ -138,15 +138,15 @@ class SprechtagsuebersichtTest extends AbstractServiceTest {
     LocalDate datum = LocalDate.now().minusDays(31);
     Fixture f = veroeffentlichterSprechtag(datum);
     buche(f.lehrauftrag(), alleTermine().get(0), "mueller");
-    schliesseAb(f.sprechtag().id().wert());
-    anonymisieren.anonymisiere();
+    schliesseAb(f.sprechtag().id().value());
+    anonymisieren.anonymisieren();
     // Der Abbruch zwischen letztem Termin und Vermerk, nachgestellt wie in AnonymisierenTest.
     jdbc.update("update sprechtage set anonymisiert_am = null");
 
-    SprechtagZeile zeile = zeileVon(f.sprechtag().id().wert());
+    SprechtagRow zeile = zeileVon(f.sprechtag().id().value());
 
     assertThat(zeile.datenfrist())
-        .isEqualTo(new Datenfrist(Datenfrist.Art.VERFUEGBAR_BIS, datum.plusDays(30)));
+        .isEqualTo(new Datenfrist(Datenfrist.Type.AVAILABLE_UNTIL, datum.plusDays(30)));
   }
 
   /** Entwürfe und Veröffentlichte erreicht der Lauf nicht — sie tragen keine Vorwarnung. */
@@ -162,7 +162,7 @@ class SprechtagsuebersichtTest extends AbstractServiceTest {
             "Veröffentlicht", LocalDate.now().plusDays(3), LocalTime.of(14, 0), LocalTime.of(15, 0),
             15, SprechtagStatus.VEROEFFENTLICHT, klasse);
 
-    assertThat(zeileVon(entwurf.id().wert()).datenfrist()).isNull();
-    assertThat(zeileVon(veroeffentlicht.id().wert()).datenfrist()).isNull();
+    assertThat(zeileVon(entwurf.id().value()).datenfrist()).isNull();
+    assertThat(zeileVon(veroeffentlicht.id().value()).datenfrist()).isNull();
   }
 }

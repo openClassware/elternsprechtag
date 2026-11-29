@@ -1,7 +1,7 @@
 package de.openclassware.elternsprechtag.sprechtag.application.port.in;
 
-import de.openclassware.elternsprechtag.sprechtag.domain.ElternbuchungGeschlossenException;
-import de.openclassware.elternsprechtag.sprechtag.domain.TerminBelegtException;
+import de.openclassware.elternsprechtag.sprechtag.domain.ElternBuchungClosedException;
+import de.openclassware.elternsprechtag.sprechtag.domain.TerminVergebenException;
 import java.util.List;
 import java.util.UUID;
 
@@ -17,12 +17,12 @@ public interface Buchen {
   /**
    * Schreibt den Vorgang als N Buchungen fest — <b>alles oder nichts</b>. Ist auch nur ein Slot
    * nicht mehr zu haben, rollt die gesamte Transaktion zurück, es wird kein Ereignis veröffentlicht
-   * und {@link TerminBelegtException} geworfen. Gibt die Anzahl gebuchter Termine zurück.
+   * und {@link TerminVergebenException} geworfen. Gibt die Anzahl gebuchter Termine zurück.
    *
-   * @throws ElternbuchungGeschlossenException wenn der Anmeldeschluss eines gewünschten Termins
+   * @throws ElternBuchungClosedException wenn der Anmeldeschluss eines gewünschten Termins
    *     vorbei oder sein Sprechtag nicht (mehr) veröffentlicht ist — dann wird nichts geschrieben
    */
-  int buchen(BuchungsAnfrage anfrage);
+  int buchen(BuchungRequest request);
 
   /**
    * Ein einzelner gewünschter Termin: welcher Lehrauftrag (Klasse+Fach+Lehrkraft) zu welchem Slot —
@@ -31,6 +31,6 @@ public interface Buchen {
   record BuchungsWunsch(UUID lehrauftragId, UUID terminId, String notiz) {}
 
   /** Ein kompletter Eltern-Submit: Angaben zur Familie plus alle gewählten Fach-Slots. */
-  record BuchungsAnfrage(
+  record BuchungRequest(
       String elternName, String schuelerName, String elternEmail, List<BuchungsWunsch> wuensche) {}
 }

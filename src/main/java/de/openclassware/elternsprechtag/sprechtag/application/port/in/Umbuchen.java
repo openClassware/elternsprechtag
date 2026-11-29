@@ -1,9 +1,9 @@
 package de.openclassware.elternsprechtag.sprechtag.application.port.in;
 
-import de.openclassware.elternsprechtag.sprechtag.domain.BuchungBereitsStorniertException;
-import de.openclassware.elternsprechtag.sprechtag.domain.BuchungNichtGefundenException;
-import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagNichtVeroeffentlichtException;
-import de.openclassware.elternsprechtag.sprechtag.domain.TerminBelegtException;
+import de.openclassware.elternsprechtag.sprechtag.domain.BuchungAlreadyStorniertException;
+import de.openclassware.elternsprechtag.sprechtag.domain.BuchungNotFoundException;
+import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagNotVeroeffentlichtException;
+import de.openclassware.elternsprechtag.sprechtag.domain.TerminVergebenException;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.UUID;
@@ -20,34 +20,34 @@ public interface Umbuchen {
 
   /**
    * Die freien Slots derselben Lehrkraft wie die übergebene Buchung, chronologisch — das Angebot
-   * des Umbuchen-Dialogs. Ein Read-Modell wie {@code Buchungsoptionen}: Es darf veraltet sein, die
+   * des Umbuchen-Dialogs. Ein Read-Modell wie {@code ViewBuchungOptions}: Es darf veraltet sein, die
    * Entscheidung fällt erneut am Aggregat.
    *
-   * @throws BuchungNichtGefundenException wenn es die Buchung nicht gibt
+   * @throws BuchungNotFoundException wenn es die Buchung nicht gibt
    */
-  List<SlotOption> freieSlots(UUID buchungId);
+  List<SlotOption> buchbareSlots(UUID buchungId);
 
   /**
    * Storniert die alte Buchung und legt am Wunschslot eine neue mit demselben Buchungsziel, derselben
    * Familie und derselben Notiz an. Der alte Slot wird erst frei, wenn der neue sicher ist: Scheitert
    * die Neubuchung, bleibt die alte Buchung unverändert bestehen. Veröffentlicht am Ende genau ein
-   * {@link de.openclassware.elternsprechtag.sprechtag.domain.BuchungenBestaetigt} mit dem Anlass
-   * {@link de.openclassware.elternsprechtag.sprechtag.domain.Anlass#UMBUCHUNG} — die Familie bekommt
+   * {@link de.openclassware.elternsprechtag.sprechtag.domain.BuchungenConfirmed} mit dem Anlass
+   * {@link de.openclassware.elternsprechtag.sprechtag.domain.Reason#UMBUCHUNG} — die Familie bekommt
    * eine Mail, die die Änderung benennt, nicht die bisherige Eingangsbestätigung.
    *
    * @return die Id der neuen Buchung
-   * @throws BuchungNichtGefundenException wenn es die alte Buchung nicht gibt
-   * @throws BuchungBereitsStorniertException wenn die alte Buchung nicht mehr die aktive Buchung
+   * @throws BuchungNotFoundException wenn es die alte Buchung nicht gibt
+   * @throws BuchungAlreadyStorniertException wenn die alte Buchung nicht mehr die aktive Buchung
    *     ihres Termins ist — etwa ein zweiter Klick aus einem alten Browser-Tab
-   * @throws SprechtagNichtVeroeffentlichtException wenn der Sprechtag der alten Buchung nicht
+   * @throws SprechtagNotVeroeffentlichtException wenn der Sprechtag der alten Buchung nicht
    *     veröffentlicht ist
-   * @throws TerminBelegtException wenn der Wunschslot inzwischen vergeben ist
+   * @throws TerminVergebenException wenn der Wunschslot inzwischen vergeben ist
    */
-  UUID umbuche(UmbuchAnfrage anfrage);
+  UUID umbuchen(UmbuchenRequest request);
 
   /** Ein freier Slot derselben Lehrkraft im Umbuchen-Dialog. */
-  record SlotOption(UUID terminId, LocalTime zeit) {}
+  record SlotOption(UUID terminId, LocalTime time) {}
 
   /** Welche Buchung auf welchen Slot derselben Lehrkraft verschoben werden soll. */
-  record UmbuchAnfrage(UUID buchungId, UUID neuerTerminId) {}
+  record UmbuchenRequest(UUID buchungId, UUID newTerminId) {}
 }

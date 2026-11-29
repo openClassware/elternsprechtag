@@ -4,14 +4,14 @@ import de.openclassware.elternsprechtag.sprechtag.adapter.Formats;
 import com.vaadin.flow.i18n.I18NProvider;
 import de.openclassware.elternsprechtag.config.ElternsprechtagProperties;
 import de.openclassware.elternsprechtag.sprechtag.adapter.out.mail.BenachrichtigungSender.Nachricht;
-import de.openclassware.elternsprechtag.sprechtag.application.port.out.Benachrichtigungen.Versand;
-import de.openclassware.elternsprechtag.sprechtag.application.port.out.BuchungsAnsichten;
-import de.openclassware.elternsprechtag.sprechtag.application.port.out.BuchungsAnsichten.BelegZeile;
-import de.openclassware.elternsprechtag.sprechtag.application.port.out.SprechtagAnsichten;
-import de.openclassware.elternsprechtag.sprechtag.domain.Anlass;
+import de.openclassware.elternsprechtag.sprechtag.application.port.out.Benachrichtigungen.Dispatch;
+import de.openclassware.elternsprechtag.sprechtag.application.port.out.BuchungQueries;
+import de.openclassware.elternsprechtag.sprechtag.application.port.out.BuchungQueries.ReceiptRow;
+import de.openclassware.elternsprechtag.sprechtag.application.port.out.SprechtagQueries;
+import de.openclassware.elternsprechtag.sprechtag.domain.Reason;
 import de.openclassware.elternsprechtag.sprechtag.domain.BuchungId;
 import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagId;
-import de.openclassware.elternsprechtag.sprechtag.domain.Zustellergebnis;
+import de.openclassware.elternsprechtag.sprechtag.domain.ZustellungResult;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
@@ -36,8 +36,8 @@ class BuchungBestaetigungService {
 
   private static final Locale LOCALE = Locale.GERMANY;
 
-  private final BuchungsAnsichten buchungsAnsichten;
-  private final SprechtagAnsichten sprechtagAnsichten;
+  private final BuchungQueries buchungsAnsichten;
+  private final SprechtagQueries sprechtagAnsichten;
   private final BenachrichtigungSender sender;
   private final I18NProvider i18n;
   private final ElternsprechtagProperties properties;
@@ -67,7 +67,7 @@ class BuchungBestaetigungService {
    * Bestätigt genau die Buchungen dieses Absendevorgangs mit <b>einer</b> Nachricht an die dort
    * hinterlegte Adresse. Eine leere Id-Liste oder durchweg unbekannte Ids führen zu keinem
    * Sende-Aufruf und zu keinem Fehler. Der Versand ist best-effort: scheitert der Sender, wird der
-   * Fehler per {@code log.warn} protokolliert und als {@link Zustellergebnis#FEHLGESCHLAGEN}
+   * Fehler per {@code log.warn} protokolliert und als {@link ZustellungResult#FEHLGESCHLAGEN}
    * gemeldet — die Buchung bleibt gültig, es gibt kein Retry. Ist der Sprechtag inzwischen
    * verschwunden, entsteht gar keine Nachricht.
    * Betreff und Text stammen aus {@code vaadin-i18n/translations.properties} (direkt über den
@@ -86,19 +86,19 @@ class BuchungBestaetigungService {
    *     Termin, nicht den vollständigen Vorgang, und der Standardtext würde hier in die Irre führen
    * @return die eine Nachricht samt den Buchungen, die sie trug — oder nichts, wenn keine entstand
    */
-  public List<Versand> bestaetige(List<BuchungId> buchungIds, Anlass anlass) {
+  public List<Dispatch> bestaetige(List<BuchungId> buchungIds, Reason anlass) {
     if (buchungIds == null || buchungIds.isEmpty()) {
       return List.of();
     }
     // Die Query sortiert bereits nach Startzeit; die Mail listet damit chronologisch.
-    List<BelegZeile> zeilen = buchungsAnsichten.belege(buchungIds);
+    List<ReceiptRow> zeilen = buchungsAnsichten.receipts(buchungIds);
     if (zeilen.isEmpty()) {
       // Unbekannte Ids (etwa nach zwischenzeitlicher Löschung): nichts zu bestätigen, kein Fehler.
       return List.of();
     }
-    BelegZeile erste = zeilen.get(0);
-    Optional<SprechtagAnsichten.Kopf> kopf =
-        sprechtagAnsichten.kopf(SprechtagId.von(erste.sprechtagId()));
+    ReceiptRow erste = zeilen.get(0);
+    Optional<SprechtagQueries.Header> kopf =
+        sprechtagAnsichten.header(SprechtagId.of(erste.sprechtagId()));
     if (kopf.isEmpty()) {
       log.warn(
           "Buchungsbestätigung an {} übersprungen: Sprechtag nicht mehr gefunden",
@@ -106,7 +106,7 @@ class BuchungBestaetigungService {
       return List.of();
     }
 
-    List<BuchungId> buchungen = zeilen.stream().map(BelegZeile::buchung).toList();
+    List<BuchungId> buchungen = zeilen.stream().map(ReceiptRow::buchung).toList();
     try {
       Bestaetigung bestaetigung = zuBestaetigung(zeilen, kopf.get());
       String betreff =
@@ -116,13 +116,13 @@ class BuchungBestaetigungService {
               bestaetigung.sprechtagTitel(),
               Formats.dateLong(bestaetigung.datum()));
       sender.sende(new Nachricht(bestaetigung.empfaenger(), betreff, baueText(bestaetigung, anlass)));
-      return List.of(new Versand(buchungen, Zustellergebnis.ABGESCHICKT));
+      return List.of(new Dispatch(buchungen, ZustellungResult.ABGESCHICKT));
     } catch (RuntimeException e) {
       // Best-effort: Weder ein Zustellproblem noch ein Fehler beim Formulieren (fehlender
       // Textbaustein) darf die festgeschriebene Buchung entwerten oder als unbehandelte Ausnahme
       // aus dem @Async-Thread entkommen. Die Familie hat die Bestätigung aber nicht bekommen.
       log.warn("Buchungsbestätigung an {} fehlgeschlagen: {}", erste.elternEmail(), e.getMessage());
-      return List.of(new Versand(buchungen, Zustellergebnis.FEHLGESCHLAGEN));
+      return List.of(new Dispatch(buchungen, ZustellungResult.FEHLGESCHLAGEN));
     }
   }
 
@@ -131,19 +131,19 @@ class BuchungBestaetigungService {
    * Adresse, Kind und Sprechtag; abgeleitet werden sie aus der ersten Zeile. Der Kopf kommt aus
    * einem zweiten Port — kein Join über die Grenze der Aggregate.
    */
-  private Bestaetigung zuBestaetigung(List<BelegZeile> zeilen, SprechtagAnsichten.Kopf kopf) {
-    BelegZeile erste = zeilen.get(0);
+  private Bestaetigung zuBestaetigung(List<ReceiptRow> zeilen, SprechtagQueries.Header kopf) {
+    ReceiptRow erste = zeilen.get(0);
     List<TerminPosition> termine = new ArrayList<>();
-    for (BelegZeile zeile : zeilen) {
+    for (ReceiptRow zeile : zeilen) {
       termine.add(
-          new TerminPosition(zeile.zeit(), zeile.lehrkraftName(), zeile.fach(), zeile.notiz()));
+          new TerminPosition(zeile.time(), zeile.lehrkraftName(), zeile.fach(), zeile.notiz()));
     }
 
     return new Bestaetigung(
         erste.elternEmail(),
-        kopf.titel(),
-        kopf.datum(),
-        kopf.ort(),
+        kopf.title(),
+        kopf.date(),
+        kopf.location(),
         kopf.schulkontakt(),
         erste.schuelerName(),
         erste.klasse(),
@@ -157,13 +157,13 @@ class BuchungBestaetigungService {
    * Schulkontakt ist Pflicht und daher immer dabei. Die Notiz steht eingerückt unter ihrer
    * Terminzeile; ein Termin ohne Notiz bleibt einzeilig.
    */
-  private String baueText(Bestaetigung b, Anlass anlass) {
+  private String baueText(Bestaetigung b, Reason anlass) {
     List<String> absaetze = new ArrayList<>();
     absaetze.add(i18n.getTranslation("buchung.mail.greeting", LOCALE));
     // Ein Umbuchen trägt nur den einen geänderten Termin, nicht den vollständigen Vorgang — der
     // Standardtext würde eine Familie mit mehreren Terminen glauben lassen, die anderen seien weg.
     String introKey =
-        anlass == Anlass.UMBUCHUNG ? "buchung.mail.intro.umgebucht" : "buchung.mail.intro";
+        anlass == Reason.UMBUCHUNG ? "buchung.mail.intro.umgebucht" : "buchung.mail.intro";
     absaetze.add(i18n.getTranslation(introKey, LOCALE));
 
     List<String> kopf = new ArrayList<>();

@@ -1,9 +1,9 @@
 package de.openclassware.elternsprechtag.sprechtag.application.service;
 
-import de.openclassware.elternsprechtag.sprechtag.application.port.out.Benachrichtigungen.Versand;
+import de.openclassware.elternsprechtag.sprechtag.application.port.out.Benachrichtigungen.Dispatch;
 import de.openclassware.elternsprechtag.sprechtag.application.port.out.Zustellungen;
 import de.openclassware.elternsprechtag.sprechtag.domain.BuchungId;
-import de.openclassware.elternsprechtag.sprechtag.domain.Mailart;
+import de.openclassware.elternsprechtag.sprechtag.domain.MailType;
 import de.openclassware.elternsprechtag.sprechtag.domain.Zustellung;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -32,14 +32,14 @@ class ZustellungsVermerkService {
   private final Zustellungen zustellungen;
 
   @Transactional(propagation = Propagation.REQUIRES_NEW)
-  void vermerke(Mailart art, List<Versand> versand) {
+  void vermerke(MailType art, List<Dispatch> versand) {
     LocalDateTime jetzt = LocalDateTime.now();
     List<Zustellung> vermerke = new ArrayList<>();
-    for (Versand nachricht : versand) {
+    for (Dispatch nachricht : versand) {
       for (BuchungId buchung : nachricht.buchungen()) {
-        vermerke.add(Zustellung.vermerke(buchung, art, nachricht.ergebnis(), jetzt));
+        vermerke.add(Zustellung.record(buchung, art, nachricht.result(), jetzt));
       }
     }
-    zustellungen.speichere(vermerke);
+    zustellungen.save(vermerke);
   }
 }

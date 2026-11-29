@@ -6,17 +6,17 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import de.openclassware.elternsprechtag.SprechtagKontextTestConfig;
 import de.openclassware.elternsprechtag.sprechtag.AbstractServiceTest;
 import de.openclassware.elternsprechtag.sprechtag.ServiceTest;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchen.BuchungsAnfrage;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchen.BuchungRequest;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchen.BuchungsWunsch;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Nachtragen.NachtragsAnfrage;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Nachtragen.NachtragsWunsch;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.SprechtagFormular;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Sprechtagszugang.OeffentlicherSprechtag;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Sprechtagszugang.Zugangsstand;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.Nachtragen.NachtragenRequest;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.Nachtragen.NachtragenWunsch;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.OpenZugangsLink.PublicSprechtag;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.OpenZugangsLink.Zugangsstand;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.SprechtagForm;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Veroeffentlichen;
 import de.openclassware.elternsprechtag.sprechtag.domain.Anmeldefrist;
-import de.openclassware.elternsprechtag.sprechtag.domain.BuchungenBestaetigt;
-import de.openclassware.elternsprechtag.sprechtag.domain.ElternbuchungGeschlossenException;
+import de.openclassware.elternsprechtag.sprechtag.domain.BuchungenConfirmed;
+import de.openclassware.elternsprechtag.sprechtag.domain.ElternBuchungClosedException;
 import de.openclassware.elternsprechtag.sprechtag.domain.Sprechtag;
 import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagStatus;
 import de.openclassware.elternsprechtag.sprechtag.domain.Termin;
@@ -59,24 +59,24 @@ class AnmeldeschlussTest extends AbstractServiceTest {
         persistSprechtag(
             "Frühling", MORGEN, LocalTime.of(14, 0), LocalTime.of(15, 0), 15,
             SprechtagStatus.ENTWURF, klasse);
-    Sprechtag geladen = ladeSprechtag(sprechtag.id().wert());
-    geladen.aendereAnmeldefrist(Anmeldefrist.vonTagen(fristTage));
-    sprechtage.speichere(geladen);
+    Sprechtag geladen = ladeSprechtag(sprechtag.id().value());
+    geladen.changeAnmeldefrist(Anmeldefrist.ofDays(fristTage));
+    sprechtage.save(geladen);
     return new Fixture(geladen, lehrauftrag);
   }
 
   private Fixture veroeffentlicht(int fristTage) {
     Fixture f = entwurf(fristTage);
-    veroeffentlichen.veroeffentliche(f.sprechtag().id().wert());
+    veroeffentlichen.veroeffentlichen(f.sprechtag().id().value());
     return f;
   }
 
-  private static BuchungsAnfrage buchung(UUID lehrauftrag, Termin termin) {
-    return new BuchungsAnfrage(
+  private static BuchungRequest buchung(UUID lehrauftrag, Termin termin) {
+    return new BuchungRequest(
         "Eltern Müller",
         "Kind Müller",
         "mueller@example.com",
-        List.of(new BuchungsWunsch(lehrauftrag, termin.id().wert(), null)));
+        List.of(new BuchungsWunsch(lehrauftrag, termin.id().value(), null)));
   }
 
   // --- Elternlink: Buchen und Zugang -------------------------------------------------------
@@ -94,10 +94,10 @@ class AnmeldeschlussTest extends AbstractServiceTest {
     Termin termin = alleTermine().get(0);
 
     assertThatThrownBy(() -> buchen.buchen(buchung(f.lehrauftrag(), termin)))
-        .isInstanceOf(ElternbuchungGeschlossenException.class);
+        .isInstanceOf(ElternBuchungClosedException.class);
 
     assertThat(alleBuchungen()).isEmpty();
-    assertThat(events.stream(BuchungenBestaetigt.class)).isEmpty();
+    assertThat(events.stream(BuchungenConfirmed.class)).isEmpty();
   }
 
   /** Die Seite war noch offen, als der Sprechtag abgesagt wurde. */
@@ -105,20 +105,20 @@ class AnmeldeschlussTest extends AbstractServiceTest {
   void buchen_anEinemAbgesagtenSprechtag_wirdAbgewiesen() {
     Fixture f = veroeffentlicht(1);
     Termin termin = alleTermine().get(0);
-    absagen.sageAb(f.sprechtag().id().wert());
+    absagen.absagen(f.sprechtag().id().value());
 
     assertThatThrownBy(() -> buchen.buchen(buchung(f.lehrauftrag(), termin)))
-        .isInstanceOf(ElternbuchungGeschlossenException.class);
+        .isInstanceOf(ElternBuchungClosedException.class);
 
     assertThat(alleBuchungen()).isEmpty();
   }
 
-  private OeffentlicherSprechtag oeffne(Fixture f) {
-    return sprechtagszugang.oeffne(f.sprechtag().accessToken().wert()).orElseThrow();
+  private PublicSprechtag oeffne(Fixture f) {
+    return sprechtagszugang.open(f.sprechtag().accessToken().value()).orElseThrow();
   }
 
   private Zugangsstand stand(Fixture f) {
-    return oeffne(f).stand();
+    return oeffne(f).zugangsstand();
   }
 
   @Test
@@ -129,19 +129,19 @@ class AnmeldeschlussTest extends AbstractServiceTest {
   /** Issue #177 — die Buchungsseite nennt den Anmeldeschluss, ab einem Tag als ganzen Tag. */
   @Test
   void zugang_nenntDenLetztenBuchungstag() {
-    OeffentlicherSprechtag geoeffnet = oeffne(veroeffentlicht(1));
+    PublicSprechtag geoeffnet = oeffne(veroeffentlicht(1));
 
-    assertThat(geoeffnet.letzterBuchungstag()).isEqualTo(MORGEN.minusDays(1));
-    assertThat(geoeffnet.anmeldungBisBeginn()).isFalse();
+    assertThat(geoeffnet.lastBuchungDay()).isEqualTo(MORGEN.minusDays(1));
+    assertThat(geoeffnet.anmeldungUntilStart()).isFalse();
   }
 
   /** Issue #177 — bei Frist 0 schließt die Anmeldung mit dem Beginn, nicht um Mitternacht. */
   @Test
   void zugang_beiFristNull_nenntDenSprechtagBisZumBeginn() {
-    OeffentlicherSprechtag geoeffnet = oeffne(veroeffentlicht(0));
+    PublicSprechtag geoeffnet = oeffne(veroeffentlicht(0));
 
-    assertThat(geoeffnet.letzterBuchungstag()).isEqualTo(MORGEN);
-    assertThat(geoeffnet.anmeldungBisBeginn()).isTrue();
+    assertThat(geoeffnet.lastBuchungDay()).isEqualTo(MORGEN);
+    assertThat(geoeffnet.anmeldungUntilStart()).isTrue();
   }
 
   /** Issue #123 — die Seite „Anmeldung beendet" nennt den Kontakt, den der Organizer gepflegt hat. */
@@ -150,9 +150,9 @@ class AnmeldeschlussTest extends AbstractServiceTest {
     Fixture f = veroeffentlicht(2);
     pflegeSchulkontakt(f);
 
-    OeffentlicherSprechtag geoeffnet = oeffne(f);
+    PublicSprechtag geoeffnet = oeffne(f);
 
-    assertThat(geoeffnet.stand()).isEqualTo(Zugangsstand.ANMELDUNG_BEENDET);
+    assertThat(geoeffnet.zugangsstand()).isEqualTo(Zugangsstand.ANMELDUNG_BEENDET);
     assertThat(geoeffnet.schulkontakt()).isEqualTo(SCHULKONTAKT);
   }
 
@@ -161,19 +161,19 @@ class AnmeldeschlussTest extends AbstractServiceTest {
   void zugang_einesAbgesagten_istAbgesagtAuchNachDemAnmeldeschlussMitDemGepflegtenSchulkontakt() {
     Fixture f = veroeffentlicht(2);
     pflegeSchulkontakt(f);
-    absagen.sageAb(f.sprechtag().id().wert());
+    absagen.absagen(f.sprechtag().id().value());
 
-    OeffentlicherSprechtag geoeffnet = oeffne(f);
+    PublicSprechtag geoeffnet = oeffne(f);
 
-    assertThat(geoeffnet.stand()).isEqualTo(Zugangsstand.ABGESAGT);
+    assertThat(geoeffnet.zugangsstand()).isEqualTo(Zugangsstand.ABGESAGT);
     assertThat(geoeffnet.schulkontakt()).isEqualTo(SCHULKONTAKT);
   }
 
   private void pflegeSchulkontakt(Fixture f) {
-    UUID id = f.sprechtag().id().wert();
-    SprechtagFormular geladen = bearbeiten.ladeFormular(id).orElseThrow();
+    UUID id = f.sprechtag().id().value();
+    SprechtagForm geladen = bearbeiten.loadForm(id).orElseThrow();
     geladen.setSchulkontakt(SCHULKONTAKT);
-    bearbeiten.bearbeite(id, geladen);
+    bearbeiten.edit(id, geladen);
   }
 
   @Test
@@ -186,11 +186,11 @@ class AnmeldeschlussTest extends AbstractServiceTest {
   void zugang_einesAbgeschlossenen_istVorbeiMitDemGepflegtenSchulkontakt() {
     Fixture f = veroeffentlicht(2);
     pflegeSchulkontakt(f);
-    schliesseAb(f.sprechtag().id().wert());
+    schliesseAb(f.sprechtag().id().value());
 
-    OeffentlicherSprechtag geoeffnet = oeffne(f);
+    PublicSprechtag geoeffnet = oeffne(f);
 
-    assertThat(geoeffnet.stand()).isEqualTo(Zugangsstand.VORBEI);
+    assertThat(geoeffnet.zugangsstand()).isEqualTo(Zugangsstand.VORBEI);
     assertThat(geoeffnet.schulkontakt()).isEqualTo(SCHULKONTAKT);
   }
 
@@ -203,12 +203,12 @@ class AnmeldeschlussTest extends AbstractServiceTest {
     Termin termin = alleTermine().get(0);
 
     int gebucht =
-        nachtragen.trageNach(
-            new NachtragsAnfrage(
+        nachtragen.nachtragen(
+            new NachtragenRequest(
                 "Eltern Müller",
                 "Kind Müller",
                 "mueller@example.com",
-                List.of(new NachtragsWunsch(f.lehrauftrag(), termin.id().wert(), null))));
+                List.of(new NachtragenWunsch(f.lehrauftrag(), termin.id().value(), null))));
 
     assertThat(gebucht).isEqualTo(1);
   }
@@ -217,10 +217,11 @@ class AnmeldeschlussTest extends AbstractServiceTest {
   void veroeffentlichen_mitAbgelaufenerFrist_veroeffentlichtUndMeldetEs() {
     Fixture f = entwurf(2);
 
-    Veroeffentlichen.Ergebnis ergebnis = veroeffentlichen.veroeffentliche(f.sprechtag().id().wert());
+    Veroeffentlichen.Result ergebnis =
+        veroeffentlichen.veroeffentlichen(f.sprechtag().id().value());
 
-    assertThat(ergebnis.anmeldungBereitsBeendet()).isTrue();
-    assertThat(ladeSprechtag(f.sprechtag().id().wert()).status())
+    assertThat(ergebnis.anmeldungAlreadyBeendet()).isTrue();
+    assertThat(ladeSprechtag(f.sprechtag().id().value()).status())
         .isEqualTo(SprechtagStatus.VEROEFFENTLICHT);
   }
 
@@ -228,57 +229,58 @@ class AnmeldeschlussTest extends AbstractServiceTest {
   void veroeffentlichen_mitOffenerFrist_meldetNichts() {
     Fixture f = entwurf(1);
 
-    assertThat(veroeffentlichen.veroeffentliche(f.sprechtag().id().wert()).anmeldungBereitsBeendet())
+    assertThat(
+            veroeffentlichen.veroeffentlichen(f.sprechtag().id().value()).anmeldungAlreadyBeendet())
         .isFalse();
   }
 
   // --- Formular: hin und zurück ------------------------------------------------------------
 
-  private SprechtagFormular formular(Integer fristTage) {
-    SprechtagFormular formular = new SprechtagFormular();
-    formular.setTitel("Frühling");
-    formular.setDatum(MORGEN);
-    formular.setBeginn(LocalTime.of(14, 0));
-    formular.setEnde(LocalTime.of(15, 0));
-    formular.setSlotInMinuten(15);
+  private SprechtagForm formular(Integer fristTage) {
+    SprechtagForm formular = new SprechtagForm();
+    formular.setTitle("Frühling");
+    formular.setDate(MORGEN);
+    formular.setStart(LocalTime.of(14, 0));
+    formular.setEnd(LocalTime.of(15, 0));
+    formular.setSlotInMinutes(15);
     formular.setSchulkontakt(SCHULKONTAKT);
     formular.setKlasseIds(java.util.Set.of(persistKlasse("5a")));
-    formular.setAnmeldefristTage(fristTage);
+    formular.setAnmeldefristDays(fristTage);
     return formular;
   }
 
   @Test
   void einNeuesFormularSchlaegtDenVortagVor() {
-    assertThat(new SprechtagFormular().getAnmeldefristTage()).isEqualTo(1);
+    assertThat(new SprechtagForm().getAnmeldefristDays()).isEqualTo(1);
   }
 
   @Test
   void anlegen_speichertDieFristUndDasFormularLiefertSieZurueck() {
-    UUID id = anlegen.lege(formular(4));
+    UUID id = anlegen.create(formular(4));
 
-    assertThat(ladeSprechtag(id).anmeldefrist()).isEqualTo(Anmeldefrist.vonTagen(4));
-    assertThat(bearbeiten.ladeFormular(id).orElseThrow().getAnmeldefristTage()).isEqualTo(4);
+    assertThat(ladeSprechtag(id).anmeldefrist()).isEqualTo(Anmeldefrist.ofDays(4));
+    assertThat(bearbeiten.loadForm(id).orElseThrow().getAnmeldefristDays()).isEqualTo(4);
   }
 
   @Test
   void bearbeiten_aendertDieFristAuchNachDemVeroeffentlichen() {
     Fixture f = veroeffentlicht(2);
-    UUID id = f.sprechtag().id().wert();
-    SprechtagFormular geladen = bearbeiten.ladeFormular(id).orElseThrow();
-    geladen.setAnmeldefristTage(0);
+    UUID id = f.sprechtag().id().value();
+    SprechtagForm geladen = bearbeiten.loadForm(id).orElseThrow();
+    geladen.setAnmeldefristDays(0);
 
-    bearbeiten.bearbeite(id, geladen);
+    bearbeiten.edit(id, geladen);
 
-    assertThat(ladeSprechtag(id).anmeldefrist()).isEqualTo(Anmeldefrist.vonTagen(0));
+    assertThat(ladeSprechtag(id).anmeldefrist()).isEqualTo(Anmeldefrist.ofDays(0));
     assertThat(stand(f)).as("die abgelaufene Frist ist wieder offen").isEqualTo(Zugangsstand.BUCHBAR);
   }
 
   @Test
   void duplizieren_uebernimmtDieFrist() {
-    UUID original = anlegen.lege(formular(4));
+    UUID original = anlegen.create(formular(4));
 
-    UUID kopie = duplizieren.dupliziere(original);
+    UUID kopie = duplizieren.duplicate(original);
 
-    assertThat(bearbeiten.ladeFormular(kopie).orElseThrow().getAnmeldefristTage()).isEqualTo(4);
+    assertThat(bearbeiten.loadForm(kopie).orElseThrow().getAnmeldefristDays()).isEqualTo(4);
   }
 }

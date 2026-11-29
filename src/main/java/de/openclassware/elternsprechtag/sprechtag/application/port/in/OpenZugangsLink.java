@@ -1,0 +1,58 @@
+package de.openclassware.elternsprechtag.sprechtag.application.port.in;
+
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.SelectKlassen.KlasseOption;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * Use Case: der Blick der Eltern auf einen Sprechtag, aufgeschlossen mit dem Zugangs-Token aus ihrem
+ * Link. Es gibt bewusst keine Eltern-Accounts — dieses Token ist die ganze Zugangsprüfung.
+ */
+public interface OpenZugangsLink {
+
+  /** Leeres Optional, wenn kein Sprechtag zu diesem Token gehört. */
+  Optional<PublicSprechtag> open(String accessToken);
+
+  /**
+   * Was der Elternlink heute zeigt.
+   *
+   * <p>Ein Enum und nicht mehrere Fragen als Booleans: „Anmeldung beendet" (Issue #123) und
+   * „vorbei" (#131) wären sich ausschließende Flags, deren Reihenfolge der Presenter kennen müsste.
+   * Der Stand liegt bewusst im Port und nicht in der Domäne — er ist die Sicht der Eltern, kein
+   * Status des Sprechtags. {@link #VORBEI} folgt allein dem Status abgeschlossen, nicht der Uhr:
+   * Bis der Tagesjob abschließt, ist die Anmeldung beendet. Ein Entwurf ist für Eltern schlicht
+   * {@link #NICHT_VERFUEGBAR}.
+   */
+  enum Zugangsstand {
+    BUCHBAR,
+    ANMELDUNG_BEENDET,
+    VORBEI,
+    ABGESAGT,
+    NICHT_VERFUEGBAR
+  }
+
+  /**
+   * Was die Eltern-Ansicht zeigt. {@code schulkontakt} ist der Weg zur Schule, als Text.
+   *
+   * <p>Der Anmeldeschluss kommt als letzter Buchungstag (Issue #177): Ab einem Tag Frist zählt er
+   * ganz, bei {@code anmeldungBisBeginn} nur bis zum {@code beginn}. Gerechnet ist er in der Domäne
+   * — die Ansicht leitet aus einem Zeitpunkt nichts zurück.
+   */
+  record PublicSprechtag(
+      UUID id,
+      String title,
+      LocalDate date,
+      LocalTime start,
+      LocalTime end,
+      String location,
+      String description,
+      int slotInMinutes,
+      Zugangsstand zugangsstand,
+      String schulkontakt,
+      LocalDate lastBuchungDay,
+      boolean anmeldungUntilStart,
+      List<KlasseOption> klassen) {}
+}

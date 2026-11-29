@@ -1,10 +1,10 @@
 package de.openclassware.elternsprechtag.sprechtag.application.service;
 
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Klassenauswahl.KlasseOption;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Sprechtagszugang;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Sprechtagszugang.Zugangsstand;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.OpenZugangsLink;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.OpenZugangsLink.Zugangsstand;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.SelectKlassen.KlasseOption;
 import de.openclassware.elternsprechtag.sprechtag.application.port.out.Klassen;
-import de.openclassware.elternsprechtag.sprechtag.application.port.out.Klassen.KlasseDaten;
+import de.openclassware.elternsprechtag.sprechtag.application.port.out.Klassen.KlasseData;
 import de.openclassware.elternsprechtag.sprechtag.application.port.out.Sprechtage;
 import de.openclassware.elternsprechtag.sprechtag.domain.AccessToken;
 import de.openclassware.elternsprechtag.sprechtag.domain.KlasseId;
@@ -31,43 +31,43 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @RequiredArgsConstructor
 @Service
-class SprechtagszugangService implements Sprechtagszugang {
+class SprechtagszugangService implements OpenZugangsLink {
 
   private final Sprechtage sprechtage;
   private final Klassen klassen;
 
   @Override
   @Transactional(readOnly = true)
-  public Optional<OeffentlicherSprechtag> oeffne(String accessToken) {
+  public Optional<PublicSprechtag> open(String accessToken) {
     if (accessToken == null || accessToken.isBlank()) {
       return Optional.empty();
     }
-    return sprechtage.ladeNachAccessToken(AccessToken.von(accessToken)).map(this::zuAnsicht);
+    return sprechtage.loadByAccessToken(AccessToken.of(accessToken)).map(this::zuAnsicht);
   }
 
-  private OeffentlicherSprechtag zuAnsicht(Sprechtag sprechtag) {
+  private PublicSprechtag zuAnsicht(Sprechtag sprechtag) {
     Set<KlasseId> teilnehmende = Set.copyOf(sprechtag.klassen());
     // Die Namen kommen aus der Schulorganisation, alphabetisch sortiert; ausgewählt wird daraus in
     // Java statt per Join über die Kontextgrenze.
     List<KlasseOption> auswahl =
-        klassen.alle().stream()
-            .filter(klasse -> teilnehmende.contains(KlasseId.von(klasse.id())))
+        klassen.all().stream()
+            .filter(klasse -> teilnehmende.contains(KlasseId.of(klasse.id())))
             .map(klasse -> new KlasseOption(klasse.id(), klasse.name()))
             .collect(Collectors.toList());
 
-    return new OeffentlicherSprechtag(
-        sprechtag.id().wert(),
-        sprechtag.titel(),
-        sprechtag.datum(),
-        sprechtag.zeitfenster().beginn(),
-        sprechtag.zeitfenster().ende(),
-        sprechtag.ort(),
-        sprechtag.beschreibung(),
-        sprechtag.slotdauer().minuten(),
+    return new PublicSprechtag(
+        sprechtag.id().value(),
+        sprechtag.title(),
+        sprechtag.date(),
+        sprechtag.zeitfenster().start(),
+        sprechtag.zeitfenster().end(),
+        sprechtag.location(),
+        sprechtag.description(),
+        sprechtag.slotdauer().minutes(),
         stand(sprechtag, LocalDateTime.now()),
         sprechtag.schulkontakt().text(),
-        sprechtag.anmeldefrist().letzterTagFuer(sprechtag.datum()),
-        sprechtag.anmeldefrist().schliesstMitBeginn(),
+        sprechtag.anmeldefrist().lastDayFor(sprechtag.date()),
+        sprechtag.anmeldefrist().closesAtStart(),
         auswahl);
   }
 
@@ -78,10 +78,10 @@ class SprechtagszugangService implements Sprechtagszugang {
     if (sprechtag.status() == SprechtagStatus.ABGESCHLOSSEN) {
       return Zugangsstand.VORBEI;
     }
-    if (sprechtag.nimmtElternbuchungenAn(jetzt)) {
+    if (sprechtag.acceptsElternBuchungen(jetzt)) {
       return Zugangsstand.BUCHBAR;
     }
-    if (sprechtag.anmeldungBeendet(jetzt)) {
+    if (sprechtag.isAnmeldungBeendet(jetzt)) {
       return Zugangsstand.ANMELDUNG_BEENDET;
     }
     return Zugangsstand.NICHT_VERFUEGBAR;

@@ -11,15 +11,15 @@ package de.openclassware.elternsprechtag.sprechtag.domain;
 public record Familie(String elternName, String schuelerName, String email) {
 
   public Familie {
-    elternName = pflicht(elternName, "elternName");
-    schuelerName = pflicht(schuelerName, "schuelerName");
-    email = pflicht(email, "email");
+    elternName = required(elternName, "elternName");
+    schuelerName = required(schuelerName, "schuelerName");
+    email = required(email, "email");
   }
 
-  private static String pflicht(String wert, String feld) {
-    if (wert == null || wert.isBlank()) {
-      throw new IllegalArgumentException("Pflichtangabe fehlt: " + feld);
+  private static String required(String value, String field) {
+    if (value == null || value.isBlank()) {
+      throw new IllegalArgumentException("Pflichtangabe fehlt: " + field);
     }
-    return wert.trim();
+    return value.trim();
   }
 }

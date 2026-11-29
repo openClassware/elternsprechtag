@@ -1,12 +1,12 @@
 package de.openclassware.elternsprechtag.sprechtag.application.service;
 
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Benachrichtigen;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.SendBenachrichtigungen;
 import de.openclassware.elternsprechtag.sprechtag.application.port.out.Benachrichtigungen;
-import de.openclassware.elternsprechtag.sprechtag.application.port.out.Benachrichtigungen.Versand;
-import de.openclassware.elternsprechtag.sprechtag.domain.AusfallErfasst;
-import de.openclassware.elternsprechtag.sprechtag.domain.BuchungenBestaetigt;
-import de.openclassware.elternsprechtag.sprechtag.domain.ErinnerungFaellig;
-import de.openclassware.elternsprechtag.sprechtag.domain.Mailart;
+import de.openclassware.elternsprechtag.sprechtag.application.port.out.Benachrichtigungen.Dispatch;
+import de.openclassware.elternsprechtag.sprechtag.domain.AusfallRecorded;
+import de.openclassware.elternsprechtag.sprechtag.domain.BuchungenConfirmed;
+import de.openclassware.elternsprechtag.sprechtag.domain.ErinnerungDue;
+import de.openclassware.elternsprechtag.sprechtag.domain.MailType;
 import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagAbgesagt;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -22,34 +22,36 @@ import org.springframework.stereotype.Service;
  */
 @RequiredArgsConstructor
 @Service
-class BenachrichtigenService implements Benachrichtigen {
+class BenachrichtigenService implements SendBenachrichtigungen {
 
   private final Benachrichtigungen benachrichtigungen;
   private final ZustellungsVermerkService vermerk;
 
   @Override
-  public void bestaetige(BuchungenBestaetigt vorgang) {
+  public void sendBuchungsbestaetigung(BuchungenConfirmed vorgang) {
     vermerke(
-        Mailart.BESTAETIGUNG,
-        benachrichtigungen.bestaetige(vorgang.buchungen(), vorgang.anlass()));
+        MailType.BESTAETIGUNG,
+        benachrichtigungen.sendBuchungsbestaetigung(vorgang.buchungen(), vorgang.reason()));
   }
 
   @Override
-  public void erinnere(ErinnerungFaellig vorgang) {
-    vermerke(Mailart.ERINNERUNG, benachrichtigungen.erinnere(vorgang.buchungen()));
+  public void sendErinnerung(ErinnerungDue vorgang) {
+    vermerke(MailType.ERINNERUNG, benachrichtigungen.sendErinnerung(vorgang.buchungen()));
   }
 
   @Override
-  public void sageAb(SprechtagAbgesagt vorgang) {
-    vermerke(Mailart.ABSAGE, benachrichtigungen.sageAb(vorgang.sprechtag()));
+  public void sendAbsage(SprechtagAbgesagt vorgang) {
+    vermerke(MailType.ABSAGE, benachrichtigungen.sendAbsage(vorgang.sprechtag()));
   }
 
   @Override
-  public void meldeAusfall(AusfallErfasst vorgang) {
-    vermerke(Mailart.AUSFALL, benachrichtigungen.meldeAusfall(vorgang.buchungen(), vorgang.nachbuchbar()));
+  public void sendAusfall(AusfallRecorded vorgang) {
+    vermerke(
+        MailType.AUSFALL,
+        benachrichtigungen.sendAusfall(vorgang.buchungen(), vorgang.nachbuchbar()));
   }
 
-  private void vermerke(Mailart art, List<Versand> versand) {
+  private void vermerke(MailType art, List<Dispatch> versand) {
     if (!versand.isEmpty()) {
       vermerk.vermerke(art, versand);
     }

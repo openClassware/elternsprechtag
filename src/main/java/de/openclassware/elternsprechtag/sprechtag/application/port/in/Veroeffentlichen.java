@@ -8,7 +8,7 @@ import java.util.UUID;
  */
 public interface Veroeffentlichen {
 
-  Ergebnis veroeffentliche(UUID id);
+  Result veroeffentlichen(UUID id);
 
   /**
    * Wie viele Termine dabei entstanden sind. {@code 0} ist kein Fehler, aber eine Meldung wert: Dann
@@ -19,10 +19,10 @@ public interface Veroeffentlichen {
    * über den Link nicht buchen (Issue #122). Veröffentlicht wird trotzdem — ein Sprechtag, der nur
    * über die Organizer-Strecke gefüllt wird, ist eine bewusste Wahl.
    */
-  record Ergebnis(int erzeugteTermine, boolean anmeldungBereitsBeendet) {
+  record Result(int createdTermine, boolean anmeldungAlreadyBeendet) {
 
-    public boolean ohneTermine() {
-      return erzeugteTermine == 0;
+    public boolean withoutTermine() {
+      return createdTermine == 0;
     }
   }
 }

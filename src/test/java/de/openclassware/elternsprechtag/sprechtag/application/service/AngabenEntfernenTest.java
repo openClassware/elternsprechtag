@@ -6,13 +6,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import de.openclassware.elternsprechtag.SprechtagKontextTestConfig;
 import de.openclassware.elternsprechtag.sprechtag.AbstractServiceTest;
 import de.openclassware.elternsprechtag.sprechtag.ServiceTest;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Auswerten.LehrkraftPlan;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchen.BuchungsAnfrage;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchen.BuchungRequest;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchen.BuchungsWunsch;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewAuswertung.LehrkraftPlan;
 import de.openclassware.elternsprechtag.sprechtag.domain.Buchung;
-import de.openclassware.elternsprechtag.sprechtag.domain.BuchungNichtGefundenException;
-import de.openclassware.elternsprechtag.sprechtag.domain.BuchungNochAktivException;
-import de.openclassware.elternsprechtag.sprechtag.domain.Buchungsstatus;
+import de.openclassware.elternsprechtag.sprechtag.domain.BuchungNotFoundException;
+import de.openclassware.elternsprechtag.sprechtag.domain.BuchungStatus;
+import de.openclassware.elternsprechtag.sprechtag.domain.BuchungStillActiveException;
 import de.openclassware.elternsprechtag.sprechtag.domain.Sprechtag;
 import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagStatus;
 import de.openclassware.elternsprechtag.sprechtag.domain.Termin;
@@ -51,22 +51,22 @@ class AngabenEntfernenTest extends AbstractServiceTest {
             15,
             SprechtagStatus.ENTWURF,
             klasse);
-    veroeffentlichen.veroeffentliche(sprechtag.id().wert());
+    veroeffentlichen.veroeffentlichen(sprechtag.id().value());
     return new Fixture(sprechtag, lehrauftrag);
   }
 
   private UUID buche(UUID lehrauftrag, Termin termin) {
     buchen.buchen(
-        new BuchungsAnfrage(
+        new BuchungRequest(
             "Eltern Müller",
             "Lukas Müller",
             "eltern@example.com",
-            List.of(new BuchungsWunsch(lehrauftrag, termin.id().wert(), "Anliegen"))));
-    return termine.lade(termin.id()).orElseThrow().aktiveBuchung().orElseThrow().id().wert();
+            List.of(new BuchungsWunsch(lehrauftrag, termin.id().value(), "Anliegen"))));
+    return termine.load(termin.id()).orElseThrow().activeBuchung().orElseThrow().id().value();
   }
 
   private Buchung geladen(Termin termin) {
-    return termine.lade(termin.id()).orElseThrow().buchungen().getFirst();
+    return termine.load(termin.id()).orElseThrow().buchungen().getFirst();
   }
 
   @Test
@@ -74,15 +74,15 @@ class AngabenEntfernenTest extends AbstractServiceTest {
     Fixture f = veroeffentlichterSprechtag();
     Termin termin = alleTermine().get(0);
     UUID buchung = buche(f.lehrauftrag(), termin);
-    stornieren.storniere(buchung, false);
+    stornieren.stornieren(buchung, false);
 
-    angabenEntfernen.entferne(buchung);
+    angabenEntfernen.angabenEntfernen(buchung);
 
     Buchung entfernt = geladen(termin);
     assertThat(entfernt.familie().elternName()).isNotEqualTo("Eltern Müller");
     assertThat(entfernt.familie().email()).isNotEqualTo("eltern@example.com");
     assertThat(entfernt.notiz()).isEmpty();
-    assertThat(entfernt.status()).isEqualTo(Buchungsstatus.STORNIERT);
+    assertThat(entfernt.status()).isEqualTo(BuchungStatus.STORNIERT);
     assertThat(entfernt.anonymisiertAm()).isPresent();
   }
 
@@ -93,8 +93,8 @@ class AngabenEntfernenTest extends AbstractServiceTest {
     UUID buchung = buche(f.lehrauftrag(), termin);
 
     // Am Presenter vorbei: Die Auswertungs-Route ist per URL in jedem Status erreichbar.
-    assertThatThrownBy(() -> angabenEntfernen.entferne(buchung))
-        .isInstanceOf(BuchungNochAktivException.class);
+    assertThatThrownBy(() -> angabenEntfernen.angabenEntfernen(buchung))
+        .isInstanceOf(BuchungStillActiveException.class);
 
     assertThat(geladen(termin).familie().elternName()).isEqualTo("Eltern Müller");
   }
@@ -104,13 +104,13 @@ class AngabenEntfernenTest extends AbstractServiceTest {
     Fixture f = veroeffentlichterSprechtag();
     Termin termin = alleTermine().get(0);
     UUID buchung = buche(f.lehrauftrag(), termin);
-    schliesseAb(f.sprechtag().id().wert());
+    schliesseAb(f.sprechtag().id().value());
 
-    angabenEntfernen.entferne(buchung);
+    angabenEntfernen.angabenEntfernen(buchung);
 
-    Termin neu = termine.lade(termin.id()).orElseThrow();
-    assertThat(neu.istBuchbar()).isFalse();
-    Buchung entfernt = neu.aktiveBuchung().orElseThrow();
+    Termin neu = termine.load(termin.id()).orElseThrow();
+    assertThat(neu.isBuchbar()).isFalse();
+    Buchung entfernt = neu.activeBuchung().orElseThrow();
     assertThat(entfernt.familie().elternName()).isNotEqualTo("Eltern Müller");
     assertThat(entfernt.anonymisiertAm()).isPresent();
   }
@@ -120,11 +120,11 @@ class AngabenEntfernenTest extends AbstractServiceTest {
     Fixture f = veroeffentlichterSprechtag();
     Termin termin = alleTermine().get(0);
     UUID buchung = buche(f.lehrauftrag(), termin);
-    schliesseAb(f.sprechtag().id().wert());
-    angabenEntfernen.entferne(buchung);
+    schliesseAb(f.sprechtag().id().value());
+    angabenEntfernen.angabenEntfernen(buchung);
     LocalDateTime erster = geladen(termin).anonymisiertAm().orElseThrow();
 
-    angabenEntfernen.entferne(buchung);
+    angabenEntfernen.angabenEntfernen(buchung);
 
     assertThat(geladen(termin).anonymisiertAm()).contains(erster);
   }
@@ -139,12 +139,13 @@ class AngabenEntfernenTest extends AbstractServiceTest {
     List<Termin> slots = alleTermine();
     UUID storniert = buche(f.lehrauftrag(), slots.get(0));
     UUID aktiv = buche(f.lehrauftrag(), slots.get(1));
-    stornieren.storniere(storniert, true);
+    stornieren.stornieren(storniert, true);
 
-    LehrkraftPlan plan = auswerten.werteAus(f.sprechtag().id().wert()).orElseThrow().plaene().get(0);
+    LehrkraftPlan plan =
+        auswerten.viewAuswertung(f.sprechtag().id().value()).orElseThrow().plans().get(0);
 
-    assertThat(plan.anzahl()).isEqualTo(1);
-    assertThat(plan.zeilen()).singleElement().satisfies(zeile -> {
+    assertThat(plan.count()).isEqualTo(1);
+    assertThat(plan.rows()).singleElement().satisfies(zeile -> {
       assertThat(zeile.buchungId()).isEqualTo(aktiv);
       assertThat(zeile.storniert()).isFalse();
       assertThat(zeile.anonymisiertAm()).isNull();
@@ -160,7 +161,7 @@ class AngabenEntfernenTest extends AbstractServiceTest {
   void entferne_unbekannteBuchung_wirdAbgewiesen() {
     veroeffentlichterSprechtag();
 
-    assertThatThrownBy(() -> angabenEntfernen.entferne(UUID.randomUUID()))
-        .isInstanceOf(BuchungNichtGefundenException.class);
+    assertThatThrownBy(() -> angabenEntfernen.angabenEntfernen(UUID.randomUUID()))
+        .isInstanceOf(BuchungNotFoundException.class);
   }
 }

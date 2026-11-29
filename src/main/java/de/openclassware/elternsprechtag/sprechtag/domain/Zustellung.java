@@ -4,7 +4,7 @@ import java.time.LocalDateTime;
 import java.util.Objects;
 
 /**
- * Der Ausgang einer Nachricht an die Familie einer Buchung — je {@link Mailart} höchstens einer
+ * Der Ausgang einer Nachricht an die Familie einer Buchung — je {@link MailType} höchstens einer
  * (Issue #110). Eine neue Nachricht derselben Art ersetzt ihn.
  *
  * <p>Ein eigenes Aggregat und keine innere Entity der {@link Buchung}: Der Versand schreibt
@@ -18,42 +18,42 @@ import java.util.Objects;
 public final class Zustellung extends AggregateRoot {
 
   private final BuchungId buchung;
-  private final Mailart art;
-  private final Zustellergebnis ergebnis;
-  private final LocalDateTime zeitpunkt;
+  private final MailType type;
+  private final ZustellungResult result;
+  private final LocalDateTime timestamp;
 
   private Zustellung(
-      BuchungId buchung, Mailart art, Zustellergebnis ergebnis, LocalDateTime zeitpunkt) {
+      BuchungId buchung, MailType type, ZustellungResult result, LocalDateTime timestamp) {
     this.buchung = Objects.requireNonNull(buchung, "buchung");
-    this.art = Objects.requireNonNull(art, "art");
-    this.ergebnis = Objects.requireNonNull(ergebnis, "ergebnis");
-    this.zeitpunkt = Objects.requireNonNull(zeitpunkt, "zeitpunkt");
+    this.type = Objects.requireNonNull(type, "art");
+    this.result = Objects.requireNonNull(result, "ergebnis");
+    this.timestamp = Objects.requireNonNull(timestamp, "zeitpunkt");
   }
 
   /** Hält fest, wie die Nachricht dieser Art an die Familie dieser Buchung ausgegangen ist. */
-  public static Zustellung vermerke(
-      BuchungId buchung, Mailart art, Zustellergebnis ergebnis, LocalDateTime zeitpunkt) {
-    return new Zustellung(buchung, art, ergebnis, zeitpunkt);
+  public static Zustellung record(
+      BuchungId buchung, MailType type, ZustellungResult result, LocalDateTime timestamp) {
+    return new Zustellung(buchung, type, result, timestamp);
   }
 
   /** Ob die Familie diese Nachricht nicht bekommen hat — der Anlass für den Anruf. */
-  public boolean istFehlgeschlagen() {
-    return ergebnis == Zustellergebnis.FEHLGESCHLAGEN;
+  public boolean isFehlgeschlagen() {
+    return result == ZustellungResult.FEHLGESCHLAGEN;
   }
 
   public BuchungId buchung() {
     return buchung;
   }
 
-  public Mailart art() {
-    return art;
+  public MailType type() {
+    return type;
   }
 
-  public Zustellergebnis ergebnis() {
-    return ergebnis;
+  public ZustellungResult result() {
+    return result;
   }
 
-  public LocalDateTime zeitpunkt() {
-    return zeitpunkt;
+  public LocalDateTime timestamp() {
+    return timestamp;
   }
 }

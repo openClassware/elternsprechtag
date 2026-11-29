@@ -8,7 +8,7 @@ import java.util.UUID;
  */
 public interface Absagen {
 
-  void sageAb(UUID id);
+  void absagen(UUID id);
 
   /**
    * Wie viele Absagen hinausgehen würden — aktive Buchungen, je Adresse und Kind einmal gezählt
@@ -18,5 +18,5 @@ public interface Absagen {
    * <p>Die Zahl kommt aus einem Read-Modell und darf veraltet sein. Sie ist eine Anzeige, keine
    * Zusage — wen die Absage tatsächlich erreicht, entscheidet der Versand nach dem Commit.
    */
-  long zaehleBetroffeneKinder(UUID id);
+  long countAffectedEmpfaenger(UUID id);
 }

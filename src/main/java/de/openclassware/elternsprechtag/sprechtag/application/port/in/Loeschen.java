@@ -1,6 +1,6 @@
 package de.openclassware.elternsprechtag.sprechtag.application.port.in;
 
-import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagNichtLoeschbarException;
+import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagNotLoeschbarException;
 import java.util.UUID;
 
 /**
@@ -12,8 +12,8 @@ public interface Loeschen {
   /**
    * Ein Sprechtag, den es nicht (mehr) gibt, ist kein Fehler: Wer löschen wollte, hat sein Ziel.
    *
-   * @throws SprechtagNichtLoeschbarException wenn der Sprechtag kein Entwurf ist oder sich seit dem
+   * @throws SprechtagNotLoeschbarException wenn der Sprechtag kein Entwurf ist oder sich seit dem
    *     Laden verändert hat
    */
-  void loesche(UUID id);
+  void loeschen(UUID id);
 }

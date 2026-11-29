@@ -4,7 +4,7 @@ import com.vaadin.flow.component.dependency.CssImport;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Span;
 import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagStatus;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Sprechtagsuebersicht.SprechtagZeile;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewSprechtagOverview.SprechtagRow;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
@@ -27,7 +27,7 @@ public class SprechtagFilterBar extends Div {
    * @param onSelect receives the selected status to filter by, or {@code null} for "Alle".
    */
   public SprechtagFilterBar(
-      List<SprechtagZeile> sprechtage,
+      List<SprechtagRow> sprechtage,
       SprechtagStatus activeStatus,
       Consumer<SprechtagStatus> onSelect) {
     addClassName("sprechtag-filter");
@@ -49,7 +49,7 @@ public class SprechtagFilterBar extends Div {
     }
   }
 
-  private Div createTab(Option option, List<SprechtagZeile> sprechtage) {
+  private Div createTab(Option option, List<SprechtagRow> sprechtage) {
     Div tab = new Div();
     tab.addClassName("sprechtag-filter__tab");
 
@@ -63,7 +63,7 @@ public class SprechtagFilterBar extends Div {
     return tab;
   }
 
-  private long count(Option option, List<SprechtagZeile> sprechtage) {
+  private long count(Option option, List<SprechtagRow> sprechtage) {
     if (option.status() == null) {
       return sprechtage.size();
     }

@@ -7,12 +7,12 @@ import de.openclassware.elternsprechtag.SprechtagKontextTestConfig;
 import de.openclassware.elternsprechtag.sprechtag.AbstractServiceTest;
 import de.openclassware.elternsprechtag.sprechtag.FakeBenachrichtigungen;
 import de.openclassware.elternsprechtag.sprechtag.ServiceTest;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Auswerten.NichtErreicht;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchen.BuchungsAnfrage;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchen.BuchungRequest;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchen.BuchungsWunsch;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewAuswertung.NotReached;
 import de.openclassware.elternsprechtag.sprechtag.domain.Buchung;
-import de.openclassware.elternsprechtag.sprechtag.domain.ErinnerungsVorlauf;
-import de.openclassware.elternsprechtag.sprechtag.domain.Mailart;
+import de.openclassware.elternsprechtag.sprechtag.domain.ErinnerungLeadTime;
+import de.openclassware.elternsprechtag.sprechtag.domain.MailType;
 import de.openclassware.elternsprechtag.sprechtag.domain.Sprechtag;
 import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagStatus;
 import de.openclassware.elternsprechtag.sprechtag.domain.Termin;
@@ -51,7 +51,7 @@ class BenachrichtigenTest extends AbstractServiceTest {
 
   private record Fixture(Sprechtag sprechtag, UUID lehrauftrag) {}
 
-  private Fixture veroeffentlichterSprechtag(LocalDate datum, ErinnerungsVorlauf vorlauf) {
+  private Fixture veroeffentlichterSprechtag(LocalDate datum, ErinnerungLeadTime vorlauf) {
     UUID klasse = persistKlasse("5a");
     UUID lehrkraft = persistLehrkraft("Anna", "Berg", "BER");
     UUID lehrauftrag = persistLehrauftrag(lehrkraft, klasse, persistFach("Deutsch", "D"));
@@ -66,33 +66,33 @@ class BenachrichtigenTest extends AbstractServiceTest {
             SprechtagStatus.ENTWURF,
             vorlauf,
             klasse);
-    veroeffentlichen.veroeffentliche(sprechtag.id().wert());
+    veroeffentlichen.veroeffentlichen(sprechtag.id().value());
     return new Fixture(sprechtag, lehrauftrag);
   }
 
   private Fixture veroeffentlichterSprechtag() {
-    return veroeffentlichterSprechtag(DATUM, ErinnerungsVorlauf.KEINE);
+    return veroeffentlichterSprechtag(DATUM, ErinnerungLeadTime.KEINE);
   }
 
   private void buche(UUID lehrauftrag, Termin termin, String kind, String email) {
     buchen.buchen(
-        new BuchungsAnfrage(
+        new BuchungRequest(
             "Eltern " + kind,
             kind,
             email,
-            List.of(new BuchungsWunsch(lehrauftrag, termin.id().wert(), null))));
+            List.of(new BuchungsWunsch(lehrauftrag, termin.id().value(), null))));
   }
 
-  private List<NichtErreicht> nichtErreicht(Fixture f) {
-    return auswerten.werteAus(f.sprechtag().id().wert()).orElseThrow().nichtErreicht();
+  private List<NotReached> nichtErreicht(Fixture f) {
+    return auswerten.viewAuswertung(f.sprechtag().id().value()).orElseThrow().notReached();
   }
 
   private int hinweisInDerUebersicht(Fixture f) {
-    return sprechtagsuebersicht.alle().stream()
-        .filter(zeile -> zeile.id().equals(f.sprechtag().id().wert()))
+    return sprechtagsuebersicht.all().stream()
+        .filter(zeile -> zeile.id().equals(f.sprechtag().id().value()))
         .findFirst()
         .orElseThrow()
-        .nichtErreicht();
+        .notReached();
   }
 
   @Test
@@ -106,11 +106,11 @@ class BenachrichtigenTest extends AbstractServiceTest {
         .singleElement()
         .satisfies(
             eintrag -> {
-              assertThat(eintrag.art()).isEqualTo(Mailart.BESTAETIGUNG);
+              assertThat(eintrag.type()).isEqualTo(MailType.BESTAETIGUNG);
               assertThat(eintrag.email()).isEqualTo("mueler@exmaple.com");
               assertThat(eintrag.schuelerName()).isEqualTo("Lena Müller");
               assertThat(eintrag.klasse()).isEqualTo("5a");
-              assertThat(eintrag.elternNamen()).containsExactly("Eltern Lena Müller");
+              assertThat(eintrag.elternNames()).containsExactly("Eltern Lena Müller");
             });
     assertThat(hinweisInDerUebersicht(f)).isEqualTo(1);
   }
@@ -134,12 +134,12 @@ class BenachrichtigenTest extends AbstractServiceTest {
     buche(f.lehrauftrag(), slots.get(2), "Kai Schmidt", "schmidt@example.com");
     versand.scheitertFuer.add("mueller@example.com");
 
-    absagen.sageAb(f.sprechtag().id().wert());
+    absagen.absagen(f.sprechtag().id().value());
 
     assertThat(nichtErreicht(f))
-        .extracting(NichtErreicht::art, NichtErreicht::schuelerName)
+        .extracting(NotReached::type, NotReached::schuelerName)
         .containsExactly(
-            tuple(Mailart.ABSAGE, "Lena Müller"), tuple(Mailart.ABSAGE, "Tom Müller"));
+            tuple(MailType.ABSAGE, "Lena Müller"), tuple(MailType.ABSAGE, "Tom Müller"));
     assertThat(hinweisInDerUebersicht(f)).isEqualTo(2);
   }
 
@@ -150,9 +150,9 @@ class BenachrichtigenTest extends AbstractServiceTest {
     buche(f.lehrauftrag(), termin, "Lena Müller", "mueller@example.com");
     versand.scheitertFuer.add("mueller@example.com");
 
-    entfallenLassen.entfallenLassen(List.of(termin.id().wert()));
+    entfallenLassen.recordAusfall(List.of(termin.id().value()));
 
-    assertThat(nichtErreicht(f)).extracting(NichtErreicht::art).containsExactly(Mailart.AUSFALL);
+    assertThat(nichtErreicht(f)).extracting(NotReached::type).containsExactly(MailType.AUSFALL);
   }
 
   @Test
@@ -161,10 +161,10 @@ class BenachrichtigenTest extends AbstractServiceTest {
     Termin termin = alleTermine().get(0);
     buche(f.lehrauftrag(), termin, "Lena Müller", "mueller@example.com");
     versand.scheitertFuer.add("mueller@example.com");
-    entfallenLassen.entfallenLassen(List.of(termin.id().wert()));
+    entfallenLassen.recordAusfall(List.of(termin.id().value()));
     Buchung entfallen = alleBuchungen().get(0);
 
-    angabenEntfernen.entferne(entfallen.id().wert());
+    angabenEntfernen.angabenEntfernen(entfallen.id().value());
 
     assertThat(nichtErreicht(f)).isEmpty();
   }
@@ -173,15 +173,15 @@ class BenachrichtigenTest extends AbstractServiceTest {
   @Test
   void gescheiterteErinnerung_stehtInDerListe_undWirdNichtWiederholt() {
     Fixture f =
-        veroeffentlichterSprechtag(LocalDate.now().plusDays(1), ErinnerungsVorlauf.EIN_TAG);
+        veroeffentlichterSprechtag(LocalDate.now().plusDays(1), ErinnerungLeadTime.EIN_TAG);
     buche(f.lehrauftrag(), alleTermine().get(0), "Lena Müller", "mueller@example.com");
     versand.scheitertFuer.add("mueller@example.com");
 
-    int erinnert = erinnern.erinnere();
-    int zweiterLauf = erinnern.erinnere();
+    int erinnert = erinnern.sendErinnerungen();
+    int zweiterLauf = erinnern.sendErinnerungen();
 
     assertThat(erinnert).isEqualTo(1);
     assertThat(zweiterLauf).isZero();
-    assertThat(nichtErreicht(f)).extracting(NichtErreicht::art).containsExactly(Mailart.ERINNERUNG);
+    assertThat(nichtErreicht(f)).extracting(NotReached::type).containsExactly(MailType.ERINNERUNG);
   }
 }

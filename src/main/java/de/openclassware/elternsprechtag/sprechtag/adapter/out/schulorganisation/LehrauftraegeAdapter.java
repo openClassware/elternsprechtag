@@ -29,21 +29,21 @@ class LehrauftraegeAdapter implements Lehrauftraege {
   private final Stammdaten stammdaten;
 
   @Override
-  public Optional<LehrauftragDaten> lade(LehrauftragId id) {
-    return stammdaten.lehrauftrag(id.wert()).map(LehrauftraegeAdapter::zuDaten);
+  public Optional<LehrauftragData> load(LehrauftragId id) {
+    return stammdaten.lehrauftrag(id.value()).map(LehrauftraegeAdapter::zuDaten);
   }
 
   @Override
-  public List<LehrauftragDaten> fuerKlasse(UUID klasseId) {
+  public List<LehrauftragData> forKlasse(UUID klasseId) {
     return stammdaten.lehrauftraegeByKlasse(klasseId).stream()
         .map(LehrauftraegeAdapter::zuDaten)
         .toList();
   }
 
-  private static LehrauftragDaten zuDaten(LehrauftragSnapshot schnappschuss) {
-    return new LehrauftragDaten(
-        LehrauftragId.von(schnappschuss.id()),
-        LehrkraftId.von(schnappschuss.lehrkraftId()),
+  private static LehrauftragData zuDaten(LehrauftragSnapshot schnappschuss) {
+    return new LehrauftragData(
+        LehrauftragId.of(schnappschuss.id()),
+        LehrkraftId.of(schnappschuss.lehrkraftId()),
         schnappschuss.kuerzel(),
         schnappschuss.firstName(),
         schnappschuss.lastName(),

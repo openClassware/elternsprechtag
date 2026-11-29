@@ -32,13 +32,13 @@ import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.Slot
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.StepHeader;
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.TerminRaster;
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.layouts.MainLayout;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchungsoptionen.LehrkraftOption;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchungsoptionen.SlotOption;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Klassenauswahl.KlasseOption;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Nachtragen.NachtragsAnfrage;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Nachtragen.NachtragsWunsch;
-import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagNichtVeroeffentlichtException;
-import de.openclassware.elternsprechtag.sprechtag.domain.TerminBelegtException;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.Nachtragen.NachtragenRequest;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.Nachtragen.NachtragenWunsch;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.SelectKlassen.KlasseOption;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewBuchungOptions.LehrkraftOption;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewBuchungOptions.SlotOption;
+import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagNotVeroeffentlichtException;
+import de.openclassware.elternsprechtag.sprechtag.domain.TerminVergebenException;
 import de.openclassware.elternsprechtag.sprechtag.domain.ZeitkonfliktException;
 import jakarta.annotation.security.RolesAllowed;
 import java.util.List;
@@ -470,26 +470,28 @@ public class NachtragenView extends Div implements HasUrlParameter<String> {
             klasse.getValue().name(),
             elternName.getValue().trim(),
             elternEmail.getValue().trim());
-    NachtragsAnfrage anfrage =
-        new NachtragsAnfrage(angaben.eltern(), angaben.kind(), angaben.email(), zuWuenschen());
+    NachtragenRequest anfrage =
+        new NachtragenRequest(angaben.eltern(), angaben.kind(), angaben.email(), zuWuenschen());
 
     try {
       int gebucht = presenter.trageNach(anfrage);
       showConfirmation(gebucht, angaben);
-    } catch (TerminBelegtException conflict) {
+    } catch (TerminVergebenException conflict) {
       zeigeFehler("nachtragen.footer.conflict");
       handleConflict();
     } catch (ZeitkonfliktException zeitkonflikt) {
       zeigeFehler("nachtragen.footer.zeitkonflikt");
       handleConflict();
-    } catch (SprechtagNichtVeroeffentlichtException nichtVeroeffentlicht) {
+    } catch (SprechtagNotVeroeffentlichtException nichtVeroeffentlicht) {
       zeigeFehler("nachtragen.footer.nicht-veroeffentlicht");
     }
   }
 
-  private List<NachtragsWunsch> zuWuenschen() {
+  private List<NachtragenWunsch> zuWuenschen() {
     return session.toWuensche().stream()
-        .map(wunsch -> new NachtragsWunsch(wunsch.lehrauftragId(), wunsch.terminId(), wunsch.notiz()))
+        .map(
+            wunsch ->
+                new NachtragenWunsch(wunsch.lehrauftragId(), wunsch.terminId(), wunsch.notiz()))
         .toList();
   }
 

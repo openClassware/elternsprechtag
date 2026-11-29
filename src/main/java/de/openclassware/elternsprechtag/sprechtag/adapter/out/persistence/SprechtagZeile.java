@@ -1,6 +1,6 @@
 package de.openclassware.elternsprechtag.sprechtag.adapter.out.persistence;
 
-import de.openclassware.elternsprechtag.sprechtag.domain.ErinnerungsVorlauf;
+import de.openclassware.elternsprechtag.sprechtag.domain.ErinnerungLeadTime;
 import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagStatus;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -26,7 +26,7 @@ import org.springframework.data.relational.core.mapping.Table;
  * {@code location}, …) und bleiben es: Ein Umbenennen brächte eine Migration über eine Tabelle mit
  * Fremdschlüsseln, ohne dass irgendjemand außerhalb dieser Klasse davon etwas hätte.
  *
- * <p>Die Id wird nicht von der Datenbank erzeugt — die Domäne vergibt sie ({@code SprechtagId.neu()});
+ * <p>Die Id wird nicht von der Datenbank erzeugt — die Domäne vergibt sie ({@code SprechtagId.generate()});
  * Spring Data erkennt eine neue Zeile an {@code version == 0}.
  */
 @Table("sprechtage")
@@ -48,7 +48,7 @@ class SprechtagZeile {
   private int slotInMinutes;
   private String accessToken;
   private SprechtagStatus status;
-  private ErinnerungsVorlauf erinnerungVorlauf;
+  private ErinnerungLeadTime erinnerungVorlauf;
   private int anmeldefristTage;
 
   /** {@code null} heißt: noch nicht anonymisiert (Issue #126). */

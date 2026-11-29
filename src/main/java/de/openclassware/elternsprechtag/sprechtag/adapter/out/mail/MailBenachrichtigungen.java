@@ -1,8 +1,8 @@
 package de.openclassware.elternsprechtag.sprechtag.adapter.out.mail;
 
 import de.openclassware.elternsprechtag.sprechtag.application.port.out.Benachrichtigungen;
-import de.openclassware.elternsprechtag.sprechtag.domain.Anlass;
 import de.openclassware.elternsprechtag.sprechtag.domain.BuchungId;
+import de.openclassware.elternsprechtag.sprechtag.domain.Reason;
 import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagId;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -24,22 +24,22 @@ class MailBenachrichtigungen implements Benachrichtigungen {
   private final AusfallBenachrichtigungService ausfall;
 
   @Override
-  public List<Versand> bestaetige(List<BuchungId> buchungen, Anlass anlass) {
+  public List<Dispatch> sendBuchungsbestaetigung(List<BuchungId> buchungen, Reason anlass) {
     return bestaetigung.bestaetige(buchungen, anlass);
   }
 
   @Override
-  public List<Versand> erinnere(List<BuchungId> buchungen) {
+  public List<Dispatch> sendErinnerung(List<BuchungId> buchungen) {
     return erinnerung.erinnere(buchungen);
   }
 
   @Override
-  public List<Versand> sageAb(SprechtagId sprechtag) {
+  public List<Dispatch> sendAbsage(SprechtagId sprechtag) {
     return absage.benachrichtige(sprechtag);
   }
 
   @Override
-  public List<Versand> meldeAusfall(List<BuchungId> buchungen, boolean nachbuchbar) {
+  public List<Dispatch> sendAusfall(List<BuchungId> buchungen, boolean nachbuchbar) {
     return ausfall.benachrichtige(buchungen, nachbuchbar);
   }
 }

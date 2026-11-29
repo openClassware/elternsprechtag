@@ -6,7 +6,7 @@ import de.openclassware.elternsprechtag.SprechtagKontextTestConfig;
 import de.openclassware.elternsprechtag.sprechtag.AbstractServiceTest;
 import de.openclassware.elternsprechtag.sprechtag.ServiceTest;
 import de.openclassware.elternsprechtag.sprechtag.adapter.out.mail.BenachrichtigungSender.Nachricht;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchen.BuchungsAnfrage;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchen.BuchungRequest;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchen.BuchungsWunsch;
 import de.openclassware.elternsprechtag.sprechtag.domain.Anmeldefrist;
 import de.openclassware.elternsprechtag.sprechtag.domain.Sprechtag;
@@ -74,7 +74,7 @@ class AusfallVersandIntegrationTest extends AbstractServiceTest {
             15,
             SprechtagStatus.ENTWURF,
             klasse);
-    veroeffentlichen.veroeffentliche(sprechtag.id().wert());
+    veroeffentlichen.veroeffentlichen(sprechtag.id().value());
     return new Fixture(sprechtag, lehrauftrag);
   }
 
@@ -84,12 +84,12 @@ class AusfallVersandIntegrationTest extends AbstractServiceTest {
 
   private void buche(UUID lehrauftrag, String kind, String email, Termin... termine) {
     buchen.buchen(
-        new BuchungsAnfrage(
+        new BuchungRequest(
             "Elke Elternteil",
             kind,
             email,
             Arrays.stream(termine)
-                .map(t -> new BuchungsWunsch(lehrauftrag, t.id().wert(), null))
+                .map(t -> new BuchungsWunsch(lehrauftrag, t.id().value(), null))
                 .toList()));
   }
 
@@ -100,7 +100,7 @@ class AusfallVersandIntegrationTest extends AbstractServiceTest {
     buche(f.lehrauftrag(), "eltern@example.com", termin);
     sender.reset();
 
-    entfallenLassen.entfallenLassen(List.of(termin.id().wert()));
+    entfallenLassen.recordAusfall(List.of(termin.id().value()));
 
     assertThat(sender.empfangen).hasSize(1);
     Nachricht nachricht = sender.empfangen.get(0);
@@ -118,10 +118,10 @@ class AusfallVersandIntegrationTest extends AbstractServiceTest {
     buche(f.lehrauftrag(), "eltern@example.com", termin);
     sender.reset();
 
-    entfallenLassen.entfallenLassen(List.of(termin.id().wert()));
+    entfallenLassen.recordAusfall(List.of(termin.id().value()));
 
     String link =
-        "https://elternsprechtag.test/elternsprechtag/" + f.sprechtag().accessToken().wert();
+        "https://elternsprechtag.test/elternsprechtag/" + f.sprechtag().accessToken().value();
     assertThat(sender.empfangen.get(0).text())
         .contains("selbst einen neuen Termin buchen:\n" + link + "\n\n")
         .contains(SCHULKONTAKT);
@@ -136,12 +136,12 @@ class AusfallVersandIntegrationTest extends AbstractServiceTest {
     Fixture f = veroeffentlichterSprechtag();
     Termin termin = alleTermine().get(0);
     buche(f.lehrauftrag(), "eltern@example.com", termin);
-    Sprechtag geladen = ladeSprechtag(f.sprechtag().id().wert());
-    geladen.aendereAnmeldefrist(Anmeldefrist.vonTagen(Anmeldefrist.HOECHSTENS_TAGE));
-    sprechtage.speichere(geladen);
+    Sprechtag geladen = ladeSprechtag(f.sprechtag().id().value());
+    geladen.changeAnmeldefrist(Anmeldefrist.ofDays(Anmeldefrist.MAX_DAYS));
+    sprechtage.save(geladen);
     sender.reset();
 
-    entfallenLassen.entfallenLassen(List.of(termin.id().wert()));
+    entfallenLassen.recordAusfall(List.of(termin.id().value()));
 
     assertThat(sender.empfangen.get(0).text())
         .doesNotContain("https://elternsprechtag.test", "neuen Termin buchen")
@@ -155,7 +155,7 @@ class AusfallVersandIntegrationTest extends AbstractServiceTest {
     buche(f.lehrauftrag(), "eltern@example.com", slots.get(0), slots.get(1));
     sender.reset();
 
-    entfallenLassen.entfallenLassen(List.of(slots.get(0).id().wert(), slots.get(1).id().wert()));
+    entfallenLassen.recordAusfall(List.of(slots.get(0).id().value(), slots.get(1).id().value()));
 
     assertThat(sender.empfangen).hasSize(1);
     assertThat(sender.empfangen.get(0).text()).contains("14:00", "14:15");
@@ -170,7 +170,7 @@ class AusfallVersandIntegrationTest extends AbstractServiceTest {
     buche(f.lehrauftrag(), "Ben Yilmaz", "sekretariat@schule.example", slots.get(1));
     sender.reset();
 
-    entfallenLassen.entfallenLassen(List.of(slots.get(0).id().wert(), slots.get(1).id().wert()));
+    entfallenLassen.recordAusfall(List.of(slots.get(0).id().value(), slots.get(1).id().value()));
 
     assertThat(sender.empfangen).hasSize(2);
     assertThat(sender.empfangen.get(0).text())
@@ -187,7 +187,7 @@ class AusfallVersandIntegrationTest extends AbstractServiceTest {
     Termin termin = alleTermine().get(0);
     sender.reset();
 
-    entfallenLassen.entfallenLassen(List.of(termin.id().wert()));
+    entfallenLassen.recordAusfall(List.of(termin.id().value()));
 
     assertThat(sender.versucht).isEmpty();
   }
@@ -201,7 +201,7 @@ class AusfallVersandIntegrationTest extends AbstractServiceTest {
     sender.reset();
     sender.scheitertFuer.add("boese@example.com");
 
-    entfallenLassen.entfallenLassen(List.of(slots.get(0).id().wert(), slots.get(1).id().wert()));
+    entfallenLassen.recordAusfall(List.of(slots.get(0).id().value(), slots.get(1).id().value()));
 
     assertThat(sender.versucht).hasSize(2);
     assertThat(sender.empfangen).extracting(Nachricht::empfaenger).containsExactly("gut@example.com");

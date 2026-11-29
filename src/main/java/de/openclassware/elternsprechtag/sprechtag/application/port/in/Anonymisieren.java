@@ -16,5 +16,5 @@ public interface Anonymisieren {
    *
    * @return wie viele Sprechtage in diesem Lauf anonymisiert wurden
    */
-  int anonymisiere();
+  int anonymisieren();
 }

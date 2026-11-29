@@ -51,11 +51,7 @@ class ForbiddenWordsTest {
       Set.of(
           "sprechtag.adapter.Elternlink",
           "sprechtag.adapter.ElternlinkTest",
-          "sprechtag.application.port.in.Materialisieren",
-          "sprechtag.application.service.MaterialisierenService",
-          "sprechtag.domain.SprechtagTest$Zeitstruktur",
-          "sprechtag.domain.TerminBelegtException",
-          "sprechtag.domain.ZeitstrukturEingefrorenException");
+          "sprechtag.application.service.MaterialisierenService");
 
   @Test
   void typeNames_containNoForbiddenWord() {

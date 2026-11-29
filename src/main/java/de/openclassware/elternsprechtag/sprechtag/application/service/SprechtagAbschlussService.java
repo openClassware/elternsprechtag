@@ -26,14 +26,16 @@ class SprechtagAbschlussService {
   boolean schliesseAbWennVorbei(SprechtagId id, LocalDateTime jetzt) {
     Sprechtag sprechtag =
         sprechtage
-            .lade(id)
-            .orElseThrow(() -> new IllegalStateException("Sprechtag nicht gefunden: " + id.wert()));
-    if (!sprechtag.schliesseAbWennVorbei(jetzt)) {
+            .load(id)
+            .orElseThrow(
+                () ->
+                    new IllegalStateException("Sprechtag nicht gefunden: " + id.value()));
+    if (!sprechtag.abschliessenIfPast(jetzt)) {
       // Zwischen Lesen des Read-Modells und Laden des Aggregats abgesagt oder von Hand
       // abgeschlossen, oder die Endzeit steht heute noch aus — kein Fehler.
       return false;
     }
-    sprechtage.speichere(sprechtag);
+    sprechtage.save(sprechtag);
     return true;
   }
 }

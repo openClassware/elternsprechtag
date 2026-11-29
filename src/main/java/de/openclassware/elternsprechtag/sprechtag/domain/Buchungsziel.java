@@ -11,7 +11,7 @@ import java.util.Objects;
  * keine Quelle. Verschwindet der Lehrauftrag, bleibt die Buchung vollständig.
  */
 public record Buchungsziel(
-    LehrauftragId herkunft,
+    LehrauftragId origin,
     LehrkraftId lehrkraft,
     String lehrkraftName,
     String lehrkraftKuerzel,
@@ -19,18 +19,18 @@ public record Buchungsziel(
     String fach) {
 
   public Buchungsziel {
-    Objects.requireNonNull(herkunft, "herkunft");
+    Objects.requireNonNull(origin, "herkunft");
     Objects.requireNonNull(lehrkraft, "lehrkraft");
-    lehrkraftName = pflicht(lehrkraftName, "lehrkraftName");
-    lehrkraftKuerzel = pflicht(lehrkraftKuerzel, "lehrkraftKuerzel");
-    klasse = pflicht(klasse, "klasse");
-    fach = pflicht(fach, "fach");
+    lehrkraftName = required(lehrkraftName, "lehrkraftName");
+    lehrkraftKuerzel = required(lehrkraftKuerzel, "lehrkraftKuerzel");
+    klasse = required(klasse, "klasse");
+    fach = required(fach, "fach");
   }
 
-  private static String pflicht(String wert, String feld) {
-    if (wert == null || wert.isBlank()) {
-      throw new IllegalArgumentException("Pflichtangabe fehlt: " + feld);
+  private static String required(String value, String field) {
+    if (value == null || value.isBlank()) {
+      throw new IllegalArgumentException("Pflichtangabe fehlt: " + field);
     }
-    return wert.trim();
+    return value.trim();
   }
 }

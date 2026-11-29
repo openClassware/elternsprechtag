@@ -1,11 +1,11 @@
 package de.openclassware.elternsprechtag.sprechtag.application.service;
 
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchungsoptionen;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewBuchungOptions;
 import de.openclassware.elternsprechtag.sprechtag.application.port.out.Lehrauftraege;
-import de.openclassware.elternsprechtag.sprechtag.application.port.out.Lehrauftraege.LehrauftragDaten;
-import de.openclassware.elternsprechtag.sprechtag.application.port.out.SprechtagAnsichten;
-import de.openclassware.elternsprechtag.sprechtag.application.port.out.TerminAnsichten;
-import de.openclassware.elternsprechtag.sprechtag.application.port.out.TerminAnsichten.SlotZeile;
+import de.openclassware.elternsprechtag.sprechtag.application.port.out.Lehrauftraege.LehrauftragData;
+import de.openclassware.elternsprechtag.sprechtag.application.port.out.SprechtagQueries;
+import de.openclassware.elternsprechtag.sprechtag.application.port.out.TerminQueries;
+import de.openclassware.elternsprechtag.sprechtag.application.port.out.TerminQueries.SlotRow;
 import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagId;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -27,36 +27,36 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @RequiredArgsConstructor
 @Service
-class BuchungsoptionenService implements Buchungsoptionen {
+class BuchungsoptionenService implements ViewBuchungOptions {
 
-  private final SprechtagAnsichten sprechtagAnsichten;
+  private final SprechtagQueries sprechtagAnsichten;
   private final Lehrauftraege lehrauftraege;
-  private final TerminAnsichten terminAnsichten;
+  private final TerminQueries terminAnsichten;
 
   @Override
   @Transactional(readOnly = true)
-  public List<LehrkraftOption> ladeLehrkraftOptionen(UUID sprechtagId, UUID klasseId) {
-    SprechtagId id = SprechtagId.von(sprechtagId);
-    SprechtagAnsichten.Kopf kopf =
+  public List<LehrkraftOption> loadLehrkraftOptions(UUID sprechtagId, UUID klasseId) {
+    SprechtagId id = SprechtagId.of(sprechtagId);
+    SprechtagQueries.Header kopf =
         sprechtagAnsichten
-            .kopf(id)
+            .header(id)
             .orElseThrow(
                 () -> new IllegalArgumentException("Sprechtag nicht gefunden: " + sprechtagId));
 
     Map<UUID, List<SlotOption>> slotsJeLehrkraft = new LinkedHashMap<>();
-    for (SlotZeile slot : terminAnsichten.slots(id)) {
+    for (SlotRow slot : terminAnsichten.slots(id)) {
       slotsJeLehrkraft
           .computeIfAbsent(slot.lehrkraftId(), k -> new ArrayList<>())
-          .add(new SlotOption(slot.terminId(), slot.zeit(), slot.buchbar()));
+          .add(new SlotOption(slot.terminId(), slot.time(), slot.buchbar()));
     }
 
     // Fächer je Lehrkraft über alle teilnehmenden Klassen des Sprechtags (Scope: dieser Sprechtag) —
     // nur informativ, deshalb bewusst weiter gefasst als die gewählte Klasse.
     Map<UUID, TreeSet<String>> faecherJeLehrkraft = new LinkedHashMap<>();
     for (UUID teilnehmende : kopf.klasseIds()) {
-      for (LehrauftragDaten auftrag : lehrauftraege.fuerKlasse(teilnehmende)) {
+      for (LehrauftragData auftrag : lehrauftraege.forKlasse(teilnehmende)) {
         faecherJeLehrkraft
-            .computeIfAbsent(auftrag.lehrkraft().wert(), k -> new TreeSet<>())
+            .computeIfAbsent(auftrag.lehrkraft().value(), k -> new TreeSet<>())
             .add(auftrag.fach());
       }
     }
@@ -64,15 +64,15 @@ class BuchungsoptionenService implements Buchungsoptionen {
     // Zur Wahl stehen nur die Lehrkräfte der gewählten Klasse — dieselbe Regel wie in der
     // Auswertung, nur auf eine Klasse angewandt.
     List<LehrkraftOption> optionen = new ArrayList<>();
-    for (LehrauftragDaten auftrag :
+    for (LehrauftragData auftrag :
         Lehrkraftauswahl.jeLehrkraft(lehrauftraege, List.of(klasseId))) {
-      UUID lehrerId = auftrag.lehrkraft().wert();
+      UUID lehrerId = auftrag.lehrkraft().value();
       optionen.add(
           new LehrkraftOption(
-              auftrag.id().wert(),
+              auftrag.id().value(),
               lehrerId,
               auftrag.kuerzel(),
-              auftrag.anzeigeName(),
+              auftrag.displayName(),
               new ArrayList<>(faecherJeLehrkraft.getOrDefault(lehrerId, new TreeSet<>())),
               slotsJeLehrkraft.getOrDefault(lehrerId, List.of())));
     }

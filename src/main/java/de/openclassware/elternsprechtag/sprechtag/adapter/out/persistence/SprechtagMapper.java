@@ -2,7 +2,7 @@ package de.openclassware.elternsprechtag.sprechtag.adapter.out.persistence;
 
 import de.openclassware.elternsprechtag.sprechtag.domain.AccessToken;
 import de.openclassware.elternsprechtag.sprechtag.domain.Anmeldefrist;
-import de.openclassware.elternsprechtag.sprechtag.domain.ErinnerungsVorlauf;
+import de.openclassware.elternsprechtag.sprechtag.domain.ErinnerungLeadTime;
 import de.openclassware.elternsprechtag.sprechtag.domain.KlasseId;
 import de.openclassware.elternsprechtag.sprechtag.domain.Schulkontakt;
 import de.openclassware.elternsprechtag.sprechtag.domain.Slotdauer;
@@ -24,44 +24,44 @@ final class SprechtagMapper {
 
   static Sprechtag zuAggregat(SprechtagZeile zeile) {
     List<KlasseId> klassen =
-        zeile.getKlassen().stream().map(k -> KlasseId.von(k.klasseId())).toList();
-    return Sprechtag.rekonstruiere(
-        SprechtagId.von(zeile.getId()),
+        zeile.getKlassen().stream().map(k -> KlasseId.of(k.klasseId())).toList();
+    return Sprechtag.reconstitute(
+        SprechtagId.of(zeile.getId()),
         zeile.getVersion(),
         zeile.getTitel(),
         zeile.getLocation(),
         zeile.getDescription(),
-        Schulkontakt.von(zeile.getSchulkontakt()),
-        AccessToken.von(zeile.getAccessToken()),
+        Schulkontakt.of(zeile.getSchulkontakt()),
+        AccessToken.of(zeile.getAccessToken()),
         zeile.getStartDate(),
         new Zeitfenster(zeile.getStartTime(), zeile.getEndTime()),
-        Slotdauer.vonMinuten(zeile.getSlotInMinutes()),
+        Slotdauer.ofMinutes(zeile.getSlotInMinutes()),
         klassen,
         zeile.getStatus(),
         zeile.getErinnerungVorlauf(),
-        Anmeldefrist.vonTagen(zeile.getAnmeldefristTage()),
+        Anmeldefrist.ofDays(zeile.getAnmeldefristTage()),
         zeile.getAnonymisiertAm());
   }
 
   static SprechtagZeile zuZeile(Sprechtag sprechtag) {
     Set<SprechtagKlasseZeile> klassen = new LinkedHashSet<>();
     for (KlasseId klasse : sprechtag.klassen()) {
-      klassen.add(new SprechtagKlasseZeile(klasse.wert()));
+      klassen.add(new SprechtagKlasseZeile(klasse.value()));
     }
     return new SprechtagZeile(
-        sprechtag.id().wert(),
-        sprechtag.titel(),
-        sprechtag.ort(),
-        sprechtag.beschreibung(),
+        sprechtag.id().value(),
+        sprechtag.title(),
+        sprechtag.location(),
+        sprechtag.description(),
         sprechtag.schulkontakt().text(),
-        sprechtag.datum(),
-        sprechtag.zeitfenster().beginn(),
-        sprechtag.zeitfenster().ende(),
-        sprechtag.slotdauer().minuten(),
-        sprechtag.accessToken().wert(),
+        sprechtag.date(),
+        sprechtag.zeitfenster().start(),
+        sprechtag.zeitfenster().end(),
+        sprechtag.slotdauer().minutes(),
+        sprechtag.accessToken().value(),
         sprechtag.status(),
-        sprechtag.erinnerungsVorlauf(),
-        sprechtag.anmeldefrist().tageVorher(),
+        sprechtag.erinnerungLeadTime(),
+        sprechtag.anmeldefrist().daysBefore(),
         sprechtag.anonymisiertAm().orElse(null),
         sprechtag.version(),
         klassen);

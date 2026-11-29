@@ -1,7 +1,7 @@
 package de.openclassware.elternsprechtag.sprechtag.adapter.out.event;
 
-import de.openclassware.elternsprechtag.sprechtag.application.port.out.Ereignisse;
-import de.openclassware.elternsprechtag.sprechtag.domain.Ereignis;
+import de.openclassware.elternsprechtag.sprechtag.application.port.out.DomainEvents;
+import de.openclassware.elternsprechtag.sprechtag.domain.DomainEvent;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
@@ -15,12 +15,12 @@ import org.springframework.stereotype.Component;
  */
 @RequiredArgsConstructor
 @Component
-class SpringEreignisse implements Ereignisse {
+class SpringEreignisse implements DomainEvents {
 
   private final ApplicationEventPublisher publisher;
 
   @Override
-  public void veroeffentliche(Ereignis ereignis) {
+  public void publish(DomainEvent ereignis) {
     publisher.publishEvent(ereignis);
   }
 }

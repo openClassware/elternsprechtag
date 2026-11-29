@@ -6,9 +6,9 @@ import de.openclassware.elternsprechtag.SprechtagKontextTestConfig;
 import de.openclassware.elternsprechtag.sprechtag.AbstractServiceTest;
 import de.openclassware.elternsprechtag.sprechtag.ServiceTest;
 import de.openclassware.elternsprechtag.sprechtag.adapter.out.mail.BenachrichtigungSender.Nachricht;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchen.BuchungsAnfrage;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchen.BuchungRequest;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchen.BuchungsWunsch;
-import de.openclassware.elternsprechtag.sprechtag.domain.ErinnerungsVorlauf;
+import de.openclassware.elternsprechtag.sprechtag.domain.ErinnerungLeadTime;
 import de.openclassware.elternsprechtag.sprechtag.domain.Sprechtag;
 import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagStatus;
 import de.openclassware.elternsprechtag.sprechtag.domain.Termin;
@@ -61,7 +61,8 @@ class ErinnerungVersandIntegrationTest extends AbstractServiceTest {
 
   private record Fixture(Sprechtag sprechtag, UUID lehrauftrag) {}
 
-  private Fixture veroeffentlichterSprechtag(String ort, LocalDate datum, ErinnerungsVorlauf vorlauf) {
+  private Fixture veroeffentlichterSprechtag(
+      String ort, LocalDate datum, ErinnerungLeadTime vorlauf) {
     UUID klasse = persistKlasse("5a");
     UUID lehrkraft = persistLehrkraft("Anna", "Berg", "BER");
     UUID lehrauftrag = persistLehrauftrag(lehrkraft, klasse, persistFach("Deutsch", "D"));
@@ -76,7 +77,7 @@ class ErinnerungVersandIntegrationTest extends AbstractServiceTest {
             SprechtagStatus.ENTWURF,
             vorlauf,
             klasse);
-    veroeffentlichen.veroeffentliche(sprechtag.id().wert());
+    veroeffentlichen.veroeffentlichen(sprechtag.id().value());
     return new Fixture(sprechtag, lehrauftrag);
   }
 
@@ -86,22 +87,23 @@ class ErinnerungVersandIntegrationTest extends AbstractServiceTest {
 
   private void buche(UUID lehrauftrag, String kind, String email, Termin... termine) {
     buchen.buchen(
-        new BuchungsAnfrage(
+        new BuchungRequest(
             "Elke Elternteil",
             kind,
             email,
             Arrays.stream(termine)
-                .map(t -> new BuchungsWunsch(lehrauftrag, t.id().wert(), null))
+                .map(t -> new BuchungsWunsch(lehrauftrag, t.id().value(), null))
                 .toList()));
   }
 
   @Test
   void faelligeBuchung_afterCommit_sendetEineErinnerung() {
-    Fixture f = veroeffentlichterSprechtag("Aula", LocalDate.now().plusDays(1), ErinnerungsVorlauf.EIN_TAG);
+    Fixture f =
+        veroeffentlichterSprechtag("Aula", LocalDate.now().plusDays(1), ErinnerungLeadTime.EIN_TAG);
     buche(f.lehrauftrag(), "eltern@example.com", alleTermine().get(0));
     sender.reset();
 
-    erinnern.erinnere();
+    erinnern.sendErinnerungen();
 
     assertThat(sender.empfangen).hasSize(1);
     Nachricht nachricht = sender.empfangen.get(0);
@@ -113,12 +115,13 @@ class ErinnerungVersandIntegrationTest extends AbstractServiceTest {
 
   @Test
   void zweiTermineDerselbenFamilie_ergebenGenauEineErinnerung() {
-    Fixture f = veroeffentlichterSprechtag("Aula", LocalDate.now().plusDays(1), ErinnerungsVorlauf.EIN_TAG);
+    Fixture f =
+        veroeffentlichterSprechtag("Aula", LocalDate.now().plusDays(1), ErinnerungLeadTime.EIN_TAG);
     List<Termin> slots = alleTermine();
     buche(f.lehrauftrag(), "eltern@example.com", slots.get(0), slots.get(1));
     sender.reset();
 
-    erinnern.erinnere();
+    erinnern.sendErinnerungen();
 
     assertThat(sender.empfangen).hasSize(1);
     assertThat(sender.empfangen.get(0).text()).contains("14:00", "14:15");
@@ -127,13 +130,14 @@ class ErinnerungVersandIntegrationTest extends AbstractServiceTest {
   /** ADR 0007: Geschwister oder Familien an der Stellvertreteradresse bekommen je eine eigene Mail. */
   @Test
   void zweiKinderAnEinerAdresse_ergebenJeKindEineErinnerung() {
-    Fixture f = veroeffentlichterSprechtag("Aula", LocalDate.now().plusDays(1), ErinnerungsVorlauf.EIN_TAG);
+    Fixture f =
+        veroeffentlichterSprechtag("Aula", LocalDate.now().plusDays(1), ErinnerungLeadTime.EIN_TAG);
     List<Termin> slots = alleTermine();
     buche(f.lehrauftrag(), "Lena Müller", "sekretariat@schule.example", slots.get(0));
     buche(f.lehrauftrag(), "Ben Yilmaz", "sekretariat@schule.example", slots.get(1));
     sender.reset();
 
-    erinnern.erinnere();
+    erinnern.sendErinnerungen();
 
     assertThat(sender.empfangen).hasSize(2);
     assertThat(sender.empfangen.get(0).text())
@@ -146,23 +150,25 @@ class ErinnerungVersandIntegrationTest extends AbstractServiceTest {
 
   @Test
   void nochNichtFaelligeBuchung_sendetNichts() {
-    Fixture f = veroeffentlichterSprechtag("Aula", LocalDate.now().plusDays(2), ErinnerungsVorlauf.DREI_TAGE);
+    Fixture f =
+        veroeffentlichterSprechtag("Aula", LocalDate.now().plusDays(2), ErinnerungLeadTime.DREI_TAGE);
     buche(f.lehrauftrag(), "eltern@example.com", alleTermine().get(0));
     sender.reset();
 
-    erinnern.erinnere();
+    erinnern.sendErinnerungen();
 
     assertThat(sender.versucht).isEmpty();
   }
 
   @Test
   void zweiterLauf_erinnertDieselbeBuchungNichtNochEinmal() {
-    Fixture f = veroeffentlichterSprechtag("Aula", LocalDate.now().plusDays(1), ErinnerungsVorlauf.EIN_TAG);
+    Fixture f =
+        veroeffentlichterSprechtag("Aula", LocalDate.now().plusDays(1), ErinnerungLeadTime.EIN_TAG);
     buche(f.lehrauftrag(), "eltern@example.com", alleTermine().get(0));
-    erinnern.erinnere();
+    erinnern.sendErinnerungen();
     sender.reset();
 
-    erinnern.erinnere();
+    erinnern.sendErinnerungen();
 
     assertThat(sender.versucht).isEmpty();
   }

@@ -46,7 +46,7 @@ public class UmbuchenDialog extends Dialog {
       auswahl.setLabel(getTranslation("auswertung.umbuchen.slot-label"));
       auswahl.setPlaceholder(getTranslation("auswertung.umbuchen.slot-placeholder"));
       auswahl.setItems(optionen);
-      auswahl.setItemLabelGenerator(option -> Formats.time(option.zeit()));
+      auswahl.setItemLabelGenerator(option -> Formats.time(option.time()));
       auswahl.addValueChangeListener(
           event -> confirm.setEnabled(event.getValue() != null));
       confirm.setEnabled(false);

@@ -4,7 +4,7 @@ import de.openclassware.elternsprechtag.sprechtag.application.port.in.AngabenEnt
 import de.openclassware.elternsprechtag.sprechtag.application.port.out.Sprechtage;
 import de.openclassware.elternsprechtag.sprechtag.application.port.out.Termine;
 import de.openclassware.elternsprechtag.sprechtag.domain.BuchungId;
-import de.openclassware.elternsprechtag.sprechtag.domain.BuchungNichtGefundenException;
+import de.openclassware.elternsprechtag.sprechtag.domain.BuchungNotFoundException;
 import de.openclassware.elternsprechtag.sprechtag.domain.Sprechtag;
 import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagStatus;
 import de.openclassware.elternsprechtag.sprechtag.domain.Termin;
@@ -31,23 +31,23 @@ class AngabenEntfernenService implements AngabenEntfernen {
 
   @Override
   @Transactional
-  public void entferne(UUID buchungId) {
-    BuchungId id = BuchungId.von(buchungId);
+  public void angabenEntfernen(UUID buchungId) {
+    BuchungId id = BuchungId.of(buchungId);
     Termin termin =
         termine
-            .ladeZuBuchung(id)
+            .loadByBuchung(id)
             .orElseThrow(
-                () -> new BuchungNichtGefundenException("Buchung nicht gefunden: " + buchungId));
+                () -> new BuchungNotFoundException("Buchung nicht gefunden: " + buchungId));
     Sprechtag sprechtag =
         sprechtage
-            .lade(termin.sprechtag())
+            .load(termin.sprechtag())
             .orElseThrow(
-                () -> new IllegalStateException("Termin ohne Sprechtag: " + termin.id().wert()));
+                () -> new IllegalStateException("Termin ohne Sprechtag: " + termin.id().value()));
 
     boolean veroeffentlicht = sprechtag.status() == SprechtagStatus.VEROEFFENTLICHT;
-    if (termin.entferneAngaben(
+    if (termin.angabenEntfernen(
         id, pseudonymgeber.neuerLauf(), LocalDateTime.now(), veroeffentlicht)) {
-      termine.speichere(termin);
+      termine.save(termin);
     }
   }
 }

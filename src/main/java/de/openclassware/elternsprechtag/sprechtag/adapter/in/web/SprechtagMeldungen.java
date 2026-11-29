@@ -4,15 +4,15 @@ import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Veroeffentlichen;
-import de.openclassware.elternsprechtag.sprechtag.domain.BuchungBereitsStorniertException;
-import de.openclassware.elternsprechtag.sprechtag.domain.BuchungNichtGefundenException;
-import de.openclassware.elternsprechtag.sprechtag.domain.BuchungNochAktivException;
-import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagHatBuchungenException;
-import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagNichtLoeschbarException;
-import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagNichtVeroeffentlichtException;
-import de.openclassware.elternsprechtag.sprechtag.domain.StatusuebergangException;
-import de.openclassware.elternsprechtag.sprechtag.domain.TerminBelegtException;
-import de.openclassware.elternsprechtag.sprechtag.domain.ZeitstrukturEingefrorenException;
+import de.openclassware.elternsprechtag.sprechtag.domain.BuchungAlreadyStorniertException;
+import de.openclassware.elternsprechtag.sprechtag.domain.BuchungNotFoundException;
+import de.openclassware.elternsprechtag.sprechtag.domain.BuchungStillActiveException;
+import de.openclassware.elternsprechtag.sprechtag.domain.RahmenFrozenException;
+import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagHasBuchungenException;
+import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagNotLoeschbarException;
+import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagNotVeroeffentlichtException;
+import de.openclassware.elternsprechtag.sprechtag.domain.StatusTransitionException;
+import de.openclassware.elternsprechtag.sprechtag.domain.TerminVergebenException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -61,12 +61,12 @@ final class SprechtagMeldungen {
    * Die Hinweise, die ein gelungenes Veröffentlichen verdient — keine Weigerungen: veröffentlicht
    * ist in beiden Fällen, der Organizer soll nur sehen, was daraus folgt.
    */
-  static List<Meldung> hinweiseZu(Veroeffentlichen.Ergebnis ergebnis) {
+  static List<Meldung> hinweiseZu(Veroeffentlichen.Result ergebnis) {
     List<Meldung> meldungen = new ArrayList<>();
-    if (ergebnis.ohneTermine()) {
+    if (ergebnis.withoutTermine()) {
       meldungen.add(ohneTermine());
     }
-    if (ergebnis.anmeldungBereitsBeendet()) {
+    if (ergebnis.anmeldungAlreadyBeendet()) {
       meldungen.add(anmeldungBereitsBeendet());
     }
     return meldungen;
@@ -87,31 +87,31 @@ final class SprechtagMeldungen {
    * @throws RuntimeException die übergebene Ausnahme, wenn sie keine fachliche Weigerung ist
    */
   static Meldung zu(RuntimeException fehler) {
-    if (fehler instanceof ZeitstrukturEingefrorenException) {
+    if (fehler instanceof RahmenFrozenException) {
       return Meldung.fehler("sprechtag.fehler.zeitstruktur-eingefroren");
     }
-    if (fehler instanceof SprechtagHatBuchungenException) {
+    if (fehler instanceof SprechtagHasBuchungenException) {
       return Meldung.fehler("sprechtag.fehler.hat-buchungen");
     }
-    if (fehler instanceof SprechtagNichtLoeschbarException) {
+    if (fehler instanceof SprechtagNotLoeschbarException) {
       return Meldung.fehler("sprechtag.fehler.nicht-loeschbar");
     }
-    if (fehler instanceof StatusuebergangException) {
+    if (fehler instanceof StatusTransitionException) {
       return Meldung.fehler("sprechtag.fehler.status-uebergang");
     }
-    if (fehler instanceof BuchungNichtGefundenException) {
+    if (fehler instanceof BuchungNotFoundException) {
       return Meldung.fehler("buchung.fehler.nicht-gefunden");
     }
-    if (fehler instanceof BuchungBereitsStorniertException) {
+    if (fehler instanceof BuchungAlreadyStorniertException) {
       return Meldung.fehler("buchung.fehler.bereits-storniert");
     }
-    if (fehler instanceof SprechtagNichtVeroeffentlichtException) {
+    if (fehler instanceof SprechtagNotVeroeffentlichtException) {
       return Meldung.fehler("buchung.fehler.sprechtag-nicht-veroeffentlicht");
     }
-    if (fehler instanceof BuchungNochAktivException) {
+    if (fehler instanceof BuchungStillActiveException) {
       return Meldung.fehler("buchung.fehler.noch-aktiv");
     }
-    if (fehler instanceof TerminBelegtException) {
+    if (fehler instanceof TerminVergebenException) {
       return Meldung.fehler("buchung.fehler.termin-belegt");
     }
     throw fehler;

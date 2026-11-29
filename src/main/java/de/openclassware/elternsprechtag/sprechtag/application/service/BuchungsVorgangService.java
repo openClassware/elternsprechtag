@@ -1,23 +1,23 @@
 package de.openclassware.elternsprechtag.sprechtag.application.service;
 
-import de.openclassware.elternsprechtag.sprechtag.application.port.out.Ereignisse;
+import de.openclassware.elternsprechtag.sprechtag.application.port.out.DomainEvents;
 import de.openclassware.elternsprechtag.sprechtag.application.port.out.Lehrauftraege;
-import de.openclassware.elternsprechtag.sprechtag.application.port.out.Lehrauftraege.LehrauftragDaten;
+import de.openclassware.elternsprechtag.sprechtag.application.port.out.Lehrauftraege.LehrauftragData;
 import de.openclassware.elternsprechtag.sprechtag.application.port.out.Sprechtage;
 import de.openclassware.elternsprechtag.sprechtag.application.port.out.Termine;
-import de.openclassware.elternsprechtag.sprechtag.domain.Anlass;
-import de.openclassware.elternsprechtag.sprechtag.domain.BuchungAngelegt;
+import de.openclassware.elternsprechtag.sprechtag.domain.BuchungCreated;
 import de.openclassware.elternsprechtag.sprechtag.domain.BuchungId;
-import de.openclassware.elternsprechtag.sprechtag.domain.BuchungenBestaetigt;
+import de.openclassware.elternsprechtag.sprechtag.domain.BuchungenConfirmed;
 import de.openclassware.elternsprechtag.sprechtag.domain.Buchungsziel;
-import de.openclassware.elternsprechtag.sprechtag.domain.Ereignis;
+import de.openclassware.elternsprechtag.sprechtag.domain.DomainEvent;
 import de.openclassware.elternsprechtag.sprechtag.domain.Familie;
 import de.openclassware.elternsprechtag.sprechtag.domain.LehrauftragId;
 import de.openclassware.elternsprechtag.sprechtag.domain.Notiz;
+import de.openclassware.elternsprechtag.sprechtag.domain.Reason;
 import de.openclassware.elternsprechtag.sprechtag.domain.Sprechtag;
 import de.openclassware.elternsprechtag.sprechtag.domain.Termin;
-import de.openclassware.elternsprechtag.sprechtag.domain.TerminBelegtException;
 import de.openclassware.elternsprechtag.sprechtag.domain.TerminId;
+import de.openclassware.elternsprechtag.sprechtag.domain.TerminVergebenException;
 import de.openclassware.elternsprechtag.sprechtag.domain.ZeitkonfliktException;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -43,11 +43,11 @@ import org.springframework.stereotype.Service;
  *
  * <p>Der Mechanismus: Jedes Aggregat wird sofort gespeichert, damit ein Versionskonflikt hier im
  * {@code try} auftritt und nicht erst beim Commit. Die Prüfung selbst liegt im Aggregat ({@link
- * Termin#buche}); ein Konflikt am optimistischen Lock ist fachlich derselbe Fall und wird zu
- * {@link TerminBelegtException}.
+ * Termin#buchen}); ein Konflikt am optimistischen Lock ist fachlich derselbe Fall und wird zu
+ * {@link TerminVergebenException}.
  *
  * <p>Die Ereignisse werden den Aggregaten abgeholt und erst am Ende zu <em>einem</em> {@link
- * BuchungenBestaetigt} gebündelt — eine Familie mit vier Terminen bekommt eine Mail. Rollt die
+ * BuchungenConfirmed} gebündelt — eine Familie mit vier Terminen bekommt eine Mail. Rollt die
  * Transaktion zurück, wird nie gebündelt und nie veröffentlicht.
  *
  * <p>Keine Basisklasse, keine Vererbung: Die Aufrufer rufen diesen Service genauso auf wie jeden
@@ -62,7 +62,7 @@ class BuchungsVorgangService {
   private final Termine termine;
   private final Sprechtage sprechtage;
   private final Lehrauftraege lehrauftraege;
-  private final Ereignisse ereignisse;
+  private final DomainEvents ereignisse;
 
   /** Ein einzelner gewünschter Termin, unabhängig davon, über welchen Port er hereinkam. */
   record Wunsch(UUID lehrauftragId, UUID terminId, String notiz) {}
@@ -77,14 +77,15 @@ class BuchungsVorgangService {
     for (Wunsch wunsch : wuensche) {
       Termin termin =
           termine
-              .lade(TerminId.von(wunsch.terminId()))
+              .load(TerminId.of(wunsch.terminId()))
               .orElseThrow(
                   () -> new IllegalArgumentException("Termin nicht gefunden: " + wunsch.terminId()));
       geladen.add(
           sprechtage
-              .lade(termin.sprechtag())
+              .load(termin.sprechtag())
               .orElseThrow(
-                  () -> new IllegalStateException("Termin ohne Sprechtag: " + termin.id().wert())));
+                  () ->
+                      new IllegalStateException("Termin ohne Sprechtag: " + termin.id().value())));
     }
     return geladen;
   }
@@ -92,7 +93,7 @@ class BuchungsVorgangService {
   /**
    * Lädt jeden gewünschten Termin genau einmal und weist den Vorgang ab, sobald zwei Wünsche auf
    * dieselbe Uhrzeit fallen — Aussagen über mehrere {@link Termin}e kann kein einzelnes Aggregat
-   * treffen, deshalb sitzt die Prüfung hier statt in {@link Termin#buche}. Gilt nur innerhalb
+   * treffen, deshalb sitzt die Prüfung hier statt in {@link Termin#buchen}. Gilt nur innerhalb
    * dieses einen Vorgangs; zwei Familien in getrennten Vorgängen dürfen dieselbe Uhrzeit bei
    * verschiedenen Lehrkräften wählen.
    */
@@ -100,16 +101,16 @@ class BuchungsVorgangService {
     List<Termin> geladen = new ArrayList<>();
     Set<LocalTime> uhrzeiten = new HashSet<>();
     for (Wunsch wunsch : wuensche) {
-      TerminId terminId = TerminId.von(wunsch.terminId());
+      TerminId terminId = TerminId.of(wunsch.terminId());
       Termin termin =
           termine
-              .lade(terminId)
+              .load(terminId)
               .orElseThrow(
                   () -> new IllegalArgumentException("Termin nicht gefunden: " + wunsch.terminId()));
-      if (!uhrzeiten.add(termin.zeitraum().uhrzeit())) {
+      if (!uhrzeiten.add(termin.timeRange().timeOfDay())) {
         throw new ZeitkonfliktException(
             "Zwei Wünsche dieses Vorgangs fallen auf dieselbe Uhrzeit: "
-                + termin.zeitraum().uhrzeit());
+                + termin.timeRange().timeOfDay());
       }
       geladen.add(termin);
     }
@@ -118,7 +119,7 @@ class BuchungsVorgangService {
 
   /**
    * Schreibt den Vorgang als N Buchungen fest — alles oder nichts — und veröffentlicht am Ende
-   * genau ein gebündeltes {@link BuchungenBestaetigt}, sofern mindestens eine Buchung entstand.
+   * genau ein gebündeltes {@link BuchungenConfirmed}, sofern mindestens eine Buchung entstand.
    * {@code geladen} muss aus {@link #ladeUndPruefeZeitkonflikt(List)} desselben Vorgangs stammen,
    * in derselben Reihenfolge wie {@code wuensche}.
    */
@@ -129,21 +130,21 @@ class BuchungsVorgangService {
       for (int i = 0; i < wuensche.size(); i++) {
         Wunsch wunsch = wuensche.get(i);
         Termin termin = geladen.get(i);
-        termin.buche(familie, ziel(wunsch), Notiz.vielleicht(wunsch.notiz()).orElse(null), jetzt);
+        termin.buchen(familie, ziel(wunsch), Notiz.ofNullable(wunsch.notiz()).orElse(null), jetzt);
         // Sofort speichern, damit ein Versionskonflikt hier auftritt und nicht erst beim Commit,
         // wo ihn kein catch mehr in TerminBelegtException übersetzen könnte.
-        termine.speichere(termin);
+        termine.save(termin);
         gebucht.addAll(angelegteBuchungen(termin));
       }
     } catch (OptimisticLockingFailureException konflikt) {
       // Zwei Familien haben denselben Slot gleichzeitig gebucht — fachlich derselbe Fall.
-      throw new TerminBelegtException("Ein gewählter Termin wurde soeben vergeben.");
+      throw new TerminVergebenException("Ein gewählter Termin wurde soeben vergeben.");
     }
     if (!gebucht.isEmpty()) {
       // Eltern-Submit und Organizer-Nachtrag sind derselbe Anlass — beide listen den vollständigen
       // Vorgang. Das Umbuchen baut sein Ereignis nicht über diesen Service, weil es Storno und
       // Neubuchung in einem Zug mischt (siehe UmbuchenService).
-      ereignisse.veroeffentliche(new BuchungenBestaetigt(gebucht, Anlass.BUCHUNG));
+      ereignisse.publish(new BuchungenConfirmed(gebucht, Reason.BUCHUNG));
     }
     return gebucht.size();
   }
@@ -153,10 +154,10 @@ class BuchungsVorgangService {
    * unabhängig; die {@link LehrauftragId} bleibt nur als Herkunftsspur.
    */
   private Buchungsziel ziel(Wunsch wunsch) {
-    LehrauftragId lehrauftragId = LehrauftragId.von(wunsch.lehrauftragId());
-    LehrauftragDaten auftrag =
+    LehrauftragId lehrauftragId = LehrauftragId.of(wunsch.lehrauftragId());
+    LehrauftragData auftrag =
         lehrauftraege
-            .lade(lehrauftragId)
+            .load(lehrauftragId)
             .orElseThrow(
                 () ->
                     new IllegalArgumentException(
@@ -164,7 +165,7 @@ class BuchungsVorgangService {
     return new Buchungsziel(
         auftrag.id(),
         auftrag.lehrkraft(),
-        auftrag.anzeigeName(),
+        auftrag.displayName(),
         auftrag.kuerzel(),
         auftrag.klasse(),
         auftrag.fach());
@@ -179,8 +180,8 @@ class BuchungsVorgangService {
    */
   static List<BuchungId> angelegteBuchungen(Termin termin) {
     List<BuchungId> ids = new ArrayList<>();
-    for (Ereignis ereignis : termin.ereignisseAbholen()) {
-      if (ereignis instanceof BuchungAngelegt angelegt) {
+    for (DomainEvent ereignis : termin.pullDomainEvents()) {
+      if (ereignis instanceof BuchungCreated angelegt) {
         ids.add(angelegt.buchung());
       }
     }

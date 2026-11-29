@@ -8,17 +8,17 @@ import java.util.Objects;
  * ohne Dauer ist keiner, und ohne diese Zusicherung ließe sich die Slot-Berechnung nicht sinnvoll
  * beenden.
  *
- * <p>Anders als {@link Zeitraum} trägt das Zeitfenster kein Datum: Es beschreibt den Tagesabschnitt,
+ * <p>Anders als {@link TimeRange} trägt das Zeitfenster kein Datum: Es beschreibt den Tagesabschnitt,
  * das Datum steht am Sprechtag.
  */
-public record Zeitfenster(LocalTime beginn, LocalTime ende) {
+public record Zeitfenster(LocalTime start, LocalTime end) {
 
   public Zeitfenster {
-    Objects.requireNonNull(beginn, "beginn");
-    Objects.requireNonNull(ende, "ende");
-    if (!ende.isAfter(beginn)) {
+    Objects.requireNonNull(start, "beginn");
+    Objects.requireNonNull(end, "ende");
+    if (!end.isAfter(start)) {
       throw new IllegalArgumentException(
-          "Das Ende muss nach dem Beginn liegen: " + beginn + " – " + ende);
+          "Das Ende muss nach dem Beginn liegen: " + start + " – " + end);
     }
   }
 }

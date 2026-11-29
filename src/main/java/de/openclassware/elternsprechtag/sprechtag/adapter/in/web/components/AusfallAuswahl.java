@@ -1,7 +1,7 @@
 package de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components;
 
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.EntfallenLassen.SlotZeile;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.EntfallenLassen.SlotZustand;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.RecordAusfall.SlotRow;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.RecordAusfall.SlotState;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -19,27 +19,27 @@ import java.util.UUID;
  */
 class AusfallAuswahl {
 
-  private final List<SlotZeile> slots;
+  private final List<SlotRow> slots;
   private final Set<UUID> ausgewaehlt = new LinkedHashSet<>();
 
-  AusfallAuswahl(List<SlotZeile> slots) {
+  AusfallAuswahl(List<SlotRow> slots) {
     this.slots = List.copyOf(slots);
   }
 
-  List<SlotZeile> slots() {
+  List<SlotRow> slots() {
     return slots;
   }
 
   /** Bereits entfallene Slots sind sichtbar, aber nicht wählbar. */
-  boolean istWaehlbar(SlotZeile slot) {
-    return slot.zustand() != SlotZustand.ENTFALLEN;
+  boolean istWaehlbar(SlotRow slot) {
+    return slot.state() != SlotState.ENTFALLEN;
   }
 
-  boolean istGewaehlt(SlotZeile slot) {
+  boolean istGewaehlt(SlotRow slot) {
     return ausgewaehlt.contains(slot.terminId());
   }
 
-  void toggle(SlotZeile slot) {
+  void toggle(SlotRow slot) {
     if (!istWaehlbar(slot)) {
       return;
     }
@@ -50,7 +50,7 @@ class AusfallAuswahl {
 
   /** Wählt alle wählbaren Slots — der häufige Ganztags-Ausfall kostet damit einen Klick. */
   void waehleAlle() {
-    for (SlotZeile slot : slots) {
+    for (SlotRow slot : slots) {
       if (istWaehlbar(slot)) {
         ausgewaehlt.add(slot.terminId());
       }
@@ -75,9 +75,9 @@ class AusfallAuswahl {
    */
   int anzahlKinder() {
     Set<String> empfaenger = new LinkedHashSet<>();
-    for (SlotZeile slot : slots) {
-      if (ausgewaehlt.contains(slot.terminId()) && slot.empfaengerSchluessel() != null) {
-        empfaenger.add(slot.empfaengerSchluessel());
+    for (SlotRow slot : slots) {
+      if (ausgewaehlt.contains(slot.terminId()) && slot.empfaengerKey() != null) {
+        empfaenger.add(slot.empfaengerKey());
       }
     }
     return empfaenger.size();

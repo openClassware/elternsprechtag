@@ -21,7 +21,7 @@ public record Schulkontakt(String text) {
     }
   }
 
-  public static Schulkontakt von(String text) {
+  public static Schulkontakt of(String text) {
     return new Schulkontakt(text);
   }
 }

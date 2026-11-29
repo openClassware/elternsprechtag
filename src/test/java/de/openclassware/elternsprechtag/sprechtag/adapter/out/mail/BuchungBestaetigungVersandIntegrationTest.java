@@ -10,10 +10,10 @@ import de.openclassware.elternsprechtag.sprechtag.domain.Sprechtag;
 import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagStatus;
 import de.openclassware.elternsprechtag.sprechtag.domain.Termin;
 import de.openclassware.elternsprechtag.sprechtag.adapter.out.mail.BenachrichtigungSender.Nachricht;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchen.BuchungsAnfrage;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchen.BuchungRequest;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchen.BuchungsWunsch;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Umbuchen.UmbuchAnfrage;
-import de.openclassware.elternsprechtag.sprechtag.domain.TerminBelegtException;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.Umbuchen.UmbuchenRequest;
+import de.openclassware.elternsprechtag.sprechtag.domain.TerminVergebenException;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.Arrays;
@@ -75,18 +75,18 @@ class BuchungBestaetigungVersandIntegrationTest extends AbstractServiceTest {
         persistSprechtag(
             "Frühling", ort, DATE, LocalTime.of(14, 0), LocalTime.of(15, 0), 15,
             SprechtagStatus.ENTWURF, klasse);
-    veroeffentlichen.veroeffentliche(sprechtag.id().wert());
+    veroeffentlichen.veroeffentlichen(sprechtag.id().value());
     return new Fixture(sprechtag, lehrauftrag);
   }
 
   private void book(UUID auftrag, String email, String notiz, Termin... termine) {
     buchen.buchen(
-        new BuchungsAnfrage(
+        new BuchungRequest(
             "Elke Elternteil",
             "Karl Kind",
             email,
             Arrays.stream(termine)
-                .map(t -> new BuchungsWunsch(auftrag, t.id().wert(), notiz))
+                .map(t -> new BuchungsWunsch(auftrag, t.id().value(), notiz))
                 .toList()));
   }
 
@@ -184,14 +184,14 @@ class BuchungBestaetigungVersandIntegrationTest extends AbstractServiceTest {
     List<Termin> slots = alleTermine();
     // Zwei Termine, nur der zweite trägt eine Notiz.
     buchen.buchen(
-        new BuchungsAnfrage(
+        new BuchungRequest(
             "Elke Elternteil",
             "Karl Kind",
             "eltern@example.com",
             List.of(
-                new BuchungsWunsch(f.lehrauftrag(), slots.get(0).id().wert(), null),
+                new BuchungsWunsch(f.lehrauftrag(), slots.get(0).id().value(), null),
                 new BuchungsWunsch(
-                    f.lehrauftrag(), slots.get(1).id().wert(), "Bitte über Mathe sprechen"))));
+                    f.lehrauftrag(), slots.get(1).id().value(), "Bitte über Mathe sprechen"))));
 
     assertThat(sender.empfangen).hasSize(1);
     String text = sender.empfangen.get(0).text();
@@ -224,7 +224,7 @@ class BuchungBestaetigungVersandIntegrationTest extends AbstractServiceTest {
     sender.reset();
 
     assertThatThrownBy(() -> book(f.lehrauftrag(), "zweite@example.com", null, slot))
-        .isInstanceOf(TerminBelegtException.class);
+        .isInstanceOf(TerminVergebenException.class);
 
     assertThat(sender.versucht).isEmpty();
   }
@@ -234,7 +234,7 @@ class BuchungBestaetigungVersandIntegrationTest extends AbstractServiceTest {
     publishedSprechtag("Aula");
 
     buchen.buchen(
-        new BuchungsAnfrage("Elke", "Karl", "eltern@example.com", List.of()));
+        new BuchungRequest("Elke", "Karl", "eltern@example.com", List.of()));
 
     assertThat(sender.versucht).isEmpty();
   }
@@ -244,10 +244,11 @@ class BuchungBestaetigungVersandIntegrationTest extends AbstractServiceTest {
     Fixture f = publishedSprechtag("Aula");
     List<Termin> slots = alleTermine();
     book(f.lehrauftrag(), "eltern@example.com", null, slots.get(0));
-    UUID alte = termine.lade(slots.get(0).id()).orElseThrow().aktiveBuchung().orElseThrow().id().wert();
+    UUID alte =
+        termine.load(slots.get(0).id()).orElseThrow().activeBuchung().orElseThrow().id().value();
     sender.reset();
 
-    umbuchen.umbuche(new UmbuchAnfrage(alte, slots.get(2).id().wert()));
+    umbuchen.umbuchen(new UmbuchenRequest(alte, slots.get(2).id().value()));
 
     // Genau eine Mail für den Umbuchen-Vorgang, nicht die bisherige Eingangsbestätigung: Wer
     // mehrere Termine hätte, dürfte nicht glauben, die anderen seien weg.
@@ -264,11 +265,14 @@ class BuchungBestaetigungVersandIntegrationTest extends AbstractServiceTest {
     List<Termin> slots = alleTermine();
     book(f.lehrauftrag(), "erste@example.com", null, slots.get(0));
     book(f.lehrauftrag(), "zweite@example.com", null, slots.get(1));
-    UUID alte = termine.lade(slots.get(0).id()).orElseThrow().aktiveBuchung().orElseThrow().id().wert();
+    UUID alte =
+        termine.load(slots.get(0).id()).orElseThrow().activeBuchung().orElseThrow().id().value();
     sender.reset();
 
-    assertThatThrownBy(() -> umbuchen.umbuche(new UmbuchAnfrage(alte, slots.get(1).id().wert())))
-        .isInstanceOf(TerminBelegtException.class);
+    assertThatThrownBy(
+            () ->
+                umbuchen.umbuchen(new UmbuchenRequest(alte, slots.get(1).id().value())))
+        .isInstanceOf(TerminVergebenException.class);
 
     assertThat(sender.versucht).isEmpty();
   }

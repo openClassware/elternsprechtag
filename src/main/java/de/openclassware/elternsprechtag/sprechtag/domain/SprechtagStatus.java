@@ -13,7 +13,7 @@ import java.util.Set;
  *
  * <p>Die Tabelle ist der ganze Lebenszyklus, nicht das Menü des Organizers: {@code ABGESCHLOSSEN}
  * erreicht nur der Tagesjob. Was der Organizer selbst wählen kann, sagt {@link
- * #waehlbareUebergaenge()}.
+ * #selectableTransitions()}.
  */
 public enum SprechtagStatus {
   ENTWURF,
@@ -22,7 +22,7 @@ public enum SprechtagStatus {
   ABGESCHLOSSEN;
 
   /** Erlaubte Folgestatus für diesen Status. Endzustände liefern eine leere Menge. */
-  public Set<SprechtagStatus> erlaubteUebergaenge() {
+  public Set<SprechtagStatus> allowedTransitions() {
     return switch (this) {
       case ENTWURF -> EnumSet.of(VEROEFFENTLICHT);
       case VEROEFFENTLICHT -> EnumSet.of(ABGESCHLOSSEN, ABGESAGT, ENTWURF);
@@ -35,15 +35,15 @@ public enum SprechtagStatus {
    * #ABGESCHLOSSEN}. Den Abschluss stellt der Tagesjob fest, sobald die Endzeit verstrichen ist
    * (#166).
    */
-  public Set<SprechtagStatus> waehlbareUebergaenge() {
-    Set<SprechtagStatus> ziele = EnumSet.noneOf(SprechtagStatus.class);
-    ziele.addAll(erlaubteUebergaenge());
-    ziele.remove(ABGESCHLOSSEN);
-    return ziele;
+  public Set<SprechtagStatus> selectableTransitions() {
+    Set<SprechtagStatus> targets = EnumSet.noneOf(SprechtagStatus.class);
+    targets.addAll(allowedTransitions());
+    targets.remove(ABGESCHLOSSEN);
+    return targets;
   }
 
   /** Abgesagt und abgeschlossen sind endgültig: Von hier aus ändert sich nichts mehr. */
-  public boolean istEndzustand() {
-    return erlaubteUebergaenge().isEmpty();
+  public boolean isFinalState() {
+    return allowedTransitions().isEmpty();
   }
 }

@@ -1,7 +1,7 @@
 package de.openclassware.elternsprechtag.sprechtag.application.service;
 
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchen;
-import de.openclassware.elternsprechtag.sprechtag.domain.ElternbuchungGeschlossenException;
+import de.openclassware.elternsprechtag.sprechtag.domain.ElternBuchungClosedException;
 import de.openclassware.elternsprechtag.sprechtag.domain.Familie;
 import de.openclassware.elternsprechtag.sprechtag.domain.Sprechtag;
 import de.openclassware.elternsprechtag.sprechtag.domain.Termin;
@@ -30,7 +30,7 @@ class BuchenService implements Buchen {
 
   @Override
   @Transactional
-  public int buchen(BuchungsAnfrage anfrage) {
+  public int buchen(BuchungRequest anfrage) {
     Familie familie =
         new Familie(anfrage.elternName(), anfrage.schuelerName(), anfrage.elternEmail());
     List<BuchungsVorgangService.Wunsch> wuensche = wuensche(anfrage.wuensche());
@@ -44,8 +44,8 @@ class BuchenService implements Buchen {
   private void pruefeElternbuchungOffen(List<BuchungsVorgangService.Wunsch> wuensche) {
     LocalDateTime jetzt = LocalDateTime.now();
     for (Sprechtag sprechtag : vorgang.sprechtageDer(wuensche)) {
-      if (!sprechtag.nimmtElternbuchungenAn(jetzt)) {
-        throw new ElternbuchungGeschlossenException(
+      if (!sprechtag.acceptsElternBuchungen(jetzt)) {
+        throw new ElternBuchungClosedException(
             "Der Elternlink nimmt keine Buchung mehr an — Status "
                 + sprechtag.status()
                 + ", Anmeldeschluss "

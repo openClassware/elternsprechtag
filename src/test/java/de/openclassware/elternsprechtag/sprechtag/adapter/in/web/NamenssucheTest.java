@@ -2,8 +2,8 @@ package de.openclassware.elternsprechtag.sprechtag.adapter.in.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Auswerten.BuchungsZeile;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Auswerten.LehrkraftPlan;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewAuswertung.BuchungRow;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewAuswertung.LehrkraftPlan;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.UUID;
@@ -15,18 +15,18 @@ import org.junit.jupiter.api.Test;
  */
 class NamenssucheTest {
 
-  private static BuchungsZeile zeile(String schueler, String eltern) {
-    return new BuchungsZeile(
+  private static BuchungRow zeile(String schueler, String eltern) {
+    return new BuchungRow(
         UUID.randomUUID(), LocalTime.of(16, 0), schueler, "5a", "Ma", eltern, null, false, false, null);
   }
 
-  private static BuchungsZeile storniert(String schueler, String eltern) {
-    return new BuchungsZeile(
+  private static BuchungRow storniert(String schueler, String eltern) {
+    return new BuchungRow(
         UUID.randomUUID(), LocalTime.of(16, 0), schueler, "5a", "Ma", eltern, null, true, false, null);
   }
 
   private static LehrkraftPlan plan(
-      String name, List<BuchungsZeile> zeilen, List<BuchungsZeile> stornierte) {
+      String name, List<BuchungRow> zeilen, List<BuchungRow> stornierte) {
     return new LehrkraftPlan(UUID.randomUUID(), "XY", name, zeilen.size(), 1, zeilen, stornierte);
   }
 
@@ -50,7 +50,7 @@ class NamenssucheTest {
 
   @Test
   void teilstring_ohneUnterschiedDerSchreibung_inSchuelerOderElternname() {
-    BuchungsZeile zeile = zeile("Lena Müller", "Sabine Schmidt");
+    BuchungRow zeile = zeile("Lena Müller", "Sabine Schmidt");
 
     assertThat(Namenssuche.nach("mül").passt(zeile)).isTrue();
     assertThat(Namenssuche.nach("SCHMI").passt(zeile)).isTrue();
@@ -59,7 +59,7 @@ class NamenssucheTest {
 
   @Test
   void jedesWortMussPassen_inBeliebigerReihenfolge() {
-    BuchungsZeile zeile = zeile("Müller, Lena", "Sabine Müller");
+    BuchungRow zeile = zeile("Müller, Lena", "Sabine Müller");
 
     assertThat(Namenssuche.nach("Lena Müller").passt(zeile)).isTrue();
     assertThat(Namenssuche.nach("Lena   Sabine").passt(zeile)).isTrue();
@@ -73,8 +73,8 @@ class NamenssucheTest {
 
   @Test
   void filtere_behaeltNurPassendeZeilenUndPlaeneMitTreffer() {
-    BuchungsZeile lena = zeile("Lena Müller", "Sabine Müller");
-    BuchungsZeile tom = zeile("Tom Meier", "Kai Meier");
+    BuchungRow lena = zeile("Lena Müller", "Sabine Müller");
+    BuchungRow tom = zeile("Tom Meier", "Kai Meier");
     LehrkraftPlan mitTreffer = plan("Frau A", List.of(lena, tom), List.of());
     LehrkraftPlan ohneTreffer = plan("Herr B", List.of(tom), List.of());
 
@@ -82,17 +82,17 @@ class NamenssucheTest {
         Namenssuche.nach("müller").filtere(List.of(mitTreffer, ohneTreffer), false);
 
     assertThat(ergebnis).singleElement().satisfies(plan -> {
-      assertThat(plan.anzeigeName()).isEqualTo("Frau A");
-      assertThat(plan.zeilen()).containsExactly(lena);
+      assertThat(plan.displayName()).isEqualTo("Frau A");
+      assertThat(plan.rows()).containsExactly(lena);
       // Die Kopfzahlen beschreiben die Lehrkraft, nicht die Treffer.
-      assertThat(plan.anzahl()).isEqualTo(2);
-      assertThat(plan.entfalleneAnzahl()).isEqualTo(1);
+      assertThat(plan.count()).isEqualTo(2);
+      assertThat(plan.entfallenCount()).isEqualTo(1);
     });
   }
 
   @Test
   void stornierterTreffer_haeltDenPlanNurBeiAngezeigtenStornierten() {
-    BuchungsZeile alt = storniert("Lena Müller", "Sabine Müller");
+    BuchungRow alt = storniert("Lena Müller", "Sabine Müller");
     LehrkraftPlan plan = plan("Frau A", List.of(zeile("Tom Meier", "Kai Meier")), List.of(alt));
     Namenssuche suche = Namenssuche.nach("Müller");
 
@@ -100,7 +100,7 @@ class NamenssucheTest {
     assertThat(suche.filtere(List.of(plan), true))
         .singleElement()
         .satisfies(p -> {
-          assertThat(p.zeilen()).isEmpty();
+          assertThat(p.rows()).isEmpty();
           assertThat(p.stornierte()).containsExactly(alt);
         });
   }

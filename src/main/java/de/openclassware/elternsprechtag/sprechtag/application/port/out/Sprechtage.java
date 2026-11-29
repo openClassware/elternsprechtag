@@ -7,17 +7,17 @@ import java.util.Optional;
 
 /**
  * Aggregat-Repository des Sprechtags: lädt und speichert ganze Aggregate — der Schreibweg in die
- * Datenbank. Read-Modelle gehen den anderen Weg, über {@link SprechtagAnsichten}.
+ * Datenbank. Read-Modelle gehen den anderen Weg, über {@link SprechtagQueries}.
  */
 public interface Sprechtage {
 
-  Optional<Sprechtag> lade(SprechtagId id);
+  Optional<Sprechtag> load(SprechtagId id);
 
   /**
    * Der Sprechtag hinter einem Elternlink. Gehört hierher und nicht zu den Ansichten: Der Zugang
    * entscheidet, ob überhaupt gebucht werden darf, und diese Frage wird am Aggregat beantwortet.
    */
-  Optional<Sprechtag> ladeNachAccessToken(AccessToken token);
+  Optional<Sprechtag> loadByAccessToken(AccessToken token);
 
   /**
    * Schreibt das ganze Aggregat. Gibt nichts zurück: Der Aufrufer behält das Aggregat in der Hand,
@@ -30,15 +30,15 @@ public interface Sprechtage {
    * @throws org.springframework.dao.OptimisticLockingFailureException wenn der Sprechtag seit dem
    *     Laden verändert wurde
    */
-  void speichere(Sprechtag sprechtag);
+  void save(Sprechtag sprechtag);
 
   /**
    * Entfernt das ganze Aggregat — nur für den Entwurf, ob er einer ist, entscheidet vorher das
-   * Aggregat. Wie {@link #speichere} gegen die geladene Version geprüft: Was seit dem Laden
+   * Aggregat. Wie {@link #save} gegen die geladene Version geprüft: Was seit dem Laden
    * veröffentlicht oder geändert wurde, bleibt stehen.
    *
    * @throws org.springframework.dao.OptimisticLockingFailureException wenn der Sprechtag seit dem
    *     Laden verändert oder entfernt wurde
    */
-  void entferne(Sprechtag sprechtag);
+  void delete(Sprechtag sprechtag);
 }

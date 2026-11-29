@@ -1,14 +1,14 @@
 package de.openclassware.elternsprechtag.sprechtag.adapter.in.web;
 
 import de.openclassware.elternsprechtag.config.ElternsprechtagProperties;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Bearbeiten;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchungsoptionen;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchungsoptionen.LehrkraftOption;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Klassenauswahl;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Klassenauswahl.KlasseOption;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.EditSprechtag;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Nachtragen;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.Nachtragen.NachtragsAnfrage;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.SprechtagFormular;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.Nachtragen.NachtragenRequest;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.SelectKlassen;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.SelectKlassen.KlasseOption;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.SprechtagForm;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewBuchungOptions;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewBuchungOptions.LehrkraftOption;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
@@ -21,15 +21,15 @@ import org.springframework.stereotype.Component;
 @Component
 class NachtragenPresenter {
 
-  private final Bearbeiten bearbeiten;
-  private final Klassenauswahl klassenauswahl;
-  private final Buchungsoptionen buchungsoptionen;
+  private final EditSprechtag bearbeiten;
+  private final SelectKlassen klassenauswahl;
+  private final ViewBuchungOptions buchungsoptionen;
   private final Nachtragen nachtragenUseCase;
   private final ElternsprechtagProperties properties;
 
   /**
    * Kopfdaten des Sprechtags, wie sie die Nachtrag-Ansicht zeigt — dieselben Felder wie
-   * {@code Sprechtagszugang.OeffentlicherSprechtag}, nur über das Bearbeiten-Formular gelesen: Die
+   * {@code OpenZugangsLink.PublicSprechtag}, nur über das Bearbeiten-Formular gelesen: Die
    * Organizer-Strecke kennt keinen Zugangs-Token, sondern die Sprechtag-Id aus der Route.
    */
   record SprechtagKopf(
@@ -44,37 +44,37 @@ class NachtragenPresenter {
 
   /** Leeres Optional, wenn es zu dieser Id keinen Sprechtag gibt. */
   Optional<SprechtagKopf> ladeSprechtag(UUID sprechtagId) {
-    return bearbeiten.ladeFormular(sprechtagId).map(this::zuKopf);
+    return bearbeiten.loadForm(sprechtagId).map(this::zuKopf);
   }
 
-  private SprechtagKopf zuKopf(SprechtagFormular formular) {
+  private SprechtagKopf zuKopf(SprechtagForm formular) {
     List<KlasseOption> klassen =
-        klassenauswahl.waehlbareKlassen(formular.getKlasseIds()).stream()
+        klassenauswahl.selectableKlassen(formular.getKlasseIds()).stream()
             .filter(option -> formular.getKlasseIds().contains(option.id()))
             .toList();
     return new SprechtagKopf(
-        formular.getTitel(),
-        formular.getDatum(),
-        formular.getBeginn(),
-        formular.getEnde(),
-        formular.getOrt(),
-        formular.getBeschreibung(),
-        formular.getSlotInMinuten(),
+        formular.getTitle(),
+        formular.getDate(),
+        formular.getStart(),
+        formular.getEnd(),
+        formular.getLocation(),
+        formular.getDescription(),
+        formular.getSlotInMinutes(),
         klassen);
   }
 
   List<LehrkraftOption> ladeLehrkraftOptionen(UUID sprechtagId, UUID klasseId) {
-    return buchungsoptionen.ladeLehrkraftOptionen(sprechtagId, klasseId);
+    return buchungsoptionen.loadLehrkraftOptions(sprechtagId, klasseId);
   }
 
   /**
    * Schreibt den Nachtrag atomar fest und gibt die Anzahl gebuchter Termine zurück. Wirft
-   * {@link de.openclassware.elternsprechtag.sprechtag.domain.TerminBelegtException}, {@link
+   * {@link de.openclassware.elternsprechtag.sprechtag.domain.TerminVergebenException}, {@link
    * de.openclassware.elternsprechtag.sprechtag.domain.ZeitkonfliktException} und {@link
-   * de.openclassware.elternsprechtag.sprechtag.domain.SprechtagNichtVeroeffentlichtException}.
+   * de.openclassware.elternsprechtag.sprechtag.domain.SprechtagNotVeroeffentlichtException}.
    */
-  int trageNach(NachtragsAnfrage anfrage) {
-    return nachtragenUseCase.trageNach(anfrage);
+  int trageNach(NachtragenRequest anfrage) {
+    return nachtragenUseCase.nachtragen(anfrage);
   }
 
   /**

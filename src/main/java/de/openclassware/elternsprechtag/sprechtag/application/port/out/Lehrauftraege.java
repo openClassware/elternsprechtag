@@ -16,27 +16,27 @@ import java.util.UUID;
  */
 public interface Lehrauftraege {
 
-  Optional<LehrauftragDaten> lade(LehrauftragId id);
+  Optional<LehrauftragData> load(LehrauftragId id);
 
   /** Alle Lehraufträge einer Klasse, nach Fachname aufsteigend. Unbekannte Klasse: leere Liste. */
-  List<LehrauftragDaten> fuerKlasse(UUID klasseId);
+  List<LehrauftragData> forKlasse(UUID klasseId);
 
   /**
    * Was dieser Kontext von einem Lehrauftrag braucht — flach, ohne Objektgraph. Vorname und Nachname
    * stehen getrennt, weil die Auswertung nach Nachname sortiert.
    */
-  record LehrauftragDaten(
+  record LehrauftragData(
       LehrauftragId id,
       LehrkraftId lehrkraft,
       String kuerzel,
-      String vorname,
-      String nachname,
+      String firstName,
+      String lastName,
       String klasse,
       String fach) {
 
     /** Wie die Oberfläche die Lehrkraft nennt. */
-    public String anzeigeName() {
-      return vorname + " " + nachname;
+    public String displayName() {
+      return firstName + " " + lastName;
     }
   }
 }

@@ -13,5 +13,5 @@ public interface Abschliessen {
    *
    * @return wie viele Sprechtage in diesem Lauf abgeschlossen wurden
    */
-  int schliesseVorbeiAb();
+  int abschliessenAllPast();
 }

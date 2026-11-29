@@ -21,7 +21,7 @@ class AnonymisierungsScheduler {
 
   @Scheduled(cron = "${elternsprechtag.scheduler.anonymisierung-cron}")
   void laufe() {
-    int anzahl = anonymisieren.anonymisiere();
+    int anzahl = anonymisieren.anonymisieren();
     log.info("Anonymisierungs-Lauf: {} Sprechtag(e) anonymisiert", anzahl);
   }
 }

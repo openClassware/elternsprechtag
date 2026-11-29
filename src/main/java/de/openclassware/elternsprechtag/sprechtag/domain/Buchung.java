@@ -14,38 +14,38 @@ import java.util.Optional;
 public final class Buchung {
 
   private final BuchungId id;
-  private final LocalDateTime erstelltAm;
+  private final LocalDateTime createdAt;
   private Familie familie;
-  private final Buchungsziel ziel;
+  private final Buchungsziel buchungsziel;
   private Notiz notiz;
-  private Buchungsstatus status;
+  private BuchungStatus status;
 
   /**
    * Wann die Erinnerung <em>vorgemerkt</em> wurde — gesetzt vor dem Versand, als Schutz gegen einen
    * zweiten. Ob sie die Familie erreicht hat, steht nicht hier, sondern in der {@link Zustellung}
-   * der Art {@link Mailart#ERINNERUNG} (Issue #110). Der Name ist älter als diese Unterscheidung.
+   * der Art {@link MailType#ERINNERUNG} (Issue #110). Der Name ist älter als diese Unterscheidung.
    */
-  private LocalDateTime erinnerungVersendetAm;
+  private LocalDateTime erinnerungSentAt;
 
   /** Wann Familie und Notiz einem Pseudonym gewichen sind; {@code null} heißt: noch nicht. */
   private LocalDateTime anonymisiertAm;
 
   private Buchung(
       BuchungId id,
-      LocalDateTime erstelltAm,
+      LocalDateTime createdAt,
       Familie familie,
-      Buchungsziel ziel,
+      Buchungsziel buchungsziel,
       Notiz notiz,
-      Buchungsstatus status,
-      LocalDateTime erinnerungVersendetAm,
+      BuchungStatus status,
+      LocalDateTime erinnerungSentAt,
       LocalDateTime anonymisiertAm) {
     this.id = Objects.requireNonNull(id, "id");
-    this.erstelltAm = Objects.requireNonNull(erstelltAm, "erstelltAm");
+    this.createdAt = Objects.requireNonNull(createdAt, "erstelltAm");
     this.familie = Objects.requireNonNull(familie, "familie");
-    this.ziel = Objects.requireNonNull(ziel, "ziel");
+    this.buchungsziel = Objects.requireNonNull(buchungsziel, "ziel");
     this.status = Objects.requireNonNull(status, "status");
     this.notiz = notiz;
-    this.erinnerungVersendetAm = erinnerungVersendetAm;
+    this.erinnerungSentAt = erinnerungSentAt;
     this.anonymisiertAm = anonymisiertAm;
   }
 
@@ -56,8 +56,13 @@ public final class Buchung {
    * @param notiz darf {@code null} sein
    */
   static Buchung zugesagt(
-      BuchungId id, LocalDateTime erstelltAm, Familie familie, Buchungsziel ziel, Notiz notiz) {
-    return new Buchung(id, erstelltAm, familie, ziel, notiz, Buchungsstatus.ZUGESAGT, null, null);
+      BuchungId id,
+      LocalDateTime createdAt,
+      Familie familie,
+      Buchungsziel buchungsziel,
+      Notiz notiz) {
+    return new Buchung(
+        id, createdAt, familie, buchungsziel, notiz, BuchungStatus.ZUGESAGT, null, null);
   }
 
   /**
@@ -70,25 +75,25 @@ public final class Buchung {
    * @param anonymisiertAm darf {@code null} sein — dann trägt die Buchung noch die Angaben der
    *     Familie
    */
-  public static Buchung rekonstruiere(
+  public static Buchung reconstitute(
       BuchungId id,
-      LocalDateTime erstelltAm,
+      LocalDateTime createdAt,
       Familie familie,
-      Buchungsziel ziel,
+      Buchungsziel buchungsziel,
       Notiz notiz,
-      Buchungsstatus status,
-      LocalDateTime erinnerungVersendetAm,
+      BuchungStatus status,
+      LocalDateTime erinnerungSentAt,
       LocalDateTime anonymisiertAm) {
     return new Buchung(
-        id, erstelltAm, familie, ziel, notiz, status, erinnerungVersendetAm, anonymisiertAm);
+        id, createdAt, familie, buchungsziel, notiz, status, erinnerungSentAt, anonymisiertAm);
   }
 
   /** Nimmt die Zusage zurück; gibt zurück, ob sich dadurch etwas geändert hat. */
-  boolean storniere() {
-    if (status == Buchungsstatus.STORNIERT) {
+  boolean stornieren() {
+    if (status == BuchungStatus.STORNIERT) {
       return false;
     }
-    status = Buchungsstatus.STORNIERT;
+    status = BuchungStatus.STORNIERT;
     return true;
   }
 
@@ -100,11 +105,11 @@ public final class Buchung {
    * <p>Kein Versand für eine bereits erinnerte oder eine stornierte Buchung (Issue #107,
    * `ABDECKUNG.md` Z. 250): Beides meldet {@code false}, ohne den Zeitstempel zu berühren.
    */
-  boolean erinnere(LocalDateTime jetzt) {
-    if (status != Buchungsstatus.ZUGESAGT || erinnerungVersendetAm != null) {
+  boolean remind(LocalDateTime now) {
+    if (status != BuchungStatus.ZUGESAGT || erinnerungSentAt != null) {
       return false;
     }
-    erinnerungVersendetAm = Objects.requireNonNull(jetzt, "jetzt");
+    erinnerungSentAt = Objects.requireNonNull(now, "jetzt");
     return true;
   }
 
@@ -116,49 +121,49 @@ public final class Buchung {
    * <p>Ein zweiter Aufruf überschreibt das Pseudonym nur ein weiteres Mal; der Vermerk
    * {@code anonymisiertAm} behält den ersten Zeitpunkt — da sind die Angaben gefallen.
    */
-  void anonymisiere(Familie ersatz, LocalDateTime jetzt) {
-    familie = Objects.requireNonNull(ersatz, "ersatz");
+  void anonymisieren(Familie replacement, LocalDateTime now) {
+    familie = Objects.requireNonNull(replacement, "ersatz");
     notiz = null;
     if (anonymisiertAm == null) {
-      anonymisiertAm = Objects.requireNonNull(jetzt, "jetzt");
+      anonymisiertAm = Objects.requireNonNull(now, "jetzt");
     }
   }
 
   /** Ob die Angaben der Familie bereits einem Pseudonym gewichen sind. */
-  public boolean istAnonymisiert() {
+  public boolean isAnonymisiert() {
     return anonymisiertAm != null;
   }
 
-  public boolean istAktiv() {
-    return status == Buchungsstatus.ZUGESAGT;
+  public boolean isActive() {
+    return status == BuchungStatus.ZUGESAGT;
   }
 
   public BuchungId id() {
     return id;
   }
 
-  public LocalDateTime erstelltAm() {
-    return erstelltAm;
+  public LocalDateTime createdAt() {
+    return createdAt;
   }
 
   public Familie familie() {
     return familie;
   }
 
-  public Buchungsziel ziel() {
-    return ziel;
+  public Buchungsziel buchungsziel() {
+    return buchungsziel;
   }
 
   public Optional<Notiz> notiz() {
     return Optional.ofNullable(notiz);
   }
 
-  public Buchungsstatus status() {
+  public BuchungStatus status() {
     return status;
   }
 
-  public Optional<LocalDateTime> erinnerungVersendetAm() {
-    return Optional.ofNullable(erinnerungVersendetAm);
+  public Optional<LocalDateTime> erinnerungSentAt() {
+    return Optional.ofNullable(erinnerungSentAt);
   }
 
   public Optional<LocalDateTime> anonymisiertAm() {

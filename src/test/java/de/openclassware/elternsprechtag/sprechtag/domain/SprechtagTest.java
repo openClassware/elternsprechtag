@@ -20,124 +20,124 @@ import org.junit.jupiter.api.Test;
  */
 class SprechtagTest {
 
-  private static final LocalDate DATUM = LocalDate.of(2026, 7, 20);
-  private static final Zeitfenster NACHMITTAG =
+  private static final LocalDate DATE = LocalDate.of(2026, 7, 20);
+  private static final Zeitfenster AFTERNOON =
       new Zeitfenster(LocalTime.of(14, 0), LocalTime.of(15, 0));
-  private static final Slotdauer VIERTELSTUNDE = Slotdauer.vonMinuten(15);
-  private static final KlasseId KLASSE_5A = KlasseId.von(java.util.UUID.randomUUID());
-  private static final KlasseId KLASSE_7B = KlasseId.von(java.util.UUID.randomUUID());
+  private static final Slotdauer QUARTER_HOUR = Slotdauer.ofMinutes(15);
+  private static final KlasseId KLASSE_5A = KlasseId.of(java.util.UUID.randomUUID());
+  private static final KlasseId KLASSE_7B = KlasseId.of(java.util.UUID.randomUUID());
 
   private static Sprechtag entwurf() {
-    return Sprechtag.entwirf(
+    return Sprechtag.createEntwurf(
         "Frühling",
         "Aula",
         "Bitte pünktlich",
-        Schulkontakt.von("Sekretariat, Tel. 0123 456789"),
-        DATUM,
-        NACHMITTAG,
-        VIERTELSTUNDE,
+        Schulkontakt.of("Sekretariat, Tel. 0123 456789"),
+        DATE,
+        AFTERNOON,
+        QUARTER_HOUR,
         List.of(KLASSE_5A),
-        ErinnerungsVorlauf.KEINE,
-        Anmeldefrist.STANDARD);
+        ErinnerungLeadTime.KEINE,
+        Anmeldefrist.DEFAULT);
   }
 
   private static Sprechtag veroeffentlicht() {
     Sprechtag sprechtag = entwurf();
-    sprechtag.veroeffentliche();
-    sprechtag.ereignisseAbholen();
+    sprechtag.veroeffentlichen();
+    sprechtag.pullDomainEvents();
     return sprechtag;
   }
 
   /** Abgeschlossen auf dem einzigen Weg, den es gibt: nach der Endzeit (#166). */
   private static Sprechtag abgeschlossen() {
     Sprechtag sprechtag = veroeffentlicht();
-    sprechtag.schliesseAbWennVorbei(DATUM.plusDays(1).atStartOfDay());
+    sprechtag.abschliessenIfPast(DATE.plusDays(1).atStartOfDay());
     return sprechtag;
   }
 
   @Nested
-  class Anlegen {
+  class Create {
 
     @Test
-    void jederSprechtagBeginntAlsEntwurf() {
+    void eachSprechtagStartsAsEntwurf() {
       assertThat(entwurf().status()).isEqualTo(SprechtagStatus.ENTWURF);
     }
 
     @Test
-    void ohneTitelIstErInKeinerListeZuFinden() {
+    void withoutTitleItIsFoundInNoList() {
       assertThatThrownBy(
               () ->
-                  Sprechtag.entwirf(
+                  Sprechtag.createEntwurf(
                       "  ",
                       null,
                       null,
-                      Schulkontakt.von("Sekretariat"),
-                      DATUM,
-                      NACHMITTAG,
-                      VIERTELSTUNDE,
+                      Schulkontakt.of("Sekretariat"),
+                      DATE,
+                      AFTERNOON,
+                      QUARTER_HOUR,
                       List.of(KLASSE_5A),
-                      ErinnerungsVorlauf.KEINE,
-                      Anmeldefrist.STANDARD))
+                      ErinnerungLeadTime.KEINE,
+                      Anmeldefrist.DEFAULT))
           .isInstanceOf(IllegalArgumentException.class);
     }
   }
 
   @Nested
-  class Zeitstruktur {
+  class Rahmen {
 
     /** `ABDECKUNG.md` Z. 87 — Zeitfenster oder Slot-Dauer nach dem Veröffentlichen ändern. */
     @Test
-    void zeitfensterNachDemVeroeffentlichenAendern_istGesperrt() {
+    void changingTheZeitfensterAfterVeroeffentlichen_isLocked() {
       Sprechtag sprechtag = veroeffentlicht();
 
       assertThatThrownBy(
               () ->
-                  sprechtag.legeZeitstrukturFest(
-                      DATUM,
+                  sprechtag.defineRahmen(
+                      DATE,
                       new Zeitfenster(LocalTime.of(16, 0), LocalTime.of(18, 0)),
-                      VIERTELSTUNDE,
+                      QUARTER_HOUR,
                       List.of(KLASSE_5A)))
-          .isInstanceOf(ZeitstrukturEingefrorenException.class)
+          .isInstanceOf(RahmenFrozenException.class)
           .hasMessageContaining("Termine");
 
-      assertThat(sprechtag.zeitfenster()).isEqualTo(NACHMITTAG);
+      assertThat(sprechtag.zeitfenster()).isEqualTo(AFTERNOON);
     }
 
     /** `ABDECKUNG.md` Z. 87 — dasselbe für die Slot-Dauer. */
     @Test
-    void slotdauerNachDemVeroeffentlichenAendern_istGesperrt() {
+    void changingTheSlotdauerAfterVeroeffentlichen_isLocked() {
       Sprechtag sprechtag = veroeffentlicht();
 
       assertThatThrownBy(
               () ->
-                  sprechtag.legeZeitstrukturFest(
-                      DATUM, NACHMITTAG, Slotdauer.vonMinuten(30), List.of(KLASSE_5A)))
-          .isInstanceOf(ZeitstrukturEingefrorenException.class);
+                  sprechtag.defineRahmen(
+                      DATE, AFTERNOON, Slotdauer.ofMinutes(30), List.of(KLASSE_5A)))
+          .isInstanceOf(RahmenFrozenException.class);
 
-      assertThat(sprechtag.slotdauer()).isEqualTo(VIERTELSTUNDE);
+      assertThat(sprechtag.slotdauer()).isEqualTo(QUARTER_HOUR);
     }
 
     @Test
-    void datumNachDemVeroeffentlichenAendern_istGesperrt() {
+    void changingTheDateAfterVeroeffentlichen_isLocked() {
       Sprechtag sprechtag = veroeffentlicht();
 
       assertThatThrownBy(
               () ->
-                  sprechtag.legeZeitstrukturFest(
-                      DATUM.plusDays(7), NACHMITTAG, VIERTELSTUNDE, List.of(KLASSE_5A)))
-          .isInstanceOf(ZeitstrukturEingefrorenException.class);
+                  sprechtag.defineRahmen(
+                      DATE.plusDays(7), AFTERNOON, QUARTER_HOUR, List.of(KLASSE_5A)))
+          .isInstanceOf(RahmenFrozenException.class);
     }
 
     /** `ABDECKUNG.md` Z. 88 — Klasse hinzufügen, nachdem veröffentlicht wurde. */
     @Test
-    void klasseHinzufuegenNachDemVeroeffentlichen_istGesperrt() {
+    void addingAKlasseAfterVeroeffentlichen_isLocked() {
       Sprechtag sprechtag = veroeffentlicht();
 
       assertThatThrownBy(
               () ->
-                  sprechtag.legeZeitstrukturFest(
-                      DATUM, NACHMITTAG, VIERTELSTUNDE, List.of(KLASSE_5A, KLASSE_7B)))
-          .isInstanceOf(ZeitstrukturEingefrorenException.class);
+                  sprechtag.defineRahmen(
+                      DATE, AFTERNOON, QUARTER_HOUR, List.of(KLASSE_5A, KLASSE_7B)))
+          .isInstanceOf(RahmenFrozenException.class);
 
       assertThat(sprechtag.klassen()).containsExactly(KLASSE_5A);
     }
@@ -147,12 +147,12 @@ class SprechtagTest {
      * dem Veröffentlichen; dieselbe Sperre deckt den Fall deshalb mit ab.
      */
     @Test
-    void klasseEntfernenNachDemVeroeffentlichen_istGesperrt() {
+    void removingAKlasseAfterVeroeffentlichen_isLocked() {
       Sprechtag sprechtag = veroeffentlicht();
 
       assertThatThrownBy(
-              () -> sprechtag.legeZeitstrukturFest(DATUM, NACHMITTAG, VIERTELSTUNDE, List.of()))
-          .isInstanceOf(ZeitstrukturEingefrorenException.class);
+              () -> sprechtag.defineRahmen(DATE, AFTERNOON, QUARTER_HOUR, List.of()))
+          .isInstanceOf(RahmenFrozenException.class);
     }
 
     /**
@@ -161,106 +161,106 @@ class SprechtagTest {
      * scheitern.
      */
     @Test
-    void unveraenderteZeitstrukturErneutVorlegen_istErlaubt() {
+    void resubmittingTheUnchangedRahmen_isAllowed() {
       Sprechtag sprechtag = veroeffentlicht();
 
       assertThatCode(
               () ->
-                  sprechtag.legeZeitstrukturFest(
-                      DATUM, NACHMITTAG, VIERTELSTUNDE, List.of(KLASSE_5A)))
+                  sprechtag.defineRahmen(
+                      DATE, AFTERNOON, QUARTER_HOUR, List.of(KLASSE_5A)))
           .doesNotThrowAnyException();
     }
 
     /** Die Klassenliste ist fachlich eine Menge — ihre Reihenfolge ist keine Änderung. */
     @Test
-    void umsortierteKlassenlisteIstKeineAenderung() {
+    void reorderedListOfKlassenIsNoChange() {
       Sprechtag sprechtag = entwurf();
-      sprechtag.legeZeitstrukturFest(
-          DATUM, NACHMITTAG, VIERTELSTUNDE, List.of(KLASSE_5A, KLASSE_7B));
-      sprechtag.veroeffentliche();
+      sprechtag.defineRahmen(
+          DATE, AFTERNOON, QUARTER_HOUR, List.of(KLASSE_5A, KLASSE_7B));
+      sprechtag.veroeffentlichen();
 
       assertThatCode(
               () ->
-                  sprechtag.legeZeitstrukturFest(
-                      DATUM, NACHMITTAG, VIERTELSTUNDE, List.of(KLASSE_7B, KLASSE_5A)))
+                  sprechtag.defineRahmen(
+                      DATE, AFTERNOON, QUARTER_HOUR, List.of(KLASSE_7B, KLASSE_5A)))
           .doesNotThrowAnyException();
     }
 
     @Test
-    void imEntwurfIstAllesAenderbar() {
+    void inTheEntwurfEverythingIsChangeable() {
       Sprechtag sprechtag = entwurf();
 
-      sprechtag.legeZeitstrukturFest(
-          DATUM.plusDays(1),
+      sprechtag.defineRahmen(
+          DATE.plusDays(1),
           new Zeitfenster(LocalTime.of(16, 0), LocalTime.of(18, 0)),
-          Slotdauer.vonMinuten(20),
+          Slotdauer.ofMinutes(20),
           List.of(KLASSE_7B));
 
-      assertThat(sprechtag.datum()).isEqualTo(DATUM.plusDays(1));
-      assertThat(sprechtag.slotdauer()).isEqualTo(Slotdauer.vonMinuten(20));
+      assertThat(sprechtag.date()).isEqualTo(DATE.plusDays(1));
+      assertThat(sprechtag.slotdauer()).isEqualTo(Slotdauer.ofMinutes(20));
       assertThat(sprechtag.klassen()).containsExactly(KLASSE_7B);
     }
   }
 
   @Nested
-  class Beschreibung {
+  class Details {
 
     /** `ABDECKUNG.md` Z. 90 — Titel, Ort und Hinweistext bleiben nach dem Veröffentlichen erlaubt. */
     @Test
-    void titelUndOrtNachDemVeroeffentlichenAendern_bleibtErlaubt() {
+    void changingTitleAndLocationAfterVeroeffentlichen_staysAllowed() {
       Sprechtag sprechtag = veroeffentlicht();
 
-      sprechtag.beschreibeNeu(
+      sprechtag.changeDetails(
           "Frühling (Raumänderung)",
           "Turnhalle",
           "Neuer Hinweis",
-          Schulkontakt.von("Sekretariat"));
+          Schulkontakt.of("Sekretariat"));
 
-      assertThat(sprechtag.titel()).isEqualTo("Frühling (Raumänderung)");
-      assertThat(sprechtag.ort()).isEqualTo("Turnhalle");
+      assertThat(sprechtag.title()).isEqualTo("Frühling (Raumänderung)");
+      assertThat(sprechtag.location()).isEqualTo("Turnhalle");
     }
 
     /** #117 — der verteilte Link bleibt gültig, was auch immer am Sprechtag geändert wird. */
     @Test
-    void zugangsTokenBleibtBeimBeschreibenStehen() {
+    void accessTokenStaysWhenChangingTheDetails() {
       Sprechtag sprechtag = veroeffentlicht();
-      AccessToken vorher = sprechtag.accessToken();
+      AccessToken before = sprechtag.accessToken();
 
-      sprechtag.beschreibeNeu("Neu", "Turnhalle", null, Schulkontakt.von("Sekretariat"));
+      sprechtag.changeDetails("Neu", "Turnhalle", null, Schulkontakt.of("Sekretariat"));
 
-      assertThat(sprechtag.accessToken()).isEqualTo(vorher);
+      assertThat(sprechtag.accessToken()).isEqualTo(before);
     }
 
     @Test
-    void jederEntwurfBekommtEinEigenesZugangsToken() {
+    void eachEntwurfGetsItsOwnAccessToken() {
       assertThat(entwurf().accessToken()).isNotEqualTo(entwurf().accessToken());
     }
 
     /** `ABDECKUNG.md` Z. 93 — ein abgesagter Sprechtag wird nicht über „Speichern" wiederbelebt. */
     @Test
-    void abgesagterSprechtagWirdNichtMehrBearbeitet() {
+    void abgesagterSprechtagIsNoLongerEdited() {
       Sprechtag sprechtag = veroeffentlicht();
-      sprechtag.sageAb();
+      sprechtag.absagen();
 
       assertThatThrownBy(
               () ->
-                  sprechtag.beschreibeNeu(
+                  sprechtag.changeDetails(
                       "Doch wieder da",
                       null,
                       null,
-                      Schulkontakt.von("Sekretariat")))
-          .isInstanceOf(StatusuebergangException.class);
+                      Schulkontakt.of("Sekretariat")))
+          .isInstanceOf(StatusTransitionException.class);
     }
 
     @Test
-    void abgeschlossenerSprechtagWirdNichtMehrBearbeitet() {
+    void abgeschlossenerSprechtagIsNoLongerEdited() {
       Sprechtag sprechtag = abgeschlossen();
 
       assertThatThrownBy(
               () ->
-                  sprechtag.legeZeitstrukturFest(
-                      DATUM.plusDays(1), NACHMITTAG, VIERTELSTUNDE, List.of(KLASSE_5A)))
-          .isInstanceOf(StatusuebergangException.class);
+                  sprechtag.defineRahmen(
+                      DATE.plusDays(1), AFTERNOON, QUARTER_HOUR, List.of(KLASSE_5A)))
+          .isInstanceOf(StatusTransitionException.class);
     }
   }
 
@@ -268,37 +268,37 @@ class SprechtagTest {
   class Erinnerung {
 
     @Test
-    void standardIstKeineErinnerung() {
-      assertThat(entwurf().erinnerungsVorlauf()).isEqualTo(ErinnerungsVorlauf.KEINE);
+    void defaultIsNoErinnerung() {
+      assertThat(entwurf().erinnerungLeadTime()).isEqualTo(ErinnerungLeadTime.KEINE);
     }
 
     /** Nicht Teil der Zeitstruktur — bleibt anders als diese auch nach dem Veröffentlichen offen. */
     @Test
-    void bleibtNachDemVeroeffentlichenAenderbar() {
+    void staysChangeableAfterVeroeffentlichen() {
       Sprechtag sprechtag = veroeffentlicht();
 
-      sprechtag.aendereErinnerungsVorlauf(ErinnerungsVorlauf.ZWEI_TAGE);
+      sprechtag.changeErinnerungLeadTime(ErinnerungLeadTime.ZWEI_TAGE);
 
-      assertThat(sprechtag.erinnerungsVorlauf()).isEqualTo(ErinnerungsVorlauf.ZWEI_TAGE);
+      assertThat(sprechtag.erinnerungLeadTime()).isEqualTo(ErinnerungLeadTime.ZWEI_TAGE);
     }
 
     @Test
-    void abgesagterSprechtagAendertDenErinnerungsVorlaufNichtMehr() {
+    void abgesagterSprechtagNoLongerChangesTheErinnerungLeadTime() {
       Sprechtag sprechtag = veroeffentlicht();
-      sprechtag.sageAb();
+      sprechtag.absagen();
 
       assertThatThrownBy(
-              () -> sprechtag.aendereErinnerungsVorlauf(ErinnerungsVorlauf.EIN_TAG))
-          .isInstanceOf(StatusuebergangException.class);
+              () -> sprechtag.changeErinnerungLeadTime(ErinnerungLeadTime.EIN_TAG))
+          .isInstanceOf(StatusTransitionException.class);
     }
 
     @Test
-    void abgeschlossenerSprechtagAendertDenErinnerungsVorlaufNichtMehr() {
+    void abgeschlossenerSprechtagNoLongerChangesTheErinnerungLeadTime() {
       Sprechtag sprechtag = abgeschlossen();
 
       assertThatThrownBy(
-              () -> sprechtag.aendereErinnerungsVorlauf(ErinnerungsVorlauf.EIN_TAG))
-          .isInstanceOf(StatusuebergangException.class);
+              () -> sprechtag.changeErinnerungLeadTime(ErinnerungLeadTime.EIN_TAG))
+          .isInstanceOf(StatusTransitionException.class);
     }
   }
 
@@ -306,218 +306,219 @@ class SprechtagTest {
   @Nested
   class Anmeldung {
 
-    private static final LocalDateTime LANGE_VORHER = DATUM.minusDays(10).atTime(12, 0);
-    private static final LocalDateTime DANACH = DATUM.plusDays(1).atTime(12, 0);
+    private static final LocalDateTime LONG_BEFORE = DATE.minusDays(10).atTime(12, 0);
+    private static final LocalDateTime AFTERWARDS = DATE.plusDays(1).atTime(12, 0);
 
     /** Frist 3: Der dritte Tag vorher zählt ganz, die Mitternacht danach schließt. */
     @Test
-    void anmeldeschlussIstDieMitternachtNachDemLetztenTag() {
+    void anmeldeschlussIsMidnightAfterTheLastDay() {
       Sprechtag sprechtag = entwurf();
-      sprechtag.aendereAnmeldefrist(Anmeldefrist.vonTagen(3));
+      sprechtag.changeAnmeldefrist(Anmeldefrist.ofDays(3));
 
-      assertThat(sprechtag.anmeldeschluss()).isEqualTo(DATUM.minusDays(2).atStartOfDay());
+      assertThat(sprechtag.anmeldeschluss()).isEqualTo(DATE.minusDays(2).atStartOfDay());
     }
 
     /** „Anmeldung bis 19.07." meint den ganzen 19.07. */
     @Test
-    void amLetztenTagKurzVorMitternacht_nimmtErElternbuchungenNochAn() {
+    void onTheLastDayShortlyBeforeMidnight_itStillAcceptsElternBuchungen() {
       Sprechtag sprechtag = veroeffentlicht();
 
-      assertThat(sprechtag.nimmtElternbuchungenAn(DATUM.minusDays(1).atTime(23, 59))).isTrue();
+      assertThat(sprechtag.acceptsElternBuchungen(DATE.minusDays(1).atTime(23, 59))).isTrue();
     }
 
     @Test
-    void abMitternachtNachDemLetztenTag_nimmtErKeineElternbuchungenMehrAn() {
+    void fromMidnightAfterTheLastDay_itNoLongerAcceptsElternBuchungen() {
       Sprechtag sprechtag = veroeffentlicht();
 
-      assertThat(sprechtag.nimmtElternbuchungenAn(DATUM.atStartOfDay())).isFalse();
+      assertThat(sprechtag.acceptsElternBuchungen(DATE.atStartOfDay())).isFalse();
     }
 
     /** Issue #118 — bei Frist 0 schließt die Anmeldung mit dem Beginn, nicht um Mitternacht. */
     @Test
-    void beiFristNull_nimmtErBisKurzVorDemBeginnElternbuchungenAn() {
+    void atAnmeldefristZero_itAcceptsElternBuchungenUntilShortlyBeforeTheStart() {
       Sprechtag sprechtag = veroeffentlicht();
-      sprechtag.aendereAnmeldefrist(Anmeldefrist.vonTagen(0));
+      sprechtag.changeAnmeldefrist(Anmeldefrist.ofDays(0));
 
-      assertThat(sprechtag.nimmtElternbuchungenAn(DATUM.atTime(13, 59))).isTrue();
+      assertThat(sprechtag.acceptsElternBuchungen(DATE.atTime(13, 59))).isTrue();
     }
 
     /** Issue #118 — sonst ließe sich um 14:30 ein Slot für 14:15 buchen. */
     @Test
-    void beiFristNull_nimmtErAbDemBeginnKeineElternbuchungenMehrAn() {
+    void atAnmeldefristZero_itNoLongerAcceptsElternBuchungenFromTheStart() {
       Sprechtag sprechtag = veroeffentlicht();
-      sprechtag.aendereAnmeldefrist(Anmeldefrist.vonTagen(0));
+      sprechtag.changeAnmeldefrist(Anmeldefrist.ofDays(0));
 
-      assertThat(sprechtag.nimmtElternbuchungenAn(DATUM.atTime(NACHMITTAG.beginn()))).isFalse();
-      assertThat(sprechtag.anmeldungBeendet(DATUM.atTime(NACHMITTAG.beginn()))).isTrue();
+      assertThat(sprechtag.acceptsElternBuchungen(DATE.atTime(AFTERNOON.start()))).isFalse();
+      assertThat(sprechtag.isAnmeldungBeendet(DATE.atTime(AFTERNOON.start()))).isTrue();
     }
 
     @Test
-    void einEntwurfNimmtKeineElternbuchungenAn() {
-      assertThat(entwurf().nimmtElternbuchungenAn(LANGE_VORHER)).isFalse();
+    void entwurfAcceptsNoElternBuchungen() {
+      assertThat(entwurf().acceptsElternBuchungen(LONG_BEFORE)).isFalse();
     }
 
     @Test
-    void einAbgesagterSprechtagNimmtKeineElternbuchungenAn() {
+    void abgesagterSprechtagAcceptsNoElternBuchungen() {
       Sprechtag sprechtag = veroeffentlicht();
-      sprechtag.sageAb();
+      sprechtag.absagen();
 
-      assertThat(sprechtag.nimmtElternbuchungenAn(LANGE_VORHER)).isFalse();
+      assertThat(sprechtag.acceptsElternBuchungen(LONG_BEFORE)).isFalse();
     }
 
     @Test
-    void einAbgeschlossenerSprechtagNimmtKeineElternbuchungenAn() {
-      assertThat(abgeschlossen().nimmtElternbuchungenAn(LANGE_VORHER)).isFalse();
+    void abgeschlossenerSprechtagAcceptsNoElternBuchungen() {
+      assertThat(abgeschlossen().acceptsElternBuchungen(LONG_BEFORE)).isFalse();
     }
 
     @Test
-    void kurzVorDemAnmeldeschluss_istDieAnmeldungNochNichtBeendet() {
-      Sprechtag sprechtag = veroeffentlicht();
-
-      assertThat(sprechtag.anmeldungBeendet(sprechtag.anmeldeschluss().minusMinutes(1))).isFalse();
-    }
-
-    @Test
-    void amAnmeldeschluss_istDieAnmeldungBeendet() {
+    void shortlyBeforeTheAnmeldeschluss_anmeldungIsNotYetBeendet() {
       Sprechtag sprechtag = veroeffentlicht();
 
-      assertThat(sprechtag.anmeldungBeendet(sprechtag.anmeldeschluss())).isTrue();
+      assertThat(sprechtag.isAnmeldungBeendet(sprechtag.anmeldeschluss().minusMinutes(1)))
+          .isFalse();
+    }
+
+    @Test
+    void atTheAnmeldeschluss_anmeldungIsBeendet() {
+      Sprechtag sprechtag = veroeffentlicht();
+
+      assertThat(sprechtag.isAnmeldungBeendet(sprechtag.anmeldeschluss())).isTrue();
     }
 
     /** Auch nach der Endzeit — bis der Tagesjob abschließt, bleibt es „Anmeldung beendet". */
     @Test
-    void nachDerEndzeit_istDieAnmeldungBeendetBisZumAbschluss() {
+    void afterTheEndTime_anmeldungIsBeendetUntilTheAbschluss() {
       Sprechtag sprechtag = veroeffentlicht();
 
-      assertThat(sprechtag.anmeldungBeendet(DANACH)).isTrue();
+      assertThat(sprechtag.isAnmeldungBeendet(AFTERWARDS)).isTrue();
     }
 
     @Test
-    void imEntwurfIstDieAnmeldungNieBeendet() {
-      assertThat(entwurf().anmeldungBeendet(DANACH)).isFalse();
+    void inTheEntwurfAnmeldungIsNeverBeendet() {
+      assertThat(entwurf().isAnmeldungBeendet(AFTERWARDS)).isFalse();
     }
 
     @Test
-    void nachDerAbsageIstDieAnmeldungNieBeendet() {
+    void afterTheAbsageAnmeldungIsNeverBeendet() {
       Sprechtag sprechtag = veroeffentlicht();
-      sprechtag.sageAb();
+      sprechtag.absagen();
 
-      assertThat(sprechtag.anmeldungBeendet(DANACH)).isFalse();
+      assertThat(sprechtag.isAnmeldungBeendet(AFTERWARDS)).isFalse();
     }
 
     @Test
-    void nachDemAbschlussIstDieAnmeldungNieBeendet() {
-      assertThat(abgeschlossen().anmeldungBeendet(DANACH)).isFalse();
+    void afterTheAbschlussAnmeldungIsNeverBeendet() {
+      assertThat(abgeschlossen().isAnmeldungBeendet(AFTERWARDS)).isFalse();
     }
 
     /** Die Anmeldung verlängern, wenn sich zu wenige eingetragen haben. */
     @Test
-    void eineAbgelaufeneFristLaesstSichNachDemVeroeffentlichenWiederOeffnen() {
+    void expiredAnmeldefristCanBeReopenedAfterVeroeffentlichen() {
       Sprechtag sprechtag = veroeffentlicht();
-      LocalDateTime jetzt = DATUM.minusDays(1).atTime(12, 0);
-      sprechtag.aendereAnmeldefrist(Anmeldefrist.vonTagen(5));
-      assertThat(sprechtag.nimmtElternbuchungenAn(jetzt)).isFalse();
+      LocalDateTime now = DATE.minusDays(1).atTime(12, 0);
+      sprechtag.changeAnmeldefrist(Anmeldefrist.ofDays(5));
+      assertThat(sprechtag.acceptsElternBuchungen(now)).isFalse();
 
-      sprechtag.aendereAnmeldefrist(Anmeldefrist.vonTagen(0));
+      sprechtag.changeAnmeldefrist(Anmeldefrist.ofDays(0));
 
-      assertThat(sprechtag.nimmtElternbuchungenAn(jetzt)).isTrue();
+      assertThat(sprechtag.acceptsElternBuchungen(now)).isTrue();
     }
 
     @Test
-    void abgesagterSprechtagAendertDieAnmeldefristNichtMehr() {
+    void abgesagterSprechtagNoLongerChangesTheAnmeldefrist() {
       Sprechtag sprechtag = veroeffentlicht();
-      sprechtag.sageAb();
+      sprechtag.absagen();
 
-      assertThatThrownBy(() -> sprechtag.aendereAnmeldefrist(Anmeldefrist.vonTagen(0)))
-          .isInstanceOf(StatusuebergangException.class);
+      assertThatThrownBy(() -> sprechtag.changeAnmeldefrist(Anmeldefrist.ofDays(0)))
+          .isInstanceOf(StatusTransitionException.class);
     }
 
     @Test
-    void abgeschlossenerSprechtagAendertDieAnmeldefristNichtMehr() {
+    void abgeschlossenerSprechtagNoLongerChangesTheAnmeldefrist() {
       Sprechtag sprechtag = abgeschlossen();
 
-      assertThatThrownBy(() -> sprechtag.aendereAnmeldefrist(Anmeldefrist.vonTagen(0)))
-          .isInstanceOf(StatusuebergangException.class);
+      assertThatThrownBy(() -> sprechtag.changeAnmeldefrist(Anmeldefrist.ofDays(0)))
+          .isInstanceOf(StatusTransitionException.class);
     }
   }
 
   @Nested
-  class Statusuebergaenge {
+  class StatusTransitions {
 
     @Test
-    void veroeffentlichenMeldetEinEreignis() {
+    void veroeffentlichenRaisesADomainEvent() {
       Sprechtag sprechtag = entwurf();
 
-      sprechtag.veroeffentliche();
+      sprechtag.veroeffentlichen();
 
       assertThat(sprechtag.status()).isEqualTo(SprechtagStatus.VEROEFFENTLICHT);
-      assertThat(sprechtag.ereignisseAbholen())
+      assertThat(sprechtag.pullDomainEvents())
           .containsExactly(new SprechtagVeroeffentlicht(sprechtag.id()));
     }
 
     @Test
-    void absagenMeldetEinEreignis() {
+    void absagenRaisesADomainEvent() {
       Sprechtag sprechtag = veroeffentlicht();
 
-      sprechtag.sageAb();
+      sprechtag.absagen();
 
       assertThat(sprechtag.status()).isEqualTo(SprechtagStatus.ABGESAGT);
-      assertThat(sprechtag.ereignisseAbholen())
+      assertThat(sprechtag.pullDomainEvents())
           .containsExactly(new SprechtagAbgesagt(sprechtag.id()));
     }
 
     @Test
-    void abgesagterSprechtagLaesstSichNichtErneutVeroeffentlichen() {
+    void abgesagterSprechtagCannotBeVeroeffentlichtAgain() {
       Sprechtag sprechtag = veroeffentlicht();
-      sprechtag.sageAb();
+      sprechtag.absagen();
 
-      assertThatThrownBy(sprechtag::veroeffentliche).isInstanceOf(StatusuebergangException.class);
+      assertThatThrownBy(sprechtag::veroeffentlichen).isInstanceOf(StatusTransitionException.class);
     }
 
     /** `ABDECKUNG.md` Z. 91 — zu früh veröffentlicht, noch keine Buchung. */
     @Test
-    void zurueckAufEntwurfOhneBuchung_istErlaubt() {
+    void revertToEntwurfWithoutBuchung_isAllowed() {
       Sprechtag sprechtag = veroeffentlicht();
 
-      sprechtag.nimmVeroeffentlichungZurueck(false);
+      sprechtag.revertToEntwurf(false);
 
       assertThat(sprechtag.status()).isEqualTo(SprechtagStatus.ENTWURF);
     }
 
     /** `ABDECKUNG.md` Z. 92 — zurück auf Entwurf, obwohl gebucht wurde. */
     @Test
-    void zurueckAufEntwurfMitBuchung_verweistAufDieAbsage() {
+    void revertToEntwurfWithBuchung_refersToTheAbsage() {
       Sprechtag sprechtag = veroeffentlicht();
 
-      assertThatThrownBy(() -> sprechtag.nimmVeroeffentlichungZurueck(true))
-          .isInstanceOf(SprechtagHatBuchungenException.class)
+      assertThatThrownBy(() -> sprechtag.revertToEntwurf(true))
+          .isInstanceOf(SprechtagHasBuchungenException.class)
           .hasMessageContaining("sagt ihn ab");
 
       assertThat(sprechtag.status()).isEqualTo(SprechtagStatus.VEROEFFENTLICHT);
     }
 
     @Test
-    void einEntwurfIstNichtZurueckzunehmen() {
+    void entwurfCannotBeReverted() {
       Sprechtag sprechtag = entwurf();
 
-      assertThatThrownBy(() -> sprechtag.nimmVeroeffentlichungZurueck(false))
-          .isInstanceOf(StatusuebergangException.class);
+      assertThatThrownBy(() -> sprechtag.revertToEntwurf(false))
+          .isInstanceOf(StatusTransitionException.class);
     }
   }
 
   /** `ABDECKUNG.md` Z. 431 — der Sprechtag schließt sich nach Ablauf der Endzeit selbst ab. */
   @Nested
-  class AutomatischerAbschluss {
+  class AutomaticAbschluss {
 
     @Test
-    void nachDerEndzeit_wirdAbgeschlossenOhneEreignis() {
+    void afterTheEndTime_isAbgeschlossenWithoutDomainEvent() {
       Sprechtag sprechtag = veroeffentlicht();
 
-      boolean abgeschlossen = sprechtag.schliesseAbWennVorbei(DATUM.atTime(15, 1));
+      boolean abgeschlossen = sprechtag.abschliessenIfPast(DATE.atTime(15, 1));
 
       assertThat(abgeschlossen).isTrue();
       assertThat(sprechtag.status()).isEqualTo(SprechtagStatus.ABGESCHLOSSEN);
-      assertThat(sprechtag.ereignisseAbholen()).isEmpty();
+      assertThat(sprechtag.pullDomainEvents()).isEmpty();
     }
 
     /**
@@ -525,10 +526,10 @@ class SprechtagTest {
      * keinen Weg dorthin (#166).
      */
     @Test
-    void amTagSelbstVorDerEndzeit_bleibtVeroeffentlicht() {
+    void onTheDayItselfBeforeTheEndTime_staysVeroeffentlicht() {
       Sprechtag sprechtag = veroeffentlicht();
 
-      boolean abgeschlossen = sprechtag.schliesseAbWennVorbei(DATUM.atTime(14, 59));
+      boolean abgeschlossen = sprechtag.abschliessenIfPast(DATE.atTime(14, 59));
 
       assertThat(abgeschlossen).isFalse();
       assertThat(sprechtag.status()).isEqualTo(SprechtagStatus.VEROEFFENTLICHT);
@@ -536,16 +537,16 @@ class SprechtagTest {
 
     /** Das Read-Modell darf veraltet sein — was nicht mehr veröffentlicht ist, übergeht der Job. */
     @Test
-    void nurVeroeffentlichteWerdenAbgeschlossen_derRestBleibtOhneFehler() {
+    void onlyVeroeffentlichteAreAbgeschlossen_theRestStaysWithoutError() {
       Sprechtag entwurf = entwurf();
       Sprechtag abgesagt = veroeffentlicht();
-      abgesagt.sageAb();
+      abgesagt.absagen();
       Sprechtag abgeschlossen = abgeschlossen();
-      var danach = DATUM.plusDays(1).atStartOfDay();
+      var afterwards = DATE.plusDays(1).atStartOfDay();
 
-      assertThat(entwurf.schliesseAbWennVorbei(danach)).isFalse();
-      assertThat(abgesagt.schliesseAbWennVorbei(danach)).isFalse();
-      assertThat(abgeschlossen.schliesseAbWennVorbei(danach)).isFalse();
+      assertThat(entwurf.abschliessenIfPast(afterwards)).isFalse();
+      assertThat(abgesagt.abschliessenIfPast(afterwards)).isFalse();
+      assertThat(abgeschlossen.abschliessenIfPast(afterwards)).isFalse();
       assertThat(entwurf.status()).isEqualTo(SprechtagStatus.ENTWURF);
       assertThat(abgesagt.status()).isEqualTo(SprechtagStatus.ABGESAGT);
       assertThat(abgeschlossen.status()).isEqualTo(SprechtagStatus.ABGESCHLOSSEN);
@@ -559,45 +560,45 @@ class SprechtagTest {
   @Nested
   class Anonymisierung {
 
-    private final Aufbewahrungsfrist frist = Aufbewahrungsfrist.vonTagen(30);
+    private final Aufbewahrungsfrist aufbewahrungsfrist = Aufbewahrungsfrist.ofDays(30);
 
     /** Endzeit 20.07. 15:00 — die Frist endet am 19.08. um 15:00. */
-    private final LocalDateTime nachAblauf = DATUM.plusDays(30).atTime(15, 1);
+    private final LocalDateTime afterExpiry = DATE.plusDays(30).atTime(15, 1);
 
     @Test
-    void nachAblaufDerFrist_wirdDerZeitpunktVermerkt() {
+    void afterExpiryOfTheAufbewahrungsfrist_theTimestampIsRecorded() {
       Sprechtag sprechtag = abgeschlossen();
 
-      boolean vermerkt = sprechtag.vermerkeAnonymisierung(frist, nachAblauf);
+      boolean recorded = sprechtag.recordAnonymisierung(aufbewahrungsfrist, afterExpiry);
 
-      assertThat(vermerkt).isTrue();
-      assertThat(sprechtag.anonymisiertAm()).contains(nachAblauf);
-      assertThat(sprechtag.ereignisseAbholen()).isEmpty();
+      assertThat(recorded).isTrue();
+      assertThat(sprechtag.anonymisiertAm()).contains(afterExpiry);
+      assertThat(sprechtag.pullDomainEvents()).isEmpty();
     }
 
     @Test
-    void vorAblaufDerFrist_istNichtsFaellig() {
+    void beforeExpiryOfTheAufbewahrungsfrist_nothingIsDue() {
       Sprechtag sprechtag = abgeschlossen();
-      LocalDateTime knappDavor = DATUM.plusDays(30).atTime(14, 59);
+      LocalDateTime justBefore = DATE.plusDays(30).atTime(14, 59);
 
-      assertThat(sprechtag.istAnonymisierungFaellig(frist, knappDavor)).isFalse();
-      assertThat(sprechtag.vermerkeAnonymisierung(frist, knappDavor)).isFalse();
+      assertThat(sprechtag.isAnonymisierungDue(aufbewahrungsfrist, justBefore)).isFalse();
+      assertThat(sprechtag.recordAnonymisierung(aufbewahrungsfrist, justBefore)).isFalse();
       assertThat(sprechtag.anonymisiertAm()).isEmpty();
     }
 
     /** Die Frist hängt an der Endzeit — auch ein abgesagter Sprechtag hat eine. */
     @Test
-    void auchDerAbgesagteSprechtagWirdAnonymisiert() {
+    void abgesagterSprechtagIsAnonymisiertToo() {
       Sprechtag sprechtag = veroeffentlicht();
-      sprechtag.sageAb();
+      sprechtag.absagen();
 
-      assertThat(sprechtag.istAnonymisierungFaellig(frist, nachAblauf)).isTrue();
+      assertThat(sprechtag.isAnonymisierungDue(aufbewahrungsfrist, afterExpiry)).isTrue();
     }
 
     /** Ob der Abschluss-Lauf einmal ausgefallen ist, spielt keine Rolle. */
     @Test
-    void auchDerNochVeroeffentlichteSprechtagWirdAnonymisiert() {
-      assertThat(veroeffentlicht().istAnonymisierungFaellig(frist, nachAblauf)).isTrue();
+    void stillVeroeffentlichterSprechtagIsAnonymisiertToo() {
+      assertThat(veroeffentlicht().isAnonymisierungDue(aufbewahrungsfrist, afterExpiry)).isTrue();
     }
 
     /**
@@ -605,29 +606,31 @@ class SprechtagTest {
      * neues Datum und hielte den Lauf später von echten Buchungen fern.
      */
     @Test
-    void einEntwurfIstNieFaellig() {
+    void entwurfIsNeverDue() {
       Sprechtag entwurf = entwurf();
 
-      assertThat(entwurf.istAnonymisierungFaellig(frist, nachAblauf)).isFalse();
-      assertThat(entwurf.vermerkeAnonymisierung(frist, nachAblauf)).isFalse();
+      assertThat(entwurf.isAnonymisierungDue(aufbewahrungsfrist, afterExpiry)).isFalse();
+      assertThat(entwurf.recordAnonymisierung(aufbewahrungsfrist, afterExpiry)).isFalse();
     }
 
     @Test
-    void einmalVermerkt_bleibtDerErsteZeitpunktStehen() {
+    void onceRecorded_theFirstTimestampStays() {
       Sprechtag sprechtag = abgeschlossen();
-      sprechtag.vermerkeAnonymisierung(frist, nachAblauf);
+      sprechtag.recordAnonymisierung(aufbewahrungsfrist, afterExpiry);
 
-      assertThat(sprechtag.istAnonymisierungFaellig(frist, nachAblauf.plusDays(1))).isFalse();
-      assertThat(sprechtag.vermerkeAnonymisierung(frist, nachAblauf.plusDays(1))).isFalse();
-      assertThat(sprechtag.anonymisiertAm()).contains(nachAblauf);
+      assertThat(sprechtag.isAnonymisierungDue(aufbewahrungsfrist, afterExpiry.plusDays(1)))
+          .isFalse();
+      assertThat(sprechtag.recordAnonymisierung(aufbewahrungsfrist, afterExpiry.plusDays(1)))
+          .isFalse();
+      assertThat(sprechtag.anonymisiertAm()).contains(afterExpiry);
     }
 
     @Test
-    void dieKopieBeginntOhneVermerk() {
+    void theCopyStartsWithoutRecord() {
       Sprechtag sprechtag = abgeschlossen();
-      sprechtag.vermerkeAnonymisierung(frist, nachAblauf);
+      sprechtag.recordAnonymisierung(aufbewahrungsfrist, afterExpiry);
 
-      assertThat(sprechtag.dupliziere().anonymisiertAm()).isEmpty();
+      assertThat(sprechtag.duplicate().anonymisiertAm()).isEmpty();
     }
 
     /**
@@ -636,26 +639,27 @@ class SprechtagTest {
      * Folgetags ist sie verstrichen.
      */
     @Test
-    void verfuegbarBis_istDerTagAnDemDieFristEndet() {
-      LocalDateTime endzeit = DATUM.atTime(15, 0);
+    void availableUntil_isTheDayTheAufbewahrungsfristEnds() {
+      LocalDateTime endTime = DATE.atTime(15, 0);
 
-      assertThat(frist.verfuegbarBis(endzeit)).isEqualTo(LocalDate.of(2026, 8, 19));
+      assertThat(aufbewahrungsfrist.availableUntil(endTime)).isEqualTo(LocalDate.of(2026, 8, 19));
     }
 
     @Test
-    void verfuegbarBis_zuBeginnDesTagesLaeuftDieFristNoch_zuBeginnDesFolgetagsNichtMehr() {
-      LocalDateTime spaetAbends = DATUM.atTime(23, 30);
+    void availableUntil_atTheStartOfTheDayItStillRuns_atTheStartOfTheNextDayNoLonger() {
+      LocalDateTime lateEvening = DATE.atTime(23, 30);
 
-      LocalDate letzterTag = frist.verfuegbarBis(spaetAbends);
+      LocalDate lastDay = aufbewahrungsfrist.availableUntil(lateEvening);
 
-      assertThat(letzterTag).isEqualTo(LocalDate.of(2026, 8, 19));
-      assertThat(frist.istAbgelaufen(spaetAbends, letzterTag.atStartOfDay())).isFalse();
-      assertThat(frist.istAbgelaufen(spaetAbends, letzterTag.plusDays(1).atStartOfDay())).isTrue();
+      assertThat(lastDay).isEqualTo(LocalDate.of(2026, 8, 19));
+      assertThat(aufbewahrungsfrist.isExpired(lateEvening, lastDay.atStartOfDay())).isFalse();
+      assertThat(aufbewahrungsfrist.isExpired(lateEvening, lastDay.plusDays(1).atStartOfDay()))
+          .isTrue();
     }
 
     @Test
-    void eineFristOhneTageGibtEsNicht() {
-      assertThatThrownBy(() -> Aufbewahrungsfrist.vonTagen(0))
+    void aufbewahrungsfristWithoutDaysDoesNotExist() {
+      assertThatThrownBy(() -> Aufbewahrungsfrist.ofDays(0))
           .isInstanceOf(IllegalArgumentException.class);
     }
   }
@@ -664,23 +668,23 @@ class SprechtagTest {
   class Slots {
 
     @Test
-    void jeSlotEinZeitraum() {
-      List<Zeitraum> slots = entwurf().slots();
+    void oneTimeRangePerSlot() {
+      List<TimeRange> slots = entwurf().slots();
 
       assertThat(slots).hasSize(4);
-      assertThat(slots.get(0).beginn()).isEqualTo(DATUM.atTime(14, 0));
-      assertThat(slots.get(0).ende()).isEqualTo(DATUM.atTime(14, 15));
-      assertThat(slots.get(3).beginn()).isEqualTo(DATUM.atTime(14, 45));
+      assertThat(slots.get(0).start()).isEqualTo(DATE.atTime(14, 0));
+      assertThat(slots.get(0).end()).isEqualTo(DATE.atTime(14, 15));
+      assertThat(slots.get(3).start()).isEqualTo(DATE.atTime(14, 45));
     }
 
     /** `ABDECKUNG.md` Z. 96 — ein Rest-Slot, der nicht mehr voll passt, entfällt. */
     @Test
-    void restSlotDerNichtMehrVollPasstEntfaellt() {
+    void remainingSlotThatNoLongerFullyFitsIsDropped() {
       Sprechtag sprechtag = entwurf();
-      sprechtag.legeZeitstrukturFest(
-          DATUM,
+      sprechtag.defineRahmen(
+          DATE,
           new Zeitfenster(LocalTime.of(14, 0), LocalTime.of(14, 50)),
-          Slotdauer.vonMinuten(20),
+          Slotdauer.ofMinutes(20),
           List.of(KLASSE_5A));
 
       // 14:00 und 14:20 passen; 14:40 + 20 = 15:00 liegt hinter 14:50.
@@ -688,12 +692,12 @@ class SprechtagTest {
     }
 
     @Test
-    void zeitfensterKuerzerAlsEinSlot_ergibtKeinenSlot() {
+    void zeitfensterShorterThanASlot_yieldsNoSlot() {
       Sprechtag sprechtag = entwurf();
-      sprechtag.legeZeitstrukturFest(
-          DATUM,
+      sprechtag.defineRahmen(
+          DATE,
           new Zeitfenster(LocalTime.of(14, 0), LocalTime.of(14, 10)),
-          VIERTELSTUNDE,
+          QUARTER_HOUR,
           List.of(KLASSE_5A));
 
       assertThat(sprechtag.slots()).isEmpty();
@@ -701,31 +705,31 @@ class SprechtagTest {
   }
 
   @Nested
-  class Duplizieren {
+  class Duplicate {
 
     @Test
-    void kopieIstEinEntwurfMitEigenemToken() {
+    void copyIsAnEntwurfWithItsOwnToken() {
       Sprechtag original = veroeffentlicht();
 
-      Sprechtag kopie = original.dupliziere();
+      Sprechtag copy = original.duplicate();
 
-      assertThat(kopie.status()).isEqualTo(SprechtagStatus.ENTWURF);
-      assertThat(kopie.id()).isNotEqualTo(original.id());
-      assertThat(kopie.accessToken()).isNotEqualTo(original.accessToken());
-      assertThat(kopie.titel()).isEqualTo(original.titel());
-      assertThat(kopie.klassen()).isEqualTo(original.klassen());
-      assertThat(kopie.schulkontakt()).isEqualTo(original.schulkontakt());
+      assertThat(copy.status()).isEqualTo(SprechtagStatus.ENTWURF);
+      assertThat(copy.id()).isNotEqualTo(original.id());
+      assertThat(copy.accessToken()).isNotEqualTo(original.accessToken());
+      assertThat(copy.title()).isEqualTo(original.title());
+      assertThat(copy.klassen()).isEqualTo(original.klassen());
+      assertThat(copy.schulkontakt()).isEqualTo(original.schulkontakt());
     }
 
     /** Relativ gespeichert, ist die Frist für jedes neue Datum richtig — keine tot geborene Kopie. */
     @Test
-    void kopieUebernimmtDieAnmeldefrist() {
+    void copyTakesOverTheAnmeldefrist() {
       Sprechtag original = entwurf();
-      original.aendereAnmeldefrist(Anmeldefrist.vonTagen(4));
+      original.changeAnmeldefrist(Anmeldefrist.ofDays(4));
 
-      Sprechtag kopie = original.dupliziere();
+      Sprechtag copy = original.duplicate();
 
-      assertThat(kopie.anmeldefrist()).isEqualTo(Anmeldefrist.vonTagen(4));
+      assertThat(copy.anmeldefrist()).isEqualTo(Anmeldefrist.ofDays(4));
     }
   }
 
@@ -734,70 +738,70 @@ class SprechtagTest {
   class Loeschen {
 
     @Test
-    void einEntwurfLaesstSichLoeschen() {
-      assertThatCode(() -> entwurf().verlangeLoeschbar()).doesNotThrowAnyException();
+    void entwurfCanBeGeloescht() {
+      assertThatCode(() -> entwurf().requireLoeschbar()).doesNotThrowAnyException();
     }
 
     /** Der Rückweg gelingt nur ohne Buchung — danach ist er ein Entwurf wie jeder andere. */
     @Test
-    void einZurueckgenommenerEntwurfLaesstSichLoeschen() {
+    void revertedEntwurfCanBeGeloescht() {
       Sprechtag sprechtag = veroeffentlicht();
-      sprechtag.nimmVeroeffentlichungZurueck(false);
+      sprechtag.revertToEntwurf(false);
 
-      assertThatCode(sprechtag::verlangeLoeschbar).doesNotThrowAnyException();
+      assertThatCode(sprechtag::requireLoeschbar).doesNotThrowAnyException();
     }
 
     @Test
-    void einVeroeffentlichterSprechtagWirdNichtGeloescht() {
-      assertThatThrownBy(() -> veroeffentlicht().verlangeLoeschbar())
-          .isInstanceOf(SprechtagNichtLoeschbarException.class);
+    void veroeffentlichterSprechtagIsNotGeloescht() {
+      assertThatThrownBy(() -> veroeffentlicht().requireLoeschbar())
+          .isInstanceOf(SprechtagNotLoeschbarException.class);
     }
 
     @Test
-    void einAbgesagterSprechtagWirdNichtGeloescht() {
+    void abgesagterSprechtagIsNotGeloescht() {
       Sprechtag sprechtag = veroeffentlicht();
-      sprechtag.sageAb();
+      sprechtag.absagen();
 
-      assertThatThrownBy(sprechtag::verlangeLoeschbar)
-          .isInstanceOf(SprechtagNichtLoeschbarException.class);
+      assertThatThrownBy(sprechtag::requireLoeschbar)
+          .isInstanceOf(SprechtagNotLoeschbarException.class);
     }
 
     @Test
-    void einAbgeschlossenerSprechtagWirdNichtGeloescht() {
-      assertThatThrownBy(() -> abgeschlossen().verlangeLoeschbar())
-          .isInstanceOf(SprechtagNichtLoeschbarException.class);
+    void abgeschlossenerSprechtagIsNotGeloescht() {
+      assertThatThrownBy(() -> abgeschlossen().requireLoeschbar())
+          .isInstanceOf(SprechtagNotLoeschbarException.class);
     }
   }
 
   @Nested
-  class Werte {
+  class Values {
 
     @Test
-    void zeitfensterOhneDauerGibtEsNicht() {
+    void zeitfensterWithoutDurationDoesNotExist() {
       assertThatThrownBy(() -> new Zeitfenster(LocalTime.of(15, 0), LocalTime.of(15, 0)))
           .isInstanceOf(IllegalArgumentException.class);
     }
 
     /** `ABDECKUNG.md` Z. 95 — eine leere Slot-Dauer kommt gar nicht erst durch. */
     @Test
-    void slotdauerMussPositivSein() {
-      assertThatThrownBy(() -> Slotdauer.vonMinuten(0)).isInstanceOf(IllegalArgumentException.class);
+    void slotdauerMustBePositive() {
+      assertThatThrownBy(() -> Slotdauer.ofMinutes(0)).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void schulkontaktDarfNichtLeerSein() {
-      assertThatThrownBy(() -> Schulkontakt.von("   \n  "))
+    void schulkontaktMustNotBeEmpty() {
+      assertThatThrownBy(() -> Schulkontakt.of("   \n  "))
           .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void schulkontaktWirdGetrimmtGespeichert() {
-      assertThat(Schulkontakt.von("  Sekretariat  ").text()).isEqualTo("Sekretariat");
+    void schulkontaktIsStoredTrimmed() {
+      assertThat(Schulkontakt.of("  Sekretariat  ").text()).isEqualTo("Sekretariat");
     }
 
     @Test
-    void leeresZugangsTokenGibtKeinenZugang() {
-      assertThatThrownBy(() -> AccessToken.von(" ")).isInstanceOf(IllegalArgumentException.class);
+    void emptyAccessTokenGivesNoAccess() {
+      assertThatThrownBy(() -> AccessToken.of(" ")).isInstanceOf(IllegalArgumentException.class);
     }
   }
 }

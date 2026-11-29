@@ -5,4 +5,4 @@ package de.openclassware.elternsprechtag.sprechtag.domain;
  * hängende aktive Buchung wird in derselben Aggregat-Operation storniert und meldet ihr eigenes
  * {@link BuchungStorniert}.
  */
-public record TerminEntfallen(TerminId termin) implements Ereignis {}
+public record TerminEntfallen(TerminId termin) implements DomainEvent {}
