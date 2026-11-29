@@ -168,7 +168,7 @@ package "sprechtag" <<Rectangle>> {
 }
 
 ' Ueber die Kontextgrenze: nur Ids. Der Sprechtag liest die Schulorganisation ueber deren
-' port/in; die Gegenrichtung gibt es nicht (ArchitekturTest).
+' port/in; die Gegenrichtung gibt es nicht (ArchitectureTest).
 Klasse "1" <.. "0..*" Sprechtag : KlasseId
 Lehrkraft "1" <.. "0..*" Termin : LehrkraftId
 Lehrauftrag "1" <.. "0..*" Buchungsziel : LehrauftragId\n(nur Herkunftsspur)

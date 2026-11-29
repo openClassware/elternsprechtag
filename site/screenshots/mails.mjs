@@ -1,5 +1,5 @@
 // Liest die Mail-Ablage der App. Läuft die Doku-Instanz mit ELTERNSPRECHTAG_MAIL_ABLAGE, legt sie
-// jede Mail als Datei ab, statt sie zu versenden (`DateiBenachrichtigungSender`): `An:`, `Betreff:`,
+// jede Mail als Datei ab, statt sie zu versenden (`FileBenachrichtigungSender`): `An:`, `Betreff:`,
 // eine Leerzeile, dann der Text. Der Teil ohne Dateisystem steht hier und ist per plain
 // `node --test` geprüft; das Warten auf eine Mail steht in `werkzeug.mjs`.
 

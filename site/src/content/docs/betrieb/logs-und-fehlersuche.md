@@ -27,9 +27,9 @@ Im Normalbetrieb finden Sie:
 |---|---|
 | `Started ElternsprechtagApplication in … seconds` | Die Anwendung ist gestartet und bereit. |
 | `Successfully applied … migrations` oder `Schema "public" is up to date` | Das Schema der Datenbank ist auf dem Stand dieser Fassung, siehe [Updates](/betrieb/updates/). |
-| `Erinnerungs-Lauf: … Buchung(en) erinnert` | Der tägliche Versand der Erinnerungen. |
-| `Abschluss-Lauf: … Sprechtag(e) abgeschlossen` | Vorbei gegangene Sprechtage wurden *Abgeschlossen*. |
-| `Anonymisierungs-Lauf: … Sprechtag(e) anonymisiert` | Nach Ablauf der Aufbewahrungsfrist wurden die Angaben der Eltern entfernt. |
+| `Erinnerung run: … Buchung(en) reminded` | Der tägliche Versand der Erinnerungen. |
+| `Abschluss run: … Sprechtag(e) abgeschlossen` | Vorbei gegangene Sprechtage wurden *Abgeschlossen*. |
+| `Anonymisierung run: … Sprechtag(e) anonymisiert` | Nach Ablauf der Aufbewahrungsfrist wurden die Angaben der Eltern entfernt. |
 
 Wann die drei Läufe stattfinden, steht unter
 [Konfiguration › Zeitgesteuerte Läufe](/betrieb/konfiguration/#zeitgesteuerte-läufe).
@@ -68,8 +68,8 @@ von `docker compose logs app`, meist nach `APPLICATION FAILED TO START` oder in 
 
 | Im Log | Ursache und Abhilfe |
 |---|---|
-| `elternsprechtag.oeffentliche-url ist nicht gesetzt` | Die Adresse für die Eltern fehlt. Setzen Sie `ELTERNSPRECHTAG_OEFFENTLICHE_URL`, siehe [Konfiguration](/betrieb/konfiguration/#öffentliche-adresse). |
-| `elternsprechtag.oeffentliche-url ist keine absolute http(s)-Adresse` | Die Adresse hat keinen `https://`-Anfang oder enthält `?` oder `#`. |
+| `elternsprechtag.oeffentliche-url is not set` | Die Adresse für die Eltern fehlt. Setzen Sie `ELTERNSPRECHTAG_OEFFENTLICHE_URL`, siehe [Konfiguration](/betrieb/konfiguration/#öffentliche-adresse). |
+| `elternsprechtag.oeffentliche-url is not an absolute http(s) address` | Die Adresse hat keinen `https://`-Anfang oder enthält `?` oder `#`. |
 | `password authentication failed for user` | Das Datenbank-Passwort stimmt nicht. Es wird nur beim ersten Start der Datenbank übernommen; wer `POSTGRES_PASSWORD` danach ändert, ändert es nicht in der Datenbank. |
 | `Connection to database:5432 refused` oder `UnknownHostException` | Die Datenbank läuft nicht oder heißt anders. Prüfen Sie `docker compose ps` und `docker compose logs database`. |
 | `FlywayValidateException` oder `Migration … failed` | Eine Migration des Schemas ist gescheitert, siehe [Updates › Wenn die Anwendung nach dem Update nicht startet](/betrieb/updates/#-die-anwendung-nach-dem-update-nicht-startet). |
@@ -113,7 +113,7 @@ kurzer Zeit. Mit Caddy wie in der Installation tritt das nicht auf; bei einem an
 
 ### Eltern bekommen keine E-Mails
 
-Suchen Sie im Log nach `fehlgeschlagen` und `kein SMTP`. Was die Meldungen bedeuten und was dann
+Suchen Sie im Log nach `failed`, `skipped` und `no SMTP`. Was die Meldungen bedeuten und was dann
 zu tun ist, steht unter [Mail](/betrieb/mail/#wenn-der-versand-scheitert).
 
 ### Der Zugangs-Link, den die Eltern bekommen haben, führt ins Leere
