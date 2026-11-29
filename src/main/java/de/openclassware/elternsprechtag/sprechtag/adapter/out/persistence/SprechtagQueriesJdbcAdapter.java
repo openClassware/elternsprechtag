@@ -17,11 +17,11 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Component;
 
 /**
- * Liest Sprechtage an den Aggregaten vorbei — handgeschriebenes SQL für Übersicht und Kopfdaten.
+ * Reads Sprechtage past the aggregates — handwritten SQL for overview and header data.
  *
- * <p>Die Klassen kommen in beiden Fällen als reine Id-Liste aus der Verknüpfungstabelle: Ihr Name
- * gehört der Schulorganisation, und kein Statement joint über die Kontextgrenze (ADR 0003).
- * Zusammengefügt wird in den Use Cases.
+ * <p>In both cases the Klassen come as a plain list of ids from the link table: their name belongs
+ * to the Schulorganisation, and no statement joins across the context boundary (ADR 0003). Putting
+ * together happens in the use cases.
  */
 @RequiredArgsConstructor
 @Component
@@ -84,8 +84,8 @@ class SprechtagQueriesJdbcAdapter implements SprechtagQueries {
 
   @Override
   public List<SprechtagRow> all() {
-    // Zwei Statements statt eines Joins: Der Join vervielfachte jede Kopfzeile je Klasse, und die
-    // Klassen sind nur eine Id-Liste. Zwei Abfragen für die ganze Liste, nicht zwei je Zeile.
+    // Two statements instead of a join: the join would multiply every header row per Klasse, and
+    // the Klassen are only a list of ids. Two queries for the whole list, not two per row.
     Map<UUID, List<UUID>> klassenBySprechtag = new LinkedHashMap<>();
     jdbc.query(
         KLASSEN_OF_ALL,
@@ -117,7 +117,8 @@ class SprechtagQueriesJdbcAdapter implements SprechtagQueries {
   @Override
   public Optional<Header> header(SprechtagId id) {
     Map<String, Object> parameter = Map.of("id", id.value());
-    // Erst die Klassen, dann der Kopf: So entsteht der Record einmal fertig statt zweimal.
+    // First the Klassen, then the header: that way the record comes into being finished once
+    // instead of twice.
     List<UUID> klasseIds = jdbc.queryForList(KLASSEN_OF_ONE, parameter, UUID.class);
     return jdbc
         .query(

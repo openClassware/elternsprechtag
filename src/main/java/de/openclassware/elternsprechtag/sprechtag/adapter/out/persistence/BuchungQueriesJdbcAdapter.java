@@ -19,17 +19,17 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Component;
 
 /**
- * Die Leseseite der Buchungen. Jedes Statement liest ausschließlich die eingefrorenen Spalten der
- * Buchung und joint höchstens auf {@code termin} — nie in die Stammdaten. Damit bleibt die
- * Auswertung eines vergangenen Sprechtags von einem späteren Import unberührt (ADR 0003).
+ * The read side of the Buchungen. Every statement exclusively reads the frozen columns of the
+ * Buchung and at most joins {@code termin} — never into the Stammdaten. That way the Auswertung of
+ * a past Sprechtag stays unaffected by a later import (ADR 0003).
  */
 @RequiredArgsConstructor
 @Component
 class BuchungQueriesJdbcAdapter implements BuchungQueries {
 
   /**
-   * „Aktive Buchungen dieses Sprechtags" — dieselbe Einschränkung in drei Statements. Einmal
-   * geschrieben, damit ein späterer Zusatz nicht an zwei von drei Stellen vergessen wird.
+   * "Active Buchungen of this Sprechtag" — the same restriction in three statements. Written once
+   * so that a later addition is not forgotten in two of three places.
    */
   private static final String ACTIVE_OF_SPRECHTAG =
       """
@@ -39,7 +39,9 @@ class BuchungQueriesJdbcAdapter implements BuchungQueries {
          and b.status = 'ZUGESAGT'
       """;
 
-  /** Geltende und stornierte Buchungen — die Auswertung trennt sie selbst (Issue #129). */
+  /**
+   * Buchungen that hold and stornierte ones — the Auswertung separates them itself (Issue #129).
+   */
   private static final String BUCHUNGEN_FOR_AUSWERTUNG =
       """
       select b.id                as buchung_id,
@@ -61,7 +63,10 @@ class BuchungQueriesJdbcAdapter implements BuchungQueries {
        order by t.startzeit, b.erstellt_am
       """;
 
-  /** Die Spalten eines Belegs — für die Belege eines Vorgangs wie für die eines ganzen Sprechtags. */
+  /**
+   * The columns of a receipt — for the receipts of a Buchungsvorgang as well as for those of a
+   * whole Sprechtag.
+   */
   private static final String RECEIPT_COLUMNS =
       """
       select b.id              as buchung_id,
@@ -101,10 +106,10 @@ class BuchungQueriesJdbcAdapter implements BuchungQueries {
           + "  and b.erinnerung_versendet_am is null";
 
   /**
-   * „Diese Familie hat die Nachricht nicht bekommen, und das betrifft noch jemanden" (Issue #110) —
-   * dieselbe Regel für die Liste in der Auswertung und die Zahl in der Übersicht, einmal
-   * geschrieben. Eine Ausfall-Nachricht bleibt an ihrer stornierten Buchung stehen: Die ist eben
-   * dadurch entfallen. Jede andere fällt mit dem Storno weg, ebenso alles Anonymisierte.
+   * "This Familie did not get the message, and that still concerns someone" (Issue #110) — the same
+   * rule for the list in the Auswertung and the number in the overview, written once. An Ausfall
+   * message stays at its stornierte Buchung: that one became entfallen precisely because of it.
+   * Every other falls away with the Storno, as does everything anonymisiert.
    */
   private static final String NOT_REACHED =
       """
@@ -117,9 +122,9 @@ class BuchungQueriesJdbcAdapter implements BuchungQueries {
       """;
 
   /**
-   * Je Nachricht eine Zeile. Eine Nachricht ist eine Art an einen Empfänger zu einem Zeitpunkt —
-   * alle ihre Buchungen teilen ihn, weil der Versand sie in einem Zug vermerkt. Die Elternnamen
-   * bleiben eine Liste: Ein Nachtrag für dasselbe Kind kann sie anders schreiben.
+   * One row per message. A message is one type to one Empfänger at one point in time — all its
+   * Buchungen share it because the dispatch records them in one go. The Eltern names stay a list: a
+   * Nachtragen for the same Schüler can spell them differently.
    */
   private static final String NOT_REACHED_OF_SPRECHTAG =
       """
@@ -177,7 +182,8 @@ class BuchungQueriesJdbcAdapter implements BuchungQueries {
   @Override
   public List<ReceiptRow> receipts(List<BuchungId> buchungen) {
     if (buchungen.isEmpty()) {
-      // Ein leeres IN wäre kein gültiges SQL — und ohne Buchung gibt es ohnehin nichts zu belegen.
+      // An empty IN would not be valid SQL — and without a Buchung there is nothing to give a
+      // receipt for anyway.
       return List.of();
     }
     List<UUID> ids = buchungen.stream().map(BuchungId::value).toList();

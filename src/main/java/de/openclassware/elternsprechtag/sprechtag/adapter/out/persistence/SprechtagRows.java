@@ -5,16 +5,16 @@ import java.util.UUID;
 import org.springframework.data.repository.CrudRepository;
 
 /**
- * Spring-Data-JDBC-Repository des Sprechtag-Aggregats: ein Repository je Aggregat-Root, Speichern
- * schreibt das ganze Aggregat, Laden lädt es ganz. Nur innerhalb des Persistenz-Adapters sichtbar —
- * nach außen gilt der Port {@code Sprechtage}.
+ * Spring Data JDBC repository of the Sprechtag aggregate: one repository per aggregate root, saving
+ * writes the whole aggregate, loading loads it whole. Visible only within the persistence adapter —
+ * to the outside the port {@code Sprechtage} applies.
  */
 interface SprechtagRows extends CrudRepository<SprechtagRow, UUID> {
 
   /**
-   * Der Sprechtag hinter einem Elternlink. Als abgeleitete Query geschrieben, weil Spring Data JDBC
-   * nur so auch die Kindzeilen (die Klassen) mitlädt — handgeschriebenes SQL läge zwar näher am
-   * Stil der Query-Adapter, gäbe hier aber ein halbes Aggregat zurück.
+   * The Sprechtag behind a Zugangs-Link. Written as a derived query because only then does Spring
+   * Data JDBC load the child rows (the Klassen) along — handwritten SQL would be closer to the
+   * style of the query adapters, but would return half an aggregate here.
    */
   Optional<SprechtagRow> findByAccessToken(String accessToken);
 }

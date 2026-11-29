@@ -25,12 +25,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Die Statuswechsel eines Sprechtags: veröffentlichen, absagen, abschließen, zurücknehmen.
+ * The status changes of a Sprechtag: veröffentlichen, absagen, abschließen, reverting.
  *
- * <p>Was erlaubt ist, entscheidet das Aggregat — dieser Service führt nur die Folgen aus, die
- * außerhalb davon liegen: die Termine herstellen, die Termine verwerfen, die Ereignisse
- * veröffentlichen. Die Ereignisse werden dem Aggregat <em>nach</em> dem Speichern abgeholt; rollt
- * die Transaktion zurück, wird nie zugestellt.
+ * <p>What is allowed is decided by the aggregate — this service only carries out the consequences
+ * that lie outside of it: creating the Termine, discarding the Termine, publishing the domain
+ * events. The domain events are pulled from the aggregate <em>after</em> saving; if the transaction
+ * rolls back, nothing is ever delivered.
  */
 @RequiredArgsConstructor
 @Slf4j
@@ -52,12 +52,12 @@ class SprechtagLifecycleService
     Sprechtag sprechtag = load(id);
     sprechtag.veroeffentlichen();
     sprechtage.save(sprechtag);
-    // Erst nach dem Speichern: Die Materialisierung lädt den Sprechtag erneut und soll ihn
-    // veröffentlicht vorfinden — ein Aggregat ist nach dem Speichern verbraucht.
+    // Only after saving: creating the Termine loads the Sprechtag again and should find it
+    // veröffentlicht — an aggregate is used up after saving.
     int createdTermine = createTermine.createTermine(id);
     publish(sprechtag.pullDomainEvents());
-    // Nicht verweigern, melden: Der Organizer soll sehen, dass der Link nicht bucht, und die Frist
-    // im Formular anpassen können — oder bewusst nur nachtragen.
+    // Do not refuse, report: the Organizer should see that the link does not accept Buchungen, and
+    // be able to adjust the Anmeldefrist in the form — or deliberately only nachtragen.
     return new Result(createdTermine, !sprechtag.acceptsElternBuchungen(LocalDateTime.now()));
   }
 
@@ -77,10 +77,10 @@ class SprechtagLifecycleService
   }
 
   /**
-   * Bewusst ohne umschließende Transaktion: Jeder Sprechtag wird in {@link SprechtagAbschlussService}
-   * für sich abgeschlossen, ein Fehler bei einem lässt die übrigen stehen — der nächste Lauf holt
-   * ihn nach. Der Abschluss meldet kein Ereignis; die Aufbewahrungsfrist (#126) läuft ab
-   * {@link Sprechtag#endTime()}, nicht ab diesem Statuswechsel.
+   * Deliberately without an enclosing transaction: every Sprechtag is set abgeschlossen on its own
+   * in {@link SprechtagAbschlussService}, an error at one leaves the others in place — the next run
+   * catches up on it. The Abschluss raises no domain event; the Aufbewahrungsfrist (#126) runs from
+   * {@link Sprechtag#endTime()}, not from this status change.
    */
   @Override
   public int abschliessenAllPast() {
@@ -92,10 +92,10 @@ class SprechtagLifecycleService
           abgeschlossen++;
         }
       } catch (OptimisticLockingFailureException conflict) {
-        // Der Organizer hat im selben Moment von Hand abgeschlossen oder abgesagt — erwartbar.
-        log.warn("Abschluss von Sprechtag {} übersprungen: gleichzeitig geändert", id.value());
+        // The Organizer called abschließen by hand or absagen at the same moment — to be expected.
+        log.warn("Abschluss of Sprechtag {} skipped: changed at the same time", id.value());
       } catch (RuntimeException e) {
-        log.error("Abschluss von Sprechtag {} fehlgeschlagen", id.value(), e);
+        log.error("Abschluss of Sprechtag {} failed", id.value(), e);
       }
     }
     return abgeschlossen;
@@ -106,22 +106,22 @@ class SprechtagLifecycleService
   public void revertToEntwurf(UUID id) {
     SprechtagId sprechtagId = SprechtagId.of(id);
     Sprechtag sprechtag = load(id);
-    // Ob gebucht wurde, steht in den Termin-Aggregaten; die Antwort geht als Frage ins Aggregat, die
-    // Entscheidung fällt dort.
+    // Whether anything was gebucht stands in the Termin aggregates; the answer goes into the
+    // aggregate as a question, the decision is made there.
     sprechtag.revertToEntwurf(termine.wasGebucht(sprechtagId));
     sprechtage.save(sprechtag);
-    // Die Termine verlieren mit der Veröffentlichung ihre Grundlage. Sie stehen zu lassen hieße,
-    // beim nächsten Veröffentlichen auf Slots zu treffen, die zu einer alten Zeitstruktur gehören —
-    // die Materialisierung ist idempotent und erzeugte dann gar nichts Neues.
+    // With the Veröffentlichung the Termine lose their basis. To leave them would mean coming
+    // across Slots at the next Veröffentlichen that belong to an old Rahmen — creating the Termine
+    // is idempotent and would then not create anything new at all.
     try {
       termine.deleteFor(sprechtagId);
     } catch (DataIntegrityViolationException gebucht) {
-      // Zwischen der Frage oben und dem Löschen hier liegt keine Sperre über den Terminen: Eine
-      // Familie kann in genau diesem Moment gebucht haben. Der Fremdschlüssel fängt das ab — und
-      // fachlich ist es derselbe Fall, also bekommt der Organizer dieselbe Antwort.
+      // Between the question above and the deletion here there is no lock over the Termine: a
+      // Familie may have gebucht at exactly this moment. The foreign key catches that — and to the
+      // domain it is the same case, so the Organizer gets the same answer.
       throw new SprechtagHasBuchungenException(
-          "An diesem Sprechtag wurde soeben gebucht. Er lässt sich nicht mehr zum Entwurf "
-              + "zurücknehmen — wer ihn nicht halten kann, sagt ihn ab.");
+          "A Buchung has just been made at this Sprechtag. It can no longer be reverted to an "
+              + "Entwurf — whoever cannot hold it has to absagen it.");
     }
     publish(sprechtag.pullDomainEvents());
   }
@@ -133,6 +133,6 @@ class SprechtagLifecycleService
   private Sprechtag load(UUID id) {
     return sprechtage
         .load(SprechtagId.of(id))
-        .orElseThrow(() -> new IllegalArgumentException("Sprechtag nicht gefunden: " + id));
+        .orElseThrow(() -> new IllegalArgumentException("Sprechtag not found: " + id));
   }
 }

@@ -13,12 +13,11 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Lässt genau einen Termin entfallen — in seiner <b>eigenen</b> Transaktion
- * ({@link Propagation#REQUIRES_NEW}), aufgerufen aus der Sammelaktion in
- * {@code RecordAusfallService}. Gleicher Grund wie bei {@code ErinnerungMarkingService}: Ein
- * Ausfall betrifft unter Umständen ein Dutzend Termine in einer Schleife; ohne eigene Transaktion
- * teilten sie sich eine, und ein einzelner echter Fehlschlag risse bereits festgeschriebene Termine
- * beim Commit wieder zurück.
+ * Marks exactly one Termin as entfallen — in its <b>own</b> transaction ({@link
+ * Propagation#REQUIRES_NEW}), called from the bulk action in {@code RecordAusfallService}. Same
+ * reason as with {@code ErinnerungMarkingService}: an Ausfall may concern a dozen Termine in one
+ * loop; without a transaction of their own they would share one, and a single genuine failure would
+ * tear already committed Termine back on commit.
  */
 @RequiredArgsConstructor
 @Service
@@ -26,7 +25,9 @@ class AusfallMarkingService {
 
   private final Termine termine;
 
-  /** Die Buchung, die dabei mit-storniert wurde — leer, wenn der Termin keine aktive Buchung trug. */
+  /**
+   * The Buchung that was storniert along with it — empty if the Termin carried no active Buchung.
+   */
   record Result(Optional<BuchungId> stornierteBuchung) {}
 
   @Transactional(propagation = Propagation.REQUIRES_NEW)
@@ -36,17 +37,17 @@ class AusfallMarkingService {
             .load(terminId)
             .orElseThrow(
                 () ->
-                    new IllegalStateException("Termin nicht gefunden: " + terminId.value()));
+                    new IllegalStateException("Termin not found: " + terminId.value()));
     if (!termin.markEntfallen()) {
-      // Bereits entfallen — kein Fehler, der Aufrufer geht einfach zum nächsten Termin über.
+      // Already entfallen — no error, the caller simply goes on to the next Termin.
       return Optional.empty();
     }
     termine.save(termin);
-    // Abgeholt und größtenteils verworfen: Nur die mit-stornierte Buchung wandert weiter, sie
-    // entscheidet über den Mailversand. Das begleitende TerminEntfallen benachrichtigt niemanden —
-    // es existiert für die Aggregat-Invariante und ihre Tests (TerminTest), nicht für einen
-    // Listener. Dasselbe Muster wie in StornierenService: ohne dieses Abholen bliebe die Meldung im
-    // Puffer eines Aggregats liegen, das ohnehin verbraucht ist.
+    // Pulled and mostly discarded: only the Buchung storniert along with it is passed on, it
+    // decides about sending mail. The accompanying TerminEntfallen notifies nobody — it exists for
+    // the aggregate invariant and its tests (TerminTest), not for a listener. The same pattern as
+    // in StornierenService: without pulling here, what was raised would stay in the buffer of an
+    // aggregate that is used up anyway.
     BuchungId stornierteBuchung = null;
     for (DomainEvent domainEvent : termin.pullDomainEvents()) {
       if (domainEvent instanceof BuchungStorniert storniert) {

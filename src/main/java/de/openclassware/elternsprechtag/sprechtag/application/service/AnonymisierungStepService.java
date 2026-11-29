@@ -15,10 +15,10 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Die Einzelschritte des Anonymisierungs-Laufs, jeder in seiner <b>eigenen</b> Transaktion
- * ({@link Propagation#REQUIRES_NEW}) und jeder an genau einem Aggregat — aufgerufen aus
- * {@code AnonymisierenService}. So bleibt es bei „eine Transaktion, ein Aggregat" (ADR 0005): Ein
- * Sprechtag mit hundert belegten Terminen sind hundert Transaktionen und eine für den Vermerk.
+ * The single steps of the Anonymisierung run, each in its <b>own</b> transaction ({@link
+ * Propagation#REQUIRES_NEW}) and each at exactly one aggregate — called from {@code
+ * AnonymisierenService}. That way "one transaction, one aggregate" (ADR 0005) still applies: a
+ * Sprechtag with a hundred vergebene Termine means a hundred transactions and one for the mark.
  */
 @RequiredArgsConstructor
 @Service
@@ -27,22 +27,22 @@ class AnonymisierungStepService {
   private final Termine termine;
   private final Sprechtage sprechtage;
 
-  /** Ersetzt die Familien aller Buchungen eines Termins. Ein zweites Mal überschreibt nur erneut. */
+  /** Replaces the Familien of all Buchungen of a Termin. A second time merely overwrites again. */
   @Transactional(propagation = Propagation.REQUIRES_NEW)
   void terminAnonymisieren(TerminId id, Pseudonymization pseudonyme, LocalDateTime now) {
     Termin termin =
         termine
             .load(id)
-            .orElseThrow(() -> new IllegalStateException("Termin nicht gefunden: " + id.value()));
+            .orElseThrow(() -> new IllegalStateException("Termin not found: " + id.value()));
     if (termin.anonymisieren(pseudonyme, now)) {
       termine.save(termin);
     }
   }
 
   /**
-   * Setzt den Vermerk am Sprechtag — erst, wenn alle seine Termine durch sind.
+   * Sets the mark at the Sprechtag — only once all its Termine are done.
    *
-   * @return ob der Vermerk gesetzt wurde; {@code false}, wenn ein anderer Lauf schneller war
+   * @return whether the mark was set; {@code false} if another run was faster
    */
   @Transactional(propagation = Propagation.REQUIRES_NEW)
   boolean recordAnonymisierung(
@@ -52,7 +52,7 @@ class AnonymisierungStepService {
             .load(id)
             .orElseThrow(
                 () ->
-                    new IllegalStateException("Sprechtag nicht gefunden: " + id.value()));
+                    new IllegalStateException("Sprechtag not found: " + id.value()));
     if (!sprechtag.recordAnonymisierung(aufbewahrungsfrist, now)) {
       return false;
     }

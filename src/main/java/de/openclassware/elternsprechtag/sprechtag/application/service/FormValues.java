@@ -15,36 +15,37 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * Übersetzt zwischen dem rohen {@link SprechtagForm} der Oberfläche und den Werten der Domäne.
+ * Translates between the raw {@link SprechtagForm} of the user interface and the values of the
+ * domain.
  *
- * <p>Hier liegt die Grenze, an der aus „irgendein {@code Integer}" eine {@link Slotdauer} wird — und
- * damit die Stelle, an der eine leere Eingabe scheitert statt später als
- * {@code NullPointerException} aufzutauchen (`ABDECKUNG.md` Z. 95). Die Meldungen sind Fallback für
- * den Weg an der Formularvalidierung vorbei; im Regelfall fängt der Binder diese Fälle ab.
+ * <p>Here lies the boundary at which "some {@code Integer}" becomes a {@link Slotdauer} — and with
+ * it the place where an empty input fails instead of surfacing later as a {@code
+ * NullPointerException} (`ABDECKUNG.md` Z. 95). The messages are a fallback for the way around the
+ * form validation; normally the binder catches these cases.
  */
 final class FormValues {
 
   private FormValues() {}
 
   static LocalDate date(SprechtagForm form) {
-    return require(form.getDate(), "Ein Sprechtag ohne Datum findet nicht statt");
+    return require(form.getDate(), "A Sprechtag without a date does not take place");
   }
 
   static Zeitfenster zeitfenster(SprechtagForm form) {
     return new Zeitfenster(
-        require(form.getStart(), "Ein Sprechtag ohne Beginn findet nicht statt"),
-        require(form.getEnd(), "Ein Sprechtag ohne Ende findet nicht statt"));
+        require(form.getStart(), "A Sprechtag without a start does not take place"),
+        require(form.getEnd(), "A Sprechtag without an end does not take place"));
   }
 
   static Slotdauer slotdauer(SprechtagForm form) {
     return Slotdauer.ofMinutes(
-        require(form.getSlotInMinutes(), "Ohne Slot-Dauer lassen sich keine Termine bilden"));
+        require(form.getSlotInMinutes(), "Without a Slotdauer no Termine can be formed"));
   }
 
   static Schulkontakt schulkontakt(SprechtagForm form) {
     String text = form.getSchulkontakt();
     if (text == null || text.isBlank()) {
-      throw new IllegalArgumentException("Ein Sprechtag ohne Schulkontakt ist unvollständig");
+      throw new IllegalArgumentException("A Sprechtag without a Schulkontakt is incomplete");
     }
     return Schulkontakt.of(text);
   }
@@ -61,10 +62,10 @@ final class FormValues {
   static Anmeldefrist anmeldefrist(SprechtagForm form) {
     return Anmeldefrist.ofDays(
         require(
-            form.getAnmeldefristDays(), "Ein Sprechtag ohne Anmeldefrist ist unvollständig"));
+            form.getAnmeldefristDays(), "A Sprechtag without an Anmeldefrist is incomplete"));
   }
 
-  /** Der Rückweg: ein gespeicherter Sprechtag als Formular. */
+  /** The way back: a stored Sprechtag as a form. */
   static SprechtagForm toForm(Sprechtag sprechtag) {
     SprechtagForm form = new SprechtagForm();
     form.setTitle(sprechtag.title());
@@ -78,8 +79,8 @@ final class FormValues {
     form.setAccessToken(sprechtag.accessToken().value());
     form.setErinnerungLeadTime(sprechtag.erinnerungLeadTime());
     form.setAnmeldefristDays(sprechtag.anmeldefrist().daysBefore());
-    // Dieselbe Bedingung, die das Aggregat beim Schreiben prüft — hier nur vorgezogen, damit die
-    // Oberfläche gar nicht erst zur Eingabe einlädt.
+    // The same condition the aggregate checks when writing — only brought forward here so that the
+    // user interface does not invite input in the first place.
     form.setRahmenFrozen(sprechtag.status() != SprechtagStatus.ENTWURF);
     form.setKlasseIds(
         sprechtag.klassen().stream()

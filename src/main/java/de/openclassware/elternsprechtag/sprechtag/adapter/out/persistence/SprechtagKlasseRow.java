@@ -4,12 +4,12 @@ import java.util.UUID;
 import org.springframework.data.relational.core.mapping.Table;
 
 /**
- * Eine Zeile der Verknüpfungstabelle {@code sprechtage_klassen}: die Teilnahme einer Klasse an einem
- * Sprechtag.
+ * A row of the link table {@code sprechtage_klassen}: the participation of a Klasse in a Sprechtag.
  *
- * <p>Mehr als die Klassen-Id steht hier nicht und soll hier nicht stehen — der Name der Klasse
- * gehört der Schulorganisation und wird über deren Port gelesen, nicht mitgejoint (ADR 0003). Die
- * Rückreferenz {@code sprechtag_id} setzt Spring Data JDBC aus der Zugehörigkeit zum Aggregat.
+ * <p>More than the id of the Klasse does not stand here and should not stand here — the name of the
+ * Klasse belongs to the Schulorganisation and is read through its port, not joined in (ADR 0003).
+ * The back reference {@code sprechtag_id} is set by Spring Data JDBC from the membership in the
+ * aggregate.
  */
 @Table("sprechtage_klassen")
 record SprechtagKlasseRow(UUID klasseId) {}

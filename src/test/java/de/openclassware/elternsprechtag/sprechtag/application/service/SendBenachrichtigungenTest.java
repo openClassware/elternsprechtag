@@ -26,20 +26,20 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
 
 /**
- * Der Zustellzustand (Issue #110) über den ganzen Weg: Ein Vorgang wird festgeschrieben, sein
- * Ereignis stößt nach dem Commit den Versand an, der Use Case hält den Ausgang fest — und Auswertung
- * wie Übersicht zeigen, wen die Nachricht nicht erreicht hat.
+ * The state of the Zustellung (Issue #110) along the whole way: an operation is committed, its
+ * domain event triggers the dispatch after the commit, the use case records the outcome — and
+ * Auswertung as well as overview show whom the message did not reach.
  *
- * <p>Der Versand selbst ist die {@link FakeBenachrichtigungen Attrappe}: Sie bündelt je Adresse und
- * Kind wie der echte und lässt einzelne Adressen scheitern. Formuliert wird hier nichts; das prüfen die
- * Versand-Tests unter {@code adapter.out.mail}. Die feineren Regeln der Liste (Storno, Anonymisierung,
- * Ersetzen) stehen im Persistenztest der Leseseite.
+ * <p>The dispatch itself is the {@link FakeBenachrichtigungen test double}: it bundles per address
+ * and Schüler like the real one and lets individual addresses fail. Nothing is worded here; that is
+ * checked by the dispatch tests under {@code adapter.out.mail}. The finer rules of the list
+ * (Storno, Anonymisierung, replacing) stand in the persistence test of the read side.
  */
 @ServiceTest
 @Import(SprechtagKontextTestConfig.class)
 class SendBenachrichtigungenTest extends AbstractServiceTest {
 
-  // In der Zukunft: Der Elternlink bucht nur bis zum Anmeldeschluss (Issue #122).
+  // In the future: the Zugangs-Link accepts Buchungen only until the Anmeldeschluss (Issue #122).
   private static final LocalDate DATE = LocalDate.of(2099, 7, 20);
 
   @Autowired private FakeBenachrichtigungen benachrichtigungen;
@@ -169,7 +169,7 @@ class SendBenachrichtigungenTest extends AbstractServiceTest {
     assertThat(notReached(f)).isEmpty();
   }
 
-  /** Die Vormerkung am Aggregat bleibt der Schutz gegen Doppelversand — auch beim Fehlschlag. */
+  /** The mark at the aggregate remains the protection against sending twice — on failure, too. */
   @Test
   void failedErinnerung_isInTheList_andIsNotRepeated() {
     Fixture f =

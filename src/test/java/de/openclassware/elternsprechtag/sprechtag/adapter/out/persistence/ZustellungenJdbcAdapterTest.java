@@ -34,9 +34,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 
 /**
- * Schreib- und Leseseite der Zustellungen (Issue #110) gegen das echte Schema: das Upsert je Buchung
- * und Art, die Regel „nicht erreicht" und — der Grund, warum die Tabelle keinen Fremdschlüssel hat —
- * dass eine Zustellung das Neuschreiben der Buchungen beim Speichern eines Termins übersteht.
+ * Write and read side of the Zustellungen (Issue #110) against the real schema: the upsert per
+ * Buchung and type, the rule "not reached" and — the reason why the table has no foreign key — that
+ * a Zustellung survives the rewriting of the Buchungen when a Termin is saved.
  */
 @DataJdbcTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
@@ -62,7 +62,7 @@ class ZustellungenJdbcAdapterTest {
   private LehrauftragId lehrauftrag;
   private int slot;
 
-  /** Fremdschlüssel-Kulisse per SQL, wie in {@code TerminePersistenceAdapterTest}. */
+  /** Foreign key backdrop by SQL, as in {@code TerminePersistenceAdapterTest}. */
   @BeforeEach
   void stammdaten() {
     sprechtag = SprechtagId.generate();
@@ -99,12 +99,14 @@ class ZustellungenJdbcAdapterTest {
         fach);
   }
 
-  /** Ein neuer Termin im nächsten freien Slot, gebucht von dieser Familie. */
+  /** A new Termin in the next unused Slot, gebucht by this Familie. */
   private Termin gebuchterTermin(String name) {
     return gebuchterTermin("Eltern " + name, "Kind " + name, name + "@example.com");
   }
 
-  /** Wie {@link #gebucht(String)}, mit freier Adresse — für Geschwister an einer Adresse. */
+  /**
+   * Like {@link #gebuchterTermin(String)}, with an arbitrary address — for siblings at one address.
+   */
   private Termin gebuchterTermin(String eltern, String schueler, String email) {
     LocalDateTime start = START.plusMinutes(15L * slot++);
     Termin termin =
@@ -177,7 +179,7 @@ class ZustellungenJdbcAdapterTest {
         .containsExactly(MailType.BESTAETIGUNG);
   }
 
-  /** Der Grund für „kein Fremdschlüssel" in V12: Spring Data JDBC schreibt Buchungen neu. */
+  /** The reason for "no foreign key" in V12: Spring Data JDBC rewrites Buchungen. */
   @Test
   void zustellung_survivesTheRewritingOfTheBuchungen() {
     Termin termin = gebuchterTermin("mueller");
@@ -244,7 +246,7 @@ class ZustellungenJdbcAdapterTest {
 
   @Test
   void twoBuchungenOfOneSchueler_areOneMessage() {
-    // Dasselbe Kind bei zwei Lehrkräften: eine Nachricht, die beide Buchungen trug.
+    // The same Schüler with two Lehrkräfte: one message that carried both Buchungen.
     Termin first = gebuchterTermin("mueller");
     Termin second = gebuchterTermin("mueller");
     Termin third = gebuchterTermin("schmidt");
@@ -256,7 +258,10 @@ class ZustellungenJdbcAdapterTest {
         .containsExactly("Kind mueller", "Kind schmidt");
   }
 
-  /** ADR 0007: Geschwister und Stellvertreterfamilien an einer Adresse sind je eine Nachricht. */
+  /**
+   * ADR 0007: siblings and Familien at the Stellvertreteradresse are one message each at one
+   * address.
+   */
   @Test
   void twoSchuelerAtOneAddress_areTwoMessages() {
     Termin lena = gebuchterTermin("Eltern Müller", "Lena Müller", "sekretariat@schule.example");

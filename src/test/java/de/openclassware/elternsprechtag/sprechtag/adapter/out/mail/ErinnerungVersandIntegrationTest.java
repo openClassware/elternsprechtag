@@ -29,8 +29,8 @@ import org.springframework.scheduling.annotation.EnableAsync;
 
 /**
  * End-to-End der Erinnerungs-Naht (Issue #107): Ein Lauf des Erinnerungs-Schedulers löst nach
- * Commit den Versand aus. Angetrieben über {@code erinnern.erinnere()}, beobachtet am
- * {@link BenachrichtigungSender}-Port — Event-Klasse, Listener-Verdrahtung und die interne
+ * Commit den Versand aus. Angetrieben über {@code sendErinnerungen.sendErinnerungen()}, beobachtet
+ * am {@link BenachrichtigungSender}-Port — Event-Klasse, Listener-Verdrahtung und die interne
  * Gruppierung nach Familie bleiben dem Test bewusst unbekannt. Der {@code @Async}-Executor ist ein
  * {@link SyncTaskExecutor}, damit die {@code AFTER_COMMIT}-Verarbeitung ohne Timing beobachtbar ist.
  */

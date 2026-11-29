@@ -28,18 +28,18 @@ import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.Import;
 
 /**
- * Das Organizer-Storno gegen eine echte Datenbank: Was hier geprüft wird, hängt am Commit und an
- * den Vorbedingungen des Use Case — die Idempotenz des Aggregats selbst steht ohne Spring in
- * {@code TerminTest}.
+ * The Storno by the Organizer against a real database: what is checked here hangs on the commit and
+ * on the preconditions of the use case — the idempotence of the aggregate itself stands without
+ * Spring in {@code TerminTest}.
  */
 @ServiceTest
 @Import(SprechtagKontextTestConfig.class)
 class StornierenTest extends AbstractServiceTest {
 
-  // In der Zukunft: Der Elternlink bucht nur bis zum Anmeldeschluss (Issue #122).
+  // In the future: the Zugangs-Link accepts Buchungen only until the Anmeldeschluss (Issue #122).
   private static final LocalDate DATE = LocalDate.of(2099, 7, 20);
 
-  /** Ein veröffentlichter Sprechtag mit einer Lehrkraft und vier materialisierten Slots. */
+  /** A veröffentlichter Sprechtag with one Lehrkraft and four Slots created. */
   private record Fixture(Sprechtag sprechtag, UUID klasse, UUID lehrauftrag, UUID lehrkraft) {}
 
   private Fixture veroeffentlichterSprechtag() {
@@ -84,14 +84,16 @@ class StornierenTest extends AbstractServiceTest {
     Termin reloaded = termine.load(termin.id()).orElseThrow();
     assertThat(reloaded.isBuchbar()).isTrue();
     assertThat(reloaded.activeBuchung()).isEmpty();
-    // Der Datensatz bleibt erhalten — er verschwindet nur aus dem Plan.
+    // The record is kept — it only disappears from the plan.
     assertThat(reloaded.buchungen())
         .singleElement()
         .extracting(Buchung::status)
         .isEqualTo(BuchungStatus.STORNIERT);
   }
 
-  /** Issue #129: das Löschverlangen vor dem Sprechtag — Storno und entfernte Angaben in einem Zug. */
+  /**
+   * Issue #129: the deletion request before the Sprechtag — Storno and removed Angaben in one go.
+   */
   @Test
   void stornieren_withRemovedAngaben_releasesTheTerminAndReplacesTheFamilie() {
     Fixture f = veroeffentlichterSprechtag();
@@ -136,16 +138,16 @@ class StornierenTest extends AbstractServiceTest {
     Termin termin = allTermine().get(0);
     UUID first = buchen(f.lehrauftrag(), termin, "Eltern Müller", "Lukas Müller");
     stornieren.stornieren(first, false);
-    // Der frei gewordene Slot wird sofort von einer anderen Familie belegt.
+    // The released Slot becomes vergeben to another Familie immediately.
     UUID second =
         buchen(f.lehrauftrag(), termine.load(termin.id()).orElseThrow(), "Eltern Schmidt", "Mia");
 
-    // Der alte Browser-Tab des Organizers klickt dieselbe Zeile noch einmal.
+    // The Organizer's old browser tab clicks the same row once more.
     assertThatThrownBy(() -> stornieren.stornieren(first, false))
         .isInstanceOf(BuchungAlreadyStorniertException.class);
 
     Termin reloaded = termine.load(termin.id()).orElseThrow();
-    assertThat(reloaded.isBuchbar()).as("die frische Buchung darf nicht verloren gehen").isFalse();
+    assertThat(reloaded.isBuchbar()).as("the fresh Buchung must not be lost").isFalse();
     assertThat(reloaded.activeBuchung().orElseThrow().id().value()).isEqualTo(second);
   }
 
@@ -156,7 +158,7 @@ class StornierenTest extends AbstractServiceTest {
         buchen(f.lehrauftrag(), allTermine().get(0), "Eltern Müller", "Lukas Müller");
     abschliessen(f.sprechtag().id().value());
 
-    // Am Service vorbei an der Oberfläche: Die Auswertungs-Route ist per URL erreichbar.
+    // Past the user interface at the service: the Auswertung route is reachable by URL.
     assertThatThrownBy(() -> stornieren.stornieren(buchung, false))
         .isInstanceOf(SprechtagNotVeroeffentlichtException.class);
 
@@ -201,9 +203,9 @@ class StornierenTest extends AbstractServiceTest {
 
     stornieren.stornieren(buchung, false);
 
-    // Die Eltern-Strecke meldet den Slot wieder als frei …
+    // The Eltern route reports the Slot as buchbar again …
     assertThat(slot(f, termin).buchbar()).isTrue();
-    // … und eine Buchung darauf gelingt.
+    // … and a Buchung on it succeeds.
     UUID second =
         buchen(f.lehrauftrag(), termine.load(termin.id()).orElseThrow(), "Eltern Schmidt", "Mia");
     assertThat(second).isNotEqualTo(buchung);

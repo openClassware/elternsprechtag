@@ -26,17 +26,17 @@ import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.Import;
 
 /**
- * Der Organizer-Nachtrag gegen eine echte Datenbank — Nachfolger-Gegenstück zu
- * {@link BuchenAndViewAuswertungTest}: fachlich derselbe Vorgang, nur über den eigenen Port {@code
- * Nachtragen} angestoßen. Die Kernregeln (alles-oder-nichts, Zeitkonflikt, Rollback) sind dort
- * bereits erschöpfend geprüft, weil sie aus der geteilten {@link BuchungsvorgangService} kommen;
- * hier steht nur, was den Nachtrag von ihm unterscheidet.
+ * The Nachtragen by the Organizer against a real database — successor counterpart to {@link
+ * BuchenAndViewAuswertungTest}: to the domain the same operation, only started through its own port
+ * {@code Nachtragen}. The core rules (all or nothing, Zeitkonflikt, rollback) are already checked
+ * exhaustively there because they come from the shared {@link BuchungsvorgangService}; here stands
+ * only what distinguishes the Nachtragen from it.
  */
 @ServiceTest
 @Import(SprechtagKontextTestConfig.class)
 class NachtragenTest extends AbstractServiceTest {
 
-  // In der Zukunft: Der Elternlink bucht nur bis zum Anmeldeschluss (Issue #122).
+  // In the future: the Zugangs-Link accepts Buchungen only until the Anmeldeschluss (Issue #122).
   private static final LocalDate DATE = LocalDate.of(2099, 7, 20);
 
   private record Fixture(Sprechtag sprechtag, UUID klasse, UUID lehrauftrag, UUID lehrkraft) {}
@@ -107,7 +107,7 @@ class NachtragenTest extends AbstractServiceTest {
     List<Termin> buchbare = allTermine();
     Termin first = buchbare.get(0);
     Termin second = buchbare.get(1);
-    // Zweiter Slot wird zwischenzeitlich vergeben — von einer anderen Familie.
+    // The second Slot becomes vergeben in the meantime — to another Familie.
     nachtragen.nachtragen(
         new NachtragenRequest(
             "Eltern Schmidt",
@@ -118,9 +118,9 @@ class NachtragenTest extends AbstractServiceTest {
     assertThatThrownBy(() -> nachtragen.nachtragen(request(f.lehrauftrag(), first, second)))
         .isInstanceOf(TerminVergebenException.class);
 
-    // Kronjuwel: der bereits verarbeitete erste Slot wurde zurückgerollt, keine Buchung übrig.
+    // Crown jewel: the first Slot, already processed, was rolled back, no Buchung left.
     assertThat(termine.load(first.id()).orElseThrow().isBuchbar())
-        .as("erster Slot muss nach Rollback wieder buchbar sein")
+        .as("first Slot must be buchbar again after the rollback")
         .isTrue();
     assertThat(allBuchungen()).hasSize(1);
   }
@@ -163,7 +163,7 @@ class NachtragenTest extends AbstractServiceTest {
     Termin termin = allTermine().get(0);
     abschliessen(f.sprechtag().id().value());
 
-    // Am Service vorbei an der Oberfläche: Die Route ist per URL für jeden Status erreichbar.
+    // Past the user interface at the service: the route is reachable by URL for every status.
     assertThatThrownBy(() -> nachtragen.nachtragen(request(f.lehrauftrag(), termin)))
         .isInstanceOf(SprechtagNotVeroeffentlichtException.class);
 
@@ -198,8 +198,8 @@ class NachtragenTest extends AbstractServiceTest {
     Termin adlerAtFourteen = termineOf(adler).get(0);
     abschliessen(sprechtag.id().value());
 
-    // Beides trifft zu — Zeitkonflikt und nicht veröffentlicht. Der grundsätzlichere Fehler muss
-    // gewinnen, sonst würde das Beheben des Zeitkonflikts den Nachtrag nicht durchlassen.
+    // Both apply — Zeitkonflikt and not veröffentlicht. The more fundamental error must win,
+    // otherwise resolving the Zeitkonflikt would not let the Nachtragen through.
     assertThatThrownBy(
             () ->
                 nachtragen.nachtragen(
@@ -221,7 +221,7 @@ class NachtragenTest extends AbstractServiceTest {
   void buchenAndNachtragen_useTheSameCheck_atTheSameSprechtag() {
     Fixture f = veroeffentlichterSprechtag();
     List<Termin> buchbare = allTermine();
-    // Ein Eltern-Submit belegt den ersten Slot …
+    // A submit by the Eltern takes the first Slot …
     buchen.buchen(
         new BuchungRequest(
             "Eltern Schmidt",
@@ -229,7 +229,7 @@ class NachtragenTest extends AbstractServiceTest {
             "schmidt@example.com",
             List.of(new BuchungsWunsch(f.lehrauftrag(), buchbare.get(0).id().value(), null))));
 
-    // … der Organizer-Nachtrag sieht denselben belegten Slot und wird ebenso abgewiesen.
+    // … the Nachtragen by the Organizer sees the same vergebener Slot and is rejected as well.
     Termin vergeben = termine.load(buchbare.get(0).id()).orElseThrow();
     assertThatThrownBy(() -> nachtragen.nachtragen(request(f.lehrauftrag(), vergeben)))
         .isInstanceOf(TerminVergebenException.class);

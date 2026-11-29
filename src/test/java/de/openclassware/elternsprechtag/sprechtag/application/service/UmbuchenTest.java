@@ -28,19 +28,19 @@ import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.Import;
 
 /**
- * Das Organizer-Umbuchen gegen eine echte Datenbank: Storno und Neubuchung in einem Zug, gegen das
- * Buchungsziel der alten Buchung, nicht neu aus der Schulorganisation geholt (ADR 0005).
+ * The Umbuchen by the Organizer against a real database: Storno and new Buchung in one go, against
+ * the Buchungsziel of the old Buchung, not fetched anew from the Schulorganisation (ADR 0005).
  */
 @ServiceTest
 @Import(SprechtagKontextTestConfig.class)
 class UmbuchenTest extends AbstractServiceTest {
 
-  // In der Zukunft: Der Elternlink bucht nur bis zum Anmeldeschluss (Issue #122).
+  // In the future: the Zugangs-Link accepts Buchungen only until the Anmeldeschluss (Issue #122).
   private static final LocalDate DATE = LocalDate.of(2099, 7, 20);
 
   private record Fixture(Sprechtag sprechtag, UUID klasse, UUID lehrauftrag, UUID lehrkraft) {}
 
-  /** Ein veröffentlichter Sprechtag mit einer Lehrkraft und vier materialisierten Slots. */
+  /** A veröffentlichter Sprechtag with one Lehrkraft and four Slots created. */
   private Fixture veroeffentlichterSprechtag() {
     UUID klasse = persistKlasse("5a");
     UUID lehrkraft = persistLehrkraft("Anna", "Berg", "BER");
@@ -90,7 +90,7 @@ class UmbuchenTest extends AbstractServiceTest {
         .hasValueSatisfying(n -> assertThat(n.text()).isEqualTo("Bitte pünktlich"));
   }
 
-  /** Issue #129: Die Angaben leben in der neuen Buchung weiter — die alte wäre nur eine Dublette. */
+  /** Issue #129: the Angaben live on in the new Buchung — the old one would only be a duplicate. */
   @Test
   void umbuchen_removesTheAngabenOfTheOldBuchung() {
     Fixture f = veroeffentlichterSprechtag();
@@ -185,7 +185,7 @@ class UmbuchenTest extends AbstractServiceTest {
     UUID oldId = buchen(f.lehrauftrag(), slots.get(0), "Eltern Müller", "Lukas Müller", null);
     umbuchen.umbuchen(new UmbuchenRequest(oldId, slots.get(1).id().value()));
 
-    // Der alte Browser-Tab des Organizers klickt dieselbe Zeile noch einmal.
+    // The Organizer's old browser tab clicks the same row once more.
     assertThatThrownBy(
             () ->
                 umbuchen.umbuchen(new UmbuchenRequest(oldId, slots.get(2).id().value())))
@@ -194,10 +194,10 @@ class UmbuchenTest extends AbstractServiceTest {
 
   @Test
   void umbuchen_selectedSlotOfAnotherLehrkraft_isRejectedAndLeavesTheOldBuchung() {
-    // Ein Wechsel der Lehrkraft ist ausdrücklich kein Umbuchen (Umbuchen-Javadoc). Der
-    // Umbuchen-Dialog bietet nur Slots derselben Lehrkraft an, aber die Domäne selbst — nicht nur
-    // die Oberfläche — muss das verhindern: Termin.buche() vergleicht die Lehrkraft des Ziel-Slots
-    // mit der eingefrorenen Lehrkraft des Buchungsziels, bevor überhaupt storniert wird.
+    // A change of the Lehrkraft is explicitly no Umbuchen (Umbuchen Javadoc). The Umbuchen dialog
+    // only offers Slots of the same Lehrkraft, but the domain itself — not only the user interface
+    // — has to prevent it: Termin.buchen() compares the Lehrkraft of the target Slot with the
+    // frozen Lehrkraft of the Buchungsziel before anything is storniert at all.
     UUID klasse = persistKlasse("5a");
     UUID berg = persistLehrkraft("Anna", "Berg", "BER");
     UUID adler = persistLehrkraft("Carl", "Adler", "ADL");

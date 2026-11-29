@@ -13,9 +13,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.Import;
 
 /**
- * Der tägliche Abschluss-Lauf (Issue #124) gegen eine echte Datenbank: Kandidaten kommen aus dem
- * Query-Port, entschieden wird am {@code Sprechtag}-Aggregat. Die Grenzfälle der Regel — Endzeit
- * am selben Tag, Endzustände — stehen ohne Spring in {@code SprechtagTest}.
+ * The daily Abschluss run (Issue #124) against a real database: candidates come from the query
+ * port, the decision is made at the {@code Sprechtag} aggregate. The edge cases of the rule — end
+ * time on the same day, final states — stand without Spring in {@code SprechtagTest}.
  */
 @ServiceTest
 @Import(SprechtagKontextTestConfig.class)

@@ -22,18 +22,19 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Erzeugt die Termine eines veröffentlichten Sprechtags: je teilnehmender Lehrkraft einen Slot-Satz.
+ * Creates the Termine of a veröffentlichter Sprechtag: one set of Slots per participating
+ * Lehrkraft.
  *
- * <p>Der Use Case fügt zwei Ports in Java zusammen — die Slots rechnet der Sprechtag aus, die
- * teilnehmenden Lehrkräfte kommen über die Lehraufträge der gewählten Klassen aus der
- * Schulorganisation. Kein SQL joint über diese Grenze (ADR 0003).
+ * <p>The use case puts two ports together in Java — the Slots are calculated by the Sprechtag, the
+ * participating Lehrkräfte come from the Schulorganisation through the Lehraufträge of the selected
+ * Klassen. No SQL joins across this boundary (ADR 0003).
  *
- * <p>Jede Lehrkraft bekommt genau <em>einen</em> Slot-Satz, geteilt über all ihre Fächer und Klassen
- * an diesem Sprechtag: Sie kann um 14:00 nur ein Gespräch führen, gleich in welchem Fach.
+ * <p>Every Lehrkraft gets exactly <em>one</em> set of Slots, shared across all its Fächer and
+ * Klassen at this Sprechtag: at 14:00 it can only hold one conversation, no matter in which Fach.
  *
- * <p>Der Existenz-Check macht den Aufruf idempotent. Erzeugt wird ausschließlich für einen
- * veröffentlichten Sprechtag — ein Entwurf hat noch keine Termine, und ein abgesagter bekommt keine
- * mehr.
+ * <p>The existence check makes the call idempotent. Termine are created exclusively for a
+ * veröffentlichter Sprechtag — an Entwurf does not have any Termine yet, and an abgesagter does not
+ * get any more.
  */
 @RequiredArgsConstructor
 @Service
@@ -51,7 +52,7 @@ class CreateTermineService implements CreateTermine {
         sprechtage
             .load(id)
             .orElseThrow(
-                () -> new IllegalArgumentException("Sprechtag nicht gefunden: " + sprechtagId));
+                () -> new IllegalArgumentException("Sprechtag not found: " + sprechtagId));
     if (sprechtag.status() != SprechtagStatus.VEROEFFENTLICHT || termine.existFor(id)) {
       return 0;
     }
@@ -59,8 +60,8 @@ class CreateTermineService implements CreateTermine {
     Set<LehrkraftId> lehrkraefte = participatingLehrkraefte(sprechtag);
     List<TimeRange> slots = sprechtag.slots();
     if (lehrkraefte.isEmpty() || slots.isEmpty()) {
-      // Kein Fehler, aber auch kein Sprechtag, an dem sich etwas buchen ließe. Der Aufrufer meldet
-      // es dem Organizer (`ABDECKUNG.md` Z. 94).
+      // No error, but no Sprechtag either at which anything could be gebucht. The caller reports it
+      // to the Organizer (`ABDECKUNG.md` Z. 94).
       return 0;
     }
 
@@ -74,7 +75,7 @@ class CreateTermineService implements CreateTermine {
     return created.size();
   }
 
-  /** Die Lehrkräfte mit einem Lehrauftrag in einer teilnehmenden Klasse, jede genau einmal. */
+  /** The Lehrkräfte with a Lehrauftrag in a participating Klasse, each exactly once. */
   private Set<LehrkraftId> participatingLehrkraefte(Sprechtag sprechtag) {
     Set<LehrkraftId> lehrkraefte = new LinkedHashSet<>();
     for (KlasseId klasse : sprechtag.klassen()) {

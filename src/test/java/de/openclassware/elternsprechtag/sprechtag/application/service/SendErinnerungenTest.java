@@ -20,10 +20,10 @@ import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.Import;
 
 /**
- * Der tägliche Erinnerungs-Scheduler (Issue #107) gegen eine echte Datenbank: Kandidaten kommen
- * aus den Query-Ports, verbindlich geprüft und markiert wird an jedem {@code Termin}-Aggregat. Die
- * Fälligkeitsregel selbst — „verfallen statt nachholen" — steht ohne Spring in
- * {@code ErinnerungLeadTimeTest}.
+ * The daily Erinnerung scheduler (Issue #107) against a real database: candidates come from the
+ * query ports, the binding check and marking happen at every {@code Termin} aggregate. The rule for
+ * when it is due itself — "expire instead of catching up" — stands without Spring in {@code
+ * ErinnerungLeadTimeTest}.
  */
 @ServiceTest
 @Import(SprechtagKontextTestConfig.class)
@@ -31,7 +31,7 @@ class SendErinnerungenTest extends AbstractServiceTest {
 
   private record Fixture(Sprechtag sprechtag, UUID lehrauftrag) {}
 
-  /** Ein veröffentlichter Sprechtag am gewünschten Datum mit einem materialisierten Slot. */
+  /** A veröffentlichter Sprechtag on the desired date with one Slot created. */
   private Fixture veroeffentlichterSprechtag(LocalDate date, ErinnerungLeadTime leadTime) {
     UUID klasse = persistKlasse("5a");
     UUID lehrkraft = persistLehrkraft("Anna", "Berg", "BER");
@@ -52,8 +52,9 @@ class SendErinnerungenTest extends AbstractServiceTest {
   }
 
   /**
-   * Über den Organizer-Nachtrag statt den Elternlink: Für die Erinnerung ist der Weg der Buchung
-   * gleichgültig, und nur der Nachtrag bleibt auch am Sprechtag selbst offen (Issue #122).
+   * Through the Nachtragen by the Organizer instead of the Zugangs-Link: for the Erinnerung the way
+   * of the Buchung is irrelevant, and only the Nachtragen also stays open on the Sprechtag itself
+   * (Issue #122).
    */
   private UUID buchen(UUID lehrauftrag, Termin termin) {
     nachtragen.nachtragen(
@@ -92,7 +93,7 @@ class SendErinnerungenTest extends AbstractServiceTest {
 
   @Test
   void sendErinnerungen_leadTimeNotYetDue_sendsNone() {
-    // Drei Tage Vorlauf, aber der Sprechtag ist erst in zwei Tagen — noch nicht dran.
+    // Three days of lead time, but the Sprechtag is only in two days — its turn has not come.
     Fixture f =
         veroeffentlichterSprechtag(LocalDate.now().plusDays(2), ErinnerungLeadTime.DREI_TAGE);
     buchen(f.lehrauftrag(), allTermine().get(0));
@@ -106,8 +107,8 @@ class SendErinnerungenTest extends AbstractServiceTest {
 
   @Test
   void sendErinnerungen_leadTimeAlreadyPassed_doesNotCatchUp() {
-    // "Verfallen statt nachholen": Der fällige Tag liegt in der Vergangenheit — ein ausgefallener
-    // Lauf wird nicht nachgeholt.
+    // "Expire instead of catching up": the due day lies in the past — a run that did not take place
+    // is not caught up on.
     Fixture f = veroeffentlichterSprechtag(LocalDate.now(), ErinnerungLeadTime.EIN_TAG);
     buchen(f.lehrauftrag(), allTermine().get(0));
 
@@ -151,7 +152,7 @@ class SendErinnerungenTest extends AbstractServiceTest {
   @Test
   void sendErinnerungen_withoutDueBuchung_hasNoEffect() {
     veroeffentlichterSprechtag(LocalDate.now().plusDays(1), ErinnerungLeadTime.EIN_TAG);
-    // Kein Buchen — der freie Slot ist kein Kandidat.
+    // No Buchen — the buchbarer Slot is no candidate.
 
     assertThat(sendErinnerungen.sendErinnerungen()).isZero();
   }

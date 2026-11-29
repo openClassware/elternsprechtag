@@ -38,12 +38,12 @@ import org.springframework.test.context.event.ApplicationEvents;
 import org.springframework.test.context.event.RecordApplicationEvents;
 
 /**
- * Die Sprechtag-Use-Cases gegen eine echte Datenbank — Nachfolger des alten
- * {@code SprechtagServiceTest}.
+ * The Sprechtag use cases against a real database — successor of the old {@code
+ * SprechtagServiceTest}.
  *
- * <p>Was hier steht, braucht die Datenbank oder die Naht zwischen zwei Aggregaten: Materialisierung,
- * Read-Modelle, Ereignisse, das Verwerfen der Termine beim Zurücknehmen. Die Invarianten des
- * Sprechtags selbst stehen ohne Spring in {@code SprechtagTest} — dort, wo sie gelten.
+ * <p>What stands here needs the database or the seam between two aggregates: creating the Termine,
+ * read models, domain events, discarding the Termine when reverting. The invariants of the
+ * Sprechtag itself stand without Spring in {@code SprechtagTest} — where they apply.
  */
 @ServiceTest
 @Import(SprechtagKontextTestConfig.class)
@@ -52,7 +52,7 @@ class SprechtagUseCaseTest extends AbstractServiceTest {
 
   @Autowired private ApplicationEvents events;
 
-  // In der Zukunft: Der Elternlink bucht nur bis zum Anmeldeschluss (Issue #122).
+  // In the future: the Zugangs-Link accepts Buchungen only until the Anmeldeschluss (Issue #122).
   private static final LocalDate DATE = LocalDate.of(2099, 7, 20);
 
   private SprechtagForm form(
@@ -69,7 +69,9 @@ class SprechtagUseCaseTest extends AbstractServiceTest {
     return form;
   }
 
-  /** Eine Klasse mit einer Lehrkraft — so entstehen beim Veröffentlichen überhaupt Termine. */
+  /**
+   * A Klasse with one Lehrkraft — only then do Termine come into being at all on Veröffentlichen.
+   */
   private UUID klasseWithLehrkraft(String name) {
     UUID klasse = persistKlasse(name);
     UUID lehrkraft = persistLehrkraft("Anna", "Berg", "BER");
@@ -78,7 +80,7 @@ class SprechtagUseCaseTest extends AbstractServiceTest {
     return klasse;
   }
 
-  // --- Anlegen und Bearbeiten ---------------------------------------------------------------
+  // --- Creating and editing -------------------------------------------------------------------
 
   @Test
   void create_createsAnEntwurfWithoutTermine() {
@@ -92,7 +94,7 @@ class SprechtagUseCaseTest extends AbstractServiceTest {
     assertThat(saved.title()).isEqualTo("Frühling");
     assertThat(saved.status()).isEqualTo(SprechtagStatus.ENTWURF);
     assertThat(saved.klassen()).hasSize(1);
-    assertThat(allTermine()).as("Entwurf materialisiert keine Termine").isEmpty();
+    assertThat(allTermine()).as("an Entwurf creates no Termine").isEmpty();
   }
 
   @Test
@@ -108,7 +110,7 @@ class SprechtagUseCaseTest extends AbstractServiceTest {
     assertThat(jdbc.queryForObject("select count(*) from sprechtage", Long.class)).isEqualTo(1);
   }
 
-  /** #117 — auch ein Formular mit fremdem Token würfelt den verteilten Link nicht neu. */
+  /** #117 — a form with a foreign token does not roll the distributed link anew either. */
   @Test
   void edit_keepsTheAccessToken() {
     UUID klasse = persistKlasse("5a");
@@ -139,12 +141,12 @@ class SprechtagUseCaseTest extends AbstractServiceTest {
     assertThat(loaded.getTitle()).isEqualTo("Frühling");
     assertThat(loaded.getSchulkontakt()).isEqualTo(SCHULKONTAKT);
     assertThat(loaded.getKlasseIds()).containsExactlyInAnyOrder(a, b);
-    assertThat(loaded.isRahmenFrozen()).as("ein Entwurf ist noch offen").isFalse();
+    assertThat(loaded.isRahmenFrozen()).as("an Entwurf is still open").isFalse();
   }
 
   /**
-   * `ABDECKUNG.md` Z. 87 verlangt „gesperrt", nicht „abgewiesen": Das Formular sagt der Oberfläche,
-   * dass sie diese Felder gar nicht erst zur Eingabe anbieten soll.
+   * `ABDECKUNG.md` Z. 87 demands "locked", not "rejected": the form tells the user interface that
+   * it should not offer these fields for input in the first place.
    */
   @Test
   void formOfAVeroeffentlichter_reportsTheFrozenRahmen() {
@@ -168,7 +170,7 @@ class SprechtagUseCaseTest extends AbstractServiceTest {
         .isInstanceOf(IllegalArgumentException.class);
 
     assertThat(jdbc.queryForObject("select count(*) from sprechtage", Long.class))
-        .as("nichts angelegt")
+        .as("nothing created")
         .isZero();
   }
 
@@ -183,7 +185,7 @@ class SprechtagUseCaseTest extends AbstractServiceTest {
         .isInstanceOf(IllegalArgumentException.class);
   }
 
-  /** `ABDECKUNG.md` Z. 87 — die Sperre gilt auch über den Formularweg, nicht nur am Aggregat. */
+  /** `ABDECKUNG.md` Z. 87 — the lock also applies through the form, not only at the aggregate. */
   @Test
   void edit_zeitfensterOfAVeroeffentlichter_isRejected() {
     UUID klasse = klasseWithLehrkraft("5a");
@@ -201,7 +203,7 @@ class SprechtagUseCaseTest extends AbstractServiceTest {
     assertThat(loadSprechtag(id).zeitfenster().start()).isEqualTo(LocalTime.of(14, 0));
   }
 
-  /** `ABDECKUNG.md` Z. 90 — Titel und Ort bleiben auch danach änderbar. */
+  /** `ABDECKUNG.md` Z. 90 — title and location stay changeable afterwards, too. */
   @Test
   void edit_titleOfAVeroeffentlichter_staysAllowed() {
     UUID klasse = klasseWithLehrkraft("5a");
@@ -216,7 +218,7 @@ class SprechtagUseCaseTest extends AbstractServiceTest {
     assertThat(loadSprechtag(id).title()).isEqualTo("Frühling (Raumänderung)");
   }
 
-  /** `ABDECKUNG.md` Z. 93 — ein abgesagter Sprechtag lässt sich nicht über „Speichern" wiederbeleben. */
+  /** `ABDECKUNG.md` Z. 93 — an abgesagter Sprechtag cannot be revived through "Speichern". */
   @Test
   void edit_ofAnAbgesagter_isRejected() {
     UUID klasse = persistKlasse("5a");
@@ -235,7 +237,7 @@ class SprechtagUseCaseTest extends AbstractServiceTest {
     assertThat(loadSprechtag(sprechtag.id().value()).status()).isEqualTo(SprechtagStatus.ABGESAGT);
   }
 
-  // --- Veröffentlichen und Materialisieren ---------------------------------------------------
+  // --- Veröffentlichen and creating the Termine -----------------------------------------------
 
   @Test
   void veroeffentlichen_createsOneTerminPerLehrkraftAndSlot() {
@@ -245,7 +247,7 @@ class SprechtagUseCaseTest extends AbstractServiceTest {
             "Frühling", DATE, LocalTime.of(14, 0), LocalTime.of(15, 0), 15,
             SprechtagStatus.ENTWURF, klasse);
 
-    // 14:00–15:00 in 15-Minuten-Slots => 4 Slots, eine Lehrkraft => 4 Termine.
+    // 14:00–15:00 in 15-minute Slots => 4 Slots, one Lehrkraft => 4 Termine.
     assertThat(veroeffentlichen.veroeffentlichen(sprechtag.id().value()).createdTermine())
         .isEqualTo(4);
     assertThat(allTermine()).hasSize(4).allSatisfy(t -> assertThat(t.isBuchbar()).isTrue());
@@ -262,12 +264,12 @@ class SprechtagUseCaseTest extends AbstractServiceTest {
             "Kurz", DATE, LocalTime.of(14, 0), LocalTime.of(14, 50), 20,
             SprechtagStatus.ENTWURF, klasse);
 
-    // 14:00 und 14:20 passen; 14:40 + 20 = 15:00 liegt hinter 14:50.
+    // 14:00 and 14:20 fit; 14:40 + 20 = 15:00 lies behind 14:50.
     assertThat(veroeffentlichen.veroeffentlichen(sprechtag.id().value()).createdTermine())
         .isEqualTo(2);
   }
 
-  /** `ABDECKUNG.md` Z. 94 — keine der gewählten Klassen hat einen Lehrauftrag. */
+  /** `ABDECKUNG.md` Z. 94 — none of the selected Klassen has a Lehrauftrag. */
   @Test
   void veroeffentlichen_withoutLehrauftrag_reportsNoTermine() {
     UUID klasse = persistKlasse("5a");
@@ -290,7 +292,7 @@ class SprechtagUseCaseTest extends AbstractServiceTest {
             SprechtagStatus.ENTWURF, klasse);
     veroeffentlichen.veroeffentlichen(sprechtag.id().value());
 
-    // Erneutes Speichern eines bereits veröffentlichten Sprechtags erzeugt keine neuen Termine.
+    // Saving an already veröffentlichter Sprechtag again creates no new Termine.
     editSprechtag.edit(
         sprechtag.id().value(),
         form("Frühling", LocalTime.of(14, 0), LocalTime.of(15, 0), 15, klasse));
@@ -298,7 +300,7 @@ class SprechtagUseCaseTest extends AbstractServiceTest {
     assertThat(allTermine()).hasSize(4);
   }
 
-  // --- Absagen und Abschließen ---------------------------------------------------------------
+  // --- Absagen and Abschließen ----------------------------------------------------------------
 
   @Test
   void absagen_raisesTheDomainEvent() {
@@ -314,9 +316,9 @@ class SprechtagUseCaseTest extends AbstractServiceTest {
         .containsExactly(sprechtag.id());
   }
 
-  // --- Zurück auf Entwurf ---------------------------------------------------------------------
+  // --- Back to Entwurf ------------------------------------------------------------------------
 
-  /** `ABDECKUNG.md` Z. 91 — zu früh veröffentlicht, noch keine Buchung: erlaubt. */
+  /** `ABDECKUNG.md` Z. 91 — veröffentlicht too early, no Buchung yet: allowed. */
   @Test
   void revertToEntwurf_withoutBuchung_discardsTheTermine() {
     UUID klasse = klasseWithLehrkraft("5a");
@@ -329,7 +331,7 @@ class SprechtagUseCaseTest extends AbstractServiceTest {
     revertToEntwurf.revertToEntwurf(sprechtag.id().value());
 
     assertThat(loadSprechtag(sprechtag.id().value()).status()).isEqualTo(SprechtagStatus.ENTWURF);
-    assertThat(allTermine()).as("die Termine haben ihre Grundlage verloren").isEmpty();
+    assertThat(allTermine()).as("the Termine have lost their basis").isEmpty();
   }
 
   @Test
@@ -346,11 +348,11 @@ class SprechtagUseCaseTest extends AbstractServiceTest {
     editSprechtag.edit(id, form("Frühling", LocalTime.of(16, 0), LocalTime.of(17, 0), 30, klasse));
     veroeffentlichen.veroeffentlichen(id);
 
-    // Neue Zeitstruktur, neu gerechnet: 16:00–17:00 in 30-Minuten-Slots => 2 Termine.
+    // New Rahmen, calculated anew: 16:00–17:00 in 30-minute Slots => 2 Termine.
     assertThat(allTermine()).hasSize(2);
   }
 
-  /** `ABDECKUNG.md` Z. 92 — zurück auf Entwurf, obwohl gebucht wurde: verhindert. */
+  /** `ABDECKUNG.md` Z. 92 — back to Entwurf although there is a Buchung: prevented. */
   @Test
   void revertToEntwurf_afterABuchung_pointsToTheAbsage() {
     UUID klasse = klasseWithLehrkraft("5a");
@@ -366,10 +368,10 @@ class SprechtagUseCaseTest extends AbstractServiceTest {
         .isInstanceOf(SprechtagHasBuchungenException.class);
 
     assertThat(loadSprechtag(id).status()).isEqualTo(SprechtagStatus.VEROEFFENTLICHT);
-    assertThat(allTermine()).as("nichts verworfen").hasSize(4);
+    assertThat(allTermine()).as("nothing discarded").hasSize(4);
   }
 
-  /** Auch eine stornierte Buchung zählt: Benachrichtigt wurde trotzdem. */
+  /** A stornierte Buchung counts, too: a Benachrichtigung went out nevertheless. */
   @Test
   void revertToEntwurf_afterAStorno_staysPrevented() {
     UUID klasse = klasseWithLehrkraft("5a");
@@ -401,7 +403,9 @@ class SprechtagUseCaseTest extends AbstractServiceTest {
     assertThat(viewSprechtagOverview.all()).isEmpty();
   }
 
-  /** Der Rückweg zum Entwurf hat die Termine schon verworfen — nichts hält das Löschen auf. */
+  /**
+   * The way back to the Entwurf has already discarded the Termine — nothing holds up the Löschen.
+   */
   @Test
   void loeschen_ofAnEntwurfRevertedTo_succeeds() {
     UUID klasse = klasseWithLehrkraft("5a");
@@ -418,7 +422,7 @@ class SprechtagUseCaseTest extends AbstractServiceTest {
     assertThat(sprechtage.load(sprechtag.id())).isEmpty();
   }
 
-  /** Ein veröffentlichter Sprechtag wird abgesagt, nicht gelöscht — Termine und Status bleiben. */
+  /** A veröffentlichter Sprechtag is abgesagt, not gelöscht — Termine and status stay. */
   @Test
   void loeschen_ofAVeroeffentlichter_isRejected() {
     UUID klasse = klasseWithLehrkraft("5a");
@@ -433,10 +437,10 @@ class SprechtagUseCaseTest extends AbstractServiceTest {
         .isInstanceOf(SprechtagNotLoeschbarException.class);
 
     assertThat(loadSprechtag(id).status()).isEqualTo(SprechtagStatus.VEROEFFENTLICHT);
-    assertThat(allTermine()).as("nichts verworfen").hasSize(4);
+    assertThat(allTermine()).as("nothing discarded").hasSize(4);
   }
 
-  /** Doppelklick oder zweiter Tab: Was schon weg ist, ist kein Fehler. */
+  /** Double click or second tab: what is already gone is no error. */
   @Test
   void loeschen_ofAnUnknownSprechtag_isNoError() {
     UUID klasse = persistKlasse("5a");
@@ -450,7 +454,7 @@ class SprechtagUseCaseTest extends AbstractServiceTest {
     assertThat(sprechtage.load(SprechtagId.of(id))).isEmpty();
   }
 
-  // --- Duplizieren und Read-Modelle -----------------------------------------------------------
+  // --- Duplicating and read models ------------------------------------------------------------
 
   @Test
   void duplicate_createsAnEntwurfWithItsOwnToken() {
@@ -519,12 +523,12 @@ class SprechtagUseCaseTest extends AbstractServiceTest {
     assertThat(openZugangsLink.open("  ")).isEmpty();
   }
 
-  // --- Betroffene vor der Absage ----------------------------------------------------------------
+  // --- Affected Empfänger before the Absage ---------------------------------------------------
 
   /**
-   * Die Zahl im Bestätigungsdialog muss dieselbe Menge meinen wie der spätere Versand: aktive
-   * Buchungen, je Adresse und Kind einmal (ADR 0007). Zwei Termine desselben Kindes sind eine Mail
-   * und damit ein Betroffener; eine stornierte Buchung ist keiner.
+   * The number in the confirmation dialog has to mean the same set as the later dispatch: active
+   * Buchungen, once per address and Schüler (ADR 0007). Two Termine of the same Schüler are one
+   * mail and thereby one Empfänger affected; a stornierte Buchung is none.
    */
   @Test
   void affectedEmpfaenger_areCountedOncePerAddressAndSchueler_withoutStornierte() {
@@ -539,7 +543,7 @@ class SprechtagUseCaseTest extends AbstractServiceTest {
     assertThat(absagen.countAffectedEmpfaenger(sprechtag)).isEqualTo(1);
   }
 
-  /** Geschwister — oder Familien an der Stellvertreteradresse — bekommen je eine eigene Absage. */
+  /** Siblings — or Familien at the Stellvertreteradresse — get an Absage of their own each. */
   @Test
   void affectedEmpfaenger_atOneAddress_countPerSchueler() {
     UUID sprechtag = veroeffentlichterSprechtagWithFourSlots();
@@ -556,9 +560,9 @@ class SprechtagUseCaseTest extends AbstractServiceTest {
     assertThat(absagen.countAffectedEmpfaenger(veroeffentlichterSprechtagWithFourSlots())).isZero();
   }
 
-  // --- Hilfen ---------------------------------------------------------------------------------
+  // --- Helpers --------------------------------------------------------------------------------
 
-  /** Ein veröffentlichter Sprechtag mit einer Lehrkraft — vier Slots à 15 Minuten. */
+  /** A veröffentlichter Sprechtag with one Lehrkraft — four Slots of 15 minutes each. */
   private UUID veroeffentlichterSprechtagWithFourSlots() {
     UUID klasse = persistKlasse("5a");
     persistLehrauftrag(
@@ -595,7 +599,7 @@ class SprechtagUseCaseTest extends AbstractServiceTest {
             List.of(new BuchungsWunsch(lehrauftragId, termin.id().value(), null))));
   }
 
-  // --- Klassenauswahl -----------------------------------------------------------------------
+  // --- Selection of Klassen -------------------------------------------------------------------
 
   @Test
   void selectableKlassen_whenCreating_offersOnlyActiveKlassen() {
@@ -609,9 +613,9 @@ class SprechtagUseCaseTest extends AbstractServiceTest {
   }
 
   /**
-   * Der Fall, der einem Entwurf sonst still eine Klasse nähme: Das Formular kann nur
-   * zurückschreiben, was es anbietet. Wer nur den Titel ändert, darf die inzwischen stillgelegte
-   * Klasse nicht dabei verlieren.
+   * The case that would otherwise silently take a Klasse away from an Entwurf: the form can only
+   * write back what it offers. Whoever only changes the title must not lose the Klasse stillgelegt
+   * in the meantime by doing so.
    */
   @Test
   void selectableKlassen_whenEditing_keepsTheAlreadySelectedStillgelegteKlasse() {

@@ -31,12 +31,12 @@ import org.springframework.test.context.event.ApplicationEvents;
 import org.springframework.test.context.event.RecordApplicationEvents;
 
 /**
- * Die Anmeldefrist an den Use Cases (Issue #122) — nur, <em>dass</em> die Regel an der richtigen
- * Stelle greift. Die Regel selbst ({@code nimmtElternbuchungenAn}) steht ohne Spring in {@code
+ * The Anmeldefrist at the use cases (Issue #122) — only <em>that</em> the rule takes effect in the
+ * right place. The rule itself ({@code acceptsElternBuchungen}) stands without Spring in {@code
  * SprechtagTest}.
  *
- * <p>Ohne {@code Clock}: Die Daten stehen relativ zu {@link LocalDate#now()} — „Sprechtag morgen,
- * Frist 2 Tage" ist eine abgelaufene Frist, an jedem Tag, an dem der Test läuft.
+ * <p>Without a {@code Clock}: the dates are relative to {@link LocalDate#now()} — "Sprechtag
+ * tomorrow, Anmeldefrist 2 days" is an expired Anmeldefrist, on every day on which the test runs.
  */
 @ServiceTest
 @Import(SprechtagKontextTestConfig.class)
@@ -50,7 +50,9 @@ class AnmeldeschlussTest extends AbstractServiceTest {
 
   private record Fixture(Sprechtag sprechtag, UUID lehrauftrag) {}
 
-  /** Ein Sprechtag morgen, als Entwurf mit der gegebenen Frist gespeichert, aber noch ohne Termine. */
+  /**
+   * A Sprechtag tomorrow, saved as an Entwurf with the given Anmeldefrist, but without Termine yet.
+   */
   private Fixture entwurf(int anmeldefristDays) {
     UUID klasse = persistKlasse("5a");
     UUID lehrkraft = persistLehrkraft("Anna", "Berg", "BER");
@@ -79,7 +81,7 @@ class AnmeldeschlussTest extends AbstractServiceTest {
         List.of(new BuchungsWunsch(lehrauftrag, termin.id().value(), null)));
   }
 
-  // --- Elternlink: Buchen und Zugang -------------------------------------------------------
+  // --- Zugangs-Link: Buchen and access --------------------------------------------------------
 
   @Test
   void buchen_beforeAnmeldeschluss_succeeds() {
@@ -100,7 +102,7 @@ class AnmeldeschlussTest extends AbstractServiceTest {
     assertThat(events.stream(BuchungenConfirmed.class)).isEmpty();
   }
 
-  /** Die Seite war noch offen, als der Sprechtag abgesagt wurde. */
+  /** The page was still open when the Sprechtag was abgesagt. */
   @Test
   void buchen_atAnAbgesagterSprechtag_isRejected() {
     Fixture f = veroeffentlicht(1);
@@ -126,7 +128,7 @@ class AnmeldeschlussTest extends AbstractServiceTest {
     assertThat(zugangsstand(veroeffentlicht(1))).isEqualTo(Zugangsstand.BUCHBAR);
   }
 
-  /** Issue #177 — die Buchungsseite nennt den Anmeldeschluss, ab einem Tag als ganzen Tag. */
+  /** Issue #177 — the Buchung page names the Anmeldeschluss, from one day on as a whole day. */
   @Test
   void open_namesTheLastBuchungDay() {
     PublicSprechtag opened = open(veroeffentlicht(1));
@@ -135,7 +137,7 @@ class AnmeldeschlussTest extends AbstractServiceTest {
     assertThat(opened.anmeldungUntilStart()).isFalse();
   }
 
-  /** Issue #177 — bei Frist 0 schließt die Anmeldung mit dem Beginn, nicht um Mitternacht. */
+  /** Issue #177 — with Anmeldefrist 0 the Anmeldung closes at the start, not at midnight. */
   @Test
   void open_withAnmeldefristZero_namesTheSprechtagUntilItsStart() {
     PublicSprechtag opened = open(veroeffentlicht(0));
@@ -144,7 +146,7 @@ class AnmeldeschlussTest extends AbstractServiceTest {
     assertThat(opened.anmeldungUntilStart()).isTrue();
   }
 
-  /** Issue #123 — die Seite „Anmeldung beendet" nennt den Kontakt, den der Organizer gepflegt hat. */
+  /** Issue #123 — the page "Anmeldung beendet" names the contact the Organizer has maintained. */
   @Test
   void open_afterAnmeldeschluss_isBeendetWithTheMaintainedSchulkontakt() {
     Fixture f = veroeffentlicht(2);
@@ -156,7 +158,7 @@ class AnmeldeschlussTest extends AbstractServiceTest {
     assertThat(opened.schulkontakt()).isEqualTo(SCHULKONTAKT);
   }
 
-  /** Issue #131 — auch die Absage nennt den Weg zur Schule. */
+  /** Issue #131 — the Absage names the way to the school, too. */
   @Test
   void open_ofAnAbgesagter_isAbgesagtEvenAfterAnmeldeschlussWithTheMaintainedSchulkontakt() {
     Fixture f = veroeffentlicht(2);
@@ -181,7 +183,9 @@ class AnmeldeschlussTest extends AbstractServiceTest {
     assertThat(zugangsstand(entwurf(2))).isEqualTo(Zugangsstand.NICHT_VERFUEGBAR);
   }
 
-  /** Issue #131 — „vorbei" folgt dem Abschluss, nicht der Uhr; der Kontakt bleibt die Aussage. */
+  /**
+   * Issue #131 — "vorbei" follows the Abschluss, not the clock; the contact remains the statement.
+   */
   @Test
   void open_ofAnAbgeschlossener_isVorbeiWithTheMaintainedSchulkontakt() {
     Fixture f = veroeffentlicht(2);
@@ -194,9 +198,11 @@ class AnmeldeschlussTest extends AbstractServiceTest {
     assertThat(opened.schulkontakt()).isEqualTo(SCHULKONTAKT);
   }
 
-  // --- Organizer-Strecke -------------------------------------------------------------------
+  // --- Organizer route ------------------------------------------------------------------------
 
-  /** Die Frist schließt nur den Elternlink — Anrufe am Tag selbst nimmt der Organizer an. */
+  /**
+   * The Anmeldefrist only closes the Zugangs-Link — the Organizer accepts calls on the day itself.
+   */
   @Test
   void nachtragen_afterAnmeldeschluss_succeeds() {
     Fixture f = veroeffentlicht(2);
@@ -234,7 +240,7 @@ class AnmeldeschlussTest extends AbstractServiceTest {
         .isFalse();
   }
 
-  // --- Formular: hin und zurück ------------------------------------------------------------
+  // --- Form: there and back -------------------------------------------------------------------
 
   private SprechtagForm form(Integer anmeldefristDays) {
     SprechtagForm form = new SprechtagForm();
@@ -273,7 +279,7 @@ class AnmeldeschlussTest extends AbstractServiceTest {
 
     assertThat(loadSprechtag(id).anmeldefrist()).isEqualTo(Anmeldefrist.ofDays(0));
     assertThat(zugangsstand(f))
-        .as("die abgelaufene Frist ist wieder offen")
+        .as("the expired Anmeldefrist is open again")
         .isEqualTo(Zugangsstand.BUCHBAR);
   }
 

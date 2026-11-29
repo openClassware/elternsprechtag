@@ -14,13 +14,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Stellt zusammen, was das Bearbeiten-Formular zur Wahl stellen darf.
+ * Puts together what the edit form may offer for selection.
  *
- * <p>Er existiert auch deshalb als eigener Eingang, weil die Presenter ausschließlich
- * Use-Case-Ports rufen und der Weg in einen Fremdkontext über eine benannte Stelle führen soll.
- * Seine Regel hat er aber selbst: aktive Klassen <em>plus</em> die bereits gewählten. Sie steht
- * hier und nicht im View, weil eine falsche Antwort darauf einem Entwurf stillschweigend eine
- * Klasse nimmt.
+ * <p>It also exists as an entry of its own because the presenters exclusively call use case ports
+ * and the way into a foreign context should lead through one named place. But it does have its own
+ * rule: active Klassen <em>plus</em> those already selected. It stands here and not in the view
+ * because a wrong answer to it silently takes a Klasse away from an Entwurf.
  */
 @RequiredArgsConstructor
 @Service
@@ -36,14 +35,14 @@ class SelectKlassenService implements SelectKlassen {
       return selectable.stream().map(SelectKlassenService::toOption).toList();
     }
 
-    // Zwei Abfragen statt einer: Der Fremdkontext beantwortet „aktiv?" und „wie heißt sie?"
-    // getrennt, und über die Grenze joint nichts (ADR 0003). Eine Schule hat Dutzende Klassen.
+    // Two queries instead of one: the foreign context answers "active?" and "what is it called?"
+    // separately, and nothing joins across the boundary (ADR 0003). A school has dozens of Klassen.
     Set<UUID> active = new HashSet<>();
     for (KlasseData klasse : selectable) {
       active.add(klasse.id());
     }
     List<KlasseOption> options = new ArrayList<>();
-    // `alle()` kommt bereits nach Namen sortiert; die Auswahl daraus erhält die Reihenfolge.
+    // `all()` already comes sorted by name; the selection from it keeps the order.
     for (KlasseData klasse : klassen.all()) {
       if (active.contains(klasse.id()) || alreadySelected.contains(klasse.id())) {
         options.add(toOption(klasse));

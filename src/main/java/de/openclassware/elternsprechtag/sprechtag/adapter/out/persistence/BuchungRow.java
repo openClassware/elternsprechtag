@@ -13,16 +13,16 @@ import org.springframework.data.relational.core.mapping.Column;
 import org.springframework.data.relational.core.mapping.Table;
 
 /**
- * Persistenzmodell einer Buchung — Kind-Zeile des {@link TerminRow}-Aggregats. Spring-Data-
- * Annotationen liegen ausschließlich hier, niemals am Aggregat (ADR 0004).
+ * Persistence model of a Buchung — child row of the {@link TerminRow} aggregate. Spring Data
+ * annotations lie exclusively here, never at the aggregate (ADR 0004).
  *
- * <p>{@code termin_id} ist bewusst <b>kein</b> Feld: Die Spalte ist die Rückreferenz der
- * {@code @MappedCollection} am Root und wird von Spring Data gesetzt. Ein zweites Feld darauf wäre
- * eine zweite Wahrheit.
+ * <p>{@code termin_id} is deliberately <b>no</b> field: the column is the back reference of the
+ * {@code @MappedCollection} at the root and is set by Spring Data. A second field on it would be a
+ * second truth.
  *
- * <p>{@code lehrkraftId}, {@code lehrkraftName}, {@code lehrkraftKuerzel}, {@code klasseName} und
- * {@code fachName} sind der <em>eingefrorene</em> Stand zum Buchungszeitpunkt;
- * {@code lehrauftragId} bleibt nur Herkunftsspur (ADR 0003).
+ * <p>{@code lehrkraftId}, {@code lehrkraftName}, {@code lehrkraftKuerzel}, {@code klasseName} and
+ * {@code fachName} are the state <em>frozen</em> at the time of the Buchen; {@code lehrauftragId}
+ * only stays as a trace of origin (ADR 0003).
  */
 @Table("buchungen")
 @Getter
@@ -47,10 +47,10 @@ class BuchungRow {
   private String klasseName;
   private String fachName;
 
-  /** {@code null} heißt: noch keine Erinnerung versendet (Issue #107). */
+  /** {@code null} means: no Erinnerung sent yet (Issue #107). */
   @Column("erinnerung_versendet_am")
   private LocalDateTime erinnerungSentAt;
 
-  /** {@code null} heißt: Die Buchung trägt noch die Angaben der Familie (Issue #129). */
+  /** {@code null} means: the Buchung still carries the Angaben of the Familie (Issue #129). */
   private LocalDateTime anonymisiertAm;
 }

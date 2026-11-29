@@ -25,10 +25,10 @@ import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.Import;
 
 /**
- * Die Einzelaktion „Angaben entfernen" gegen eine echte Datenbank (Issue #129). Die Regelmatrix
- * selbst — wann eine Zusage unberührt bleibt, dass ein zweiter Aufruf nichts tut — steht ohne
- * Spring in {@code TerminTest}; hier geht es darum, dass der Use Case den Sprechtag-Status richtig
- * hineinreicht und das Ergebnis festgeschrieben wird.
+ * The single action "Angaben entfernen" against a real database (Issue #129). The matrix of rules
+ * itself — when a Zusage stays untouched, that a second call does nothing — stands without Spring
+ * in {@code TerminTest}; here it is about the use case passing the Sprechtag status in correctly
+ * and the result being committed.
  */
 @ServiceTest
 @Import(SprechtagKontextTestConfig.class)
@@ -92,7 +92,7 @@ class AngabenEntfernenTest extends AbstractServiceTest {
     Termin termin = allTermine().get(0);
     UUID buchung = buchen(f.lehrauftrag(), termin);
 
-    // Am Presenter vorbei: Die Auswertungs-Route ist per URL in jedem Status erreichbar.
+    // Past the presenter: the Auswertung route is reachable by URL in every status.
     assertThatThrownBy(() -> angabenEntfernen.angabenEntfernen(buchung))
         .isInstanceOf(BuchungStillActiveException.class);
 
@@ -130,8 +130,8 @@ class AngabenEntfernenTest extends AbstractServiceTest {
   }
 
   /**
-   * Variante 2 aus #129: Stornierte Buchungen bleiben für die Auswertung erreichbar — gesondert, damit
-   * Zähler und Terminplan weiter nur die geltenden Zusagen zeigen.
+   * Variant 2 from #129: stornierte Buchungen stay reachable for the Auswertung — separately, so
+   * that count and Termin plan still only show the Zusagen that hold.
    */
   @Test
   void auswertung_listsStornierteSeparatelyAndCarriesTheNote() {

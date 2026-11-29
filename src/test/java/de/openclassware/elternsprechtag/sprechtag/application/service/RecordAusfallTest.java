@@ -32,10 +32,10 @@ import org.springframework.test.context.event.ApplicationEvents;
 import org.springframework.test.context.event.RecordApplicationEvents;
 
 /**
- * Die Sammelaktion „Lehrkraft fällt aus" (Issue #156) gegen eine echte Datenbank: Das Angebot kommt
- * aus dem Lesewege-Query-Port, verbindlich geprüft und geändert wird an jedem {@code Termin}-
- * Aggregat. Die Kaskade selbst — Buchung mit-stornieren, beide Ereignisse melden — steht ohne
- * Spring in {@code TerminTest}.
+ * The bulk action "Lehrkraft fällt aus" (Issue #156) against a real database: the offer comes from
+ * the query port of the read side, the binding check and change happen at every {@code Termin}
+ * aggregate. The cascade itself — Storno of the Buchung along with it, raising both domain events —
+ * stands without Spring in {@code TerminTest}.
  */
 @ServiceTest
 @Import(SprechtagKontextTestConfig.class)
@@ -92,14 +92,14 @@ class RecordAusfallTest extends AbstractServiceTest {
     assertThat(rows.get(2).state()).isEqualTo(SlotState.BUCHBAR);
   }
 
-  /** Lässt die Anmeldung des Sprechtags enden — eine Woche vorher mit der längsten Frist. */
+  /** Makes the Anmeldung of the Sprechtag end — one week before with the longest Anmeldefrist. */
   private void closeAnmeldung(UUID sprechtagId) {
     Sprechtag loaded = loadSprechtag(sprechtagId);
     loaded.changeAnmeldefrist(Anmeldefrist.ofDays(Anmeldefrist.MAX_DAYS));
     sprechtage.save(loaded);
   }
 
-  // --- Nachbuchbar (Issue #109) -----------------------------------------------------------
+  // --- Nachbuchbar (Issue #109) ------------------------------------------------------------
 
   @Test
   void offer_beforeAnmeldeschluss_isNachbuchbar() {
@@ -143,7 +143,7 @@ class RecordAusfallTest extends AbstractServiceTest {
         .isEqualTo(new AusfallRecorded(List.of(BuchungId.of(buchung)), false));
   }
 
-  // --- Entfallen lassen -------------------------------------------------------------------
+  // --- Recording an Ausfall ----------------------------------------------------------------
 
   @Test
   void recordAusfall_withoutBuchung_setsAvailabilityAndCountsNoAddress() {
@@ -230,7 +230,8 @@ class RecordAusfallTest extends AbstractServiceTest {
   void recordAusfall_gebuchtBetweenSelectionAndConfirmation_becomesEntfallenWithBuchung() {
     Fixture f = veroeffentlichterSprechtag(SprechtagStatus.VEROEFFENTLICHT);
     Termin termin = allTermine().get(0);
-    // Simuliert: Dialog wurde mit freiem Slot geöffnet, danach hat jemand anders gebucht.
+    // Simulates: the dialog was opened with a buchbarer Slot, afterwards someone else called
+    // buchen.
     buchen(f.lehrauftrag(), termin);
 
     Result result = recordAusfall.recordAusfall(List.of(termin.id().value()));
@@ -239,8 +240,8 @@ class RecordAusfallTest extends AbstractServiceTest {
   }
 
   /**
-   * Issue #129: Die mit-stornierte Buchung bleibt unter „Stornierte anzeigen" erreichbar — als
-   * entfallen erkennbar, nicht als gewöhnliches Storno.
+   * Issue #129: the Buchung storniert along with it stays reachable under "Stornierte anzeigen" —
+   * recognizable as entfallen, not as an ordinary Storno.
    */
   @Test
   void auswertung_listsTheBuchungStorniertAlongAsEntfallen() {

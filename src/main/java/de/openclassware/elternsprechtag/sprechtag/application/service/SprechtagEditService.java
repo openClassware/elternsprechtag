@@ -18,17 +18,17 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Anlegen, Bearbeiten und Duplizieren eines Sprechtags — die Schreibseite des Bearbeiten-Formulars
- * —, dazu das Löschen, mit dem ein versehentlich angelegter Entwurf wieder verschwindet (#132).
+ * Creating, editing and duplicating a Sprechtag — the write side of the edit form —, plus the
+ * Löschen with which an Entwurf created by mistake disappears again (#132).
  *
- * <p>Hier steht <b>keine</b> Regel darüber, was sich noch ändern lässt: Der Service reicht das
- * Formular an das Aggregat weiter und lässt es entscheiden. Genau daran lag es, dass Zeitfenster,
- * Slot-Dauer und Klassenliste bisher auch nach dem Veröffentlichen überschrieben wurden — der alte
- * Service setzte sie ungeprüft.
+ * <p><b>No</b> rule about what can still be changed stands here: the service passes the form on to
+ * the aggregate and lets it decide. That was exactly why Zeitfenster, Slotdauer and the list of
+ * Klassen so far were overwritten even after the Veröffentlichen — the old service set them
+ * unchecked.
  *
- * <p>Der Status wird hier nie gewechselt. Das Speichern eines Formulars hat mit dem Lebenszyklus
- * nichts zu tun; dass es ihn früher mitgesetzt hat, war der Weg, auf dem sich ein abgesagter
- * Sprechtag wiederbeleben ließ (`ABDECKUNG.md` Z. 93).
+ * <p>The status is never changed here. Saving a form has nothing to do with the lifecycle; that it
+ * used to set it along was the way by which an abgesagter Sprechtag could be revived
+ * (`ABDECKUNG.md` Z. 93).
  */
 @RequiredArgsConstructor
 @Service
@@ -101,7 +101,7 @@ class SprechtagEditService
   public void loeschen(UUID id) {
     Optional<Sprechtag> loaded = sprechtage.load(SprechtagId.of(id));
     if (loaded.isEmpty()) {
-      // Ein zweiter Tab oder ein Doppelklick war schneller — der Entwurf ist weg, wie gewollt.
+      // A second tab or a double click was faster — the Entwurf is gone, as intended.
       return;
     }
     Sprechtag sprechtag = loaded.get();
@@ -109,17 +109,18 @@ class SprechtagEditService
     try {
       sprechtage.delete(sprechtag);
     } catch (OptimisticLockingFailureException conflict) {
-      // Zwischen Laden und Entfernen hat ein anderes Fenster den Sprechtag verändert — vielleicht
-      // veröffentlicht. Fachlich derselbe Fall wie der veraltete Menüeintrag, nur einen Takt später
-      // bemerkt; gelöscht wird nichts, was der Organizer so nicht vor Augen hatte.
+      // Between loading and deleting, another window changed the Sprechtag — perhaps set it
+      // veröffentlicht. To the domain the same case as the outdated menu entry, only noticed one
+      // beat later; nothing is gelöscht that the Organizer did not have before their eyes in that
+      // form.
       throw new SprechtagNotLoeschbarException(
-          "Sprechtag wurde soeben von anderer Stelle verändert: " + id);
+          "Sprechtag has just been changed from elsewhere: " + id);
     }
   }
 
   private Sprechtag load(UUID id) {
     return sprechtage
         .load(SprechtagId.of(id))
-        .orElseThrow(() -> new IllegalArgumentException("Sprechtag nicht gefunden: " + id));
+        .orElseThrow(() -> new IllegalArgumentException("Sprechtag not found: " + id));
   }
 }

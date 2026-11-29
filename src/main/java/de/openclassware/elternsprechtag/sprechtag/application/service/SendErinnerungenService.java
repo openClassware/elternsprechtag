@@ -17,21 +17,20 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Der tägliche Erinnerungs-Scheduler (Issue #107): findet die heute fälligen Buchungen, markiert
- * sie über {@link ErinnerungMarkingService} als erinnert und bündelt sie zu <em>einem</em>
- * {@link ErinnerungDue} für den Mailversand.
+ * The daily Erinnerung scheduler (Issue #107): finds the Buchungen due today, marks them as
+ * reminded through {@link ErinnerungMarkingService} and bundles them into <em>one</em> {@link
+ * ErinnerungDue} for sending mail.
  *
- * <p>Zweistufig wie jede Query-dann-Aggregat-Regel im Projekt: {@link SprechtagQueries} und
- * {@link BuchungQueries} liefern die Kandidaten (dürfen veraltet sein), verbindlich geprüft und
- * geändert wird an jedem einzelnen {@code Termin}-Aggregat. Das Markieren selbst liegt in einer
- * eigenen Transaktion je Buchung ({@link ErinnerungMarkingService}), damit ein einzelner echter
- * Fehlschlag nicht den ganzen Lauf zurückrollt — ein Lauf, der an einer Buchung scheitert, soll
- * nicht hunderte andere Familien um ihre Erinnerung bringen.
+ * <p>In two stages like every query-then-aggregate rule in the project: {@link SprechtagQueries}
+ * and {@link BuchungQueries} deliver the candidates (may be outdated), the binding check and change
+ * happen at every single {@code Termin} aggregate. The marking itself lies in a transaction of its
+ * own per Buchung ({@link ErinnerungMarkingService}), so that a single genuine failure does not
+ * roll back the whole run — a run that fails at one Buchung should not cost hundreds of other
+ * Familien their Erinnerung.
  *
- * <p>Diese Methode selbst bleibt {@code @Transactional}, nicht für die Buchungen — die laufen in
- * ihrer eigenen —, sondern damit {@link DomainEvents#publish} innerhalb einer aktiven
- * Transaktion geschieht: Nur dann feuert der {@code @TransactionalEventListener(AFTER_COMMIT)} des
- * Mailversands.
+ * <p>This method itself stays {@code @Transactional}, not for the Buchungen — those run in their
+ * own —, but so that {@link DomainEvents#publish} happens within an active transaction: only then
+ * does the {@code @TransactionalEventListener(AFTER_COMMIT)} of the mail dispatch fire.
  */
 @RequiredArgsConstructor
 @Service
@@ -60,7 +59,7 @@ class SendErinnerungenService implements SendErinnerungen {
           marking.mark(buchungId, now).ifPresent(reminded::add);
         } catch (RuntimeException e) {
           log.warn(
-              "Erinnerung an Buchung {} fehlgeschlagen: {}", buchungId.value(), e.getMessage());
+              "Erinnerung for Buchung {} failed: {}", buchungId.value(), e.getMessage());
         }
       }
     }

@@ -11,12 +11,12 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Component;
 
 /**
- * Die Leseseite der Termine: ein Statement statt rund 600 Aggregat-Ladevorgänge (ADR 0003).
+ * The read side of the Termine: one statement instead of roughly 600 aggregate loads (ADR 0003).
  *
- * <p>„Buchbar" wird hier abgeleitet — aus der Verfügbarkeit und der Existenz einer aktiven Buchung,
- * genau wie {@code Termin.isBuchbar()} es im Aggregat tut. Es gibt keine Spalte dafür, und es soll
- * auch keine geben: Zwei Wahrheiten für einen Fakt waren der Grund, {@code TerminStatusEnum}
- * abzuschaffen.
+ * <p>"Buchbar" is derived here — from the availability and the existence of an active Buchung,
+ * exactly as {@code Termin.isBuchbar()} does in the aggregate. There is no column for it, and there
+ * should not be one either: two truths for one fact were the reason to abolish {@code
+ * TerminStatusEnum}.
  */
 @RequiredArgsConstructor
 @Component
@@ -37,7 +37,9 @@ class TerminQueriesJdbcAdapter implements TerminQueries {
        order by t.startzeit
       """;
 
-  /** Ohne Buchung kein Schlüssel — sonst zählte jeder freie Slot als „[null,null,null]" mit. */
+  /**
+   * Without a Buchung no key — otherwise every buchbarer Slot would count in as "[null,null,null]".
+   */
   private static final String AUSFALL_SLOTS =
       """
       select t.id              as termin_id,
@@ -66,8 +68,8 @@ class TerminQueriesJdbcAdapter implements TerminQueries {
       """;
 
   /**
-   * Höchstens eine geltende Buchung je Termin — das hält das Aggregat, der Left Join verlässt sich
-   * darauf.
+   * At most one Buchung that holds per Termin — the aggregate ensures that, the left join relies on
+   * it.
    */
   private static final String TAGESPLAN =
       """

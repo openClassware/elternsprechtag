@@ -5,12 +5,12 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 /**
- * Die eine Quelle für {@link Pseudonymization}en des Betriebs — mit der Ersatz-E-Mail aus
+ * The one source of {@link Pseudonymization}s of the operation — with the replacement email from
  * {@code elternsprechtag.anonymisierung-email}.
  *
- * <p>Vier Use Cases lassen Angaben fallen: der nächtliche Lauf (#126), das Storno mit entfernten
- * Angaben, das Umbuchen für die alte Buchung und die Einzelaktion der Auswertung (#129). Läsen alle
- * die Property selbst, könnten die Pseudonyme auseinanderlaufen.
+ * <p>Four use cases drop Angaben: the nightly run (#126), the Storno with removed Angaben, the
+ * Umbuchen for the old Buchung and the single action of the Auswertung (#129). If all of them read
+ * the property themselves, the Pseudonyme could drift apart.
  */
 @Component
 class PseudonymProvider {
@@ -18,13 +18,13 @@ class PseudonymProvider {
   private final String replacementEmail;
 
   PseudonymProvider(@Value("${elternsprechtag.anonymisierung-email}") String replacementEmail) {
-    // Einmal zur Probe: Eine leer eingestellte Adresse soll den Start scheitern lassen, nicht erst
-    // den nächtlichen Lauf.
+    // Once as a test: an address configured empty should make the start fail, not only the nightly
+    // run.
     Pseudonymization.create(replacementEmail);
     this.replacementEmail = replacementEmail;
   }
 
-  /** Ein neuer Lauf mit eigenem Seed. Ein Objekt je Vorgang — es zählt seine Nummern selbst. */
+  /** A new run with its own seed. One object per operation — it counts its numbers itself. */
   Pseudonymization newRun() {
     return Pseudonymization.create(replacementEmail);
   }

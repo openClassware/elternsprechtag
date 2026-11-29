@@ -27,8 +27,8 @@ import org.springframework.stereotype.Service;
  * Formuliert die Erinnerungsmail vor dem Sprechtag und übergibt sie als fertige {@link Nachricht}
  * an den {@link BenachrichtigungSender}-Port — drittes Geschwister neben
  * {@link AbsageBenachrichtigungService} und {@link BuchungBestaetigungService}. Ausgelöst wird sie
- * über {@link MailBenachrichtigungen}, nach dem Ereignis, das {@code SendErinnerungenService} am Ende eines
- * Scheduler-Laufs veröffentlicht.
+ * über {@link MailBenachrichtigungen}, nach dem Ereignis, das {@code SendErinnerungenService} am
+ * Ende eines Scheduler-Laufs veröffentlicht.
  *
  * <p>Ein Lauf erinnert typischerweise mehrere Familien an mehreren Sprechtagen in einem Zug; die
  * Buchungen werden deshalb erst je {@link Empfaenger} gruppiert — ein Kind mit mehreren Terminen am

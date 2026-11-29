@@ -29,21 +29,21 @@ import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.Import;
 
 /**
- * Die Use Cases Buchen, Auswerten und Buchungsoptionen gegen eine echte Datenbank — Nachfolger des
- * alten {@code BuchungServiceTest}.
+ * The use cases Buchen, ViewAuswertung and ViewBuchungOptions against a real database — successor
+ * of the old {@code BuchungServiceTest}.
  *
- * <p>Was hier geprüft wird, braucht die Datenbank: Rollback, optimistisches Sperren, die
- * Zusammenführung zweier Ports zu einem Read-Modell. Die Kernregel <em>ein Slot, eine Buchung</em>
- * steht dagegen ohne Spring und ohne Datenbank in {@code TerminTest} — sie gehört ins Aggregat.
+ * <p>What is checked here needs the database: rollback, optimistic locking, putting two ports
+ * together into one read model. The core rule <em>one Slot, one Buchung</em>, by contrast, stands
+ * without Spring and without a database in {@code TerminTest} — it belongs into the aggregate.
  */
 @ServiceTest
 @Import(SprechtagKontextTestConfig.class)
 class BuchenAndViewAuswertungTest extends AbstractServiceTest {
 
-  // In der Zukunft: Der Elternlink bucht nur bis zum Anmeldeschluss (Issue #122).
+  // In the future: the Zugangs-Link accepts Buchungen only until the Anmeldeschluss (Issue #122).
   private static final LocalDate DATE = LocalDate.of(2099, 7, 20);
 
-  /** Ein veröffentlichter Sprechtag mit einer Lehrkraft (4 materialisierte Slots). */
+  /** A veröffentlichter Sprechtag with one Lehrkraft (4 Slots created). */
   private record Fixture(Sprechtag sprechtag, UUID klasse, UUID lehrauftrag, UUID lehrkraft) {}
 
   private Fixture veroeffentlichterSprechtag() {
@@ -232,7 +232,7 @@ class BuchenAndViewAuswertungTest extends AbstractServiceTest {
     List<Termin> buchbare = allTermine();
     Termin first = buchbare.get(0);
     Termin second = buchbare.get(1);
-    // Zweiter Slot wird zwischenzeitlich vergeben — von einer anderen Familie.
+    // The second Slot becomes vergeben in the meantime — to another Familie.
     buchen.buchen(
         new BuchungRequest(
             "Eltern Schmidt",
@@ -243,20 +243,20 @@ class BuchenAndViewAuswertungTest extends AbstractServiceTest {
     assertThatThrownBy(() -> buchen.buchen(request(f.lehrauftrag(), first, second)))
         .isInstanceOf(TerminVergebenException.class);
 
-    // Kronjuwel: der bereits verarbeitete erste Slot wurde zurückgerollt, keine Buchung übrig.
+    // Crown jewel: the first Slot, already processed, was rolled back, no Buchung left.
     assertThat(termine.load(first.id()).orElseThrow().isBuchbar())
-        .as("erster Slot muss nach Rollback wieder buchbar sein")
+        .as("first Slot must be buchbar again after the rollback")
         .isTrue();
     assertThat(allBuchungen()).hasSize(1);
   }
 
-  // Der Versionskonflikt am Root braucht echte Nebenläufigkeit und steht deshalb dort, wo er
-  // entsteht: in TerminePersistenceAdapterTest. Hier ist nur die Übersetzung in
-  // TerminBelegtException interessant, und die ist drei Zeilen im try/catch des Use Case.
+  // The version conflict at the root needs real concurrency and therefore stands where it occurs:
+  // in TerminePersistenceAdapterTest. Here only the translation into TerminVergebenException is of
+  // interest, and that is three lines in the try/catch of the use case.
 
-  // --- Zeitkonflikt innerhalb eines Vorgangs ---
-  // Die Regel selbst gehört in den Vorgang (ADR 0005), nicht ins Aggregat — deshalb steht sie
-  // nur hier und nicht zusätzlich in TerminTest.
+  // --- Zeitkonflikt within a Buchungsvorgang ---
+  // The rule itself belongs into the Buchungsvorgang (ADR 0005), not into the aggregate — that is
+  // why it stands only here and not additionally in TerminTest.
 
   @Test
   void buchen_twoWuenscheAtTheSameTimeOfDay_isRejected() {
@@ -323,9 +323,9 @@ class BuchenAndViewAuswertungTest extends AbstractServiceTest {
     assertThat(allBuchungen()).hasSize(2);
   }
 
-  // --- Auswertung (Terminplan je Lehrkraft) ---
+  // --- Auswertung (Termin plan per Lehrkraft) ---
 
-  /** Veröffentlichter Sprechtag, Klasse 5a mit zwei Lehrkräften (Adler < Berg alphabetisch). */
+  /** Veröffentlichter Sprechtag, Klasse 5a with two Lehrkräfte (Adler < Berg alphabetically). */
   private record AuswertungFixture(
       Sprechtag sprechtag,
       UUID klasse,
@@ -430,7 +430,7 @@ class BuchenAndViewAuswertungTest extends AbstractServiceTest {
   void viewAuswertung_staysStable_whenTheLehrauftragDisappears() {
     AuswertungFixture f = veroeffentlichterSprechtagWithTwoLehrkraefte();
     buchen(f.bergLehrauftrag(), termineOf(f.berg()).get(0), "Eltern Müller", "Lukas Müller", "n");
-    // Der kommende Import lässt Lehraufträge verschwinden; die Buchung hält ihren Stand selbst.
+    // The coming import makes Lehraufträge disappear; the Buchung keeps its state itself.
     jdbc.update("delete from lehrauftrag where id = ?", f.bergLehrauftrag());
 
     SprechtagAuswertung auswertung =
@@ -445,7 +445,7 @@ class BuchenAndViewAuswertungTest extends AbstractServiceTest {
   void viewAuswertung_notizAppearsOnlyAtItsLehrkraft() {
     AuswertungFixture f = veroeffentlichterSprechtagWithTwoLehrkraefte();
 
-    // Ein Submit an beide Lehrkräfte — jeder Wunsch trägt seine eigene Notiz.
+    // One submit to both Lehrkräfte — every Wunsch carries its own Notiz.
     buchen.buchen(
         new BuchungRequest(
             "Eltern Müller",
@@ -476,7 +476,7 @@ class BuchenAndViewAuswertungTest extends AbstractServiceTest {
   void viewAuswertung_buchungenPerLehrkraft_sortedByStartTime() {
     AuswertungFixture f = veroeffentlichterSprechtagWithTwoLehrkraefte();
     List<Termin> slots = termineOf(f.berg());
-    // Bewusst in verdrehter Reihenfolge buchen — die Auswertung muss chronologisch sortieren.
+    // Deliberately gebucht in twisted order — the Auswertung has to sort chronologically.
     buchen(f.bergLehrauftrag(), slots.get(2), "E3", "K3", "n"); // 14:30
     buchen(f.bergLehrauftrag(), slots.get(0), "E1", "K1", "n"); // 14:00
     buchen(f.bergLehrauftrag(), slots.get(1), "E2", "K2", "n"); // 14:15
@@ -541,7 +541,7 @@ class BuchenAndViewAuswertungTest extends AbstractServiceTest {
     Termin entfallen = termineOf(f.berg()).get(1);
     buchen(f.bergLehrauftrag(), gebucht, "Eltern Müller", "Lukas Müller", "n");
     recordAusfall.recordAusfall(List.of(entfallen.id().value()));
-    // Der kommende Import lässt Lehraufträge verschwinden; die Auswertung bleibt trotzdem stabil.
+    // The coming import makes Lehraufträge disappear; the Auswertung stays stable nevertheless.
     jdbc.update("delete from lehrauftrag where id = ?", f.bergLehrauftrag());
 
     SprechtagAuswertung auswertung =
@@ -574,7 +574,7 @@ class BuchenAndViewAuswertungTest extends AbstractServiceTest {
   @Test
   void buchen_terminAndLehrauftragOfDifferentLehrkraefte_throwsIllegalArgument() {
     Fixture f = veroeffentlichterSprechtag();
-    // Zweite Lehrkraft mit eigenem Lehrauftrag (aber ohne materialisierte Termine).
+    // Second Lehrkraft with a Lehrauftrag of its own (but without Termine created).
     UUID other = persistLehrkraft("Bob", "Klein", "KLE");
     UUID otherLehrauftrag = persistLehrauftrag(other, f.klasse(), persistFach("Mathe", "M"));
     Termin terminOfFirstLehrkraft = allTermine().get(0);

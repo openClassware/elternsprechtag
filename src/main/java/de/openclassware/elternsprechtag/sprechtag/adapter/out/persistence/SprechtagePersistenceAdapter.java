@@ -8,7 +8,7 @@ import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-/** Erfüllt den {@code Sprechtage}-Port über Spring Data JDBC. */
+/** Fulfills the {@code Sprechtage} port through Spring Data JDBC. */
 @RequiredArgsConstructor
 @Component
 class SprechtagePersistenceAdapter implements Sprechtage {
@@ -27,15 +27,16 @@ class SprechtagePersistenceAdapter implements Sprechtage {
 
   @Override
   public void save(Sprechtag sprechtag) {
-    // Wirft OptimisticLockingFailureException, wenn die Version am Root nicht mehr passt — zwei
-    // Organizer-Fenster, die denselben Sprechtag gleichzeitig geändert haben.
+    // Throws OptimisticLockingFailureException if the version at the root no longer matches — two
+    // Organizer windows that changed the same Sprechtag at the same time.
     rows.save(SprechtagMapper.toRow(sprechtag));
   }
 
   @Override
   public void delete(Sprechtag sprechtag) {
-    // delete(entity) statt deleteById: Nur so prüft Spring Data JDBC die Version mit und wirft
-    // OptimisticLockingFailureException, wenn der Sprechtag inzwischen veröffentlicht wurde.
+    // delete(entity) instead of deleteById: only then does Spring Data JDBC check the version as
+    // well and throw OptimisticLockingFailureException if the Sprechtag has been veröffentlicht in
+    // the meantime.
     rows.delete(SprechtagMapper.toRow(sprechtag));
   }
 }

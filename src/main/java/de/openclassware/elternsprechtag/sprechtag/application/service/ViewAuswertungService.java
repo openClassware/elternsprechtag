@@ -21,15 +21,15 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Baut den Terminplan je beteiligter Lehrkraft.
+ * Builds the Termin plan per participating Lehrkraft.
  *
- * <p>Das Read-Modell entsteht aus <b>drei</b> Ports und wird hier in Java zusammengefügt: die
- * beteiligten Lehrkräfte aus der Schulorganisation, die Buchungszeilen und die Anzahl entfallener
- * Termine aus den Query-Ports dieses Kontexts. Kein SQL-Statement joint über die Kontextgrenze —
- * ein Sprechtag hat rund 30 Lehrkräfte, die Kosten sind vernachlässigbar (ADR 0003).
+ * <p>The read model comes from <b>three</b> ports and is put together here in Java: the
+ * participating Lehrkräfte from the Schulorganisation, the Buchung rows and the number of
+ * entfallene Termine from the query ports of this context. No SQL statement joins across the
+ * context boundary — a Sprechtag has about 30 Lehrkräfte, the costs are negligible (ADR 0003).
  *
- * <p>Beteiligt ist eine Lehrkraft, die einen Lehrauftrag in einer teilnehmenden Klasse hat — deshalb
- * erscheint auch, wer keine Buchung hat.
+ * <p>Participating is a Lehrkraft who has a Lehrauftrag in a participating Klasse — that is why
+ * those without a Buchung appear as well.
  */
 @RequiredArgsConstructor
 @Service
@@ -55,9 +55,9 @@ class ViewAuswertungService implements ViewAuswertung {
       entfalleneByLehrkraft.put(row.lehrkraftId(), row.count());
     }
 
-    // Die Query liefert bereits chronologisch; die Gruppierung erhält die Reihenfolge, sodass jede
-    // Zeilenliste sortiert bleibt. Geltende und stornierte Buchungen landen in getrennten Listen —
-    // gezählt wird nur, was gilt (Issue #129).
+    // The query already returns chronologically; the grouping keeps the order, so that every list
+    // of rows stays sorted. Buchungen that hold and stornierte ones end up in separate lists — only
+    // what holds is counted (Issue #129).
     Map<UUID, List<BuchungRow>> rowsByLehrkraft = new LinkedHashMap<>();
     Map<UUID, List<BuchungRow>> stornierteByLehrkraft = new LinkedHashMap<>();
     Map<UUID, AuswertungRow> firstRowByLehrkraft = new LinkedHashMap<>();
@@ -80,8 +80,8 @@ class ViewAuswertungService implements ViewAuswertung {
     }
 
     List<LehrkraftPlan> plans = new ArrayList<>();
-    // Beteiligt ist, wer einen Lehrauftrag in einer teilnehmenden Klasse hat — deshalb erscheint
-    // auch, wer keine Buchung hat.
+    // Participating is who has a Lehrauftrag in a participating Klasse — that is why those without
+    // a Buchung appear as well.
     for (LehrauftragData lehrkraft :
         LehrkraftSelection.byLehrkraft(lehrauftraege, header.klasseIds())) {
       UUID lehrkraftId = lehrkraft.lehrkraft().value();
@@ -97,11 +97,11 @@ class ViewAuswertungService implements ViewAuswertung {
               stornierteByLehrkraft.getOrDefault(lehrkraftId, List.of())));
       firstRowByLehrkraft.remove(lehrkraftId);
     }
-    // Was jetzt noch übrig ist, gehört Lehrkräften ohne aktuellen Lehrauftrag — ein Import hat ihn
-    // entfernt, nachdem gebucht wurde. Ihre Buchungen bleiben trotzdem sichtbar: Der Terminplan
-    // eines Sprechtags soll nicht davon abhängen, was die Stammdaten heute sagen. Name und Kürzel
-    // stammen aus der Buchung selbst, und diese Pläne stehen am Ende — einen Nachnamen, nach dem
-    // sich einsortieren ließe, gibt der eingefrorene Anzeigename nicht her.
+    // What is left now belongs to Lehrkräfte without a current Lehrauftrag — an import removed it
+    // after the Termine had been gebucht. Their Buchungen stay visible nevertheless: the Termin
+    // plan of a Sprechtag should not depend on what the Stammdaten say today. Name and Kürzel come
+    // from the Buchung itself, and these plans stand at the end — the frozen display name does not
+    // yield a last name by which they could be sorted in.
     for (Map.Entry<UUID, AuswertungRow> remaining : firstRowByLehrkraft.entrySet()) {
       UUID lehrkraftId = remaining.getKey();
       AuswertungRow frozen = remaining.getValue();
@@ -123,7 +123,7 @@ class ViewAuswertungService implements ViewAuswertung {
             header.title(), header.date(), header.status(), anonymisiertAm, plans, notReached(id)));
   }
 
-  /** Die Query liefert bereits je Nachricht eine Zeile — hier wird nur übersetzt. */
+  /** The query already returns one row per message — here it is only translated. */
   private List<NotReached> notReached(SprechtagId id) {
     return buchungQueries.notReached(id).stream()
         .map(

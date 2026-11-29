@@ -11,7 +11,7 @@ import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-/** Erfüllt den {@code Termine}-Port über Spring Data JDBC. */
+/** Fulfills the {@code Termine} port through Spring Data JDBC. */
 @RequiredArgsConstructor
 @Component
 class TerminePersistenceAdapter implements Termine {
@@ -33,8 +33,8 @@ class TerminePersistenceAdapter implements Termine {
 
   @Override
   public void save(Termin termin) {
-    // Wirft OptimisticLockingFailureException, wenn die Version am Root nicht mehr passt — der
-    // Konfliktfall, den der Buchungs-Use-Case in TerminBelegtException übersetzt.
+    // Throws OptimisticLockingFailureException if the version at the root no longer matches — the
+    // conflict case that the Buchen use case translates into TerminVergebenException.
     rows.save(TerminMapper.toRow(termin));
   }
 

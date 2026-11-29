@@ -25,17 +25,17 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Baut die Tagespläne aller beteiligten Lehrkräfte und reicht sie an den Druck weiter.
+ * Builds the Tagespläne of all participating Lehrkräfte and passes them on to be printed.
  *
- * <p>Wie die Auswertung aus drei Quellen, in Java zusammengefügt — kein SQL joint über die
- * Kontextgrenze (ADR 0003): die Kopfdaten, die beteiligten Lehrkräfte aus der Schulorganisation
- * und die Slots samt geltender Buchung aus dem Query-Port dieses Kontexts.
+ * <p>Like the Auswertung from three sources, put together in Java — no SQL joins across the context
+ * boundary (ADR 0003): the header data, the participating Lehrkräfte from the Schulorganisation and
+ * the Slots together with the Buchung that holds from the query port of this context.
  *
- * <p>Beteiligt ist, wer einen Lehrauftrag in einer teilnehmenden Klasse hat — dieselbe Regel wie
- * in der Auswertung, deshalb bekommt auch eine Lehrkraft ohne Buchung ihr Blatt. Dazu kommt, wer
- * keinen Lehrauftrag mehr hat, aber eine geltende Buchung: Name und Kürzel stammen dann aus der
- * Buchung, das Blatt steht am Ende. Eine Lehrkraft ohne Lehrauftrag und ohne geltende Buchung hat
- * keinen Namen, den das Blatt tragen könnte, und fehlt.
+ * <p>Participating is who has a Lehrauftrag in a participating Klasse — the same rule as in the
+ * Auswertung, that is why a Lehrkraft without a Buchung gets its sheet, too. Added to that is who
+ * no longer has a Lehrauftrag but a Buchung that holds: name and Kürzel then come from the Buchung,
+ * the sheet stands at the end. A Lehrkraft without a Lehrauftrag and without a Buchung that holds
+ * has no name the sheet could carry, and is missing.
  */
 @RequiredArgsConstructor
 @Service
@@ -58,7 +58,7 @@ class PrintTagesplanService implements PrintTagesplan {
     LocalDate anonymisiertAm =
         sprechtag.anonymisiertAm() == null ? null : sprechtag.anonymisiertAm().toLocalDate();
 
-    // Die Query liefert chronologisch; die Gruppierung erhält die Reihenfolge je Lehrkraft.
+    // The query returns chronologically; the grouping keeps the order per Lehrkraft.
     Map<UUID, List<TagesplanRow>> slotsByLehrkraft = new LinkedHashMap<>();
     for (TagesplanRow slot : terminQueries.tagesplan(id)) {
       slotsByLehrkraft.computeIfAbsent(slot.lehrkraftId(), k -> new ArrayList<>()).add(slot);
@@ -93,8 +93,8 @@ class PrintTagesplanService implements PrintTagesplan {
   }
 
   /**
-   * Der Vermerk „Angaben entfernt am …" steht nur an der Zeile, solange der Sprechtag nicht ohnehin
-   * anonymisiert ist — dann erklärt der Kopf alles. Dieselbe Regel wie in der Auswertung.
+   * The note "Angaben entfernt am …" only stands in the row as long as the Sprechtag is not
+   * anonymisiert anyway — then the header explains everything. The same rule as in the Auswertung.
    */
   private static List<Row> rows(
       List<TagesplanRow> slots, LocalDate sprechtagAnonymisiertAm) {
@@ -115,7 +115,7 @@ class PrintTagesplanService implements PrintTagesplan {
         .toList();
   }
 
-  /** Minutengenau — Sekunden auf einem Papierblatt sagen niemandem etwas. */
+  /** To the minute — seconds on a sheet of paper mean nothing to anybody. */
   private static LocalDateTime now() {
     return LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES);
   }

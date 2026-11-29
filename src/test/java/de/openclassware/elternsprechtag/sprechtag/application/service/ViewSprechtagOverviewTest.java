@@ -22,10 +22,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
 
 /**
- * Die Vorwarnung vor der Anonymisierung in der Sprechtag-Liste (Issue #128) gegen eine echte
- * Datenbank, mit der Standardfrist von 30 Tagen. Die Sprechtage enden um 15:00 — der letzte Tag der
- * Frist ist damit derselbe Kalendertag 30 Tage später. Die Grenzfälle der Datumsrechnung stehen ohne
- * Spring in {@code SprechtagTest}.
+ * The early warning before the Anonymisierung in the Sprechtag list (Issue #128) against a real
+ * database, with the default Aufbewahrungsfrist of 30 days. The Sprechtage end at 15:00 — the last
+ * day of the Aufbewahrungsfrist is thereby the same calendar day 30 days later. The edge cases of
+ * the date calculation stand without Spring in {@code SprechtagTest}.
  */
 @ServiceTest
 @Import(SprechtagKontextTestConfig.class)
@@ -35,7 +35,7 @@ class ViewSprechtagOverviewTest extends AbstractServiceTest {
 
   private record Fixture(Sprechtag sprechtag, UUID lehrauftrag) {}
 
-  /** Ein veröffentlichter Sprechtag am gewünschten Datum mit materialisierten Slots. */
+  /** A veröffentlichter Sprechtag on the desired date with its Slots created. */
   private Fixture veroeffentlichterSprechtag(LocalDate date) {
     UUID klasse = persistKlasse("5a");
     UUID lehrkraft = persistLehrkraft("Anna", "Berg", "BER");
@@ -53,7 +53,10 @@ class ViewSprechtagOverviewTest extends AbstractServiceTest {
     return new Fixture(sprechtag, lehrauftrag);
   }
 
-  /** Über den Organizer-Nachtrag: Er bleibt offen bis zum Abschluss, auch nach dem Datum. */
+  /**
+   * Through the Nachtragen by the Organizer: it stays open until the Abschluss, also after the
+   * date.
+   */
   private void buchen(UUID lehrauftrag, Termin termin, String name) {
     nachtragen.nachtragen(
         new NachtragenRequest(
@@ -63,7 +66,7 @@ class ViewSprechtagOverviewTest extends AbstractServiceTest {
             List.of(new NachtragenWunsch(lehrauftrag, termin.id().value(), "Anliegen " + name))));
   }
 
-  /** Die Zeile eines Sprechtags in der Liste des Organizers. */
+  /** The row of a Sprechtag in the list of the Organizer. */
   private SprechtagRow rowOf(UUID id) {
     return viewSprechtagOverview.all().stream()
         .filter(row -> row.id().equals(id))
@@ -71,7 +74,10 @@ class ViewSprechtagOverviewTest extends AbstractServiceTest {
         .orElseThrow();
   }
 
-  /** Solange der Lauf den Sprechtag nicht erfasst hat, nennt die Liste den letzten Tag der Frist. */
+  /**
+   * As long as the run has not covered the Sprechtag, the list names the last day of the
+   * Aufbewahrungsfrist.
+   */
   @Test
   void abgeschlossenBeforeTheRun_namesTheLastDayOfTheFrist() {
     LocalDate date = LocalDate.now().minusDays(10);
@@ -85,7 +91,10 @@ class ViewSprechtagOverviewTest extends AbstractServiceTest {
         .isEqualTo(new Datenfrist(Datenfrist.Type.AVAILABLE_UNTIL, date.plusDays(30)));
   }
 
-  /** Die Frist gilt auch für den abgesagten Sprechtag — seine Buchungen fallen genauso. */
+  /**
+   * The Aufbewahrungsfrist also applies to the abgesagter Sprechtag — its Angaben are dropped just
+   * the same.
+   */
   @Test
   void abgesagtBeforeTheRun_namesTheLastDayOfTheFrist() {
     LocalDate date = LocalDate.now().minusDays(10);
@@ -100,8 +109,8 @@ class ViewSprechtagOverviewTest extends AbstractServiceTest {
   }
 
   /**
-   * Der Lauf fragt nicht nach Buchungen, also auch die Liste nicht: Ein Sprechtag, der abgesagt
-   * wurde, bevor jemand buchte, warnt wie jeder andere.
+   * The run does not ask about Buchungen, so neither does the list: a Sprechtag that was abgesagt
+   * before anybody made a Buchung warns like any other.
    */
   @Test
   void abgesagtWithoutBuchung_stillWarns() {
@@ -115,7 +124,7 @@ class ViewSprechtagOverviewTest extends AbstractServiceTest {
         .isEqualTo(new Datenfrist(Datenfrist.Type.AVAILABLE_UNTIL, date.plusDays(30)));
   }
 
-  /** Nach dem Lauf nennt dieselbe Stelle den Tag, an dem er den Sprechtag erledigt hat. */
+  /** After the run the same place names the day on which it finished the Sprechtag. */
   @Test
   void afterTheRun_namesTheDayOfTheAnonymisierung() {
     Fixture f = veroeffentlichterSprechtag(LocalDate.now().minusDays(31));
@@ -130,8 +139,8 @@ class ViewSprechtagOverviewTest extends AbstractServiceTest {
   }
 
   /**
-   * Ein Lauf, der vor dem Vermerk abbricht, hat die Termine schon anonymisiert — die Liste springt
-   * trotzdem erst mit dem Vermerk um und warnt bis dahin weiter.
+   * A run that aborts before the mark has already anonymisiert the Termine — the list nevertheless
+   * only switches with the mark and keeps warning until then.
    */
   @Test
   void afterAnAbortedRun_keepsWarning() {
@@ -140,7 +149,7 @@ class ViewSprechtagOverviewTest extends AbstractServiceTest {
     buchen(f.lehrauftrag(), allTermine().get(0), "mueller");
     abschliessen(f.sprechtag().id().value());
     anonymisieren.anonymisieren();
-    // Der Abbruch zwischen letztem Termin und Vermerk, nachgestellt wie in AnonymisierenTest.
+    // The abort between last Termin and mark, re-enacted as in AnonymisierenTest.
     jdbc.update("update sprechtage set anonymisiert_am = null");
 
     SprechtagRow row = rowOf(f.sprechtag().id().value());
@@ -149,7 +158,7 @@ class ViewSprechtagOverviewTest extends AbstractServiceTest {
         .isEqualTo(new Datenfrist(Datenfrist.Type.AVAILABLE_UNTIL, date.plusDays(30)));
   }
 
-  /** Entwürfe und Veröffentlichte erreicht der Lauf nicht — sie tragen keine Vorwarnung. */
+  /** Entwürfe and veröffentlichte ones are not reached by the run — they carry no early warning. */
   @Test
   void entwurfAndVeroeffentlicht_withoutWarning() {
     UUID klasse = persistKlasse("6b");

@@ -14,9 +14,8 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Übersetzt in beide Richtungen zwischen Sprechtag-Aggregat und Persistenzmodell. Die einzige
- * Stelle, an der beide Formen einander sehen — daran hängt, dass die Domäne nichts von Spring Data
- * weiß.
+ * Translates in both directions between Sprechtag aggregate and persistence model. The only place
+ * where both forms see each other — on it hangs that the domain knows nothing of Spring Data.
  */
 final class SprechtagMapper {
 

@@ -15,13 +15,13 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Test-Attrappe des {@link Benachrichtigungen}-Ports für die Use-Case-Tests: bündelt wie der echte
- * Versand je Adresse und Kind zu einer Nachricht (ADR 0007), verschickt aber nichts. Eine Adresse in
- * {@link #scheitertFuer} meldet {@link ZustellungResult#FEHLGESCHLAGEN}, jede andere
- * {@link ZustellungResult#ABGESCHICKT}.
+ * Test double of the {@link Benachrichtigungen} port for the use case tests: like the real dispatch
+ * it bundles per address and Schüler into one message (ADR 0007), but sends nothing. An address in
+ * {@link #failsFor} reports {@link ZustellungResult#FEHLGESCHLAGEN}, every other {@link
+ * ZustellungResult#ABGESCHICKT}.
  *
- * <p>Formulierung und Text prüfen die Versand-Tests unter {@code adapter.out.mail} gegen den echten
- * Adapter; hier geht es nur darum, was der Use Case aus dem Ergebnis macht.
+ * <p>Wording and text are checked by the dispatch tests under {@code adapter.out.mail} against the
+ * real adapter; here it is only about what the use case makes of the result.
  */
 public class FakeBenachrichtigungen implements Benachrichtigungen {
 

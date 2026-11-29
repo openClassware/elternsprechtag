@@ -27,14 +27,14 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.context.TestPropertySource;
 
 /**
- * Der tägliche Anonymisierungs-Lauf (Issue #126) gegen eine echte Datenbank, mit der Standardfrist
- * von 30 Tagen: Kandidaten kommen aus den Query-Ports, verbindlich geprüft und geändert wird an
- * jedem Aggregat. Die Grenzfälle der Frist stehen ohne Spring in {@code SprechtagTest}, die der
- * Ersatzwerte in {@code TerminTest}.
+ * The daily Anonymisierung run (Issue #126) against a real database, with the default
+ * Aufbewahrungsfrist of 30 days: candidates come from the query ports, the binding check and change
+ * happen at every aggregate. The edge cases of the Aufbewahrungsfrist stand without Spring in
+ * {@code SprechtagTest}, those of the replacement values in {@code TerminTest}.
  */
 @ServiceTest
 @Import(SprechtagKontextTestConfig.class)
-// Eine Adresse abseits des Defaults: So ist belegt, dass sie aus der Konfiguration kommt.
+// An address away from the default: that proves that it comes from the configuration.
 @TestPropertySource(properties = "elternsprechtag.anonymisierung-email=" + AnonymisierenTest.EMAIL)
 class AnonymisierenTest extends AbstractServiceTest {
 
@@ -44,7 +44,7 @@ class AnonymisierenTest extends AbstractServiceTest {
 
   private record Fixture(Sprechtag sprechtag, UUID lehrauftrag) {}
 
-  /** Ein veröffentlichter Sprechtag am gewünschten Datum mit materialisierten Slots. */
+  /** A veröffentlichter Sprechtag on the desired date with its Slots created. */
   private Fixture veroeffentlichterSprechtag(LocalDate date) {
     UUID klasse = persistKlasse("5a");
     UUID lehrkraft = persistLehrkraft("Anna", "Berg", "BER");
@@ -62,7 +62,10 @@ class AnonymisierenTest extends AbstractServiceTest {
     return new Fixture(sprechtag, lehrauftrag);
   }
 
-  /** Über den Organizer-Nachtrag: Er bleibt offen bis zum Abschluss, auch nach dem Datum. */
+  /**
+   * Through the Nachtragen by the Organizer: it stays open until the Abschluss, also after the
+   * date.
+   */
   private void buchen(UUID lehrauftrag, Termin termin, String name) {
     nachtragen.nachtragen(
         new NachtragenRequest(
@@ -98,13 +101,16 @@ class AnonymisierenTest extends AbstractServiceTest {
         .containsExactly(BuchungStatus.ZUGESAGT, BuchungStatus.STORNIERT);
     Sprechtag afterwards = loadSprechtag(f.sprechtag().id().value());
     assertThat(afterwards.anonymisiertAm()).isPresent();
-    // Issue #129: Der Lauf vermerkt auch an jeder Buchung — die Auswertung bietet dort kein
-    // „Angaben entfernen" mehr an.
+    // Issue #129: the run marks every Buchung as well — the Auswertung no longer offers "Angaben
+    // entfernen" there.
     assertThat(buchungen).allSatisfy(buchung -> assertThat(buchung.anonymisiertAm()).isPresent());
     assertThat(afterwards.status()).isEqualTo(SprechtagStatus.ABGESCHLOSSEN);
   }
 
-  /** Die Frist gilt auch für den abgesagten Sprechtag — seine Buchungen sind genauso personenbezogen. */
+  /**
+   * The Aufbewahrungsfrist also applies to the abgesagter Sprechtag — its Buchungen are just as
+   * personal.
+   */
   @Test
   void anonymisieren_abgesagterSprechtagToo() {
     Fixture f = veroeffentlichterSprechtag(LocalDate.now().minusDays(31));
@@ -121,8 +127,8 @@ class AnonymisierenTest extends AbstractServiceTest {
   }
 
   /**
-   * Ein Lauf, der nach den Terminen, aber vor dem Vermerk abbricht, lässt den Sprechtag fällig — der
-   * nächste wiederholt ihn und überschreibt die Pseudonyme nur ein weiteres Mal.
+   * A run that aborts after the Termine but before the mark leaves the Sprechtag due — the next one
+   * repeats it and merely overwrites the Pseudonyme once more.
    */
   @Test
   void anonymisieren_afterAbortBeforeRecording_nextRunRepeatsTheSprechtag() {
@@ -130,8 +136,8 @@ class AnonymisierenTest extends AbstractServiceTest {
     buchen(f.lehrauftrag(), allTermine().get(0), "mueller");
     abschliessen(f.sprechtag().id().value());
     anonymisieren.anonymisieren();
-    // Der Abbruch zwischen letztem Termin und Vermerk, nachgestellt: Termine anonymisiert, kein
-    // Vermerk. Der Stand ist anders nicht herzustellen, ohne einen Fehler einzuschleusen.
+    // The abort between last Termin and mark, re-enacted: Termine anonymisiert, no mark. The state
+    // cannot be produced any other way without injecting an error.
     jdbc.update("update sprechtage set anonymisiert_am = null");
 
     int count = anonymisieren.anonymisieren();
@@ -143,7 +149,10 @@ class AnonymisierenTest extends AbstractServiceTest {
     assertThat(loadSprechtag(f.sprechtag().id().value()).anonymisiertAm()).isPresent();
   }
 
-  /** Solange die Frist läuft, trägt die Auswertung keinen Vermerk — sie soll keinen Hinweis zeigen. */
+  /**
+   * As long as the Aufbewahrungsfrist runs, the Auswertung carries no mark — it should not show a
+   * notice.
+   */
   @Test
   void viewAuswertung_beforeExpiry_withoutAnonymisierungDate() {
     Fixture f = veroeffentlichterSprechtag(LocalDate.now().minusDays(29));
@@ -161,9 +170,9 @@ class AnonymisierenTest extends AbstractServiceTest {
   }
 
   /**
-   * Nach dem Lauf erklärt das Datum, was die Auswertung zeigt (Issue #127): Pseudonyme statt Namen,
-   * leere Notizen — Zähler und Zeilen je Lehrkraft bleiben, denn aus ihnen wird der nächste
-   * Sprechtag geplant.
+   * After the run the date explains what the Auswertung shows (Issue #127): Pseudonyme instead of
+   * names, empty Notizen — counts and rows per Lehrkraft stay, because from them the next Sprechtag
+   * is planned.
    */
   @Test
   void viewAuswertung_afterTheRun_carriesTheDateOfTheRunAndTheUnchangedUtilization() {

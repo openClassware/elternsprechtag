@@ -36,20 +36,21 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 
 /**
- * Der Beweis, den ADR 0004 ausdrücklich verlangt hat: trägt Spring Data JDBC ein Aggregat mit
- * Kind-Zeilen?
+ * The proof that ADR 0004 explicitly demanded: does Spring Data JDBC carry an aggregate with child
+ * rows?
  *
- * <p>Spring Data JDBC schreibt die Kind-Zeilen beim Speichern neu (Delete-and-Insert). Weil die
- * Domäne ihre Ids selbst vergibt, <em>sollten</em> die {@code Buchung}-Ids dabei stabil bleiben —
- * daran hängt, dass {@code BuchungenConfirmed} sie nach dem Commit in den {@code @Async}-Listener
- * trägt und die Bestätigungsmail sie noch findet. Das war anzunehmen und ist hier bewiesen.
+ * <p>When saving, Spring Data JDBC rewrites the child rows (delete and insert). Because the domain
+ * assigns its ids itself, the {@code Buchung} ids <em>should</em> stay stable in doing so — on that
+ * hangs that {@code BuchungenConfirmed} carries them into the {@code @Async} listener after the
+ * commit and the mail with the Buchungsbestätigung still finds them. That was to be assumed and is
+ * proven here.
  *
- * <p>Ebenso geprüft: das optimistische Sperren am Root, auf dem der Buchungsvorgang aufsetzt
- * (ADR 0005).
+ * <p>Checked as well: the optimistic locking at the root, on which the Buchungsvorgang builds (ADR
+ * 0005).
  */
 @DataJdbcTest
-// Gegen die konfigurierte Postgres testen statt gegen eine untergeschobene Datenbank — die
-// Aggregat-Zuordnung und das Locking sollen gegen dasselbe Schema laufen wie im Betrieb.
+// Test against the configured Postgres instead of a substituted database — the aggregate mapping
+// and the locking should run against the same schema as in operation.
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @ImportAutoConfiguration(FlywayAutoConfiguration.class)
 @ActiveProfiles("test")
@@ -67,8 +68,8 @@ class TerminePersistenceAdapterTest {
   private LehrauftragId lehrauftrag;
 
   /**
-   * Fremdschlüssel-Kulisse per SQL statt über die Fixtures der Use-Case-Naht: Dieser Test kennt
-   * bewusst nur den Persistenz-Adapter, nicht die halbe Anwendung.
+   * Foreign key backdrop by SQL instead of through the fixtures of the use case seam: this test
+   * deliberately knows only the persistence adapter, not half the application.
    */
   @BeforeEach
   void stammdaten() {
@@ -158,7 +159,7 @@ class TerminePersistenceAdapterTest {
         .contains(START.plusDays(2));
   }
 
-  /** Issue #126: Das Pseudonym landet in der Zeile, die Notiz-Spalte wird leer. */
+  /** Issue #126: the Pseudonym ends up in the row, the Notiz column becomes empty. */
   @Test
   void anonymisierteBuchung_survivesSavingAndLoading() {
     Termin termin = newTermin();
@@ -175,7 +176,7 @@ class TerminePersistenceAdapterTest {
     assertThat(anonymisiert.familie())
         .isEqualTo(new Familie("Eltern-ab12-001", "Schueler-ab12-001", EMAIL));
     assertThat(anonymisiert.notiz()).isEmpty();
-    // Issue #129: Der Vermerk an der Buchung übersteht den Weg durch die Datenbank.
+    // Issue #129: the mark at the Buchung survives the way through the database.
     assertThat(anonymisiert.anonymisiertAm()).contains(START.plusDays(31));
     assertThat(
             jdbc.queryForObject(
@@ -189,14 +190,14 @@ class TerminePersistenceAdapterTest {
     BuchungId firstId = termin.buchen(familie("mueller"), buchungsziel(), null, START);
     termine.save(termin);
 
-    // Dreimal erneut speichern — Spring Data JDBC schreibt die Kind-Zeilen dabei jedes Mal neu.
+    // Save three more times — Spring Data JDBC rewrites the child rows each time.
     for (int round = 0; round < 3; round++) {
       termine.save(termine.load(termin.id()).orElseThrow());
     }
 
     assertThat(buchungIdsInDatabase(termin)).containsExactly(firstId.value());
     assertThat(termine.load(termin.id()).orElseThrow().activeBuchung().orElseThrow().id())
-        .as("die Bestätigungsmail findet die Buchung nach dem Commit nur unter dieser Id")
+        .as("the Buchungsbestätigung mail finds the Buchung after the commit only under this id")
         .isEqualTo(firstId);
   }
 
@@ -209,7 +210,8 @@ class TerminePersistenceAdapterTest {
     Termin loaded = termine.loadByBuchung(buchung).orElseThrow();
 
     assertThat(loaded.id()).isEqualTo(termin.id());
-    // Ganz heißt: samt seiner Buchungen — ein Select nur auf `termin` brächte sie nicht mit.
+    // Whole means: together with its Buchungen — a select only on `termin` would not bring them
+    // along.
     assertThat(loaded.activeBuchung().orElseThrow().id()).isEqualTo(buchung);
   }
 
@@ -251,7 +253,7 @@ class TerminePersistenceAdapterTest {
 
     other.buchen(familie("schmidt"), buchungsziel(), null, START);
     assertThatThrownBy(() -> termine.save(other))
-        .as("genau dieser Konflikt wird im Use Case zu TerminBelegtException")
+        .as("exactly this conflict becomes TerminVergebenException in the use case")
         .isInstanceOf(OptimisticLockingFailureException.class);
   }
 

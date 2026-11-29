@@ -12,15 +12,15 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
- * Die Grenze zur Schulorganisation, von dieser Seite aus gesehen: Er erfüllt den
- * {@code Lehrauftraege}-Port dieses Kontexts, indem er den {@code port/in} des anderen ruft.
+ * The boundary to the Schulorganisation, seen from this side: it fulfills the {@code Lehrauftraege}
+ * port of this context by calling the {@code port/in} of the other.
  *
- * <p>Dass dieser Adapter in einem eigenen Paket neben {@code out/persistence} liegt, sagt genau das
- * aus, was zählt: Hier steht kein SQL. Der Zugriff geht durch einen fremden Use Case, der selbst
- * entscheidet, was er herausgibt — wechselt dessen Persistenz, merkt dieser Kontext nichts davon.
+ * <p>That this adapter lies in a package of its own next to {@code out/persistence} says exactly
+ * what matters: there is no SQL here. The access goes through a foreign use case that decides
+ * itself what it hands out — if its persistence changes, this context does not notice anything.
  *
- * <p>Übersetzt wird in beide Richtungen: nackte {@link UUID}s hinaus (der andere Kontext hat seine
- * eigenen typisierten Ids und soll unsere nicht kennen), typisierte Ids dieses Kontexts herein.
+ * <p>Translation happens in both directions: bare {@link UUID}s outward (the other context has its
+ * own typed ids and should not know ours), typed ids of this context inward.
  */
 @RequiredArgsConstructor
 @Component

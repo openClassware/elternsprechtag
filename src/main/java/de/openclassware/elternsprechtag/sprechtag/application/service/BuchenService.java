@@ -12,15 +12,16 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Schreibt einen Eltern-Submit fest — alles oder nichts. Die eigentliche Mechanik (Aggregate laden,
- * Zeitkonflikt prüfen, sofort speichern, Ereignisse bündeln) liegt in {@link
- * BuchungsvorgangService} und wird sich mit dem Organizer-Nachtrag geteilt; dieser Service trägt
- * nur die Vorbedingung des Eltern-Submits: Der Elternlink nimmt noch Buchungen an (Issue #122).
+ * Commits a submit by the Eltern — all or nothing. The actual mechanics (loading aggregates,
+ * checking the Zeitkonflikt, saving immediately, bundling domain events) lie in {@link
+ * BuchungsvorgangService} and are shared with the Nachtragen by the Organizer; this service only
+ * carries the precondition of the submit by the Eltern: the Zugangs-Link still accepts Buchungen
+ * (Issue #122).
  *
- * <p>Die Prüfung sitzt hier und nicht nur beim Öffnen der Seite, weil zwischen Öffnen und Abschicken
- * Zeit vergeht: Der Anmeldeschluss kann verstreichen — bei Frist 0 mit dem Beginn des Sprechtags
- * (Issue #118) —, der Organizer kann absagen. Sie läuft wie im {@code NachtragenService} <b>vor</b>
- * der Zeitkonflikt-Prüfung — die geschlossene Anmeldung ist der grundsätzlichere Fehler.
+ * <p>The check sits here and not only where the page is opened because time passes between opening
+ * and submitting: the Anmeldeschluss can pass — with Anmeldefrist 0 at the start of the Sprechtag
+ * (Issue #118) —, the Organizer can absagen. As in {@code NachtragenService} it runs <b>before</b>
+ * the Zeitkonflikt check — the closed Anmeldung is the more fundamental error.
  */
 @RequiredArgsConstructor
 @Service
@@ -34,8 +35,8 @@ class BuchenService implements Buchen {
     Familie familie =
         new Familie(request.elternName(), request.schuelerName(), request.elternEmail());
     List<BuchungsvorgangService.Wunsch> wuensche = wuensche(request.wuensche());
-    // Vor jedem Schreiben geprüft — die Ablehnung darf keine halbe Buchung, kein Ereignis und
-    // keine Mail hinterlassen.
+    // Checked before any write — the rejection must not leave behind half a Buchung, a domain event
+    // or a mail.
     checkElternBuchungOpen(wuensche);
     List<Termin> loaded = buchungsvorgang.loadAndCheckZeitkonflikt(wuensche);
     return buchungsvorgang.commit(familie, wuensche, loaded);
@@ -46,7 +47,7 @@ class BuchenService implements Buchen {
     for (Sprechtag sprechtag : buchungsvorgang.sprechtageOf(wuensche)) {
       if (!sprechtag.acceptsElternBuchungen(now)) {
         throw new ElternBuchungClosedException(
-            "Der Elternlink nimmt keine Buchung mehr an — Status "
+            "The Zugangs-Link no longer accepts a Buchung — status "
                 + sprechtag.status()
                 + ", Anmeldeschluss "
                 + sprechtag.anmeldeschluss());

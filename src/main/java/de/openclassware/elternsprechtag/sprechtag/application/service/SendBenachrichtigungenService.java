@@ -13,12 +13,12 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 /**
- * Versendet über {@link Benachrichtigungen} und hält den Ausgang je Buchung fest (Issue #110) — der
- * erste Weg, auf dem der Versand zurückschreibt.
+ * Sends through {@link Benachrichtigungen} and records the outcome per Buchung (Issue #110) — the
+ * first way on which sending writes back.
  *
- * <p>Bewusst <b>ohne</b> umschließende Transaktion: Der Versand soll keine Datenbankverbindung
- * halten, während er auf den Mailserver wartet (JavaMail wartet voreingestellt unbegrenzt). Das
- * Festhalten danach läuft in einer eigenen Transaktion ({@link ZustellungRecordingService}).
+ * <p>Deliberately <b>without</b> an enclosing transaction: sending should not hold a database
+ * connection while it waits for the mail server (by default JavaMail waits indefinitely). Recording
+ * afterwards runs in a transaction of its own ({@link ZustellungRecordingService}).
  */
 @RequiredArgsConstructor
 @Service

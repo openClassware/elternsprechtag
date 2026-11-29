@@ -27,14 +27,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Sammelaktion „Lehrkraft fällt aus" (Issue #156): lässt eine Liste von Terminen entfallen, mit
- * derselben Zweistufigkeit wie {@code SendErinnerungenService} — Lesewege liefern nur das Angebot, geprüft
- * und geändert wird an jedem einzelnen {@code Termin}-Aggregat, eine Transaktion je Termin
- * ({@link AusfallMarkingService}), damit ein einzelner Fehlschlag nicht die übrigen zurückrollt.
+ * Bulk action "Lehrkraft fällt aus" (Issue #156): marks a list of Termine as entfallen, in the same
+ * two stages as {@code SendErinnerungenService} — the read side only delivers the offer, checking
+ * and changing happen at every single {@code Termin} aggregate, one transaction per Termin ({@link
+ * AusfallMarkingService}), so that a single failure does not roll back the others.
  *
- * <p>Diese Methode bleibt {@code @Transactional}, nicht für die Termine — die laufen in ihrer
- * eigenen —, sondern damit {@link DomainEvents#publish} innerhalb einer aktiven Transaktion
- * geschieht: Nur dann feuert der {@code @TransactionalEventListener(AFTER_COMMIT)} des Versands.
+ * <p>This method stays {@code @Transactional}, not for the Termine — those run in their own —, but
+ * so that {@link DomainEvents#publish} happens within an active transaction: only then does the
+ * {@code @TransactionalEventListener(AFTER_COMMIT)} of the dispatch fire.
  */
 @RequiredArgsConstructor
 @Service
@@ -64,7 +64,8 @@ class RecordAusfallService implements RecordAusfall {
                         row.elternName(),
                         row.empfaengerKey()))
             .toList();
-    // Dieselbe Frage wie beim Entfallenlassen, nur als Vorschau: Sie darf bis zum Klick veralten.
+    // The same question as when marking as entfallen, only as a preview: it may become outdated
+    // until the click.
     boolean nachbuchbar =
         sprechtage
             .load(id)
@@ -89,27 +90,29 @@ class RecordAusfallService implements RecordAusfall {
     }
     List<TerminId> terminIds = rawTerminIds.stream().map(TerminId::of).toList();
 
-    // Dieselbe Vorbedingung wie beim Storno und aus demselben Grund geprüft: Die Auswertungs-Route
-    // ist per URL für jeden Sprechtag-Status erreichbar. Ermittelt über den ersten Termin — der
-    // Dialog bietet ausschließlich Termine desselben Sprechtags an.
+    // The same precondition as with the Storno and checked for the same reason: the Auswertung
+    // route is reachable by URL for every Sprechtag status. Determined through the first Termin —
+    // the dialog exclusively offers Termine of the same Sprechtag.
     Termin first =
         termine
             .load(terminIds.get(0))
             .orElseThrow(
                 () ->
                     new IllegalArgumentException(
-                        "Termin nicht gefunden: " + terminIds.get(0).value()));
+                        "Termin not found: " + terminIds.get(0).value()));
     Sprechtag sprechtag =
         sprechtage
             .load(first.sprechtag())
             .orElseThrow(
-                () -> new IllegalStateException("Termin ohne Sprechtag: " + first.id().value()));
+                () ->
+                    new IllegalStateException("Termin without a Sprechtag: " + first.id().value()));
     if (sprechtag.status() != SprechtagStatus.VEROEFFENTLICHT) {
       throw new SprechtagNotVeroeffentlichtException(
-          "Ausfall nur an einem veröffentlichten Sprechtag, nicht bei " + sprechtag.status());
+          "Ausfall only at a veröffentlichter Sprechtag, not at " + sprechtag.status());
     }
-    // Entschieden beim Schreiben, nicht beim Versand: Ob die Mail den Elternlink trägt, hängt am
-    // Stand im Moment des Ausfalls (Issue #109). Die Regel selbst kennt allein das Aggregat.
+    // Decided when writing, not when sending: whether the mail carries the Zugangs-Link depends on
+    // the state at the moment of the Ausfall (Issue #109). The rule itself is known to the
+    // aggregate alone.
     boolean nachbuchbar = sprechtag.acceptsElternBuchungen(LocalDateTime.now());
 
     int entfalleneTermine = 0;
@@ -123,7 +126,7 @@ class RecordAusfallService implements RecordAusfall {
         }
       } catch (RuntimeException e) {
         log.warn(
-            "Termin {} konnte nicht entfallen lassen werden: {}", terminId.value(), e.getMessage());
+            "Termin {} could not be marked as entfallen: {}", terminId.value(), e.getMessage());
       }
     }
 

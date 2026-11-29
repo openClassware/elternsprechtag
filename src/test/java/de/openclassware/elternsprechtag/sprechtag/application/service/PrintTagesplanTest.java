@@ -32,18 +32,18 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
 
 /**
- * Der Use Case Drucken gegen eine echte Datenbank und mit echtem PDF-Adapter (Issue #120): Er lädt
- * selbst und führt zusammen — Lehrkräfte aus der Schulorganisation, Slots und geltende Buchungen
- * aus dem Query-Port.
+ * The use case PrintTagesplan against a real database and with the real PDF adapter (Issue #120):
+ * it loads and puts together itself — Lehrkräfte from the Schulorganisation, Slots and Buchungen
+ * that hold from the query port.
  *
- * <p>Wie das Blatt aussieht, prüft {@code PdfTagesplandruckTest} ohne Spring; hier geht es darum,
- * welche Slots und welche Lehrkräfte darauf landen.
+ * <p>What the sheet looks like is checked by {@code PdfTagesplandruckTest} without Spring; here it
+ * is about which Slots and which Lehrkräfte end up on it.
  */
 @ServiceTest
 @Import(SprechtagKontextTestConfig.class)
 class PrintTagesplanTest extends AbstractServiceTest {
 
-  // In der Zukunft: Der Elternlink bucht nur bis zum Anmeldeschluss (Issue #122).
+  // In the future: the Zugangs-Link accepts Buchungen only until the Anmeldeschluss (Issue #122).
   private static final LocalDate DATE = LocalDate.of(2099, 7, 20);
   private static final DateTimeFormatter AS_OF = DateTimeFormatter.ofPattern("yyyy-MM-dd_HHmm");
 
@@ -51,7 +51,7 @@ class PrintTagesplanTest extends AbstractServiceTest {
 
   private record Fixture(Sprechtag sprechtag, UUID lehrauftrag, UUID berg) {}
 
-  /** Ein veröffentlichter Sprechtag 14–15 Uhr in 15-Minuten-Slots, zwei Lehrkräfte in 5a. */
+  /** A veröffentlichter Sprechtag from 14:00 to 15:00 in 15-minute Slots, two Lehrkräfte in 5a. */
   private Fixture veroeffentlicht() {
     UUID klasse = persistKlasse("5a");
     UUID berg = persistLehrkraft("Anna", "Berg", "BER");
@@ -94,14 +94,14 @@ class PrintTagesplanTest extends AbstractServiceTest {
 
     PrintedFile file = printTagesplan.printTagesplaene(f.sprechtag().id().value()).orElseThrow();
 
-    // Minutengenau: Der Stand ist die Minute vor oder die nach dem Aufruf.
+    // To the minute: the point in time is the minute before or the one after the call.
     String asOf =
         file.name().startsWith(before.format(AS_OF))
             ? before.format(AS_OF)
             : LocalDateTime.now().format(AS_OF);
     assertThat(file.name()).isEqualTo(asOf + "_Herbst_Tagesplaene.zip");
     Map<String, String> sheets = sheets(file.content());
-    // Nach Nachname sortiert, wie in der Auswertung — Adler ohne Buchung bekommt sein Blatt.
+    // Sorted by last name, as in the Auswertung — Adler without a Buchung gets its sheet.
     assertThat(sheets.keySet())
         .containsExactly(asOf + "_Herbst_ADL.pdf", asOf + "_Herbst_BER.pdf");
 
@@ -110,7 +110,7 @@ class PrintTagesplanTest extends AbstractServiceTest {
     assertThat(berg)
         .contains("Berg", asOfInHeader)
         .contains("14:00", "Kind Mueller", "Eltern Mueller")
-        // Der stornierte Slot ist wieder frei, der entfallene fehlt ganz.
+        // The stornierte Slot is buchbar again, the entfallene is missing entirely.
         .contains("14:15", "14:45")
         .doesNotContain("Kind Schmidt", "14:30")
         .doesNotContain("@example.com");
@@ -121,7 +121,7 @@ class PrintTagesplanTest extends AbstractServiceTest {
     assertThat(adler.split("frei", -1)).hasSize(5);
   }
 
-  /** Name je ZIP-Eintrag, dazu der Text des PDFs. */
+  /** Name per ZIP entry, plus the text of the PDF. */
   private static Map<String, String> sheets(byte[] zip) throws IOException {
     Map<String, String> sheets = new LinkedHashMap<>();
     try (ZipInputStream input = new ZipInputStream(new ByteArrayInputStream(zip))) {

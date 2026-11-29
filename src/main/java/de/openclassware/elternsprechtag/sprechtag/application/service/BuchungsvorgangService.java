@@ -31,29 +31,29 @@ import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 
 /**
- * Die geteilte Mechanik hinter jedem Weg, der einen Buchungsvorgang festschreibt — heute
- * {@code BuchenService} (Eltern-Submit) und {@code NachtragenService} (Organizer-Nachtrag), beide
- * mit ihren eigenen Vorbedingungen davor.
+ * The shared mechanics behind every way that commits a Buchungsvorgang — today {@code
+ * BuchenService} (submit by the Eltern) and {@code NachtragenService} (Nachtragen by the
+ * Organizer), both with their own preconditions in front.
  *
- * <p>Dies ist die <b>einzige</b> Stelle im Projekt, die mehrere Aggregate in einer Transaktion
- * ändert. N Terminwünsche heißen N Slots bei N verschiedenen Lehrkräften, also N {@link
- * Termin}-Aggregate; dass eine Familie nicht mit zwei Terminen und zwei Absagen dasteht, ist eine
- * Produktentscheidung. Der Bruch der Regel „eine Transaktion, ein Aggregat" ist in ADR 0005 benannt
- * und begründet — sie nennt ausdrücklich auch den Organizer-Nachtrag.
+ * <p>This is the <b>only</b> place in the project that changes several aggregates in one
+ * transaction. N Wünsche for Termine mean N Slots with N different Lehrkräfte, hence N {@link
+ * Termin} aggregates; that a Familie does not end up with two Termine and two rejections is a
+ * product decision. The breach of the rule "one transaction, one aggregate" is named and justified
+ * in ADR 0005 — it explicitly names the Nachtragen by the Organizer, too.
  *
- * <p>Der Mechanismus: Jedes Aggregat wird sofort gespeichert, damit ein Versionskonflikt hier im
- * {@code try} auftritt und nicht erst beim Commit. Die Prüfung selbst liegt im Aggregat ({@link
- * Termin#buchen}); ein Konflikt am optimistischen Lock ist fachlich derselbe Fall und wird zu
+ * <p>The mechanism: every aggregate is saved immediately so that a version conflict occurs here in
+ * the {@code try} and not only on commit. The check itself lies in the aggregate ({@link
+ * Termin#buchen}); a conflict at the optimistic lock is the same case to the domain and becomes a
  * {@link TerminVergebenException}.
  *
- * <p>Die Ereignisse werden den Aggregaten abgeholt und erst am Ende zu <em>einem</em> {@link
- * BuchungenConfirmed} gebündelt — eine Familie mit vier Terminen bekommt eine Mail. Rollt die
- * Transaktion zurück, wird nie gebündelt und nie veröffentlicht.
+ * <p>The domain events are pulled from the aggregates and only bundled at the end into <em>one</em>
+ * {@link BuchungenConfirmed} — a Familie with four Termine gets one mail. If the transaction rolls
+ * back, there is never any bundling or publishing.
  *
- * <p>Keine Basisklasse, keine Vererbung: Die Aufrufer rufen diesen Service genauso auf wie jeden
- * anderen Kollaborator. Bewusst nicht {@code @Transactional} — die Transaktionsgrenze gehört dem
- * Use Case, der auch die eigene Vorbedingung (z. B. Zeitkonflikt- oder Veröffentlichungsprüfung)
- * innerhalb derselben Transaktion durchsetzt.
+ * <p>No base class, no inheritance: the callers call this service just like any other collaborator.
+ * Deliberately not {@code @Transactional} — the transaction boundary belongs to the use case, which
+ * also enforces its own precondition (e.g. Zeitkonflikt check or check for veröffentlicht) within
+ * the same transaction.
  */
 @RequiredArgsConstructor
 @Service
@@ -64,13 +64,13 @@ class BuchungsvorgangService {
   private final Lehrauftraege lehrauftraege;
   private final DomainEvents domainEvents;
 
-  /** Ein einzelner gewünschter Termin, unabhängig davon, über welchen Port er hereinkam. */
+  /** A single Termin asked for, regardless of the port through which it came in. */
   record Wunsch(UUID lehrauftragId, UUID terminId, String notiz) {}
 
   /**
-   * Die Sprechtage der gewünschten Termine, je Wunsch einer — damit jeder Aufrufer seine eigene
-   * Vorbedingung am Aggregat fragen kann, bevor irgendetwas geschrieben wird. Mehrfaches Laden
-   * desselben Sprechtags ist hingenommen: Ein Vorgang trägt wenige Wünsche.
+   * The Sprechtage of the Termine asked for, one per Wunsch — so that every caller can ask the
+   * aggregate about its own precondition before anything is written. Loading the same Sprechtag
+   * several times is accepted: a Buchungsvorgang carries few Wünsche.
    */
   List<Sprechtag> sprechtageOf(List<Wunsch> wuensche) {
     List<Sprechtag> loaded = new ArrayList<>();
@@ -79,23 +79,24 @@ class BuchungsvorgangService {
           termine
               .load(TerminId.of(wunsch.terminId()))
               .orElseThrow(
-                  () -> new IllegalArgumentException("Termin nicht gefunden: " + wunsch.terminId()));
+                  () -> new IllegalArgumentException("Termin not found: " + wunsch.terminId()));
       loaded.add(
           sprechtage
               .load(termin.sprechtag())
               .orElseThrow(
                   () ->
-                      new IllegalStateException("Termin ohne Sprechtag: " + termin.id().value())));
+                      new IllegalStateException(
+                          "Termin without a Sprechtag: " + termin.id().value())));
     }
     return loaded;
   }
 
   /**
-   * Lädt jeden gewünschten Termin genau einmal und weist den Vorgang ab, sobald zwei Wünsche auf
-   * dieselbe Uhrzeit fallen — Aussagen über mehrere {@link Termin}e kann kein einzelnes Aggregat
-   * treffen, deshalb sitzt die Prüfung hier statt in {@link Termin#buchen}. Gilt nur innerhalb
-   * dieses einen Vorgangs; zwei Familien in getrennten Vorgängen dürfen dieselbe Uhrzeit bei
-   * verschiedenen Lehrkräften wählen.
+   * Loads every Termin asked for exactly once and rejects the Buchungsvorgang as soon as two
+   * Wünsche fall on the same time of day — statements about several {@link Termin}e cannot be made
+   * by any single aggregate, that is why the check sits here instead of in {@link Termin#buchen}.
+   * Applies only within this one Buchungsvorgang; two Familien in separate Buchungsvorgänge may
+   * choose the same time of day with different Lehrkräfte.
    */
   List<Termin> loadAndCheckZeitkonflikt(List<Wunsch> wuensche) {
     List<Termin> loaded = new ArrayList<>();
@@ -106,10 +107,10 @@ class BuchungsvorgangService {
           termine
               .load(terminId)
               .orElseThrow(
-                  () -> new IllegalArgumentException("Termin nicht gefunden: " + wunsch.terminId()));
+                  () -> new IllegalArgumentException("Termin not found: " + wunsch.terminId()));
       if (!timesOfDay.add(termin.timeRange().timeOfDay())) {
         throw new ZeitkonfliktException(
-            "Zwei Wünsche dieses Vorgangs fallen auf dieselbe Uhrzeit: "
+            "Two Wünsche of this Buchungsvorgang fall on the same time of day: "
                 + termin.timeRange().timeOfDay());
       }
       loaded.add(termin);
@@ -118,10 +119,10 @@ class BuchungsvorgangService {
   }
 
   /**
-   * Schreibt den Vorgang als N Buchungen fest — alles oder nichts — und veröffentlicht am Ende
-   * genau ein gebündeltes {@link BuchungenConfirmed}, sofern mindestens eine Buchung entstand.
-   * {@code geladen} muss aus {@link #ladeUndPruefeZeitkonflikt(List)} desselben Vorgangs stammen,
-   * in derselben Reihenfolge wie {@code wuensche}.
+   * Commits the Buchungsvorgang as N Buchungen — all or nothing — and at the end publishes exactly
+   * one bundled {@link BuchungenConfirmed}, provided at least one Buchung came into being. {@code
+   * loaded} must come from {@link #loadAndCheckZeitkonflikt(List)} of the same Buchungsvorgang, in
+   * the same order as {@code wuensche}.
    */
   int commit(Familie familie, List<Wunsch> wuensche, List<Termin> loaded) {
     LocalDateTime now = LocalDateTime.now();
@@ -132,27 +133,27 @@ class BuchungsvorgangService {
         Termin termin = loaded.get(i);
         termin.buchen(
             familie, buchungsziel(wunsch), Notiz.ofNullable(wunsch.notiz()).orElse(null), now);
-        // Sofort speichern, damit ein Versionskonflikt hier auftritt und nicht erst beim Commit,
-        // wo ihn kein catch mehr in TerminBelegtException übersetzen könnte.
+        // Save immediately so that a version conflict occurs here and not only on commit, where no
+        // catch could translate it into TerminVergebenException any more.
         termine.save(termin);
         gebucht.addAll(createdBuchungen(termin));
       }
     } catch (OptimisticLockingFailureException conflict) {
-      // Zwei Familien haben denselben Slot gleichzeitig gebucht — fachlich derselbe Fall.
-      throw new TerminVergebenException("Ein gewählter Termin wurde soeben vergeben.");
+      // Two Familien have gebucht the same Slot at the same time — the same case to the domain.
+      throw new TerminVergebenException("A selected Termin has just become vergeben.");
     }
     if (!gebucht.isEmpty()) {
-      // Eltern-Submit und Organizer-Nachtrag sind derselbe Anlass — beide listen den vollständigen
-      // Vorgang. Das Umbuchen baut sein Ereignis nicht über diesen Service, weil es Storno und
-      // Neubuchung in einem Zug mischt (siehe UmbuchenService).
+      // Submit by the Eltern and Nachtragen by the Organizer are the same reason — both list the
+      // complete Buchungsvorgang. The Umbuchen does not build its domain event through this service
+      // because it mixes Storno and new Buchung in one go (see UmbuchenService).
       domainEvents.publish(new BuchungenConfirmed(gebucht, Reason.BUCHUNG));
     }
     return gebucht.size();
   }
 
   /**
-   * Friert den Lehrauftrag zum Buchungsziel ein. Ab hier ist die Buchung von den Stammdaten
-   * unabhängig; die {@link LehrauftragId} bleibt nur als Herkunftsspur.
+   * Freezes the Lehrauftrag into the Buchungsziel. From here on the Buchung is independent of the
+   * Stammdaten; the {@link LehrauftragId} only stays as a trace of origin.
    */
   private Buchungsziel buchungsziel(Wunsch wunsch) {
     LehrauftragId lehrauftragId = LehrauftragId.of(wunsch.lehrauftragId());
@@ -162,7 +163,7 @@ class BuchungsvorgangService {
             .orElseThrow(
                 () ->
                     new IllegalArgumentException(
-                        "Lehrauftrag nicht gefunden: " + wunsch.lehrauftragId()));
+                        "Lehrauftrag not found: " + wunsch.lehrauftragId()));
     return new Buchungsziel(
         lehrauftrag.id(),
         lehrauftrag.lehrkraft(),
@@ -173,11 +174,12 @@ class BuchungsvorgangService {
   }
 
   /**
-   * Holt dem Aggregat ab, was es gemeldet hat, und behält die Buchungs-Ids. Abgeholt wird genau
-   * einmal — der Puffer ist danach leer, und nur deshalb bündelt der Vorgang jede Buchung einmal.
+   * Pulls from the aggregate what it raised and keeps the Buchung ids. Pulling happens exactly once
+   * — the buffer is empty afterwards, and only because of that does the Buchungsvorgang bundle
+   * every Buchung once.
    *
-   * <p>Paketsichtbar statt privat: {@code UmbuchenService} mischt Storno und Neubuchung in einem
-   * Zug und braucht dieselbe Abholung für sein eigenes, gebündeltes Ereignis.
+   * <p>Package-visible instead of private: {@code UmbuchenService} mixes Storno and new Buchung in
+   * one go and needs the same pulling for its own bundled domain event.
    */
   static List<BuchungId> createdBuchungen(Termin termin) {
     List<BuchungId> ids = new ArrayList<>();

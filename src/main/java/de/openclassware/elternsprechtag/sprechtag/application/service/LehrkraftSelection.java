@@ -10,22 +10,22 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Wie aus Lehraufträgen eine Lehrkraft-Liste wird — die eine Stelle für eine Regel, die zwei Use
- * Cases gleich brauchen: die Auswertung für den Terminplan, die Buchungsoptionen für die Auswahl.
+ * How Lehraufträge become a list of Lehrkräfte — the one place for a rule that two use cases need
+ * alike: the Auswertung for the Termin plan, the Buchung options for the selection.
  *
- * <p>Die Regel: je Lehrkraft ein Eintrag, und zwar der Lehrauftrag mit dem alphabetisch ersten Fach
- * (der Port liefert nach Fachname sortiert, das erste {@code putIfAbsent} gewinnt); anschließend
- * nach Nachname sortiert. Welcher Lehrauftrag den Eintrag stellt, ist für Kürzel und Name
- * gleichgültig — für die {@code lehrauftragId} als Buchungsziel dagegen nicht, und deshalb ist die
- * Auswahl festgelegt statt beliebig.
+ * <p>The rule: one entry per Lehrkraft, namely the Lehrauftrag with the alphabetically first Fach
+ * (the port returns sorted by name of the Fach, the first {@code putIfAbsent} wins); then sorted by
+ * last name. Which Lehrauftrag provides the entry is irrelevant for Kürzel and name — for the
+ * {@code lehrauftragId} as Buchungsziel, however, it is not, and that is why the selection is fixed
+ * instead of arbitrary.
  */
 final class LehrkraftSelection {
 
   private LehrkraftSelection() {}
 
   /**
-   * Die Lehrkräfte dieser Klassen, dedupliziert und nach Nachname sortiert. Mehrere Klassen ergeben
-   * eine Liste — eine Lehrkraft, die zwei teilnehmende Klassen unterrichtet, erscheint einmal.
+   * The Lehrkräfte of these Klassen, deduplicated and sorted by last name. Several Klassen yield
+   * one list — a Lehrkraft who teaches two participating Klassen appears once.
    */
   static List<LehrauftragData> byLehrkraft(Lehrauftraege lehrauftraege, List<UUID> klasseIds) {
     Map<UUID, LehrauftragData> lehrauftragByLehrkraft = new LinkedHashMap<>();

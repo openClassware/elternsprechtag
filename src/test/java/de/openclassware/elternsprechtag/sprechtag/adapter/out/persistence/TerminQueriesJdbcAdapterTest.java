@@ -32,9 +32,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 
 /**
- * Die Leseseite des Ausfall-Dialogs (Sammelaktion „Lehrkraft fällt aus", Issue #156): drei
- * Zustände je Slot, korrekt abgeleitet aus {@code verfuegbarkeit} und einer optional daran
- * hängenden aktiven Buchung — auch bei mehreren Buchungen in der Historie desselben Slots.
+ * The read side of the Ausfall dialog (bulk action "Lehrkraft fällt aus", Issue #156): three states
+ * per Slot, derived correctly from {@code verfuegbarkeit} and an active Buchung optionally hanging
+ * on it — also with several Buchungen in the history of the same Slot.
  */
 @DataJdbcTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
@@ -126,7 +126,7 @@ class TerminQueriesJdbcAdapterTest {
     assertThat(rows.get(0).empfaengerKey()).isNull();
   }
 
-  /** ADR 0007: Der Schlüssel unterscheidet Kinder an einer Adresse, nicht Termine eines Kindes. */
+  /** ADR 0007: the key distinguishes Schüler at one address, not Termine of one Schüler. */
   @Test
   void ausfallSlots_empfaengerKey_appliesPerAddressAndSchueler() {
     Termin lena1 = newTermin(START);
@@ -175,8 +175,8 @@ class TerminQueriesJdbcAdapterTest {
   }
 
   /**
-   * Issue #120: Der Tagesplan zeigt jeden angebotenen Slot mit seiner geltenden Buchung oder als
-   * frei. Ein Slot, dessen Buchung storniert ist, gilt als frei; ein entfallener fehlt ganz.
+   * Issue #120: the Tagesplan shows every offered Slot with the Buchung that holds or as buchbar. A
+   * Slot whose Buchung is storniert counts as buchbar; an entfallener is missing entirely.
    */
   @Test
   void tagesplan_showsVergebeneAndBuchbareSlots_withoutEntfalleneAndWithoutStornierte() {
@@ -210,7 +210,7 @@ class TerminQueriesJdbcAdapterTest {
         .containsExactly("Anna Berg", "BER", "5a", "Deutsch", "Eltern mueller", "Bitte pünktlich");
   }
 
-  /** Issue #126: Auch ein Slot, dessen einzige Buchung storniert ist, trägt Personenbezogenes. */
+  /** Issue #126: a Slot whose only Buchung is storniert carries personal data as well. */
   @Test
   void withBuchungen_includesStornierteAndOmitsBuchbare() {
     Termin buchbar = newTermin(START);

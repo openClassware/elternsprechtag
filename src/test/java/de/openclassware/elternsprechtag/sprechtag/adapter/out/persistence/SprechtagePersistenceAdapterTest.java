@@ -34,21 +34,21 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 
 /**
- * Dieselbe Frage wie in {@code TerminePersistenceAdapterTest}, für das zweite Aggregat: Trägt Spring
- * Data JDBC den Sprechtag samt seiner Kindzeilen?
+ * The same question as in {@code TerminePersistenceAdapterTest}, for the second aggregate: does
+ * Spring Data JDBC carry the Sprechtag together with its child rows?
  *
- * <p>Die Teilnehmerliste ist eine {@code Set}-Kindbeziehung <b>ohne eigene Id</b> — anders als die
- * Buchung am Termin. Beim Speichern schreibt Spring Data JDBC sie neu (Delete-and-Insert); dass
- * dabei genau die gewählten Klassen übrig bleiben und der Primärschlüssel aus V5 nicht dazwischenkommt,
- * ist hier bewiesen statt angenommen.
+ * <p>The list of participants is a {@code Set} child relation <b>without an id of its own</b> —
+ * unlike the Buchung at the Termin. When saving, Spring Data JDBC rewrites it (delete and insert);
+ * that exactly the selected Klassen are left in doing so and the primary key from V5 does not get
+ * in the way is proven here instead of assumed.
  *
- * <p>Ebenso geprüft: das optimistische Sperren am Root — und der Fall, an dem es kippen würde, wenn
- * die Version einer Bestandszeile auf 0 stünde. Spring Data JDBC hielte sie dann für neu und
- * schriebe ein INSERT statt eines UPDATE (siehe Migration V5).
+ * <p>Checked as well: the optimistic locking at the root — and the case in which it would tip over
+ * if the version of an existing row stood at 0. Spring Data JDBC would then take it for new and
+ * write an INSERT instead of an UPDATE (see migration V5).
  */
 @DataJdbcTest
-// Gegen die konfigurierte Postgres testen statt gegen eine untergeschobene Datenbank — Mapping,
-// Kindzeilen und Locking sollen gegen dasselbe Schema laufen wie im Betrieb.
+// Test against the configured Postgres instead of a substituted database — mapping, child rows and
+// locking should run against the same schema as in operation.
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @ImportAutoConfiguration(FlywayAutoConfiguration.class)
 @ActiveProfiles("test")
@@ -66,8 +66,8 @@ class SprechtagePersistenceAdapterTest {
   private KlasseId klasse7b;
 
   /**
-   * Fremdschlüssel-Kulisse per SQL statt über die Fixtures der Use-Case-Naht: Dieser Test kennt
-   * bewusst nur den Persistenz-Adapter, nicht die halbe Anwendung.
+   * Foreign key backdrop by SQL instead of through the fixtures of the use case seam: this test
+   * deliberately knows only the persistence adapter, not half the application.
    */
   @BeforeEach
   void stammdaten() {
@@ -119,7 +119,7 @@ class SprechtagePersistenceAdapterTest {
     assertThat(loaded.anonymisiertAm()).isEmpty();
   }
 
-  /** Issue #126: Der Vermerk der Anonymisierung übersteht Speichern und Laden. */
+  /** Issue #126: the mark of the Anonymisierung survives saving and loading. */
   @Test
   void anonymisiertAm_survivesSavingAndLoading() {
     Sprechtag sprechtag = entwurf(klasse5a);
@@ -134,9 +134,9 @@ class SprechtagePersistenceAdapterTest {
   }
 
   /**
-   * Eigener Test statt einer Assertion in {@link #speichertUndLaedtDasGanzeAggregat()}: Der
-   * Standardwert {@code KEINE} dort würde einen falschen Spaltennamen, eine falsche
-   * Enum-Konvertierung oder einen zu engen Check-Constraint nicht aufdecken.
+   * A test of its own instead of an assertion in {@link #savesAndLoadsTheWholeAggregate()}: the
+   * default value {@code KEINE} there would not uncover a wrong column name, a wrong enum
+   * conversion or a check constraint that is too narrow.
    */
   @Test
   void erinnerungLeadTimeIsSavedToo() {
@@ -149,7 +149,9 @@ class SprechtagePersistenceAdapterTest {
     assertThat(loaded.erinnerungLeadTime()).isEqualTo(ErinnerungLeadTime.ZWEI_TAGE);
   }
 
-  /** Eigener Test aus demselben Grund: Der Standardwert 1 deckte einen Mapping-Fehler nicht auf. */
+  /**
+   * A test of its own for the same reason: the default value 1 would not uncover a mapping error.
+   */
   @Test
   void anmeldefristIsSavedToo() {
     Sprechtag sprechtag = entwurf(klasse5a);
@@ -161,7 +163,7 @@ class SprechtagePersistenceAdapterTest {
     assertThat(loaded.anmeldefrist()).isEqualTo(Anmeldefrist.ofDays(28));
   }
 
-  /** Der Bereich 0–28 gilt auch am Aggregat vorbei — für ein Skript oder einen Datenbank-Client. */
+  /** The range 0–28 also applies past the aggregate — for a script or a database client. */
   @Test
   void databaseRejectsAnAnmeldefristOutsideTheRange() {
     Sprechtag sprechtag = entwurf(klasse5a);
@@ -198,7 +200,7 @@ class SprechtagePersistenceAdapterTest {
     assertThat(loaded.description()).isNull();
   }
 
-  /** Die Teilnehmerliste wird beim Speichern neu geschrieben — es bleibt genau die neue Auswahl. */
+  /** The list of participants is rewritten when saving — exactly the new selection remains. */
   @Test
   void changedListOfKlassenReplacesTheOldOne() {
     Sprechtag sprechtag = entwurf(klasse5a, klasse7b);
@@ -211,7 +213,7 @@ class SprechtagePersistenceAdapterTest {
 
     assertThat(sprechtage.load(sprechtag.id()).orElseThrow().klassen()).containsExactly(klasse7b);
     assertThat(jdbc.queryForObject("select count(*) from sprechtage_klassen", Long.class))
-        .as("keine Karteileichen in der Verknüpfungstabelle")
+        .as("no dead entries in the link table")
         .isEqualTo(1);
   }
 
@@ -223,7 +225,7 @@ class SprechtagePersistenceAdapterTest {
     Sprechtag loaded = sprechtage.loadByAccessToken(sprechtag.accessToken()).orElseThrow();
 
     assertThat(loaded.id()).isEqualTo(sprechtag.id());
-    assertThat(loaded.klassen()).as("auch über diesen Weg ein ganzes Aggregat").hasSize(1);
+    assertThat(loaded.klassen()).as("a whole aggregate by this way, too").hasSize(1);
   }
 
   @Test
@@ -237,8 +239,8 @@ class SprechtagePersistenceAdapterTest {
   }
 
   /**
-   * Der erste INSERT hebt die Version auf 1. Das ist die Zusicherung, auf der die Migration V5
-   * aufsetzt, wenn sie Bestandszeilen auf 1 statt auf 0 stellt.
+   * The first INSERT raises the version to 1. That is the assurance on which migration V5 builds
+   * when it sets existing rows to 1 instead of 0.
    */
   @Test
   void versionStartsAtOneAfterSaving() {
@@ -251,15 +253,14 @@ class SprechtagePersistenceAdapterTest {
   }
 
   /**
-   * Ein Aggregat ist nach dem Speichern verbraucht: Es trägt noch die alte Version, die Datenbank
-   * längst die neue. Ein zweites {@code speichere} derselben Instanz meldet deshalb einen Konflikt,
-   * auch wenn niemand dazwischengekommen ist.
+   * An aggregate is used up after saving: it still carries the old version, the database has long
+   * had the new one. A second {@code save} of the same instance therefore reports a conflict even
+   * if nobody got in between.
    *
-   * <p>Bei einem frisch angelegten Sprechtag steht die Version der Instanz weiter auf 0 — Spring
-   * Data JDBC hält sie darum für neu und setzt ein zweites INSERT auf dieselbe Id ab. Die Datenbank
-   * meldet den Konflikt hier also als Schlüsseldublette und nicht als Versionskonflikt; Letzteren
-   * zeigt {@link #zweiFensterAufDemselbenSprechtag_dasZweiteSchreibenScheitert()} am geladenen
-   * Aggregat.
+   * <p>With a freshly created Sprechtag the version of the instance still stands at 0 — Spring Data
+   * JDBC therefore takes it for new and issues a second INSERT on the same id. So here the database
+   * reports the conflict as a duplicate key and not as a version conflict; the latter is shown by
+   * {@link #twoWindowsOnTheSameSprechtag_theSecondWriteFails()} at the loaded aggregate.
    */
   @Test
   void savingTheSameInstanceTwiceReportsAConflict() {
@@ -267,7 +268,7 @@ class SprechtagePersistenceAdapterTest {
     sprechtage.save(sprechtag);
 
     assertThatThrownBy(() -> sprechtage.save(sprechtag))
-        .as("verbrauchtes Aggregat, Version 0 — INSERT auf eine Id, die schon steht")
+        .as("used-up aggregate, version 0 — INSERT on an id that already exists")
         .isInstanceOf(DuplicateKeyException.class);
   }
 
@@ -294,7 +295,7 @@ class SprechtagePersistenceAdapterTest {
         .isEqualTo(SprechtagStatus.VEROEFFENTLICHT);
   }
 
-  /** Issue #132: Entfernen nimmt die Teilnehmerliste mit — sie gehört zum Aggregat. */
+  /** Issue #132: deleting takes the list of participants along — it belongs to the aggregate. */
   @Test
   void deletesTheWholeAggregateIncludingKlassen() {
     Sprechtag sprechtag = entwurf(klasse5a, klasse7b);
@@ -308,8 +309,8 @@ class SprechtagePersistenceAdapterTest {
   }
 
   /**
-   * Entfernt wird gegen die geladene Version: Was ein anderes Fenster inzwischen veröffentlicht hat,
-   * bleibt stehen. Mit {@code deleteById} statt {@code delete(entity)} fiele dieser Test durch.
+   * Deleting happens against the loaded version: what another window has set veröffentlicht in the
+   * meantime stays. With {@code deleteById} instead of {@code delete(entity)} this test would fail.
    */
   @Test
   void twoWindowsOnTheSameSprechtag_deletingAfterVeroeffentlichenFails() {

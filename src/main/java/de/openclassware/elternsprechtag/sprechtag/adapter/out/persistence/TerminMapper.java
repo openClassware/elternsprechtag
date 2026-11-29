@@ -17,16 +17,16 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Übersetzt in beide Richtungen zwischen Aggregat und Persistenzmodell. Die einzige Stelle, an der
- * beide Formen einander sehen — daran hängt, dass die Domäne nichts von Spring Data weiß.
+ * Translates in both directions between aggregate and persistence model. The only place where both
+ * forms see each other — on it hangs that the domain knows nothing of Spring Data.
  */
 final class TerminMapper {
 
   private TerminMapper() {}
 
   static Termin toAggregate(TerminRow row) {
-    // Chronologisch, damit „die erste Buchung" im Aggregat dasselbe heißt wie auf der Leseseite;
-    // die Set-Spalte gibt keine Reihenfolge her.
+    // Chronological, so that "the first Buchung" means the same in the aggregate as on the read
+    // side; the set column does not yield any order.
     List<Buchung> buchungen =
         row.getBuchungen().stream()
             .sorted(Comparator.comparing(BuchungRow::getCreatedAt))

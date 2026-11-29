@@ -19,11 +19,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Baut die Lehrkraft-Auswahl der Eltern-Ansicht: je Lehrkraft der gewählten Klasse ihre Slots, der
- * für (Klasse, Lehrkraft) aufgelöste Lehrauftrag und die Fächer der Lehrkraft an diesem Sprechtag.
+ * Builds the selection of Lehrkräfte of the Eltern view: per Lehrkraft of the selected Klasse its
+ * Slots, the Lehrauftrag resolved for (Klasse, Lehrkraft) and the Fächer of the Lehrkraft at this
+ * Sprechtag.
  *
- * <p>Wie die Auswertung fügt dieser Use Case zwei Ports in Java zusammen — Stammdaten aus der
- * Schulorganisation, Slots aus dem Query-Port dieses Kontexts.
+ * <p>Like the Auswertung, this use case puts two ports together in Java — Stammdaten from the
+ * Schulorganisation, Slots from the query port of this context.
  */
 @RequiredArgsConstructor
 @Service
@@ -41,7 +42,7 @@ class ViewBuchungOptionsService implements ViewBuchungOptions {
         sprechtagQueries
             .header(id)
             .orElseThrow(
-                () -> new IllegalArgumentException("Sprechtag nicht gefunden: " + sprechtagId));
+                () -> new IllegalArgumentException("Sprechtag not found: " + sprechtagId));
 
     Map<UUID, List<SlotOption>> slotsByLehrkraft = new LinkedHashMap<>();
     for (SlotRow slot : terminQueries.slots(id)) {
@@ -50,8 +51,8 @@ class ViewBuchungOptionsService implements ViewBuchungOptions {
           .add(new SlotOption(slot.terminId(), slot.time(), slot.buchbar()));
     }
 
-    // Fächer je Lehrkraft über alle teilnehmenden Klassen des Sprechtags (Scope: dieser Sprechtag) —
-    // nur informativ, deshalb bewusst weiter gefasst als die gewählte Klasse.
+    // Fächer per Lehrkraft across all participating Klassen of the Sprechtag (scope: this
+    // Sprechtag) — purely informative, therefore deliberately wider than the selected Klasse.
     Map<UUID, TreeSet<String>> faecherByLehrkraft = new LinkedHashMap<>();
     for (UUID participating : header.klasseIds()) {
       for (LehrauftragData lehrauftrag : lehrauftraege.forKlasse(participating)) {
@@ -61,8 +62,8 @@ class ViewBuchungOptionsService implements ViewBuchungOptions {
       }
     }
 
-    // Zur Wahl stehen nur die Lehrkräfte der gewählten Klasse — dieselbe Regel wie in der
-    // Auswertung, nur auf eine Klasse angewandt.
+    // Only the Lehrkräfte of the selected Klasse are on offer — the same rule as in the Auswertung,
+    // merely applied to one Klasse.
     List<LehrkraftOption> options = new ArrayList<>();
     for (LehrauftragData lehrauftrag :
         LehrkraftSelection.byLehrkraft(lehrauftraege, List.of(klasseId))) {

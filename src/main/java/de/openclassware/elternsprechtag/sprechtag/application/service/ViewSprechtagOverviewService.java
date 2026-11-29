@@ -16,19 +16,19 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Baut die Sprechtag-Liste des Organizers.
+ * Builds the Sprechtag list of the Organizer.
  *
- * <p>Wie die Auswertung entsteht sie aus <b>zwei</b> Ports und wird hier in Java zusammengefügt: die
- * Sprechtage aus dem Query-Port dieses Kontexts, die Klassennamen aus der Schulorganisation. Kein
- * SQL-Statement joint über die Kontextgrenze (ADR 0003) — eine Schule hat Dutzende Klassen, die
- * Kosten sind vernachlässigbar.
+ * <p>Like the Auswertung it comes from <b>two</b> ports and is put together here in Java: the
+ * Sprechtage from the query port of this context, the names of the Klassen from the
+ * Schulorganisation. No SQL statement joins across the context boundary (ADR 0003) — a school has
+ * dozens of Klassen, the costs are negligible.
  *
- * <p>Eine Klasse, die es nicht mehr gibt, erscheint schlicht nicht im Namen-Register und fällt aus
- * der Liste: Der Sprechtag zeigt, was heute noch da ist.
+ * <p>A Klasse that no longer exists simply does not appear in the register of names and drops out
+ * of the list: the Sprechtag shows what is still there today.
  *
- * <p>Die {@link Datenfrist} rechnet mit derselben {@link Aufbewahrungsfrist} wie der
- * Anonymisierungs-Lauf und nach derselben Regel wie seine Kandidatensuche: kein Entwurf, und
- * Buchungen werden nicht gezählt. So behauptet die Liste nie etwas anderes, als der Lauf tut.
+ * <p>The {@link Datenfrist} calculates with the same {@link Aufbewahrungsfrist} as the
+ * Anonymisierung run and by the same rule as its search for candidates: no Entwurf, and Buchungen
+ * are not counted. That way the list never claims anything other than what the run does.
  */
 @RequiredArgsConstructor
 @Service
@@ -61,8 +61,8 @@ class ViewSprechtagOverviewService implements ViewSprechtagOverview {
               raw.location(),
               raw.status(),
               raw.accessToken(),
-              // Der Port liefert die Klassen bereits alphabetisch; die Auswahl daraus erhält die
-              // Reihenfolge.
+              // The port already returns the Klassen alphabetically; the selection from it keeps
+              // the order.
               names.entrySet().stream()
                   .filter(entry -> raw.klasseIds().contains(entry.getKey()))
                   .map(Map.Entry::getValue)
@@ -74,9 +74,9 @@ class ViewSprechtagOverviewService implements ViewSprechtagOverview {
   }
 
   /**
-   * Veröffentlichte haben noch keine laufende Frist — der Tagesjob schließt sie ab, bevor sie
-   * beginnt. Umgesprungen wird erst mit dem Vermerk des Laufs; ein abgebrochener Lauf hat keinen
-   * gesetzt und warnt deshalb weiter.
+   * Veröffentlichte do not have a running Aufbewahrungsfrist yet — the daily job sets them
+   * abgeschlossen before it begins. The switch only happens with the mark of the run; an aborted
+   * run has not set any and therefore keeps warning.
    */
   private Datenfrist datenfrist(SprechtagQueries.SprechtagRow raw) {
     return switch (raw.status()) {

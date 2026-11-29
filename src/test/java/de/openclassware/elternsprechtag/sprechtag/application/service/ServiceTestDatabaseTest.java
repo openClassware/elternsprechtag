@@ -13,21 +13,20 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
 
 /**
- * Hält fest, gegen welche Datenbank die Service-Naht läuft.
+ * Records against which database the service seam runs.
  *
- * <p>Ohne diesen Test ist der Unterschied unsichtbar: {@code @DataJdbcTest} schiebt standardmäßig
- * eine eingebettete Datenbank unter ({@code Replace.NON_TEST}), und die Suite bleibt dabei grün —
- * nur eben gegen eine andere Datenbank als die Produktion. Genau das soll nicht mehr passieren:
- * Datenbankspezifisches Verhalten muss in Tests sichtbar werden, und ab Flyway gibt es nur noch
- * eine Schema-Wahrheit.
+ * <p>Without this test the difference is invisible: by default {@code @DataJdbcTest} substitutes an
+ * embedded database ({@code Replace.NON_TEST}), and the suite stays green in doing so — only
+ * against a different database than production. Exactly that should no longer happen:
+ * database-specific behavior has to become visible in tests, and from Flyway on there is only one
+ * truth about the schema.
  *
- * <p>Schlägt dieser Test fehl, läuft die Service-Naht wieder gegen eine untergeschobene Datenbank
- * — dann fehlt {@code Replace.NONE} an {@link ServiceTest}.
+ * <p>If this test fails, the service seam runs against a substituted database again — then {@code
+ * Replace.NONE} is missing at {@link ServiceTest}.
  *
- * <p>Die {@code @Import}-Liste ist für die Aussage des Tests ohne Bedeutung und nur deshalb da,
- * damit der Spring-Kontext derselbe ist wie in den anderen Service-Tests. Ohne sie ergäbe sich ein
- * eigener Cache-Schlüssel und die Suite würde einen zweiten Kontext bloß für diese eine Zusicherung
- * hochfahren.
+ * <p>The {@code @Import} list is of no importance for the statement of the test and only there so
+ * that the Spring context is the same as in the other service tests. Without it a cache key of its
+ * own would result and the suite would start up a second context merely for this one assertion.
  */
 @ServiceTest
 @Import(SprechtagKontextTestConfig.class)

@@ -29,7 +29,7 @@ import org.springframework.scheduling.annotation.EnableAsync;
 
 /**
  * End-to-End der Ausfall-Naht (Issue #156): Die Sammelaktion „Lehrkraft fällt aus" löst nach Commit
- * den Versand aus. Angetrieben über {@code entfallenLassen.entfallenLassen(...)}, beobachtet am
+ * den Versand aus. Angetrieben über {@code recordAusfall.recordAusfall(...)}, beobachtet am
  * {@link BenachrichtigungSender}-Port — Event-Klasse, Listener-Verdrahtung und die interne
  * Gruppierung nach Familie bleiben dem Test bewusst unbekannt. Der {@code @Async}-Executor ist ein
  * {@link SyncTaskExecutor}, damit die {@code AFTER_COMMIT}-Verarbeitung ohne Timing beobachtbar ist.

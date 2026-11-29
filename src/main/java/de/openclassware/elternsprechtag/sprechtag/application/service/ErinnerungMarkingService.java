@@ -13,15 +13,15 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Markiert genau eine Buchung als erinnert — in ihrer <b>eigenen</b> Transaktion
- * ({@link Propagation#REQUIRES_NEW}), aufgerufen aus dem Scheduler-Lauf in {@code SendErinnerungenService}.
+ * Marks exactly one Buchung as reminded — in its <b>own</b> transaction ({@link
+ * Propagation#REQUIRES_NEW}), called from the scheduler run in {@code SendErinnerungenService}.
  *
- * <p>Der Grund für die eigene Transaktion: Ein Lauf erinnert unter Umständen hunderte Buchungen in
- * einer Schleife. Ohne diese Trennung teilten sie sich eine Datenbank-Transaktion, und ein
- * einzelner echter SQL-Fehler (Deadlock, abgebrochene Verbindung) markierte diese als
- * rollback-only — jede bereits markierte Buchung desselben Laufs ginge beim Commit verloren, still
- * und ohne Fehler außerhalb der Logdatei. Mit {@code REQUIRES_NEW} committet jede Buchung für sich;
- * ein Fehlschlag bei einer Familie lässt die übrigen unberührt.
+ * <p>The reason for the transaction of its own: a run may remind hundreds of Buchungen in one loop.
+ * Without this separation they would share one database transaction, and a single genuine SQL error
+ * (deadlock, broken connection) would mark it as rollback-only — every Buchung already marked in
+ * the same run would be lost on commit, silently and without an error outside the log file. With
+ * {@code REQUIRES_NEW} every Buchung commits on its own; a failure with one Familie leaves the
+ * others untouched.
  */
 @RequiredArgsConstructor
 @Service
@@ -36,10 +36,10 @@ class ErinnerungMarkingService {
             .loadByBuchung(buchungId)
             .orElseThrow(
                 () ->
-                    new IllegalStateException("Buchung ohne Termin: " + buchungId.value()));
+                    new IllegalStateException("Buchung without a Termin: " + buchungId.value()));
     if (!termin.remindBuchung(buchungId, now)) {
-      // Zwischen Lesen des Read-Modells und Laden des Aggregats storniert, oder ein anderer Lauf
-      // war schneller — kein Fehler.
+      // Storniert between reading the read model and loading the aggregate, or another run was
+      // faster — no error.
       return Optional.empty();
     }
     termine.save(termin);

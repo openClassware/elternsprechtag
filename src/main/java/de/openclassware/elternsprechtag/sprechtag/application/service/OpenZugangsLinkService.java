@@ -20,14 +20,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Schließt einen Sprechtag mit dem Zugangs-Token aus dem Elternlink auf.
+ * Opens up a Sprechtag with the Access-Token from the Zugangs-Link.
  *
- * <p>Gelesen wird hier ausnahmsweise über das Aggregat und nicht über einen Query-Port: Es geht um
- * genau einen Sprechtag, und die Frage „darf hier gebucht werden" ist keine Anzeigefrage — sie
- * gehört an dieselbe Stelle wie die Regel.
+ * <p>Exceptionally, reading here goes through the aggregate and not through a query port: it is
+ * about exactly one Sprechtag, and the question "may anything be gebucht here" is no display
+ * question — it belongs in the same place as the rule.
  *
- * <p>Ein leeres oder unbekanntes Token ergibt schlicht kein Ergebnis. Der Weg drumherum, wenn Eltern
- * ihren Link verloren haben, ist der Anruf in der Schule (`ABDECKUNG.md` Z. 98).
+ * <p>An empty or unknown token simply yields no result. The way around it if Eltern have lost their
+ * link is the call to the school (`ABDECKUNG.md` Z. 98).
  */
 @RequiredArgsConstructor
 @Service
@@ -47,8 +47,8 @@ class OpenZugangsLinkService implements OpenZugangsLink {
 
   private PublicSprechtag toPublicSprechtag(Sprechtag sprechtag) {
     Set<KlasseId> participating = Set.copyOf(sprechtag.klassen());
-    // Die Namen kommen aus der Schulorganisation, alphabetisch sortiert; ausgewählt wird daraus in
-    // Java statt per Join über die Kontextgrenze.
+    // The names come from the Schulorganisation, sorted alphabetically; the selection from them
+    // happens in Java instead of by a join across the context boundary.
     List<KlasseOption> selection =
         klassen.all().stream()
             .filter(klasse -> participating.contains(KlasseId.of(klasse.id())))

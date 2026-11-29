@@ -16,20 +16,21 @@ import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 
 /**
- * Der tägliche Anonymisierungs-Lauf (Issue #126). Zweistufig wie jeder Lauf im Projekt:
- * {@link SprechtagQueries} und {@link TerminQueries} liefern die Kandidaten (dürfen veraltet
- * sein), verbindlich entschieden wird am Aggregat.
+ * The daily Anonymisierung run (Issue #126). In two stages like every run in the project: {@link
+ * SprechtagQueries} and {@link TerminQueries} deliver the candidates (may be outdated), the binding
+ * decision is made at the aggregate.
  *
- * <p>Je Sprechtag werden <em>zuerst</em> seine Termine anonymisiert und gespeichert,
- * <em>danach</em> bekommt er den Vermerk {@code anonymisiertAm}. Scheitert ein Termin, bleibt der
- * Vermerk aus, und der nächste Lauf wiederholt den ganzen Sprechtag — bereits ersetzte Pseudonyme
- * werden dabei nur noch einmal überschrieben. Der Lauf ist damit idempotent, ohne dass eine
- * Transaktion mehr als ein Aggregat umfasst ({@link AnonymisierungStepService}).
+ * <p>Per Sprechtag, its Termine are anonymisiert and saved <em>first</em>, <em>afterwards</em> it
+ * gets the {@code anonymisiertAm} mark. If a Termin fails, the mark is left out and the next run
+ * repeats the whole Sprechtag — Pseudonyme that have already been put in are merely overwritten
+ * once more. The run is therefore idempotent without a transaction ever comprising more than one
+ * aggregate ({@link AnonymisierungStepService}).
  *
- * <p>Frist und Ersatz-E-Mail sind Betriebseinstellung ({@code elternsprechtag.aufbewahrungsfrist-tage}
- * über {@link AufbewahrungsfristConfig}, die auch die Sprechtag-Liste nutzt;
- * {@code elternsprechtag.anonymisierung-email} über {@link PseudonymProvider}). Die Frist zählt ab der
- * Endzeit des Sprechtags, nicht ab dem Abschluss (#124).
+ * <p>Aufbewahrungsfrist and replacement email are operational settings ({@code
+ * elternsprechtag.aufbewahrungsfrist-tage} through {@link AufbewahrungsfristConfig}, which the
+ * Sprechtag list uses as well; {@code elternsprechtag.anonymisierung-email} through {@link
+ * PseudonymProvider}). The Aufbewahrungsfrist counts from the end time of the Sprechtag, not from
+ * the Abschluss (#124).
  */
 @Service
 @Slf4j
@@ -50,16 +51,15 @@ class AnonymisierenService implements Anonymisieren {
     int anonymisiert = 0;
     LocalDate latestDate = aufbewahrungsfrist.latestDateExpiredBy(now.toLocalDate());
     for (SprechtagId id : sprechtagQueries.anonymisierungCandidates(latestDate)) {
-      // Ohne Vermerk bleibt der Sprechtag fällig — in beiden Fehlerfällen versucht der nächste Lauf
-      // ihn erneut.
+      // Without the mark the Sprechtag stays due — in both error cases the next run tries it again.
       try {
         if (sprechtagAnonymisieren(id, pseudonyme, now)) {
           anonymisiert++;
         }
       } catch (OptimisticLockingFailureException conflict) {
-        log.warn("Anonymisierung von Sprechtag {} übersprungen: gleichzeitig geändert", id.value());
+        log.warn("Anonymisierung of Sprechtag {} skipped: changed at the same time", id.value());
       } catch (RuntimeException e) {
-        log.error("Anonymisierung von Sprechtag {} fehlgeschlagen", id.value(), e);
+        log.error("Anonymisierung of Sprechtag {} failed", id.value(), e);
       }
     }
     return anonymisiert;

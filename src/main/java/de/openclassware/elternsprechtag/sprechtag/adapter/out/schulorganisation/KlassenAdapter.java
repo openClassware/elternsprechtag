@@ -8,8 +8,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
- * Der zweite Weg über die Kontextgrenze, neben {@link LehrauftraegeAdapter}: die Klassen der
- * Schulorganisation, gelesen über deren {@code port/in}.
+ * The second way across the context boundary, next to {@link LehrauftraegeAdapter}: the Klassen of
+ * the Schulorganisation, read through its {@code port/in}.
  */
 @RequiredArgsConstructor
 @Component
