@@ -139,7 +139,8 @@ de.openclassware.elternsprechtag
 ```
 
 **Sprachkonvention:** Fachsprache deutsch (`Termin.buche(...)`, `Sprechtag`, `Lehrauftrag`),
-Architekturvokabular englisch (`port/in`, `adapter`, `domain`, `application`).
+Architekturvokabular englisch (`port/in`, `adapter`, `domain`, `application`). — *Abgelöst durch
+[ADR 0008](0008-code-englisch-glossarbegriffe-deutsch.md).*
 
 ### Durchsetzung
 

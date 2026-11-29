@@ -53,10 +53,35 @@ Alles Fachliche gehört in einen der beiden Kontexte. Die Grenze zwischen ihnen 
 - **Sichtbarkeit**: Use-Case-Services, Outbound-Adapter, Mapper, Persistenzmodelle und Presenter
   sind **package-private** — nach außen gilt der Port. Öffentlich sind Ports, Domäne und
   View-Klassen (Vaadin-Route); deren Konstruktoren wieder package-private.
-- **Sprache**: Fachsprache deutsch (`Termin.buche(...)`, `Lehrauftrag`), Architekturvokabular
-  englisch (`port/in`, `adapter`, `domain`, `application`).
 - Diese Regeln stehen als **ArchUnit-Test** (`ArchitekturTest`) im Build. Wer sie ändert, ändert
   dort mit.
+
+## Sprache
+
+**Code ist englisch. Glossarbegriffe sind deutsche Eigennamen darin** (`activeBuchung()`,
+`BuchungNotFoundException`) — [ADR 0008](docs/adr/0008-code-englisch-glossarbegriffe-deutsch.md).
+
+- **Glossarbegriff** ist, was in einem `GLOSSARY.md` oder in `GLOSSARY-MAP.md` **definiert** ist:
+  Überschrift, fett, Code oder „Sprachgebrauch". Fließtext zählt nicht (`date`, nicht `datum`).
+- **Glossarverben** bleiben deutsch: buchen, stornieren, umbuchen, nachtragen, nachbuchen, absagen,
+  veröffentlichen, stilllegen, anonymisieren, löschen. Alle anderen Verben sind englisch.
+- Methoden im **Infinitiv** (`stornieren`), Ereignisse und Zustände im **Partizip**
+  (`BuchungStorniert`, `isStorniert`).
+- Zusammensetzungen **Wort für Wort**, ohne Fugen-s vor einem englischen Wort (`BuchungRequest`);
+  definierte Komposita bleiben ganz (`Buchungsziel`). Deutsche Plurale (`termine`, nie `Termins`),
+  Umlaute als `ae`/`oe`/`ue`.
+- Use-Case-Ports ohne Glossarverb englisch mit Objekt (`CreateSprechtag`), Glossarverben allein
+  (`Umbuchen`).
+- **Englisch** auch: CSS, i18n-Schlüssel, Skripte, GitHub Actions, Frontmatter-Schlüssel,
+  Kommentare, Testnamen, Exception- und Logtexte. **Deutsch** bleiben Prosa, Issues, PRs, Commits,
+  UI-Texte, Anwender-Doku und Testdaten.
+- **Nie umbenennen**: bestehende Dateien unter `src/main/resources/db/**`, gespeicherte Enum-Werte,
+  Properties und Umgebungsvariablen (samt Feldern von `ElternsprechtagProperties`), Routen, Slugs der
+  Doku-Site. Ein umbenanntes Feld eines Persistenzmodells bekommt `@Column` mit dem alten
+  Spaltennamen.
+- Wörter aus „Begriffe, die wir nicht benutzen" lehnt `ForbiddenWordsTest` in Typnamen ab. Seine
+  Ausnahmeliste wird nur kürzer.
+- Bestehender Code wird in Scheiben umgestellt (#266); neuer Code folgt der Regel sofort.
 
 ## Auth
 

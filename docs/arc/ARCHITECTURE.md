@@ -258,6 +258,8 @@ gehört, wird nicht auf Service-Ebene getestet**:
   importiert nur JDK, kein View kennt ein Aggregat, Adapter kennen einander nicht, die Anwendung
   kennt keinen Adapter, in die Schulorganisation führt nur ihr `port/in`, und Innenleben bleibt
   package-private. Regeln, die niemand prüfen kann, driften — F1–F9 sind der Beleg.
+- **Verbotene Glossarwörter** in Typnamen lehnt der `ForbiddenWordsTest` ab; heutige Verstöße stehen
+  dort in einer Ausnahmeliste, die nur kürzer wird.
 - Views bleiben dumm → kein Vaadin-E2E, keine View-Tests nötig. **Vaadin-freie UI-Modelle**
   (z. B. `BookingSession`) sind die Ausnahme: Sie tragen Entscheidungslogik und werden per plain
   JUnit getestet (`BookingSessionTest`) — ohne Spring-Kontext.
@@ -271,8 +273,11 @@ gehört, wird nicht auf Service-Ebene getestet**:
   ihre **Konstruktoren** sind package-private (nur das Framework konstruiert sie). Dasselbe eine
   Schicht tiefer: Use-Case-Services und Outbound-Adapter sind package-private, öffentlich ist ihr
   Port. Der `ArchitekturTest` prüft es.
-- **Sprache**: Fachsprache deutsch (`Termin.buche(...)`, `Sprechtag`, `Lehrauftrag`),
-  Architekturvokabular englisch (`port/in`, `adapter`, `domain`, `application`).
+- **Sprache**: Code ist englisch, Glossarbegriffe sind deutsche Eigennamen darin
+  (`activeBuchung()`). Was als Glossarbegriff zählt, wie Namen gebildet werden und was unverändert
+  bleibt, steht in [ADR 0008](../adr/0008-code-englisch-glossarbegriffe-deutsch.md), die Kurzfassung
+  in `/CLAUDE.md`. Bestehender Code wird in Scheiben umgestellt (#266); die Codenamen in dieser Datei
+  ziehen dabei mit.
 
 ## Lizenz
 
