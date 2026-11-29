@@ -160,7 +160,7 @@ Dieser Bereich gilt als solide und ist **bewusst** so gebaut:
   Narbe der JPA-Zeit — `open-in-view`, `@EntityGraph`, `LazyInitializationException` — ist mit
   ADR 0004 entfallen; wer sie in älteren Notizen findet, liest Geschichte.
 - **Optimistisches Locking** über `@Version` — am Persistenzmodell des jeweiligen Roots
-  (`TerminZeile`, `SprechtagZeile`), niemals am Aggregat. Am Termin trägt es die
+  (`TerminRow`, `SprechtagRow`), niemals am Aggregat. Am Termin trägt es die
   Buchungs-Kollision und sperrt ihn samt seiner Buchungen; am Sprechtag die harmlosere, aber ebenso
   reale Kollision zweier Organizer-Fenster.
 - **Atomare Buchung** (`BuchenService.buchen`): Ein Eltern-Submit mit N Wünschen ist
@@ -188,7 +188,7 @@ Dieser Bereich gilt als solide und ist **bewusst** so gebaut:
 
 > Dies ist das Kronjuwel der App. Die Kernregel steht ohne Spring und ohne Datenbank
 > im Test (`TerminTest`), die Atomarität weiterhin gegen eine echte Postgres
-> (`BuchenUndAuswertenTest`).
+> (`BuchenAndViewAuswertungTest`).
 
 ## Zwei Wege in die Datenbank
 
@@ -248,7 +248,7 @@ gehört, wird nicht auf Service-Ebene getestet**:
   `@DataJdbcTest` gegen eine echte Postgres): stabile Buchungs-Ids, optimistisches Sperren, und
   seit dem Wegfall von Hibernates `validate` auch die Frage, ob Migration und Persistenzmodell
   überhaupt zusammenpassen.
-- **Use Case** (`SprechtagUseCaseTest`, `BuchenUndAuswertenTest` und die Versand-Tests, alle über
+- **Use Case** (`SprechtagUseCaseTest`, `BuchenAndViewAuswertungTest` und die Versand-Tests, alle über
   die gemeinsame Naht `@ServiceTest`): Rollback, Materialisierung, Ereignisse, die Zusammenführung
   zweier Ports. Gegen dieselbe Postgres, mit derselben Migrationskette.
 - **Ausgangsadapter ohne Datenbank** (`PdfTagesplandruckTest`): plain JUnit, der Adapter wird
