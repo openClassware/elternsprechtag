@@ -203,7 +203,7 @@ class ArchitekturTest {
   /**
    * Die Ports sind die Außenfläche des Kontexts. Was sie erfüllt — Adapter, Mapper,
    * Persistenzmodelle — ist Innenleben und gehört hinter den Paketdeckel: Ein
-   * {@code SprechtagZeile} oder ein Mail-Sender, den man von außen importieren kann, ist eine
+   * {@code SprechtagRow} oder ein Mail-Sender, den man von außen importieren kann, ist eine
    * zweite Außenfläche, die niemand beschlossen hat.
    *
    * <p>Geprüft werden nur Top-Level-Klassen. Ein Record in einem Interface ist implizit

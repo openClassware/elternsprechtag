@@ -48,78 +48,79 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
- * Gemeinsame Fixtures und DB-Reinigung für die Service-Tests. Trägt bewusst keine Spring-Test-
- * Annotationen — die konkreten Testklassen bringen {@link ServiceTest} mit. Ohne umschließende
- * Test-Transaktion (dort konfiguriert) committen die Fixture-Saves sofort, sodass die eigenen
- * Transaktionsgrenzen der Services real beobachtbar sind.
+ * Common fixtures and database cleanup for the service tests. Deliberately carries no Spring test
+ * annotations — the concrete test classes bring {@link ServiceTest} along. Without an enclosing
+ * test transaction (configured there) the fixture saves commit immediately, so that the services'
+ * own transaction boundaries can be observed for real.
  *
- * <p>Die Reinigung in {@link #cleanDb()} ist deshalb nicht optional: Die Tests laufen gegen eine
- * echte Postgres, die zwischen zwei Läufen bestehen bleibt — anders als bei einer untergeschobenen
- * In-Memory-Datenbank räumt kein Kontextabbau hinter ihnen auf.
+ * <p>The cleanup in {@link #cleanDb()} is therefore not optional: the tests run against a real
+ * Postgres that persists between two runs — unlike with a substituted in-memory database, no
+ * teardown of a context cleans up behind them.
  *
- * <p>Weil hier tatsächlich Tabellen geleert werden, zeigt {@link ServiceTest} auf eine eigene
- * Test-Datenbank und nicht auf die der Anwendung. Wer das ändert, leert damit die
- * Entwicklungsdatenbank bei jedem Testlauf.
+ * <p>Because tables really are emptied here, {@link ServiceTest} points to a test database of its
+ * own and not to that of the application. Whoever changes that empties the development database
+ * with every test run.
  */
 public abstract class AbstractServiceTest {
 
   /**
-   * Schulkontakt der Fixtures. Nicht kosmetisch: Ohne ihn lässt sich kein Sprechtag anlegen — weder
-   * über das Aggregat noch am Check-Constraint der Datenbank vorbei.
+   * Schulkontakt of the fixtures. Not cosmetic: without it no Sprechtag can be created — neither
+   * through the aggregate nor past the check constraint of the database.
    */
   protected static final String SCHULKONTAKT = "Sekretariat, Tel. 0123 456789";
 
   /**
-   * Die Stammdaten der Fixtures entstehen über den Use-Case-Port der Schulorganisation — denselben
-   * Weg, den später der Import geht. Das ist kein Umweg, sondern der Grund, warum die Schreibseite
-   * dieses Kontexts nicht ungeprüft bleibt, solange es den Import noch nicht gibt.
+   * The Stammdaten of the fixtures come into being through the use case port of the
+   * Schulorganisation — the same way the import will go later. That is no detour but the reason why
+   * the write side of this context does not stay untested as long as the import does not exist yet.
    */
   @Autowired protected MaintainStammdaten maintainStammdaten;
 
-  /** Die Schreibwege auf die Aggregate — dieselben Ports, die die Use Cases benutzen. */
+  /** The write paths to the aggregates — the same ports the use cases use. */
   @Autowired protected Sprechtage sprechtage;
 
   @Autowired protected Termine termine;
 
-  @Autowired protected CreateSprechtag anlegen;
-  @Autowired protected EditSprechtag bearbeiten;
-  @Autowired protected DuplicateSprechtag duplizieren;
+  @Autowired protected CreateSprechtag createSprechtag;
+  @Autowired protected EditSprechtag editSprechtag;
+  @Autowired protected DuplicateSprechtag duplicateSprechtag;
   @Autowired protected Loeschen loeschen;
   @Autowired protected Veroeffentlichen veroeffentlichen;
   @Autowired protected Absagen absagen;
   @Autowired protected Abschliessen abschliessen;
-  @Autowired protected RevertToEntwurf zurueckAufEntwurf;
-  @Autowired protected SelectKlassen klassenauswahl;
-  @Autowired protected ViewSprechtagOverview sprechtagsuebersicht;
-  @Autowired protected OpenZugangsLink sprechtagszugang;
+  @Autowired protected RevertToEntwurf revertToEntwurf;
+  @Autowired protected SelectKlassen selectKlassen;
+  @Autowired protected ViewSprechtagOverview viewSprechtagOverview;
+  @Autowired protected OpenZugangsLink openZugangsLink;
 
   @Autowired protected Buchen buchen;
   @Autowired protected Nachtragen nachtragen;
   @Autowired protected Stornieren stornieren;
   @Autowired protected Umbuchen umbuchen;
-  @Autowired protected ViewAuswertung auswerten;
-  @Autowired protected ViewBuchungOptions buchungsoptionen;
-  @Autowired protected SendErinnerungen erinnern;
-  @Autowired protected RecordAusfall entfallenLassen;
+  @Autowired protected ViewAuswertung viewAuswertung;
+  @Autowired protected ViewBuchungOptions viewBuchungOptions;
+  @Autowired protected SendErinnerungen sendErinnerungen;
+  @Autowired protected RecordAusfall recordAusfall;
   @Autowired protected AngabenEntfernen angabenEntfernen;
 
-  /** Nur zum Aufräumen und um Aggregate der Reihe nach einzusammeln — nie für Zusicherungen. */
+  /**
+   * Only for cleaning up and for collecting aggregates one after the other — never for assertions.
+   */
   @Autowired protected JdbcTemplate jdbc;
 
-  // Auch NACH jedem Test, nicht nur davor: Die Datenbank überlebt den Testlauf. Räumten die
-  // Service-Tests nur vor sich selbst auf, bliebe die Fixture des jeweils letzten Tests einer
-  // Klasse liegen — für jede andere Testklasse der Suite und für jeden weiteren `mvn verify`.
-  // DemoSeedSmokeTest ist daran schon einmal gescheitert (eine liegengebliebene Klasse "5a"
-  // kollidierte mit dem Seed).
+  // AFTER every test as well, not only before it: the database outlives the test run. If the
+  // service tests only cleaned up before themselves, the fixture of the last test of each class
+  // would be left lying around — for every other test class of the suite and for every further `mvn
+  // verify`. DemoSeedSmokeTest has already failed because of that once (a leftover Klasse "5a"
+  // collided with the seed).
   @BeforeEach
   @AfterEach
   void cleanDb() {
-    // FK-sichere Reihenfolge. Kein Aggregat-Port hat ein `deleteAll` und keiner soll eins bekommen:
-    // Löschen ist im Betrieb kaum ein Vorgang — Stammdaten werden stillgelegt, Sprechtage abgesagt;
-    // nur ein Entwurf verschwindet, einzeln (#132).
-    // Die Tabellen werden hier als das geleert, was sie sind, und das bleibt auf den Testaufbau
-    // beschränkt.
-    // Zustellungen haben bewusst keinen Fremdschlüssel (V12) — sie fielen sonst nie mit weg.
+    // Order safe for foreign keys. No aggregate port has a `deleteAll` and none should get one: in
+    // operation, deleting is hardly ever an operation — Stammdaten are stillgelegt, Sprechtage
+    // abgesagt; only an Entwurf disappears, one at a time (#132). The tables are emptied here as
+    // what they are, and that stays limited to the test setup. Zustellungen deliberately have no
+    // foreign key (V12) — otherwise they would never go along.
     jdbc.update("delete from zustellungen");
     jdbc.update("delete from buchungen");
     jdbc.update("delete from termin");
@@ -131,51 +132,51 @@ public abstract class AbstractServiceTest {
     jdbc.update("delete from lehrer");
   }
 
-  /** Alle Termin-Aggregate der Datenbank, chronologisch. */
-  protected List<Termin> alleTermine() {
+  /** All Termin aggregates of the database, chronological. */
+  protected List<Termin> allTermine() {
     return jdbc.queryForList("select id from termin order by startzeit", UUID.class).stream()
         .map(id -> termine.load(TerminId.of(id)).orElseThrow())
         .toList();
   }
 
-  /** Die Termine genau dieser Lehrkraft, chronologisch. */
-  protected List<Termin> termineVon(UUID lehrkraftId) {
+  /** The Termine of exactly this Lehrkraft, chronological. */
+  protected List<Termin> termineOf(UUID lehrkraftId) {
     LehrkraftId lehrkraft = LehrkraftId.of(lehrkraftId);
-    return alleTermine().stream().filter(termin -> termin.lehrkraft().equals(lehrkraft)).toList();
+    return allTermine().stream().filter(termin -> termin.lehrkraft().equals(lehrkraft)).toList();
   }
 
   /**
-   * Storniert die erste aktive Buchung, auf die {@code treffer} zutrifft — über das Aggregat, nicht
-   * per UPDATE, damit die Tests denselben Weg gehen wie die Anwendung.
+   * Carries out the Storno of the first active Buchung to which {@code match} applies — through the
+   * aggregate, not by UPDATE, so that the tests go the same way as the application.
    */
-  protected void storniere(Predicate<Buchung> treffer) {
-    for (Termin termin : alleTermine()) {
+  protected void stornieren(Predicate<Buchung> match) {
+    for (Termin termin : allTermine()) {
       for (Buchung buchung : termin.buchungen()) {
-        if (buchung.isActive() && treffer.test(buchung)) {
+        if (buchung.isActive() && match.test(buchung)) {
           termin.stornieren(buchung.id());
           termine.save(termin);
           return;
         }
       }
     }
-    throw new IllegalStateException("Keine passende aktive Buchung gefunden");
+    throw new IllegalStateException("No matching active Buchung found");
   }
 
-  /** Alle Buchungen aller Termine, chronologisch nach Termin. */
-  protected List<Buchung> alleBuchungen() {
-    return alleTermine().stream().flatMap(termin -> termin.buchungen().stream()).toList();
+  /** All Buchungen of all Termine, chronological by Termin. */
+  protected List<Buchung> allBuchungen() {
+    return allTermine().stream().flatMap(termin -> termin.buchungen().stream()).toList();
   }
 
-  // Die Stammdaten-Fixtures geben Ids zurück, keine Aggregate: Die Aggregate der Schulorganisation
-  // gehören ihrem Kontext, und was dieser hier braucht, ist genau der Verweis, den auch die
-  // Anwendung über die Grenze reicht.
+  // The Stammdaten fixtures return ids, no aggregates: the aggregates of the Schulorganisation
+  // belong to their context, and what this one needs here is exactly the reference the application
+  // also passes across the boundary.
 
   protected UUID persistFach(String name, String kuerzel) {
     return maintainStammdaten.createFach(name, kuerzel);
   }
 
-  protected UUID persistLehrkraft(String vorname, String nachname, String kuerzel) {
-    return maintainStammdaten.createLehrkraft(vorname, nachname, kuerzel);
+  protected UUID persistLehrkraft(String firstName, String lastName, String kuerzel) {
+    return maintainStammdaten.createLehrkraft(firstName, lastName, kuerzel);
   }
 
   protected UUID persistKlasse(String name) {
@@ -187,57 +188,58 @@ public abstract class AbstractServiceTest {
   }
 
   /**
-   * Ein Sprechtag im gewünschten Status, direkt über das Aggregat-Repository — <b>ohne</b>
-   * Materialisierung. Der Weg über die Use Cases steht den Tests offen, wo er geprüft werden soll;
-   * als Fixture wäre er nur Umweg und brächte Termine mit, die der Test nicht bestellt hat.
+   * A Sprechtag in the desired status, directly through the aggregate repository — <b>without</b>
+   * creating the Termine. The way through the use cases is open to the tests where it is to be
+   * checked; as a fixture it would only be a detour and would bring along Termine the test did not
+   * order.
    */
   protected Sprechtag persistSprechtag(
-      String titel,
-      LocalDate datum,
-      LocalTime beginn,
-      LocalTime ende,
-      int slotMinuten,
+      String title,
+      LocalDate date,
+      LocalTime start,
+      LocalTime end,
+      int slotMinutes,
       SprechtagStatus status,
       UUID... klassen) {
-    return persistSprechtag(titel, null, datum, beginn, ende, slotMinuten, status, klassen);
+    return persistSprechtag(title, null, date, start, end, slotMinutes, status, klassen);
   }
 
-  /** Wie oben, mit Ort — den braucht nur der Bestätigungsversand. */
+  /** As above, with location — only the dispatch of the Buchungsbestätigung needs it. */
   protected Sprechtag persistSprechtag(
-      String titel,
-      String ort,
-      LocalDate datum,
-      LocalTime beginn,
-      LocalTime ende,
-      int slotMinuten,
+      String title,
+      String location,
+      LocalDate date,
+      LocalTime start,
+      LocalTime end,
+      int slotMinutes,
       SprechtagStatus status,
       UUID... klassen) {
     return persistSprechtag(
-        titel, ort, datum, beginn, ende, slotMinuten, status, ErinnerungLeadTime.KEINE, klassen);
+        title, location, date, start, end, slotMinutes, status, ErinnerungLeadTime.KEINE, klassen);
   }
 
-  /** Wie oben, mit Erinnerungsvorlauf — den braucht nur der Erinnerungs-Scheduler. */
+  /** As above, with Erinnerung lead time — only the Erinnerung scheduler needs it. */
   protected Sprechtag persistSprechtag(
-      String titel,
-      String ort,
-      LocalDate datum,
-      LocalTime beginn,
-      LocalTime ende,
-      int slotMinuten,
+      String title,
+      String location,
+      LocalDate date,
+      LocalTime start,
+      LocalTime end,
+      int slotMinutes,
       SprechtagStatus status,
-      ErinnerungLeadTime erinnerungsVorlauf,
+      ErinnerungLeadTime erinnerungLeadTime,
       UUID... klassen) {
     Sprechtag sprechtag =
         Sprechtag.createEntwurf(
-            titel,
-            ort,
+            title,
+            location,
             null,
             Schulkontakt.of(SCHULKONTAKT),
-            datum,
-            new Zeitfenster(beginn, ende),
-            Slotdauer.ofMinutes(slotMinuten),
+            date,
+            new Zeitfenster(start, end),
+            Slotdauer.ofMinutes(slotMinutes),
             Arrays.stream(klassen).map(KlasseId::of).toList(),
-            erinnerungsVorlauf,
+            erinnerungLeadTime,
             Anmeldefrist.DEFAULT);
     switch (status) {
       case ENTWURF -> {}
@@ -251,27 +253,28 @@ public abstract class AbstractServiceTest {
         sprechtag.abschliessenIfPast(sprechtag.endTime().plusMinutes(1));
       }
     }
-    // Die Ereignisse der Fixture gehören niemandem: Sie sind nicht der Vorgang, den der Test prüft.
+    // The domain events of the fixture belong to nobody: they are not the operation the test
+    // checks.
     sprechtag.pullDomainEvents();
     sprechtage.save(sprechtag);
     return sprechtag;
   }
 
-  /** Der gespeicherte Stand eines Sprechtags — nach jedem Schreiben neu zu laden. */
-  protected Sprechtag ladeSprechtag(UUID id) {
+  /** The stored state of a Sprechtag — to be loaded anew after every write. */
+  protected Sprechtag loadSprechtag(UUID id) {
     return sprechtage
         .load(SprechtagId.of(id))
         .orElseThrow();
   }
 
   /**
-   * Schließt einen gespeicherten, veröffentlichten Sprechtag ab, als wäre seine Endzeit verstrichen —
-   * der einzige Weg dorthin ist der des Tagesjobs (#166).
+   * Sets a stored, veröffentlichter Sprechtag abgeschlossen as if its end time had passed — the
+   * only way there is that of the daily job (#166).
    */
-  protected void schliesseAb(UUID id) {
-    Sprechtag sprechtag = ladeSprechtag(id);
+  protected void abschliessen(UUID id) {
+    Sprechtag sprechtag = loadSprechtag(id);
     if (!sprechtag.abschliessenIfPast(sprechtag.endTime().plusMinutes(1))) {
-      throw new IllegalStateException("Nicht abschließbar im Status " + sprechtag.status());
+      throw new IllegalStateException("Cannot abschließen in status " + sprechtag.status());
     }
     sprechtage.save(sprechtag);
   }

@@ -6,18 +6,19 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * Die eine {@link Aufbewahrungsfrist} des Betriebs ({@code elternsprechtag.aufbewahrungsfrist-tage}).
+ * The one {@link Aufbewahrungsfrist} of the operation ({@code
+ * elternsprechtag.aufbewahrungsfrist-tage}).
  *
- * <p>Zwei Use Cases rechnen mit ihr: der Anonymisierungs-Lauf (#126) und die Vorwarnung der
- * Sprechtag-Liste (#128). Läsen beide die Property selbst, könnten sie auseinanderlaufen, und die
- * Liste nennte ein anderes Datum als das, an dem der Lauf die Daten tatsächlich anonymisiert.
+ * <p>Two use cases calculate with it: the Anonymisierung run (#126) and the early warning of the
+ * Sprechtag list (#128). If both read the property themselves, they could drift apart, and the list
+ * would name a different date than the one on which the run actually removes the data.
  */
 @Configuration
 class AufbewahrungsfristConfig {
 
   @Bean
   Aufbewahrungsfrist aufbewahrungsfrist(
-      @Value("${elternsprechtag.aufbewahrungsfrist-tage}") int tage) {
-    return Aufbewahrungsfrist.ofDays(tage);
+      @Value("${elternsprechtag.aufbewahrungsfrist-tage}") int days) {
+    return Aufbewahrungsfrist.ofDays(days);
   }
 }

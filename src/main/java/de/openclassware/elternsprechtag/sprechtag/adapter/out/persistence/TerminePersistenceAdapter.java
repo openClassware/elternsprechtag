@@ -11,54 +11,54 @@ import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-/** Erfüllt den {@code Termine}-Port über Spring Data JDBC. */
+/** Fulfills the {@code Termine} port through Spring Data JDBC. */
 @RequiredArgsConstructor
 @Component
 class TerminePersistenceAdapter implements Termine {
 
-  private final TerminZeilen zeilen;
+  private final TerminRows rows;
 
   @Override
   public Optional<Termin> load(TerminId id) {
-    return zeilen.findById(id.value()).map(TerminMapper::zuAggregat);
+    return rows.findById(id.value()).map(TerminMapper::toAggregate);
   }
 
   @Override
   public Optional<Termin> loadByBuchung(BuchungId buchung) {
-    return zeilen
-        .findeTerminIdZuBuchung(buchung.value())
-        .flatMap(zeilen::findById)
-        .map(TerminMapper::zuAggregat);
+    return rows
+        .findTerminIdByBuchung(buchung.value())
+        .flatMap(rows::findById)
+        .map(TerminMapper::toAggregate);
   }
 
   @Override
   public void save(Termin termin) {
-    // Wirft OptimisticLockingFailureException, wenn die Version am Root nicht mehr passt — der
-    // Konfliktfall, den der Buchungs-Use-Case in TerminBelegtException übersetzt.
-    zeilen.save(TerminMapper.zuZeile(termin));
+    // Throws OptimisticLockingFailureException if the version at the root no longer matches — the
+    // conflict case that the Buchen use case translates into TerminVergebenException.
+    rows.save(TerminMapper.toRow(termin));
   }
 
   @Override
   public void saveAll(List<Termin> termine) {
-    List<TerminZeile> alle = new ArrayList<>(termine.size());
+    List<TerminRow> all = new ArrayList<>(termine.size());
     for (Termin termin : termine) {
-      alle.add(TerminMapper.zuZeile(termin));
+      all.add(TerminMapper.toRow(termin));
     }
-    zeilen.saveAll(alle);
+    rows.saveAll(all);
   }
 
   @Override
   public boolean existFor(SprechtagId sprechtag) {
-    return zeilen.zaehleFuerSprechtag(sprechtag.value()) > 0;
+    return rows.countForSprechtag(sprechtag.value()) > 0;
   }
 
   @Override
   public boolean wasGebucht(SprechtagId sprechtag) {
-    return zeilen.zaehleBuchungenFuerSprechtag(sprechtag.value()) > 0;
+    return rows.countBuchungenForSprechtag(sprechtag.value()) > 0;
   }
 
   @Override
   public void deleteFor(SprechtagId sprechtag) {
-    zeilen.loescheFuerSprechtag(sprechtag.value());
+    rows.deleteForSprechtag(sprechtag.value());
   }
 }

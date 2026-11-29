@@ -28,18 +28,18 @@ import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.Import;
 
 /**
- * Das Organizer-Storno gegen eine echte Datenbank: Was hier geprüft wird, hängt am Commit und an
- * den Vorbedingungen des Use Case — die Idempotenz des Aggregats selbst steht ohne Spring in
- * {@code TerminTest}.
+ * The Storno by the Organizer against a real database: what is checked here hangs on the commit and
+ * on the preconditions of the use case — the idempotence of the aggregate itself stands without
+ * Spring in {@code TerminTest}.
  */
 @ServiceTest
 @Import(SprechtagKontextTestConfig.class)
 class StornierenTest extends AbstractServiceTest {
 
-  // In der Zukunft: Der Elternlink bucht nur bis zum Anmeldeschluss (Issue #122).
-  private static final LocalDate DATUM = LocalDate.of(2099, 7, 20);
+  // In the future: the Zugangs-Link accepts Buchungen only until the Anmeldeschluss (Issue #122).
+  private static final LocalDate DATE = LocalDate.of(2099, 7, 20);
 
-  /** Ein veröffentlichter Sprechtag mit einer Lehrkraft und vier materialisierten Slots. */
+  /** A veröffentlichter Sprechtag with one Lehrkraft and four Slots created. */
   private record Fixture(Sprechtag sprechtag, UUID klasse, UUID lehrauftrag, UUID lehrkraft) {}
 
   private Fixture veroeffentlichterSprechtag() {
@@ -49,7 +49,7 @@ class StornierenTest extends AbstractServiceTest {
     Sprechtag sprechtag =
         persistSprechtag(
             "Frühling",
-            DATUM,
+            DATE,
             LocalTime.of(14, 0),
             LocalTime.of(15, 0),
             15,
@@ -59,7 +59,7 @@ class StornierenTest extends AbstractServiceTest {
     return new Fixture(sprechtag, klasse, lehrauftrag, lehrkraft);
   }
 
-  private UUID buche(UUID lehrauftrag, Termin termin, String eltern, String schueler) {
+  private UUID buchen(UUID lehrauftrag, Termin termin, String eltern, String schueler) {
     buchen.buchen(
         new BuchungRequest(
             eltern,
@@ -70,39 +70,41 @@ class StornierenTest extends AbstractServiceTest {
   }
 
   private SprechtagAuswertung auswertung(Fixture f) {
-    return auswerten.viewAuswertung(f.sprechtag().id().value()).orElseThrow();
+    return viewAuswertung.viewAuswertung(f.sprechtag().id().value()).orElseThrow();
   }
 
   @Test
-  void storniere_setztBuchungAufStorniertUndGibtDenTerminFrei() {
+  void stornieren_setsBuchungStorniertAndReleasesTheTermin() {
     Fixture f = veroeffentlichterSprechtag();
-    Termin termin = alleTermine().get(0);
-    UUID buchung = buche(f.lehrauftrag(), termin, "Eltern Müller", "Lukas Müller");
+    Termin termin = allTermine().get(0);
+    UUID buchung = buchen(f.lehrauftrag(), termin, "Eltern Müller", "Lukas Müller");
 
     stornieren.stornieren(buchung, false);
 
-    Termin neu = termine.load(termin.id()).orElseThrow();
-    assertThat(neu.isBuchbar()).isTrue();
-    assertThat(neu.activeBuchung()).isEmpty();
-    // Der Datensatz bleibt erhalten — er verschwindet nur aus dem Plan.
-    assertThat(neu.buchungen())
+    Termin reloaded = termine.load(termin.id()).orElseThrow();
+    assertThat(reloaded.isBuchbar()).isTrue();
+    assertThat(reloaded.activeBuchung()).isEmpty();
+    // The record is kept — it only disappears from the plan.
+    assertThat(reloaded.buchungen())
         .singleElement()
         .extracting(Buchung::status)
         .isEqualTo(BuchungStatus.STORNIERT);
   }
 
-  /** Issue #129: das Löschverlangen vor dem Sprechtag — Storno und entfernte Angaben in einem Zug. */
+  /**
+   * Issue #129: the deletion request before the Sprechtag — Storno and removed Angaben in one go.
+   */
   @Test
-  void storniere_mitEntferntenAngaben_gibtDenTerminFreiUndErsetztDieFamilie() {
+  void stornieren_withRemovedAngaben_releasesTheTerminAndReplacesTheFamilie() {
     Fixture f = veroeffentlichterSprechtag();
-    Termin termin = alleTermine().get(0);
-    UUID buchung = buche(f.lehrauftrag(), termin, "Eltern Müller", "Lukas Müller");
+    Termin termin = allTermine().get(0);
+    UUID buchung = buchen(f.lehrauftrag(), termin, "Eltern Müller", "Lukas Müller");
 
     stornieren.stornieren(buchung, true);
 
-    Termin neu = termine.load(termin.id()).orElseThrow();
-    assertThat(neu.isBuchbar()).isTrue();
-    Buchung storniert = neu.buchungen().getFirst();
+    Termin reloaded = termine.load(termin.id()).orElseThrow();
+    assertThat(reloaded.isBuchbar()).isTrue();
+    Buchung storniert = reloaded.buchungen().getFirst();
     assertThat(storniert.status()).isEqualTo(BuchungStatus.STORNIERT);
     assertThat(storniert.familie().elternName()).startsWith("Eltern-").isNotEqualTo("Eltern Müller");
     assertThat(storniert.familie().email()).isNotEqualTo("eltern@example.com");
@@ -110,10 +112,10 @@ class StornierenTest extends AbstractServiceTest {
   }
 
   @Test
-  void storniere_ohneEntfernteAngaben_behaeltDieFamilie() {
+  void stornieren_withoutRemovedAngaben_keepsTheFamilie() {
     Fixture f = veroeffentlichterSprechtag();
-    Termin termin = alleTermine().get(0);
-    UUID buchung = buche(f.lehrauftrag(), termin, "Eltern Müller", "Lukas Müller");
+    Termin termin = allTermine().get(0);
+    UUID buchung = buchen(f.lehrauftrag(), termin, "Eltern Müller", "Lukas Müller");
 
     stornieren.stornieren(buchung, false);
 
@@ -123,7 +125,7 @@ class StornierenTest extends AbstractServiceTest {
   }
 
   @Test
-  void storniere_unbekannteBuchung_wirdAbgewiesen() {
+  void stornieren_unknownBuchung_isRejected() {
     veroeffentlichterSprechtag();
 
     assertThatThrownBy(() -> stornieren.stornieren(UUID.randomUUID(), false))
@@ -131,44 +133,44 @@ class StornierenTest extends AbstractServiceTest {
   }
 
   @Test
-  void storniere_zweitesMal_scheitertUndLaesstDenNeuGebuchtenTerminBelegt() {
+  void stornieren_secondTime_failsAndLeavesTheNewlyGebuchtenTerminVergeben() {
     Fixture f = veroeffentlichterSprechtag();
-    Termin termin = alleTermine().get(0);
-    UUID erste = buche(f.lehrauftrag(), termin, "Eltern Müller", "Lukas Müller");
-    stornieren.stornieren(erste, false);
-    // Der frei gewordene Slot wird sofort von einer anderen Familie belegt.
-    UUID zweite =
-        buche(f.lehrauftrag(), termine.load(termin.id()).orElseThrow(), "Eltern Schmidt", "Mia");
+    Termin termin = allTermine().get(0);
+    UUID first = buchen(f.lehrauftrag(), termin, "Eltern Müller", "Lukas Müller");
+    stornieren.stornieren(first, false);
+    // The released Slot becomes vergeben to another Familie immediately.
+    UUID second =
+        buchen(f.lehrauftrag(), termine.load(termin.id()).orElseThrow(), "Eltern Schmidt", "Mia");
 
-    // Der alte Browser-Tab des Organizers klickt dieselbe Zeile noch einmal.
-    assertThatThrownBy(() -> stornieren.stornieren(erste, false))
+    // The Organizer's old browser tab clicks the same row once more.
+    assertThatThrownBy(() -> stornieren.stornieren(first, false))
         .isInstanceOf(BuchungAlreadyStorniertException.class);
 
-    Termin neu = termine.load(termin.id()).orElseThrow();
-    assertThat(neu.isBuchbar()).as("die frische Buchung darf nicht verloren gehen").isFalse();
-    assertThat(neu.activeBuchung().orElseThrow().id().value()).isEqualTo(zweite);
+    Termin reloaded = termine.load(termin.id()).orElseThrow();
+    assertThat(reloaded.isBuchbar()).as("the fresh Buchung must not be lost").isFalse();
+    assertThat(reloaded.activeBuchung().orElseThrow().id().value()).isEqualTo(second);
   }
 
   @Test
-  void storniere_amAbgeschlossenenSprechtag_wirdAbgewiesen() {
+  void stornieren_atAbgeschlossenerSprechtag_isRejected() {
     Fixture f = veroeffentlichterSprechtag();
     UUID buchung =
-        buche(f.lehrauftrag(), alleTermine().get(0), "Eltern Müller", "Lukas Müller");
-    schliesseAb(f.sprechtag().id().value());
+        buchen(f.lehrauftrag(), allTermine().get(0), "Eltern Müller", "Lukas Müller");
+    abschliessen(f.sprechtag().id().value());
 
-    // Am Service vorbei an der Oberfläche: Die Auswertungs-Route ist per URL erreichbar.
+    // Past the user interface at the service: the Auswertung route is reachable by URL.
     assertThatThrownBy(() -> stornieren.stornieren(buchung, false))
         .isInstanceOf(SprechtagNotVeroeffentlichtException.class);
 
-    assertThat(alleBuchungen()).singleElement().satisfies(b -> assertThat(b.isActive()).isTrue());
+    assertThat(allBuchungen()).singleElement().satisfies(b -> assertThat(b.isActive()).isTrue());
   }
 
   @Test
-  void storniere_entferntDieZeileAusDerAuswertungUndSenktDenZaehler() {
+  void stornieren_removesTheRowFromTheAuswertungAndLowersTheCount() {
     Fixture f = veroeffentlichterSprechtag();
-    List<Termin> slots = alleTermine();
-    UUID buchung = buche(f.lehrauftrag(), slots.get(0), "Eltern Müller", "Lukas Müller");
-    buche(f.lehrauftrag(), slots.get(1), "Eltern Schmidt", "Mia Schmidt");
+    List<Termin> slots = allTermine();
+    UUID buchung = buchen(f.lehrauftrag(), slots.get(0), "Eltern Müller", "Lukas Müller");
+    buchen(f.lehrauftrag(), slots.get(1), "Eltern Schmidt", "Mia Schmidt");
 
     stornieren.stornieren(buchung, false);
 
@@ -180,10 +182,10 @@ class StornierenTest extends AbstractServiceTest {
   }
 
   @Test
-  void auswertung_traegtBuchungsIdUndSprechtagStatus() {
+  void auswertung_carriesBuchungIdAndSprechtagStatus() {
     Fixture f = veroeffentlichterSprechtag();
     UUID buchung =
-        buche(f.lehrauftrag(), alleTermine().get(0), "Eltern Müller", "Lukas Müller");
+        buchen(f.lehrauftrag(), allTermine().get(0), "Eltern Müller", "Lukas Müller");
 
     SprechtagAuswertung auswertung = auswertung(f);
 
@@ -194,29 +196,29 @@ class StornierenTest extends AbstractServiceTest {
   }
 
   @Test
-  void buchenStornierenErneutBuchen_derSlotStehtElternWiederOffen() {
+  void buchenStornierenBuchenAgain_theSlotIsOpenToElternAgain() {
     Fixture f = veroeffentlichterSprechtag();
-    Termin termin = alleTermine().get(0);
-    UUID buchung = buche(f.lehrauftrag(), termin, "Eltern Müller", "Lukas Müller");
+    Termin termin = allTermine().get(0);
+    UUID buchung = buchen(f.lehrauftrag(), termin, "Eltern Müller", "Lukas Müller");
 
     stornieren.stornieren(buchung, false);
 
-    // Die Eltern-Strecke meldet den Slot wieder als frei …
+    // The Eltern route reports the Slot as buchbar again …
     assertThat(slot(f, termin).buchbar()).isTrue();
-    // … und eine Buchung darauf gelingt.
-    UUID zweite =
-        buche(f.lehrauftrag(), termine.load(termin.id()).orElseThrow(), "Eltern Schmidt", "Mia");
-    assertThat(zweite).isNotEqualTo(buchung);
+    // … and a Buchung on it succeeds.
+    UUID second =
+        buchen(f.lehrauftrag(), termine.load(termin.id()).orElseThrow(), "Eltern Schmidt", "Mia");
+    assertThat(second).isNotEqualTo(buchung);
     assertThat(slot(f, termin).buchbar()).isFalse();
   }
 
   private SlotOption slot(Fixture f, Termin termin) {
-    return buchungsoptionen
+    return viewBuchungOptions
         .loadLehrkraftOptions(f.sprechtag().id().value(), f.klasse())
         .get(0)
         .slots()
         .stream()
-        .filter(kandidat -> kandidat.terminId().equals(termin.id().value()))
+        .filter(candidate -> candidate.terminId().equals(termin.id().value()))
         .findFirst()
         .orElseThrow();
   }

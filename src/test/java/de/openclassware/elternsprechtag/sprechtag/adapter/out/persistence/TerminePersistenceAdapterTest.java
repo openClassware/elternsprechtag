@@ -36,27 +36,28 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 
 /**
- * Der Beweis, den ADR 0004 ausdrücklich verlangt hat: trägt Spring Data JDBC ein Aggregat mit
- * Kind-Zeilen?
+ * The proof that ADR 0004 explicitly demanded: does Spring Data JDBC carry an aggregate with child
+ * rows?
  *
- * <p>Spring Data JDBC schreibt die Kind-Zeilen beim Speichern neu (Delete-and-Insert). Weil die
- * Domäne ihre Ids selbst vergibt, <em>sollten</em> die {@code Buchung}-Ids dabei stabil bleiben —
- * daran hängt, dass {@code BuchungenConfirmed} sie nach dem Commit in den {@code @Async}-Listener
- * trägt und die Bestätigungsmail sie noch findet. Das war anzunehmen und ist hier bewiesen.
+ * <p>When saving, Spring Data JDBC rewrites the child rows (delete and insert). Because the domain
+ * assigns its ids itself, the {@code Buchung} ids <em>should</em> stay stable in doing so — on that
+ * hangs that {@code BuchungenConfirmed} carries them into the {@code @Async} listener after the
+ * commit and the mail with the Buchungsbestätigung still finds them. That was to be assumed and is
+ * proven here.
  *
- * <p>Ebenso geprüft: das optimistische Sperren am Root, auf dem der Buchungsvorgang aufsetzt
- * (ADR 0005).
+ * <p>Checked as well: the optimistic locking at the root, on which the Buchungsvorgang builds (ADR
+ * 0005).
  */
 @DataJdbcTest
-// Gegen die konfigurierte Postgres testen statt gegen eine untergeschobene Datenbank — die
-// Aggregat-Zuordnung und das Locking sollen gegen dasselbe Schema laufen wie im Betrieb.
+// Test against the configured Postgres instead of a substituted database — the aggregate mapping
+// and the locking should run against the same schema as in operation.
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @ImportAutoConfiguration(FlywayAutoConfiguration.class)
 @ActiveProfiles("test")
 @Import(TerminePersistenceAdapter.class)
 class TerminePersistenceAdapterTest {
 
-  private static final LocalDateTime BEGINN = LocalDateTime.of(2026, 7, 20, 14, 0);
+  private static final LocalDateTime START = LocalDateTime.of(2026, 7, 20, 14, 0);
   private static final String EMAIL = "anonym@schule.example";
 
   @Autowired private TerminePersistenceAdapter termine;
@@ -67,8 +68,8 @@ class TerminePersistenceAdapterTest {
   private LehrauftragId lehrauftrag;
 
   /**
-   * Fremdschlüssel-Kulisse per SQL statt über die Fixtures der Use-Case-Naht: Dieser Test kennt
-   * bewusst nur den Persistenz-Adapter, nicht die halbe Anwendung.
+   * Foreign key backdrop by SQL instead of through the fixtures of the use case seam: this test
+   * deliberately knows only the persistence adapter, not half the application.
    */
   @BeforeEach
   void stammdaten() {
@@ -107,11 +108,11 @@ class TerminePersistenceAdapterTest {
         fach);
   }
 
-  private Termin neuerTermin() {
-    return Termin.create(sprechtag, lehrkraft, new TimeRange(BEGINN, BEGINN.plusMinutes(15)));
+  private Termin newTermin() {
+    return Termin.create(sprechtag, lehrkraft, new TimeRange(START, START.plusMinutes(15)));
   }
 
-  private Buchungsziel ziel() {
+  private Buchungsziel buchungsziel() {
     return new Buchungsziel(lehrauftrag, lehrkraft, "Anna Berg", "BER", "5a", "Deutsch");
   }
 
@@ -120,61 +121,63 @@ class TerminePersistenceAdapterTest {
   }
 
   @Test
-  void speichereUndLade_gibtDasAggregatUnveraendertZurueck() {
-    Termin termin = neuerTermin();
-    BuchungId buchung = termin.buchen(familie("mueller"), ziel(), new Notiz("Anliegen"), BEGINN);
+  void saveAndLoad_returnsTheAggregateUnchanged() {
+    Termin termin = newTermin();
+    BuchungId buchung =
+        termin.buchen(familie("mueller"), buchungsziel(), new Notiz("Anliegen"), START);
     termine.save(termin);
 
-    Termin geladen = termine.load(termin.id()).orElseThrow();
+    Termin loaded = termine.load(termin.id()).orElseThrow();
 
-    assertThat(geladen.id()).isEqualTo(termin.id());
-    assertThat(geladen.sprechtag()).isEqualTo(sprechtag);
-    assertThat(geladen.lehrkraft()).isEqualTo(lehrkraft);
-    assertThat(geladen.timeRange()).isEqualTo(new TimeRange(BEGINN, BEGINN.plusMinutes(15)));
-    assertThat(geladen.availability()).isEqualTo(Availability.VERFUEGBAR);
-    assertThat(geladen.isBuchbar()).isFalse();
-    Buchung geladeneBuchung = geladen.activeBuchung().orElseThrow();
-    assertThat(geladeneBuchung.id()).isEqualTo(buchung);
-    assertThat(geladeneBuchung.familie()).isEqualTo(familie("mueller"));
-    assertThat(geladeneBuchung.buchungsziel()).isEqualTo(ziel());
-    assertThat(geladeneBuchung.notiz()).contains(new Notiz("Anliegen"));
+    assertThat(loaded.id()).isEqualTo(termin.id());
+    assertThat(loaded.sprechtag()).isEqualTo(sprechtag);
+    assertThat(loaded.lehrkraft()).isEqualTo(lehrkraft);
+    assertThat(loaded.timeRange()).isEqualTo(new TimeRange(START, START.plusMinutes(15)));
+    assertThat(loaded.availability()).isEqualTo(Availability.VERFUEGBAR);
+    assertThat(loaded.isBuchbar()).isFalse();
+    Buchung loadedBuchung = loaded.activeBuchung().orElseThrow();
+    assertThat(loadedBuchung.id()).isEqualTo(buchung);
+    assertThat(loadedBuchung.familie()).isEqualTo(familie("mueller"));
+    assertThat(loadedBuchung.buchungsziel()).isEqualTo(buchungsziel());
+    assertThat(loadedBuchung.notiz()).contains(new Notiz("Anliegen"));
   }
 
   @Test
-  void erinnerungVersendetAm_uebersteht_speichernUndLaden() {
-    Termin termin = neuerTermin();
-    BuchungId buchung = termin.buchen(familie("mueller"), ziel(), null, BEGINN);
+  void erinnerungSentAt_survivesSavingAndLoading() {
+    Termin termin = newTermin();
+    BuchungId buchung = termin.buchen(familie("mueller"), buchungsziel(), null, START);
     termine.save(termin);
 
-    Termin geladen = termine.load(termin.id()).orElseThrow();
-    assertThat(geladen.activeBuchung().orElseThrow().erinnerungSentAt()).isEmpty();
+    Termin loaded = termine.load(termin.id()).orElseThrow();
+    assertThat(loaded.activeBuchung().orElseThrow().erinnerungSentAt()).isEmpty();
 
-    geladen.remindBuchung(buchung, BEGINN.plusDays(2));
-    termine.save(geladen);
+    loaded.remindBuchung(buchung, START.plusDays(2));
+    termine.save(loaded);
 
-    Termin erneutGeladen = termine.load(termin.id()).orElseThrow();
-    assertThat(erneutGeladen.activeBuchung().orElseThrow().erinnerungSentAt())
-        .contains(BEGINN.plusDays(2));
+    Termin reloaded = termine.load(termin.id()).orElseThrow();
+    assertThat(reloaded.activeBuchung().orElseThrow().erinnerungSentAt())
+        .contains(START.plusDays(2));
   }
 
-  /** Issue #126: Das Pseudonym landet in der Zeile, die Notiz-Spalte wird leer. */
+  /** Issue #126: the Pseudonym ends up in the row, the Notiz column becomes empty. */
   @Test
-  void anonymisierteBuchung_uebersteht_speichernUndLaden() {
-    Termin termin = neuerTermin();
-    BuchungId buchung = termin.buchen(familie("mueller"), ziel(), new Notiz("Anliegen"), BEGINN);
+  void anonymisierteBuchung_survivesSavingAndLoading() {
+    Termin termin = newTermin();
+    BuchungId buchung =
+        termin.buchen(familie("mueller"), buchungsziel(), new Notiz("Anliegen"), START);
     termine.save(termin);
 
-    Termin geladen = termine.load(termin.id()).orElseThrow();
-    geladen.anonymisieren(Pseudonymization.withSeed("ab12", EMAIL), BEGINN.plusDays(31));
-    termine.save(geladen);
+    Termin loaded = termine.load(termin.id()).orElseThrow();
+    loaded.anonymisieren(Pseudonymization.withSeed("ab12", EMAIL), START.plusDays(31));
+    termine.save(loaded);
 
     Buchung anonymisiert = termine.load(termin.id()).orElseThrow().activeBuchung().orElseThrow();
     assertThat(anonymisiert.id()).isEqualTo(buchung);
     assertThat(anonymisiert.familie())
         .isEqualTo(new Familie("Eltern-ab12-001", "Schueler-ab12-001", EMAIL));
     assertThat(anonymisiert.notiz()).isEmpty();
-    // Issue #129: Der Vermerk an der Buchung übersteht den Weg durch die Datenbank.
-    assertThat(anonymisiert.anonymisiertAm()).contains(BEGINN.plusDays(31));
+    // Issue #129: the mark at the Buchung survives the way through the database.
+    assertThat(anonymisiert.anonymisiertAm()).contains(START.plusDays(31));
     assertThat(
             jdbc.queryForObject(
                 "select notiz from buchungen where id = ?", String.class, buchung.value()))
@@ -182,79 +185,81 @@ class TerminePersistenceAdapterTest {
   }
 
   @Test
-  void buchungIds_bleibenUeberWiederholtesSpeichernStabil() {
-    Termin termin = neuerTermin();
-    BuchungId ersteId = termin.buchen(familie("mueller"), ziel(), null, BEGINN);
+  void buchungIds_stayStableAcrossRepeatedSaving() {
+    Termin termin = newTermin();
+    BuchungId firstId = termin.buchen(familie("mueller"), buchungsziel(), null, START);
     termine.save(termin);
 
-    // Dreimal erneut speichern — Spring Data JDBC schreibt die Kind-Zeilen dabei jedes Mal neu.
-    for (int runde = 0; runde < 3; runde++) {
+    // Save three more times — Spring Data JDBC rewrites the child rows each time.
+    for (int round = 0; round < 3; round++) {
       termine.save(termine.load(termin.id()).orElseThrow());
     }
 
-    assertThat(buchungIdsInDerDatenbank(termin)).containsExactly(ersteId.value());
+    assertThat(buchungIdsInDatabase(termin)).containsExactly(firstId.value());
     assertThat(termine.load(termin.id()).orElseThrow().activeBuchung().orElseThrow().id())
-        .as("die Bestätigungsmail findet die Buchung nach dem Commit nur unter dieser Id")
-        .isEqualTo(ersteId);
+        .as("the Buchungsbestätigung mail finds the Buchung after the commit only under this id")
+        .isEqualTo(firstId);
   }
 
   @Test
-  void ladeZuBuchung_findetDasGanzeAggregat() {
-    Termin termin = neuerTermin();
-    BuchungId buchung = termin.buchen(familie("mueller"), ziel(), null, BEGINN);
+  void loadByBuchung_findsTheWholeAggregate() {
+    Termin termin = newTermin();
+    BuchungId buchung = termin.buchen(familie("mueller"), buchungsziel(), null, START);
     termine.save(termin);
 
-    Termin geladen = termine.loadByBuchung(buchung).orElseThrow();
+    Termin loaded = termine.loadByBuchung(buchung).orElseThrow();
 
-    assertThat(geladen.id()).isEqualTo(termin.id());
-    // Ganz heißt: samt seiner Buchungen — ein Select nur auf `termin` brächte sie nicht mit.
-    assertThat(geladen.activeBuchung().orElseThrow().id()).isEqualTo(buchung);
+    assertThat(loaded.id()).isEqualTo(termin.id());
+    // Whole means: together with its Buchungen — a select only on `termin` would not bring them
+    // along.
+    assertThat(loaded.activeBuchung().orElseThrow().id()).isEqualTo(buchung);
   }
 
   @Test
-  void ladeZuBuchung_unbekannteBuchung_liefertNichts() {
+  void loadByBuchung_unknownBuchung_returnsNothing() {
     assertThat(termine.loadByBuchung(BuchungId.generate())).isEmpty();
   }
 
   @Test
-  void stornoUndNeubuchung_lassenDieAlteBuchungsIdUnveraendert() {
-    Termin termin = neuerTermin();
-    BuchungId ersteId = termin.buchen(familie("mueller"), ziel(), null, BEGINN);
+  void stornoAndNewBuchung_leaveTheOldBuchungIdUnchanged() {
+    Termin termin = newTermin();
+    BuchungId firstId = termin.buchen(familie("mueller"), buchungsziel(), null, START);
     termine.save(termin);
 
-    Termin geladen = termine.load(termin.id()).orElseThrow();
-    geladen.stornieren(ersteId);
-    BuchungId zweiteId = geladen.buchen(familie("schmidt"), ziel(), null, BEGINN.plusMinutes(1));
-    termine.save(geladen);
+    Termin loaded = termine.load(termin.id()).orElseThrow();
+    loaded.stornieren(firstId);
+    BuchungId secondId =
+        loaded.buchen(familie("schmidt"), buchungsziel(), null, START.plusMinutes(1));
+    termine.save(loaded);
 
-    Termin danach = termine.load(termin.id()).orElseThrow();
-    assertThat(danach.buchungen())
+    Termin afterwards = termine.load(termin.id()).orElseThrow();
+    assertThat(afterwards.buchungen())
         .extracting(Buchung::id, Buchung::status)
         .containsExactly(
-            tuple(ersteId, BuchungStatus.STORNIERT),
-            tuple(zweiteId, BuchungStatus.ZUGESAGT));
-    assertThat(danach.activeBuchung().orElseThrow().id()).isEqualTo(zweiteId);
+            tuple(firstId, BuchungStatus.STORNIERT),
+            tuple(secondId, BuchungStatus.ZUGESAGT));
+    assertThat(afterwards.activeBuchung().orElseThrow().id()).isEqualTo(secondId);
   }
 
   @Test
-  void speichere_mitVeraltetemStand_meldetVersionskonflikt() {
-    Termin termin = neuerTermin();
+  void save_withOutdatedState_reportsVersionConflict() {
+    Termin termin = newTermin();
     termine.save(termin);
 
-    Termin einer = termine.load(termin.id()).orElseThrow();
-    Termin anderer = termine.load(termin.id()).orElseThrow();
-    einer.buchen(familie("mueller"), ziel(), null, BEGINN);
-    termine.save(einer);
+    Termin one = termine.load(termin.id()).orElseThrow();
+    Termin other = termine.load(termin.id()).orElseThrow();
+    one.buchen(familie("mueller"), buchungsziel(), null, START);
+    termine.save(one);
 
-    anderer.buchen(familie("schmidt"), ziel(), null, BEGINN);
-    assertThatThrownBy(() -> termine.save(anderer))
-        .as("genau dieser Konflikt wird im Use Case zu TerminBelegtException")
+    other.buchen(familie("schmidt"), buchungsziel(), null, START);
+    assertThatThrownBy(() -> termine.save(other))
+        .as("exactly this conflict becomes TerminVergebenException in the use case")
         .isInstanceOf(OptimisticLockingFailureException.class);
   }
 
   @Test
-  void verfuegbarkeit_wirdGespeichert() {
-    Termin termin = neuerTermin();
+  void availability_isSaved() {
+    Termin termin = newTermin();
     termin.markEntfallen();
     termine.save(termin);
 
@@ -263,22 +268,22 @@ class TerminePersistenceAdapterTest {
   }
 
   @Test
-  void existierenFuer_kenntDenSprechtag() {
+  void existFor_knowsTheSprechtag() {
     assertThat(termine.existFor(sprechtag)).isFalse();
 
-    termine.saveAll(List.of(neuerTermin(), neuerTermin()));
+    termine.saveAll(List.of(newTermin(), newTermin()));
 
     assertThat(termine.existFor(sprechtag)).isTrue();
     assertThat(termine.existFor(SprechtagId.generate())).isFalse();
   }
 
   @Test
-  void lade_unbekannterTermin_istLeer() {
+  void load_unknownTermin_isEmpty() {
     assertThat(termine.load(TerminId.generate()))
         .isEmpty();
   }
 
-  private List<UUID> buchungIdsInDerDatenbank(Termin termin) {
+  private List<UUID> buchungIdsInDatabase(Termin termin) {
     return jdbc.queryForList(
         "select id from buchungen where termin_id = ? order by erstellt_am",
         UUID.class,

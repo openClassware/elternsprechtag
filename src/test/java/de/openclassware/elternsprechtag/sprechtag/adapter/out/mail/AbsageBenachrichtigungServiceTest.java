@@ -76,7 +76,7 @@ class AbsageBenachrichtigungServiceTest extends AbstractServiceTest {
   @Test
   void benachrichtige_activeBookings_yieldOneRecipientEach() {
     Fixture f = publishedSprechtag();
-    List<Termin> slots = alleTermine();
+    List<Termin> slots = allTermine();
     book(f.lehrauftrag(), slots.get(0), "a@example.com");
     book(f.lehrauftrag(), slots.get(1), "b@example.com");
 
@@ -90,7 +90,7 @@ class AbsageBenachrichtigungServiceTest extends AbstractServiceTest {
   @Test
   void benachrichtige_sameChildMultipleBookings_dedupedToOne() {
     Fixture f = publishedSprechtag();
-    List<Termin> slots = alleTermine();
+    List<Termin> slots = allTermine();
     // Dasselbe Kind an zwei Slots — darf nur eine Benachrichtigung erzeugen.
     buchen.buchen(
         new BuchungRequest(
@@ -111,7 +111,7 @@ class AbsageBenachrichtigungServiceTest extends AbstractServiceTest {
         nachricht -> {
           assertThat(nachricht.buchungen())
               .containsExactlyInAnyOrderElementsOf(
-                  alleBuchungen().stream().map(Buchung::id).toList());
+                  allBuchungen().stream().map(Buchung::id).toList());
           assertThat(nachricht.result()).isEqualTo(ZustellungResult.ABGESCHICKT);
         });
   }
@@ -123,7 +123,7 @@ class AbsageBenachrichtigungServiceTest extends AbstractServiceTest {
   @Test
   void benachrichtige_stellvertreteradresse_jeKindEineAbsageMitNamenUndTerminen() {
     Fixture f = publishedSprechtag();
-    List<Termin> slots = alleTermine();
+    List<Termin> slots = allTermine();
     String sekretariat = "sekretariat@schule.example";
     bookFuer(f.lehrauftrag(), slots.get(0), "Lena Müller", sekretariat);
     bookFuer(f.lehrauftrag(), slots.get(1), "Ben Yilmaz", sekretariat);
@@ -159,10 +159,10 @@ class AbsageBenachrichtigungServiceTest extends AbstractServiceTest {
   @Test
   void benachrichtige_cancelledBookingsExcluded_activeIncluded() {
     Fixture f = publishedSprechtag();
-    List<Termin> slots = alleTermine();
+    List<Termin> slots = allTermine();
     book(f.lehrauftrag(), slots.get(0), "aktiv@example.com");
     book(f.lehrauftrag(), slots.get(1), "storniert@example.com");
-    storniere(b -> b.familie().email().equals("storniert@example.com"));
+    stornieren(b -> b.familie().email().equals("storniert@example.com"));
 
     absageBenachrichtigungService.benachrichtige(f.sprechtag().id());
 
@@ -174,7 +174,7 @@ class AbsageBenachrichtigungServiceTest extends AbstractServiceTest {
   @Test
   void benachrichtige_message_carriesBetreffUndText() {
     Fixture f = publishedSprechtag();
-    book(f.lehrauftrag(), alleTermine().get(0), "eltern@example.com");
+    book(f.lehrauftrag(), allTermine().get(0), "eltern@example.com");
 
     absageBenachrichtigungService.benachrichtige(f.sprechtag().id());
 
@@ -222,7 +222,7 @@ class AbsageBenachrichtigungServiceTest extends AbstractServiceTest {
   @Test
   void benachrichtige_senderFailsForOneAddress_othersStillDelivered() {
     Fixture f = publishedSprechtag();
-    List<Termin> slots = alleTermine();
+    List<Termin> slots = allTermine();
     book(f.lehrauftrag(), slots.get(0), "fehlerhaft@example.com");
     book(f.lehrauftrag(), slots.get(1), "ok@example.com");
     sender.scheitertFuer.add("fehlerhaft@example.com");
@@ -242,7 +242,7 @@ class AbsageBenachrichtigungServiceTest extends AbstractServiceTest {
   }
 
   private BuchungId buchungVon(String email) {
-    return alleBuchungen().stream()
+    return allBuchungen().stream()
         .filter(b -> b.familie().email().equals(email))
         .map(Buchung::id)
         .findFirst()

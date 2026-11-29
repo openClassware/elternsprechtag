@@ -17,55 +17,55 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Übersetzt in beide Richtungen zwischen Aggregat und Persistenzmodell. Die einzige Stelle, an der
- * beide Formen einander sehen — daran hängt, dass die Domäne nichts von Spring Data weiß.
+ * Translates in both directions between aggregate and persistence model. The only place where both
+ * forms see each other — on it hangs that the domain knows nothing of Spring Data.
  */
 final class TerminMapper {
 
   private TerminMapper() {}
 
-  static Termin zuAggregat(TerminZeile zeile) {
-    // Chronologisch, damit „die erste Buchung" im Aggregat dasselbe heißt wie auf der Leseseite;
-    // die Set-Spalte gibt keine Reihenfolge her.
+  static Termin toAggregate(TerminRow row) {
+    // Chronological, so that "the first Buchung" means the same in the aggregate as on the read
+    // side; the set column does not yield any order.
     List<Buchung> buchungen =
-        zeile.getBuchungen().stream()
-            .sorted(Comparator.comparing(BuchungZeile::getErstelltAm))
-            .map(TerminMapper::zuBuchung)
+        row.getBuchungen().stream()
+            .sorted(Comparator.comparing(BuchungRow::getCreatedAt))
+            .map(TerminMapper::toBuchung)
             .toList();
     return Termin.reconstitute(
-        TerminId.of(zeile.getId()),
-        SprechtagId.of(zeile.getSprechtagId()),
-        LehrkraftId.of(zeile.getLehrerId()),
-        new TimeRange(zeile.getStartzeit(), zeile.getEndzeit()),
-        zeile.getVerfuegbarkeit(),
-        zeile.getVersion(),
+        TerminId.of(row.getId()),
+        SprechtagId.of(row.getSprechtagId()),
+        LehrkraftId.of(row.getLehrkraftId()),
+        new TimeRange(row.getStartTime(), row.getEndTime()),
+        row.getAvailability(),
+        row.getVersion(),
         buchungen);
   }
 
-  private static Buchung zuBuchung(BuchungZeile zeile) {
+  private static Buchung toBuchung(BuchungRow row) {
     return Buchung.reconstitute(
-        BuchungId.of(zeile.getId()),
-        zeile.getErstelltAm(),
-        new Familie(zeile.getElternName(), zeile.getSchuelerName(), zeile.getElternEmail()),
+        BuchungId.of(row.getId()),
+        row.getCreatedAt(),
+        new Familie(row.getElternName(), row.getSchuelerName(), row.getElternEmail()),
         new Buchungsziel(
-            LehrauftragId.of(zeile.getLehrauftragId()),
-            LehrkraftId.of(zeile.getLehrkraftId()),
-            zeile.getLehrkraftName(),
-            zeile.getLehrkraftKuerzel(),
-            zeile.getKlasseName(),
-            zeile.getFachName()),
-        Notiz.ofNullable(zeile.getNotiz()).orElse(null),
-        zeile.getStatus(),
-        zeile.getErinnerungVersendetAm(),
-        zeile.getAnonymisiertAm());
+            LehrauftragId.of(row.getLehrauftragId()),
+            LehrkraftId.of(row.getLehrkraftId()),
+            row.getLehrkraftName(),
+            row.getLehrkraftKuerzel(),
+            row.getKlasseName(),
+            row.getFachName()),
+        Notiz.ofNullable(row.getNotiz()).orElse(null),
+        row.getStatus(),
+        row.getErinnerungSentAt(),
+        row.getAnonymisiertAm());
   }
 
-  static TerminZeile zuZeile(Termin termin) {
-    Set<BuchungZeile> buchungen = new LinkedHashSet<>();
+  static TerminRow toRow(Termin termin) {
+    Set<BuchungRow> buchungen = new LinkedHashSet<>();
     for (Buchung buchung : termin.buchungen()) {
-      buchungen.add(zuZeile(buchung));
+      buchungen.add(toRow(buchung));
     }
-    return new TerminZeile(
+    return new TerminRow(
         termin.id().value(),
         termin.timeRange().start(),
         termin.timeRange().end(),
@@ -76,9 +76,9 @@ final class TerminMapper {
         buchungen);
   }
 
-  private static BuchungZeile zuZeile(Buchung buchung) {
-    Buchungsziel ziel = buchung.buchungsziel();
-    return new BuchungZeile(
+  private static BuchungRow toRow(Buchung buchung) {
+    Buchungsziel buchungsziel = buchung.buchungsziel();
+    return new BuchungRow(
         buchung.id().value(),
         buchung.createdAt(),
         buchung.status(),
@@ -86,12 +86,12 @@ final class TerminMapper {
         buchung.familie().elternName(),
         buchung.familie().email(),
         buchung.notiz().map(Notiz::text).orElse(null),
-        ziel.origin().value(),
-        ziel.lehrkraft().value(),
-        ziel.lehrkraftName(),
-        ziel.lehrkraftKuerzel(),
-        ziel.klasse(),
-        ziel.fach(),
+        buchungsziel.origin().value(),
+        buchungsziel.lehrkraft().value(),
+        buchungsziel.lehrkraftName(),
+        buchungsziel.lehrkraftKuerzel(),
+        buchungsziel.klasse(),
+        buchungsziel.fach(),
         buchung.erinnerungSentAt().orElse(null),
         buchung.anonymisiertAm().orElse(null));
   }

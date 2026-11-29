@@ -32,7 +32,7 @@ import org.springframework.scheduling.annotation.EnableAsync;
  * Dieselbe Bestätigungs-Naht wie {@link BuchungBestaetigungVersandIntegrationTest}, hier über den
  * Organizer-Nachtrag angestoßen: {@code Nachtragen#nachtragen} veröffentlicht dasselbe gebündelte
  * {@code BuchungenConfirmed}-Ereignis wie {@code Buchen#buchen}, weil beide über {@code
- * BuchungsVorgangService} laufen — der Versand-Listener kennt den Unterschied nicht.
+ * BuchungsvorgangService} laufen — der Versand-Listener kennt den Unterschied nicht.
  */
 @ServiceTest
 @Import({
@@ -90,7 +90,7 @@ class NachtragBestaetigungVersandIntegrationTest extends AbstractServiceTest {
   @Test
   void singleNachtrag_afterCommit_sendsOneConfirmation() {
     Fixture f = publishedSprechtag("Aula");
-    trageNach(f.lehrauftrag(), "eltern@example.com", "Bitte pünktlich", alleTermine().get(0));
+    trageNach(f.lehrauftrag(), "eltern@example.com", "Bitte pünktlich", allTermine().get(0));
 
     assertThat(sender.empfangen).hasSize(1);
     Nachricht nachricht = sender.empfangen.get(0);
@@ -103,7 +103,7 @@ class NachtragBestaetigungVersandIntegrationTest extends AbstractServiceTest {
   @Test
   void vierTermineInEinemNachtrag_ergebenGenauEineBestaetigung() {
     Fixture f = publishedSprechtag("Aula");
-    List<Termin> slots = alleTermine();
+    List<Termin> slots = allTermine();
 
     trageNach(
         f.lehrauftrag(), "eltern@example.com", null, slots.get(0), slots.get(1), slots.get(2),
@@ -116,7 +116,7 @@ class NachtragBestaetigungVersandIntegrationTest extends AbstractServiceTest {
   @Test
   void rollback_sendetKeineMail() {
     Fixture f = publishedSprechtag("Aula");
-    Termin slot = alleTermine().get(0);
+    Termin slot = allTermine().get(0);
     trageNach(f.lehrauftrag(), "erste@example.com", null, slot);
     sender.reset();
 
