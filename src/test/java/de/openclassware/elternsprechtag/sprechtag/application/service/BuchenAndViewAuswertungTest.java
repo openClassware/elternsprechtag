@@ -6,7 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 
-import de.openclassware.elternsprechtag.SprechtagKontextTestConfig;
+import de.openclassware.elternsprechtag.SprechtagContextTestConfig;
 import de.openclassware.elternsprechtag.sprechtag.domain.Sprechtag;
 import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagStatus;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewAuswertung.BuchungRow;
@@ -37,7 +37,7 @@ import org.springframework.context.annotation.Import;
  * without Spring and without a database in {@code TerminTest} — it belongs into the aggregate.
  */
 @ServiceTest
-@Import(SprechtagKontextTestConfig.class)
+@Import(SprechtagContextTestConfig.class)
 class BuchenAndViewAuswertungTest extends AbstractServiceTest {
 
   // In the future: the Zugangs-Link accepts Buchungen only until the Anmeldeschluss (Issue #122).

@@ -3,7 +3,7 @@ package de.openclassware.elternsprechtag.sprechtag.adapter.out.mail;
 import de.openclassware.elternsprechtag.sprechtag.adapter.Formats;
 import com.vaadin.flow.i18n.I18NProvider;
 import de.openclassware.elternsprechtag.config.ElternsprechtagProperties;
-import de.openclassware.elternsprechtag.sprechtag.adapter.out.mail.BenachrichtigungSender.Nachricht;
+import de.openclassware.elternsprechtag.sprechtag.adapter.out.mail.BenachrichtigungSender.Message;
 import de.openclassware.elternsprechtag.sprechtag.application.port.out.Benachrichtigungen.Dispatch;
 import de.openclassware.elternsprechtag.sprechtag.application.port.out.BuchungQueries;
 import de.openclassware.elternsprechtag.sprechtag.application.port.out.BuchungQueries.ReceiptRow;
@@ -24,7 +24,7 @@ import org.springframework.stereotype.Service;
 
 /**
  * Formuliert nach einem Buchungsvorgang die Bestätigungsmail und übergibt sie als fertige
- * {@link Nachricht} an den {@link BenachrichtigungSender}-Port — Spiegelbild zu
+ * {@link Message} an den {@link BenachrichtigungSender}-Port — Spiegelbild zu
  * {@link AbsageBenachrichtigungService}. Die Mail ist ein reiner Beleg: Sie enthält keinerlei
  * Aktion, insbesondere keinen Storno-Link. Die Kernmethode ist synchron und ohne echtes SMTP
  * verifizierbar; ausgelöst wird sie über {@link MailBenachrichtigungen}.
@@ -32,12 +32,12 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 @Service
 @Slf4j
-class BuchungBestaetigungService {
+class BuchungsbestaetigungService {
 
   private static final Locale LOCALE = Locale.GERMANY;
 
-  private final BuchungQueries buchungsAnsichten;
-  private final SprechtagQueries sprechtagAnsichten;
+  private final BuchungQueries buchungQueries;
+  private final SprechtagQueries sprechtagQueries;
   private final BenachrichtigungSender sender;
   private final I18NProvider i18n;
   private final ElternsprechtagProperties properties;
@@ -46,18 +46,18 @@ class BuchungBestaetigungService {
    * Ein bestätigter Termin des Vorgangs: wann, bei wem, in welchem Fach — und die Notiz, die genau
    * dieser Lehrkraft gilt. {@code notiz} darf {@code null} sein, dann entfällt die Notiz-Zeile.
    */
-  record TerminPosition(LocalTime zeit, String lehrkraft, String fach, String notiz) {}
+  record TerminPosition(LocalTime time, String lehrkraft, String fach, String notiz) {}
 
   /**
    * Der komplette Beleg eines Absendevorgangs. Empfänger und Kopfdaten sind aus den geladenen
    * Buchungen abgeleitet, nicht aus der Anfrage übernommen. {@code ort} darf {@code null} sein —
    * dann entfällt der Ort-Abschnitt; {@code schulkontakt} ist am Sprechtag Pflicht.
    */
-  record Bestaetigung(
+  record Buchungsbestaetigung(
       String empfaenger,
-      String sprechtagTitel,
-      LocalDate datum,
-      String ort,
+      String sprechtagTitle,
+      LocalDate date,
+      String location,
       String schulkontakt,
       String schuelerName,
       String klasse,
@@ -86,42 +86,42 @@ class BuchungBestaetigungService {
    *     Termin, nicht den vollständigen Vorgang, und der Standardtext würde hier in die Irre führen
    * @return die eine Nachricht samt den Buchungen, die sie trug — oder nichts, wenn keine entstand
    */
-  public List<Dispatch> bestaetige(List<BuchungId> buchungIds, Reason anlass) {
+  public List<Dispatch> send(List<BuchungId> buchungIds, Reason reason) {
     if (buchungIds == null || buchungIds.isEmpty()) {
       return List.of();
     }
     // Die Query sortiert bereits nach Startzeit; die Mail listet damit chronologisch.
-    List<ReceiptRow> zeilen = buchungsAnsichten.receipts(buchungIds);
-    if (zeilen.isEmpty()) {
+    List<ReceiptRow> rows = buchungQueries.receipts(buchungIds);
+    if (rows.isEmpty()) {
       // Unbekannte Ids (etwa nach zwischenzeitlicher Löschung): nichts zu bestätigen, kein Fehler.
       return List.of();
     }
-    ReceiptRow erste = zeilen.get(0);
-    Optional<SprechtagQueries.Header> kopf =
-        sprechtagAnsichten.header(SprechtagId.of(erste.sprechtagId()));
-    if (kopf.isEmpty()) {
+    ReceiptRow first = rows.get(0);
+    Optional<SprechtagQueries.Header> header =
+        sprechtagQueries.header(SprechtagId.of(first.sprechtagId()));
+    if (header.isEmpty()) {
       log.warn(
           "Buchungsbestätigung an {} übersprungen: Sprechtag nicht mehr gefunden",
-          erste.elternEmail());
+          first.elternEmail());
       return List.of();
     }
 
-    List<BuchungId> buchungen = zeilen.stream().map(ReceiptRow::buchung).toList();
+    List<BuchungId> buchungen = rows.stream().map(ReceiptRow::buchung).toList();
     try {
-      Bestaetigung bestaetigung = zuBestaetigung(zeilen, kopf.get());
-      String betreff =
+      Buchungsbestaetigung buchungsbestaetigung = toBuchungsbestaetigung(rows, header.get());
+      String subject =
           i18n.getTranslation(
               "buchung.mail.subject",
               LOCALE,
-              bestaetigung.sprechtagTitel(),
-              Formats.dateLong(bestaetigung.datum()));
-      sender.sende(new Nachricht(bestaetigung.empfaenger(), betreff, baueText(bestaetigung, anlass)));
+              buchungsbestaetigung.sprechtagTitle(),
+              Formats.dateLong(buchungsbestaetigung.date()));
+      sender.send(new Message(buchungsbestaetigung.empfaenger(), subject, buildText(buchungsbestaetigung, reason)));
       return List.of(new Dispatch(buchungen, ZustellungResult.ABGESCHICKT));
     } catch (RuntimeException e) {
       // Best-effort: Weder ein Zustellproblem noch ein Fehler beim Formulieren (fehlender
       // Textbaustein) darf die festgeschriebene Buchung entwerten oder als unbehandelte Ausnahme
       // aus dem @Async-Thread entkommen. Die Familie hat die Bestätigung aber nicht bekommen.
-      log.warn("Buchungsbestätigung an {} fehlgeschlagen: {}", erste.elternEmail(), e.getMessage());
+      log.warn("Buchungsbestätigung an {} fehlgeschlagen: {}", first.elternEmail(), e.getMessage());
       return List.of(new Dispatch(buchungen, ZustellungResult.FEHLGESCHLAGEN));
     }
   }
@@ -131,22 +131,22 @@ class BuchungBestaetigungService {
    * Adresse, Kind und Sprechtag; abgeleitet werden sie aus der ersten Zeile. Der Kopf kommt aus
    * einem zweiten Port — kein Join über die Grenze der Aggregate.
    */
-  private Bestaetigung zuBestaetigung(List<ReceiptRow> zeilen, SprechtagQueries.Header kopf) {
-    ReceiptRow erste = zeilen.get(0);
+  private Buchungsbestaetigung toBuchungsbestaetigung(List<ReceiptRow> rows, SprechtagQueries.Header header) {
+    ReceiptRow first = rows.get(0);
     List<TerminPosition> termine = new ArrayList<>();
-    for (ReceiptRow zeile : zeilen) {
+    for (ReceiptRow row : rows) {
       termine.add(
-          new TerminPosition(zeile.time(), zeile.lehrkraftName(), zeile.fach(), zeile.notiz()));
+          new TerminPosition(row.time(), row.lehrkraftName(), row.fach(), row.notiz()));
     }
 
-    return new Bestaetigung(
-        erste.elternEmail(),
-        kopf.title(),
-        kopf.date(),
-        kopf.location(),
-        kopf.schulkontakt(),
-        erste.schuelerName(),
-        erste.klasse(),
+    return new Buchungsbestaetigung(
+        first.elternEmail(),
+        header.title(),
+        header.date(),
+        header.location(),
+        header.schulkontakt(),
+        first.schuelerName(),
+        first.klasse(),
         termine);
   }
 
@@ -157,50 +157,50 @@ class BuchungBestaetigungService {
    * Schulkontakt ist Pflicht und daher immer dabei. Die Notiz steht eingerückt unter ihrer
    * Terminzeile; ein Termin ohne Notiz bleibt einzeilig.
    */
-  private String baueText(Bestaetigung b, Reason anlass) {
-    List<String> absaetze = new ArrayList<>();
-    absaetze.add(i18n.getTranslation("buchung.mail.greeting", LOCALE));
+  private String buildText(Buchungsbestaetigung b, Reason reason) {
+    List<String> paragraphs = new ArrayList<>();
+    paragraphs.add(i18n.getTranslation("buchung.mail.greeting", LOCALE));
     // Ein Umbuchen trägt nur den einen geänderten Termin, nicht den vollständigen Vorgang — der
     // Standardtext würde eine Familie mit mehreren Terminen glauben lassen, die anderen seien weg.
     String introKey =
-        anlass == Reason.UMBUCHUNG ? "buchung.mail.intro.umgebucht" : "buchung.mail.intro";
-    absaetze.add(i18n.getTranslation(introKey, LOCALE));
+        reason == Reason.UMBUCHUNG ? "buchung.mail.intro.umgebucht" : "buchung.mail.intro";
+    paragraphs.add(i18n.getTranslation(introKey, LOCALE));
 
-    List<String> kopf = new ArrayList<>();
-    kopf.add(
+    List<String> header = new ArrayList<>();
+    header.add(
         i18n.getTranslation(
-            "buchung.mail.sprechtag", LOCALE, b.sprechtagTitel(), Formats.dateLong(b.datum())));
-    if (hatInhalt(b.ort())) {
-      kopf.add(i18n.getTranslation("buchung.mail.location", LOCALE, b.ort().trim()));
+            "buchung.mail.sprechtag", LOCALE, b.sprechtagTitle(), Formats.dateLong(b.date())));
+    if (hasContent(b.location())) {
+      header.add(i18n.getTranslation("buchung.mail.location", LOCALE, b.location().trim()));
     }
-    kopf.add(i18n.getTranslation("buchung.mail.schueler", LOCALE, b.schuelerName(), b.klasse()));
-    absaetze.add(String.join("\n", kopf));
+    header.add(i18n.getTranslation("buchung.mail.schueler", LOCALE, b.schuelerName(), b.klasse()));
+    paragraphs.add(String.join("\n", header));
 
-    List<String> liste = new ArrayList<>();
-    liste.add(i18n.getTranslation("buchung.mail.termine", LOCALE));
+    List<String> list = new ArrayList<>();
+    list.add(i18n.getTranslation("buchung.mail.termine", LOCALE));
     for (TerminPosition termin : b.termine()) {
-      liste.add(
+      list.add(
           i18n.getTranslation(
               "buchung.mail.termin",
               LOCALE,
-              Formats.time(termin.zeit()),
+              Formats.time(termin.time()),
               termin.lehrkraft(),
               termin.fach()));
-      if (hatInhalt(termin.notiz())) {
-        liste.add(i18n.getTranslation("buchung.mail.notiz", LOCALE, termin.notiz().trim()));
+      if (hasContent(termin.notiz())) {
+        list.add(i18n.getTranslation("buchung.mail.notiz", LOCALE, termin.notiz().trim()));
       }
     }
-    absaetze.add(String.join("\n", liste));
+    paragraphs.add(String.join("\n", list));
 
-    absaetze.add(i18n.getTranslation("buchung.mail.notice", LOCALE));
+    paragraphs.add(i18n.getTranslation("buchung.mail.notice", LOCALE));
     // Eigener Absatz mit eigener Beschriftung — der Schulkontakt ist mehrzeiliger Freitext und
     // passt in keinen laufenden Satz. Er ist ab dem Entwurf Pflicht, kann hier also nicht fehlen.
-    absaetze.add(i18n.getTranslation("buchung.mail.schulkontakt", LOCALE, b.schulkontakt().trim()));
-    absaetze.add(i18n.getTranslation("buchung.mail.closing", LOCALE, properties.getSchoolname()));
-    return String.join("\n\n", absaetze);
+    paragraphs.add(i18n.getTranslation("buchung.mail.schulkontakt", LOCALE, b.schulkontakt().trim()));
+    paragraphs.add(i18n.getTranslation("buchung.mail.closing", LOCALE, properties.getSchoolname()));
+    return String.join("\n\n", paragraphs);
   }
 
-  private static boolean hatInhalt(String wert) {
-    return wert != null && !wert.isBlank();
+  private static boolean hasContent(String value) {
+    return value != null && !value.isBlank();
   }
 }

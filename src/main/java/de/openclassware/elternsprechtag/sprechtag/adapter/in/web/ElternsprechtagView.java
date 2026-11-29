@@ -1,7 +1,7 @@
 package de.openclassware.elternsprechtag.sprechtag.adapter.in.web;
 
 
-import de.openclassware.elternsprechtag.sprechtag.adapter.Elternlink;
+import de.openclassware.elternsprechtag.sprechtag.adapter.ZugangsLink;
 import de.openclassware.elternsprechtag.sprechtag.adapter.Formats;
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.EmailRepetition.Match;
 import com.vaadin.flow.component.Component;
@@ -46,7 +46,7 @@ import java.util.UUID;
 @CssImport("./styles/elternsprechtag-view.css")
 public class ElternsprechtagView extends Div implements HasUrlParameter<String> {
 
-  public static final String ROUTE = Elternlink.PFAD;
+  public static final String ROUTE = ZugangsLink.PATH;
 
   private final ElternsprechtagPresenter presenter;
 

@@ -2,10 +2,10 @@ package de.openclassware.elternsprechtag.sprechtag.adapter.out.mail;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import de.openclassware.elternsprechtag.SprechtagKontextTestConfig;
+import de.openclassware.elternsprechtag.SprechtagContextTestConfig;
 import de.openclassware.elternsprechtag.sprechtag.AbstractServiceTest;
 import de.openclassware.elternsprechtag.sprechtag.ServiceTest;
-import de.openclassware.elternsprechtag.sprechtag.adapter.out.mail.BenachrichtigungSender.Nachricht;
+import de.openclassware.elternsprechtag.sprechtag.adapter.out.mail.BenachrichtigungSender.Message;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchen.BuchungRequest;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchen.BuchungsWunsch;
 import de.openclassware.elternsprechtag.sprechtag.domain.Anmeldefrist;
@@ -36,12 +36,12 @@ import org.springframework.scheduling.annotation.EnableAsync;
  */
 @ServiceTest
 @Import({
-  SprechtagKontextTestConfig.Kern.class,
-  SprechtagKontextTestConfig.Ereigniseingang.class,
-  MailVersandTestConfig.class,
-  AusfallVersandIntegrationTest.SyncAsyncConfig.class
+  SprechtagContextTestConfig.Core.class,
+  SprechtagContextTestConfig.EventIngress.class,
+  MailDispatchTestConfig.class,
+  AusfallDispatchIntegrationTest.SyncAsyncConfig.class
 })
-class AusfallVersandIntegrationTest extends AbstractServiceTest {
+class AusfallDispatchIntegrationTest extends AbstractServiceTest {
 
   @TestConfiguration
   @EnableAsync
@@ -78,15 +78,15 @@ class AusfallVersandIntegrationTest extends AbstractServiceTest {
     return new Fixture(sprechtag, lehrauftrag);
   }
 
-  private void buche(UUID lehrauftrag, String email, Termin... termine) {
-    buche(lehrauftrag, "Karl Kind", email, termine);
+  private void buchen(UUID lehrauftrag, String email, Termin... termine) {
+    buchen(lehrauftrag, "Karl Kind", email, termine);
   }
 
-  private void buche(UUID lehrauftrag, String kind, String email, Termin... termine) {
+  private void buchen(UUID lehrauftrag, String schuelerName, String email, Termin... termine) {
     buchen.buchen(
         new BuchungRequest(
             "Elke Elternteil",
-            kind,
+            schuelerName,
             email,
             Arrays.stream(termine)
                 .map(t -> new BuchungsWunsch(lehrauftrag, t.id().value(), null))
@@ -94,35 +94,35 @@ class AusfallVersandIntegrationTest extends AbstractServiceTest {
   }
 
   @Test
-  void entfallenerTerminMitBuchung_afterCommit_sendetEineAusfallMail() {
+  void entfallenerTerminWithBuchung_afterCommit_sendsOneAusfallMail() {
     Fixture f = veroeffentlichterSprechtag();
     Termin termin = allTermine().get(0);
-    buche(f.lehrauftrag(), "eltern@example.com", termin);
+    buchen(f.lehrauftrag(), "eltern@example.com", termin);
     sender.reset();
 
     recordAusfall.recordAusfall(List.of(termin.id().value()));
 
-    assertThat(sender.empfangen).hasSize(1);
-    Nachricht nachricht = sender.empfangen.get(0);
-    assertThat(nachricht.empfaenger()).isEqualTo("eltern@example.com");
-    assertThat(nachricht.betreff()).contains("Frühling");
-    assertThat(nachricht.text())
+    assertThat(sender.received).hasSize(1);
+    Message message = sender.received.get(0);
+    assertThat(message.empfaenger()).isEqualTo("eltern@example.com");
+    assertThat(message.subject()).contains("Frühling");
+    assertThat(message.text())
         .contains("14:00", "Anna Berg", "Deutsch", "Karl Kind", "5a", "Gesamtschule Lindenhof");
   }
 
   /** Issue #109: Vor dem Anmeldeschluss führt die Mail über den Elternlink zurück in die Buchung. */
   @Test
-  void vorDemAnmeldeschluss_traegtDieMailDenElternlink() {
+  void beforeAnmeldeschluss_theMailCarriesTheZugangsLink() {
     Fixture f = veroeffentlichterSprechtag();
     Termin termin = allTermine().get(0);
-    buche(f.lehrauftrag(), "eltern@example.com", termin);
+    buchen(f.lehrauftrag(), "eltern@example.com", termin);
     sender.reset();
 
     recordAusfall.recordAusfall(List.of(termin.id().value()));
 
     String link =
         "https://elternsprechtag.test/elternsprechtag/" + f.sprechtag().accessToken().value();
-    assertThat(sender.empfangen.get(0).text())
+    assertThat(sender.received.get(0).text())
         .contains("selbst einen neuen Termin buchen:\n" + link + "\n\n")
         .contains(SCHULKONTAKT);
   }
@@ -132,78 +132,78 @@ class AusfallVersandIntegrationTest extends AbstractServiceTest {
    * beim Verweis auf die Schule.
    */
   @Test
-  void nachDemAnmeldeschluss_bleibtDieMailOhneLink() {
+  void afterAnmeldeschluss_theMailStaysWithoutLink() {
     Fixture f = veroeffentlichterSprechtag();
     Termin termin = allTermine().get(0);
-    buche(f.lehrauftrag(), "eltern@example.com", termin);
-    Sprechtag geladen = loadSprechtag(f.sprechtag().id().value());
-    geladen.changeAnmeldefrist(Anmeldefrist.ofDays(Anmeldefrist.MAX_DAYS));
-    sprechtage.save(geladen);
+    buchen(f.lehrauftrag(), "eltern@example.com", termin);
+    Sprechtag loaded = loadSprechtag(f.sprechtag().id().value());
+    loaded.changeAnmeldefrist(Anmeldefrist.ofDays(Anmeldefrist.MAX_DAYS));
+    sprechtage.save(loaded);
     sender.reset();
 
     recordAusfall.recordAusfall(List.of(termin.id().value()));
 
-    assertThat(sender.empfangen.get(0).text())
+    assertThat(sender.received.get(0).text())
         .doesNotContain("https://elternsprechtag.test", "neuen Termin buchen")
         .contains(SCHULKONTAKT);
   }
 
   @Test
-  void zweiTermineDerselbenFamilie_ergebenGenauEineAusfallMail() {
+  void twoTermineOfTheSameFamilie_yieldExactlyOneAusfallMail() {
     Fixture f = veroeffentlichterSprechtag();
     List<Termin> slots = allTermine();
-    buche(f.lehrauftrag(), "eltern@example.com", slots.get(0), slots.get(1));
+    buchen(f.lehrauftrag(), "eltern@example.com", slots.get(0), slots.get(1));
     sender.reset();
 
     recordAusfall.recordAusfall(List.of(slots.get(0).id().value(), slots.get(1).id().value()));
 
-    assertThat(sender.empfangen).hasSize(1);
-    assertThat(sender.empfangen.get(0).text()).contains("14:00", "14:15");
+    assertThat(sender.received).hasSize(1);
+    assertThat(sender.received.get(0).text()).contains("14:00", "14:15");
   }
 
   /** ADR 0007: Geschwister oder Familien an der Stellvertreteradresse bekommen je eine eigene Mail. */
   @Test
-  void zweiKinderAnEinerAdresse_ergebenJeKindEineAusfallMail() {
+  void twoSchuelerAtOneAddress_yieldOneAusfallMailPerSchueler() {
     Fixture f = veroeffentlichterSprechtag();
     List<Termin> slots = allTermine();
-    buche(f.lehrauftrag(), "Lena Müller", "sekretariat@schule.example", slots.get(0));
-    buche(f.lehrauftrag(), "Ben Yilmaz", "sekretariat@schule.example", slots.get(1));
+    buchen(f.lehrauftrag(), "Lena Müller", "sekretariat@schule.example", slots.get(0));
+    buchen(f.lehrauftrag(), "Ben Yilmaz", "sekretariat@schule.example", slots.get(1));
     sender.reset();
 
     recordAusfall.recordAusfall(List.of(slots.get(0).id().value(), slots.get(1).id().value()));
 
-    assertThat(sender.empfangen).hasSize(2);
-    assertThat(sender.empfangen.get(0).text())
+    assertThat(sender.received).hasSize(2);
+    assertThat(sender.received.get(0).text())
         .contains("Kind: Lena Müller (Klasse 5a)", "14:00")
         .doesNotContain("Ben Yilmaz", "14:15");
-    assertThat(sender.empfangen.get(1).text())
+    assertThat(sender.received.get(1).text())
         .contains("Kind: Ben Yilmaz (Klasse 5a)", "14:15")
         .doesNotContain("Lena Müller", "14:00");
   }
 
   @Test
-  void entfallenerTerminOhneBuchung_sendetNichts() {
+  void entfallenerTerminWithoutBuchung_sendsNothing() {
     veroeffentlichterSprechtag();
     Termin termin = allTermine().get(0);
     sender.reset();
 
     recordAusfall.recordAusfall(List.of(termin.id().value()));
 
-    assertThat(sender.versucht).isEmpty();
+    assertThat(sender.attempted).isEmpty();
   }
 
   @Test
-  void einAdressfehler_stopptDieUebrigenNicht() {
+  void oneAddressError_doesNotStopTheOthers() {
     Fixture f = veroeffentlichterSprechtag();
     List<Termin> slots = allTermine();
-    buche(f.lehrauftrag(), "boese@example.com", slots.get(0));
-    buche(f.lehrauftrag(), "gut@example.com", slots.get(1));
+    buchen(f.lehrauftrag(), "boese@example.com", slots.get(0));
+    buchen(f.lehrauftrag(), "gut@example.com", slots.get(1));
     sender.reset();
-    sender.scheitertFuer.add("boese@example.com");
+    sender.failsFor.add("boese@example.com");
 
     recordAusfall.recordAusfall(List.of(slots.get(0).id().value(), slots.get(1).id().value()));
 
-    assertThat(sender.versucht).hasSize(2);
-    assertThat(sender.empfangen).extracting(Nachricht::empfaenger).containsExactly("gut@example.com");
+    assertThat(sender.attempted).hasSize(2);
+    assertThat(sender.received).extracting(Message::empfaenger).containsExactly("gut@example.com");
   }
 }

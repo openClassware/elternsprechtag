@@ -1,6 +1,6 @@
 package de.openclassware.elternsprechtag.sprechtag.adapter.in.web;
 
-import de.openclassware.elternsprechtag.sprechtag.adapter.Elternlink;
+import de.openclassware.elternsprechtag.sprechtag.adapter.ZugangsLink;
 import de.openclassware.elternsprechtag.sprechtag.adapter.Formats;
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.SprechtagMessages.Message;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.CreateSprechtag;
@@ -27,7 +27,7 @@ class EditSprechtagPresenter {
   private final SelectKlassen selectKlassen;
   private final CreateSprechtag createSprechtag;
   private final EditSprechtag editSprechtag;
-  private final Elternlink zugangsLink;
+  private final ZugangsLink zugangsLink;
 
   /**
    * What the Klassen selection may offer: the active Klassen plus those this Sprechtag has already
@@ -39,7 +39,7 @@ class EditSprechtagPresenter {
 
   /** The Zugangs-Link for passing on — the same one the Ausfall mail sends (Issue #109). */
   String zugangsLink(String accessToken) {
-    return zugangsLink.zu(accessToken);
+    return zugangsLink.urlFor(accessToken);
   }
 
   Optional<SprechtagForm> loadForm(UUID id) {

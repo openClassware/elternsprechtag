@@ -20,20 +20,20 @@ import org.springframework.test.context.ActiveProfiles;
  */
 @SpringBootTest(properties = "spring.flyway.clean-disabled=false")
 @ActiveProfiles("test")
-@Import(FlywayFrischAufsetzen.class)
-class SchulinstanzOhneDemoSeedTest {
+@Import(FlywayCleanSetup.class)
+class SchoolInstanceWithoutDemoSeedTest {
 
   @Autowired private JdbcTemplate jdbcTemplate;
 
   @Test
-  void frischMigrierteSchulinstanzIstLeer() {
+  void freshlyMigratedSchoolInstanceIsEmpty() {
     assertThat(count("faecher")).isZero();
     assertThat(count("klassen")).isZero();
     assertThat(count("lehrer")).isZero();
     assertThat(count("lehrauftrag")).isZero();
   }
 
-  private Integer count(String tabelle) {
-    return jdbcTemplate.queryForObject("select count(*) from " + tabelle, Integer.class);
+  private Integer count(String table) {
+    return jdbcTemplate.queryForObject("select count(*) from " + table, Integer.class);
   }
 }

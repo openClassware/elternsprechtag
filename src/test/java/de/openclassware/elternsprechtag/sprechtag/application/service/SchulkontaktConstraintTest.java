@@ -2,7 +2,7 @@ package de.openclassware.elternsprechtag.sprechtag.application.service;
 
 import de.openclassware.elternsprechtag.sprechtag.AbstractServiceTest;
 import de.openclassware.elternsprechtag.sprechtag.ServiceTest;
-import de.openclassware.elternsprechtag.SprechtagKontextTestConfig;
+import de.openclassware.elternsprechtag.SprechtagContextTestConfig;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -30,7 +30,7 @@ import org.springframework.context.annotation.Import;
  * path that bypasses the domain either.
  */
 @ServiceTest
-@Import(SprechtagKontextTestConfig.class)
+@Import(SprechtagContextTestConfig.class)
 class SchulkontaktConstraintTest extends AbstractServiceTest {
 
   @Autowired private DataSource dataSource;

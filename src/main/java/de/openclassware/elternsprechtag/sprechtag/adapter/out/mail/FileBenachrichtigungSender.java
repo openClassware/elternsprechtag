@@ -18,27 +18,27 @@ import java.util.concurrent.atomic.AtomicLong;
  * {@code Betreff:}, eine Leerzeile, dann der Text. Der Name ordnet nach Versandreihenfolge. Die
  * Datei entsteht unter anderem Namen und wird erst fertig umbenannt, damit niemand eine halbe liest.
  */
-class DateiBenachrichtigungSender implements BenachrichtigungSender {
+class FileBenachrichtigungSender implements BenachrichtigungSender {
 
-  private final Path ablage;
-  private final AtomicLong zaehler = new AtomicLong();
+  private final Path directory;
+  private final AtomicLong counter = new AtomicLong();
 
-  DateiBenachrichtigungSender(Path ablage) {
-    this.ablage = ablage;
+  FileBenachrichtigungSender(Path directory) {
+    this.directory = directory;
   }
 
   @Override
-  public void sende(Nachricht nachricht) {
-    String name = "%013d-%06d".formatted(System.currentTimeMillis(), zaehler.incrementAndGet());
-    String inhalt =
-        "An: " + nachricht.empfaenger() + "\nBetreff: " + nachricht.betreff() + "\n\n" + nachricht.text();
+  public void send(Message message) {
+    String name = "%013d-%06d".formatted(System.currentTimeMillis(), counter.incrementAndGet());
+    String content =
+        "An: " + message.empfaenger() + "\nBetreff: " + message.subject() + "\n\n" + message.text();
     try {
-      Files.createDirectories(ablage);
-      Path entwurf = ablage.resolve(name + ".schreibt");
-      Files.writeString(entwurf, inhalt, StandardCharsets.UTF_8);
-      Files.move(entwurf, ablage.resolve(name + ".txt"), StandardCopyOption.ATOMIC_MOVE);
+      Files.createDirectories(directory);
+      Path temporaryFile = directory.resolve(name + ".schreibt");
+      Files.writeString(temporaryFile, content, StandardCharsets.UTF_8);
+      Files.move(temporaryFile, directory.resolve(name + ".txt"), StandardCopyOption.ATOMIC_MOVE);
     } catch (IOException e) {
-      throw new UncheckedIOException("Nachricht an " + nachricht.empfaenger() + " nicht abgelegt", e);
+      throw new UncheckedIOException("Nachricht an " + message.empfaenger() + " nicht abgelegt", e);
     }
   }
 }

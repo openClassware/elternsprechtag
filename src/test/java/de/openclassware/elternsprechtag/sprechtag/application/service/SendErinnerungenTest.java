@@ -2,7 +2,7 @@ package de.openclassware.elternsprechtag.sprechtag.application.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import de.openclassware.elternsprechtag.SprechtagKontextTestConfig;
+import de.openclassware.elternsprechtag.SprechtagContextTestConfig;
 import de.openclassware.elternsprechtag.sprechtag.AbstractServiceTest;
 import de.openclassware.elternsprechtag.sprechtag.ServiceTest;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Nachtragen.NachtragenRequest;
@@ -26,7 +26,7 @@ import org.springframework.context.annotation.Import;
  * ErinnerungLeadTimeTest}.
  */
 @ServiceTest
-@Import(SprechtagKontextTestConfig.class)
+@Import(SprechtagContextTestConfig.class)
 class SendErinnerungenTest extends AbstractServiceTest {
 
   private record Fixture(Sprechtag sprechtag, UUID lehrauftrag) {}

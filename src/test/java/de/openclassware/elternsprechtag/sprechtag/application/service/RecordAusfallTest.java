@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 
-import de.openclassware.elternsprechtag.SprechtagKontextTestConfig;
+import de.openclassware.elternsprechtag.SprechtagContextTestConfig;
 import de.openclassware.elternsprechtag.sprechtag.AbstractServiceTest;
 import de.openclassware.elternsprechtag.sprechtag.ServiceTest;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchen.BuchungRequest;
@@ -38,7 +38,7 @@ import org.springframework.test.context.event.RecordApplicationEvents;
  * stands without Spring in {@code TerminTest}.
  */
 @ServiceTest
-@Import(SprechtagKontextTestConfig.class)
+@Import(SprechtagContextTestConfig.class)
 @RecordApplicationEvents
 class RecordAusfallTest extends AbstractServiceTest {
 

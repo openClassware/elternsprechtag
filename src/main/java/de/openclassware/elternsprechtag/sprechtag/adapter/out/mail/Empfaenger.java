@@ -18,16 +18,16 @@ import java.util.UUID;
 record Empfaenger(UUID sprechtagId, String elternEmail, String schuelerName, String klasse) {
 
   /** Gruppiert die Belege je Empfänger, in der Reihenfolge ihres ersten Auftretens. */
-  static Map<Empfaenger, List<ReceiptRow>> gruppiere(List<ReceiptRow> zeilen) {
-    Map<Empfaenger, List<ReceiptRow>> gruppen = new LinkedHashMap<>();
-    for (ReceiptRow zeile : zeilen) {
-      gruppen
+  static Map<Empfaenger, List<ReceiptRow>> group(List<ReceiptRow> rows) {
+    Map<Empfaenger, List<ReceiptRow>> groups = new LinkedHashMap<>();
+    for (ReceiptRow row : rows) {
+      groups
           .computeIfAbsent(
               new Empfaenger(
-                  zeile.sprechtagId(), zeile.elternEmail(), zeile.schuelerName(), zeile.klasse()),
+                  row.sprechtagId(), row.elternEmail(), row.schuelerName(), row.klasse()),
               k -> new ArrayList<>())
-          .add(zeile);
+          .add(row);
     }
-    return gruppen;
+    return groups;
   }
 }

@@ -5,7 +5,7 @@ import com.vaadin.flow.i18n.I18NProvider;
 import de.openclassware.elternsprechtag.config.ElternsprechtagProperties;
 import de.openclassware.elternsprechtag.sprechtag.application.port.out.Benachrichtigungen.Dispatch;
 import de.openclassware.elternsprechtag.sprechtag.application.port.out.SprechtagQueries;
-import de.openclassware.elternsprechtag.sprechtag.adapter.out.mail.BenachrichtigungSender.Nachricht;
+import de.openclassware.elternsprechtag.sprechtag.adapter.out.mail.BenachrichtigungSender.Message;
 import de.openclassware.elternsprechtag.sprechtag.application.port.out.BuchungQueries;
 import de.openclassware.elternsprechtag.sprechtag.application.port.out.BuchungQueries.ReceiptRow;
 import de.openclassware.elternsprechtag.sprechtag.domain.BuchungId;
@@ -23,7 +23,7 @@ import org.springframework.stereotype.Service;
 /**
  * Ermittelt bei Absage eines Sprechtags die zu benachrichtigenden Eltern, formuliert die Absage-Mail
  * und übergibt je {@link Empfaenger} — ein Kind an einer Adresse (ADR 0007) — eine fertige
- * {@link Nachricht} an den {@link BenachrichtigungSender}-Port. Die Kernmethode ist synchron und
+ * {@link Message} an den {@link BenachrichtigungSender}-Port. Die Kernmethode ist synchron und
  * ohne echtes SMTP verifizierbar; ausgelöst wird sie über {@link MailBenachrichtigungen}.
  */
 @RequiredArgsConstructor
@@ -33,8 +33,8 @@ class AbsageBenachrichtigungService {
 
   private static final Locale LOCALE = Locale.GERMANY;
 
-  private final SprechtagQueries sprechtagAnsichten;
-  private final BuchungQueries buchungsAnsichten;
+  private final SprechtagQueries sprechtagQueries;
+  private final BuchungQueries buchungQueries;
   private final BenachrichtigungSender sender;
   private final I18NProvider i18n;
   private final ElternsprechtagProperties properties;
@@ -57,31 +57,31 @@ class AbsageBenachrichtigungService {
    * @return je Empfänger eine Nachricht samt den Buchungen, die sie trägt — mehrere, wenn das Kind
    *     bei mehreren Lehrkräften gebucht hat
    */
-  public List<Dispatch> benachrichtige(SprechtagId sprechtagId) {
-    Optional<SprechtagQueries.Header> gefunden = sprechtagAnsichten.header(sprechtagId);
-    if (gefunden.isEmpty()) {
+  public List<Dispatch> send(SprechtagId sprechtagId) {
+    Optional<SprechtagQueries.Header> found = sprechtagQueries.header(sprechtagId);
+    if (found.isEmpty()) {
       return List.of();
     }
-    SprechtagQueries.Header sprechtag = gefunden.get();
+    SprechtagQueries.Header sprechtag = found.get();
 
     // Ohne Empfänger auch keine Formulierung — hält die Zusage „ohne Buchung passiert nichts".
-    List<Dispatch> versand = new ArrayList<>();
-    for (Map.Entry<Empfaenger, List<ReceiptRow>> gruppe :
-        Empfaenger.gruppiere(buchungsAnsichten.activeReceipts(sprechtagId)).entrySet()) {
-      List<BuchungId> buchungen = gruppe.getValue().stream().map(ReceiptRow::buchung).toList();
-      versand.add(new Dispatch(buchungen, sende(sprechtag, gruppe.getKey(), gruppe.getValue())));
+    List<Dispatch> dispatches = new ArrayList<>();
+    for (Map.Entry<Empfaenger, List<ReceiptRow>> group :
+        Empfaenger.group(buchungQueries.activeReceipts(sprechtagId)).entrySet()) {
+      List<BuchungId> buchungen = group.getValue().stream().map(ReceiptRow::buchung).toList();
+      dispatches.add(new Dispatch(buchungen, sendTo(sprechtag, group.getKey(), group.getValue())));
     }
-    return versand;
+    return dispatches;
   }
 
-  private ZustellungResult sende(
-      SprechtagQueries.Header sprechtag, Empfaenger empfaenger, List<ReceiptRow> zeilen) {
+  private ZustellungResult sendTo(
+      SprechtagQueries.Header sprechtag, Empfaenger empfaenger, List<ReceiptRow> rows) {
     try {
-      String datum = Formats.dateLong(sprechtag.date());
-      String betreff = i18n.getTranslation("absage.mail.subject", LOCALE, sprechtag.title(), datum);
-      sender.sende(
-          new Nachricht(
-              empfaenger.elternEmail(), betreff, baueText(sprechtag, datum, empfaenger, zeilen)));
+      String date = Formats.dateLong(sprechtag.date());
+      String subject = i18n.getTranslation("absage.mail.subject", LOCALE, sprechtag.title(), date);
+      sender.send(
+          new Message(
+              empfaenger.elternEmail(), subject, buildText(sprechtag, date, empfaenger, rows)));
       return ZustellungResult.ABGESCHICKT;
     } catch (RuntimeException e) {
       // Best-effort: Einzelfehler (abgelehnte Adresse, fehlender Textbaustein) stoppen den Versand
@@ -94,39 +94,39 @@ class AbsageBenachrichtigungService {
 
   /**
    * Setzt den Fließtext aus den i18n-Bausteinen zusammen — Spiegelbild von
-   * {@code AusfallBenachrichtigungService.baueText}, ohne Nachbuchen-Link (es gibt nichts mehr zu
+   * {@code AusfallBenachrichtigungService.buildText}, ohne Nachbuchen-Link (es gibt nichts mehr zu
    * buchen) und ohne Notiz (das Gespräch findet nicht statt). Der Schulkontakt ist am Sprechtag ab
    * dem Entwurf Pflicht und daher immer vorhanden.
    */
-  private String baueText(
+  private String buildText(
       SprechtagQueries.Header sprechtag,
-      String datum,
+      String date,
       Empfaenger empfaenger,
-      List<ReceiptRow> zeilen) {
-    List<String> absaetze = new ArrayList<>();
-    absaetze.add(i18n.getTranslation("absage.mail.greeting", LOCALE));
-    absaetze.add(i18n.getTranslation("absage.mail.intro", LOCALE, sprechtag.title(), datum));
-    absaetze.add(
+      List<ReceiptRow> rows) {
+    List<String> paragraphs = new ArrayList<>();
+    paragraphs.add(i18n.getTranslation("absage.mail.greeting", LOCALE));
+    paragraphs.add(i18n.getTranslation("absage.mail.intro", LOCALE, sprechtag.title(), date));
+    paragraphs.add(
         i18n.getTranslation(
             "absage.mail.schueler", LOCALE, empfaenger.schuelerName(), empfaenger.klasse()));
 
-    List<String> liste = new ArrayList<>();
-    liste.add(i18n.getTranslation("absage.mail.termine", LOCALE));
-    for (ReceiptRow zeile : zeilen) {
-      liste.add(
+    List<String> list = new ArrayList<>();
+    list.add(i18n.getTranslation("absage.mail.termine", LOCALE));
+    for (ReceiptRow row : rows) {
+      list.add(
           i18n.getTranslation(
               "absage.mail.termin",
               LOCALE,
-              Formats.time(zeile.time()),
-              zeile.lehrkraftName(),
-              zeile.fach()));
+              Formats.time(row.time()),
+              row.lehrkraftName(),
+              row.fach()));
     }
-    absaetze.add(String.join("\n", liste));
+    paragraphs.add(String.join("\n", list));
 
-    absaetze.add(
+    paragraphs.add(
         i18n.getTranslation(
             "absage.mail.schulkontakt", LOCALE, sprechtag.schulkontakt().trim()));
-    absaetze.add(i18n.getTranslation("absage.mail.closing", LOCALE, properties.getSchoolname()));
-    return String.join("\n\n", absaetze);
+    paragraphs.add(i18n.getTranslation("absage.mail.closing", LOCALE, properties.getSchoolname()));
+    return String.join("\n\n", paragraphs);
   }
 }

@@ -10,37 +10,37 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * Der Elternlink aus der konfigurierten öffentlichen Adresse (Issue #109). Die Prüfung im
- * Konstruktor ist zugleich die Startprüfung: {@link Elternlink} ist ein Singleton, und ein Fehler
+ * Konstruktor ist zugleich die Startprüfung: {@link ZugangsLink} ist ein Singleton, und ein Fehler
  * hier lässt den Spring-Kontext nicht hochkommen.
  */
-class ElternlinkTest {
+class ZugangsLinkTest {
 
   @Test
-  void zu_bautDenAbsolutenLinkAusAdresseUndToken() {
-    Elternlink link = new Elternlink("https://elternsprechtag.schule.de");
+  void urlFor_buildsTheAbsoluteLinkFromAddressAndToken() {
+    ZugangsLink link = new ZugangsLink("https://elternsprechtag.schule.de");
 
-    assertThat(link.zu("Ab3x")).isEqualTo("https://elternsprechtag.schule.de/elternsprechtag/Ab3x");
+    assertThat(link.urlFor("Ab3x")).isEqualTo("https://elternsprechtag.schule.de/elternsprechtag/Ab3x");
   }
 
   @Test
-  void zu_abschliessenderSchraegstrich_faelltWeg() {
-    Elternlink link = new Elternlink(" https://schule.de/ ");
+  void urlFor_trailingSlash_isDropped() {
+    ZugangsLink link = new ZugangsLink(" https://schule.de/ ");
 
-    assertThat(link.zu("Ab3x")).isEqualTo("https://schule.de/elternsprechtag/Ab3x");
+    assertThat(link.urlFor("Ab3x")).isEqualTo("https://schule.de/elternsprechtag/Ab3x");
   }
 
   @Test
-  void zu_unterpfadUndPort_bleibenErhalten() {
-    Elternlink link = new Elternlink("http://localhost:8080/sprechtag");
+  void urlFor_subpathAndPort_arePreserved() {
+    ZugangsLink link = new ZugangsLink("http://localhost:8080/sprechtag");
 
-    assertThat(link.zu("Ab3x")).isEqualTo("http://localhost:8080/sprechtag/elternsprechtag/Ab3x");
+    assertThat(link.urlFor("Ab3x")).isEqualTo("http://localhost:8080/sprechtag/elternsprechtag/Ab3x");
   }
 
   @ParameterizedTest
   @NullAndEmptySource
   @ValueSource(strings = {"   "})
-  void ohneAdresse_scheitertMitHinweisAufDieEinstellung(String adresse) {
-    assertThatThrownBy(() -> new Elternlink(adresse))
+  void withoutAddress_failsPointingToTheSetting(String address) {
+    assertThatThrownBy(() -> new ZugangsLink(address))
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining("elternsprechtag.oeffentliche-url")
         .hasMessageContaining("ELTERNSPRECHTAG_OEFFENTLICHE_URL");
@@ -57,8 +57,8 @@ class ElternlinkTest {
         "https://schule.de#anker",
         "https://schule de"
       })
-  void unbrauchbareAdresse_scheitert(String adresse) {
-    assertThatThrownBy(() -> new Elternlink(adresse))
+  void unusableAddress_fails(String address) {
+    assertThatThrownBy(() -> new ZugangsLink(address))
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining("elternsprechtag.oeffentliche-url");
   }

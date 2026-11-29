@@ -6,7 +6,7 @@ import org.springframework.mail.javamail.JavaMailSender;
 
 /**
  * {@link BenachrichtigungSender} mit echtem SMTP-Versand über einen {@link JavaMailSender}. Reiner
- * Transport: baut aus der fertigen {@link Nachricht} eine {@link SimpleMailMessage} (Absender aus
+ * Transport: baut aus der fertigen {@link Message} eine {@link SimpleMailMessage} (Absender aus
  * {@code elternsprechtag.mail.absender}, reiner Text, kein Anhang) und versendet sie — Betreff und
  * Text formuliert der jeweilige Fachservice. In Produktion die aktive Implementierung, sobald SMTP
  * konfiguriert ist ({@code spring.mail.host}); ohne Konfiguration greift die {@link
@@ -20,20 +20,20 @@ import org.springframework.mail.javamail.JavaMailSender;
 class JavaMailBenachrichtigungSender implements BenachrichtigungSender {
 
   private final JavaMailSender mailSender;
-  private final String absender;
+  private final String senderAddress;
 
-  JavaMailBenachrichtigungSender(JavaMailSender mailSender, String absender) {
+  JavaMailBenachrichtigungSender(JavaMailSender mailSender, String senderAddress) {
     this.mailSender = mailSender;
-    this.absender = absender;
+    this.senderAddress = senderAddress;
   }
 
   @Override
-  public void sende(Nachricht nachricht) {
+  public void send(Message message) {
     SimpleMailMessage mail = new SimpleMailMessage();
-    mail.setFrom(absender);
-    mail.setTo(nachricht.empfaenger());
-    mail.setSubject(nachricht.betreff());
-    mail.setText(nachricht.text());
+    mail.setFrom(senderAddress);
+    mail.setTo(message.empfaenger());
+    mail.setSubject(message.subject());
+    mail.setText(message.text());
     mailSender.send(mail);
   }
 }

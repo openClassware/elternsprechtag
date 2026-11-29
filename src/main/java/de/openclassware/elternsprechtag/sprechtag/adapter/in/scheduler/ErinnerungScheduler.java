@@ -19,13 +19,13 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 @Slf4j
-class ErinnerungsScheduler {
+class ErinnerungScheduler {
 
-  private final SendErinnerungen erinnern;
+  private final SendErinnerungen sendErinnerungen;
 
   @Scheduled(cron = "${elternsprechtag.scheduler.erinnerung-cron}")
-  void laufe() {
-    int anzahl = erinnern.sendErinnerungen();
-    log.info("Erinnerungs-Lauf: {} Buchung(en) erinnert", anzahl);
+  void run() {
+    int count = sendErinnerungen.sendErinnerungen();
+    log.info("Erinnerungs-Lauf: {} Buchung(en) erinnert", count);
   }
 }

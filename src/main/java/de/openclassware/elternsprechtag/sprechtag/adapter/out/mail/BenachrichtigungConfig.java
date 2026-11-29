@@ -15,7 +15,7 @@ import org.springframework.mail.javamail.JavaMailSender;
 /**
  * Wählt die aktive {@link BenachrichtigungSender}-Implementierung: Ist SMTP konfiguriert
  * ({@code spring.mail.host} gesetzt), versendet der {@link JavaMailBenachrichtigungSender} echte
- * Mails. Ohne SMTP legt der {@link DateiBenachrichtigungSender} sie als Dateien ab, sofern
+ * Mails. Ohne SMTP legt der {@link FileBenachrichtigungSender} sie als Dateien ab, sofern
  * {@code elternsprechtag.mail.ablage} gesetzt ist (Doku-Lauf); sonst greift die {@link
  * LoggingBenachrichtigungSender Log-Attrappe} (Entwicklung/Test).
  */
@@ -25,8 +25,8 @@ class BenachrichtigungConfig {
   @Bean
   @ConditionalOnProperty(prefix = "spring.mail", name = "host")
   BenachrichtigungSender javaMailBenachrichtigungSender(
-      JavaMailSender mailSender, @Value("${elternsprechtag.mail.absender}") String absender) {
-    return new JavaMailBenachrichtigungSender(mailSender, absender);
+      JavaMailSender mailSender, @Value("${elternsprechtag.mail.absender}") String senderAddress) {
+    return new JavaMailBenachrichtigungSender(mailSender, senderAddress);
   }
 
   /**
@@ -37,9 +37,9 @@ class BenachrichtigungConfig {
   @Bean
   @ConditionalOnProperty(prefix = "elternsprechtag.mail", name = "ablage")
   @ConditionalOnMissingBean(BenachrichtigungSender.class)
-  BenachrichtigungSender dateiBenachrichtigungSender(
-      @Value("${elternsprechtag.mail.ablage}") Path ablage) {
-    return new DateiBenachrichtigungSender(ablage);
+  BenachrichtigungSender fileBenachrichtigungSender(
+      @Value("${elternsprechtag.mail.ablage}") Path directory) {
+    return new FileBenachrichtigungSender(directory);
   }
 
   @Bean

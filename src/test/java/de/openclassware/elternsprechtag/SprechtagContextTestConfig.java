@@ -15,20 +15,20 @@ import org.springframework.context.annotation.Import;
  * die Attrappe {@link FakeBenachrichtigungen}.
  *
  * <p>Die Versand-Tests unter {@code adapter.out.mail} wollen den echten Mail-Adapter mit einer
- * Sender-Attrappe darunter; sie setzen sich deshalb aus den Bausteinen {@link Kern} und
- * {@link Ereigniseingang} selbst zusammen. Zwei {@code Benachrichtigungen} in einem Kontext gäbe es
+ * Sender-Attrappe darunter; sie setzen sich deshalb aus den Bausteinen {@link Core} und
+ * {@link EventIngress} selbst zusammen. Zwei {@code Benachrichtigungen} in einem Kontext gäbe es
  * sonst.
  *
  * <p>{@code @TestConfiguration} statt {@code @Configuration}, damit die Tests mit vollem
  * Anwendungskontext sie nicht beim Scan aufsammeln — dort erfüllt der echte Mail-Adapter den Port.
  */
 @TestConfiguration
-@Import({SprechtagKontextTestConfig.Kern.class, SprechtagKontextTestConfig.Ereigniseingang.class})
-public class SprechtagKontextTestConfig {
+@Import({SprechtagContextTestConfig.Core.class, SprechtagContextTestConfig.EventIngress.class})
+public class SprechtagContextTestConfig {
 
   @Bean
-  FakeBenachrichtigungen fakeBenachrichtigungen(BuchungQueries buchungsAnsichten) {
-    return new FakeBenachrichtigungen(buchungsAnsichten);
+  FakeBenachrichtigungen fakeBenachrichtigungen(BuchungQueries buchungQueries) {
+    return new FakeBenachrichtigungen(buchungQueries);
   }
 
   /**
@@ -46,7 +46,7 @@ public class SprechtagKontextTestConfig {
    * brächte einen echten Sender mit; die Versand-Tests wollen dort ihre Attrappe und importieren
    * deshalb genau die Klassen, die sie prüfen. Der <b>Ereignis-Eingang</b> ({@code adapter.in.event})
    * stieße nach jedem Vorgang den Versand an — wer einen Mail-Service für sich prüft, will das
-   * nicht; wer es will, nimmt {@link Ereigniseingang} dazu. Jeder weitere Adapter kommt automatisch
+   * nicht; wer es will, nimmt {@link EventIngress} dazu. Jeder weitere Adapter kommt automatisch
    * mit.
    *
    * <p>Die Schulorganisation kommt mit, weil zwei Outbound-Adapter dieses Kontexts ihren
@@ -62,8 +62,8 @@ public class SprechtagKontextTestConfig {
               pattern =
                   "de\\.openclassware\\.elternsprechtag\\.sprechtag\\.adapter"
                       + "\\.(in\\.web|in\\.event|out\\.mail)\\..*"))
-  @Import(SchulorganisationKontextTestConfig.class)
-  public static class Kern {}
+  @Import(SchulorganisationContextTestConfig.class)
+  public static class Core {}
 
   /**
    * Der Ereignis-Eingang: Nach dem Commit eines Vorgangs ruft er den {@code SendBenachrichtigungen}-Use-Case.
@@ -72,5 +72,5 @@ public class SprechtagKontextTestConfig {
    */
   @Configuration
   @ComponentScan("de.openclassware.elternsprechtag.sprechtag.adapter.in.event")
-  public static class Ereigniseingang {}
+  public static class EventIngress {}
 }

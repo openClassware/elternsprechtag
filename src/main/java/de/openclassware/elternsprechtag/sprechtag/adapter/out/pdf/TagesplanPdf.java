@@ -47,87 +47,87 @@ import org.openpdf.text.pdf.PdfWriter;
 final class TagesplanPdf {
 
   private static final Locale LOCALE = Locale.GERMANY;
-  private static final float RAND = 36f;
+  private static final float MARGIN = 36f;
   /** Rund 1,2 cm — Platz für eine handschriftliche Zeile, auch wo die Notiz leer ist. */
-  private static final float MINDESTZEILENHOEHE = 34f;
+  private static final float MIN_ROW_HEIGHT = 34f;
   /** Zeit, Schüler, Klasse, Fach, Eltern, Notiz, Handschrift — die Handschrift bekommt ein Drittel. */
-  private static final float[] SPALTEN = {7f, 14f, 7f, 9f, 14f, 17f, 32f};
+  private static final float[] COLUMNS = {7f, 14f, 7f, 9f, 14f, 17f, 32f};
 
-  private static final Color GRAU = new Color(0x6b, 0x6b, 0x6b);
-  private static final Color LINIE = new Color(0xb0, 0xb0, 0xb0);
-  private static final Color KOPFGRUND = new Color(0xee, 0xee, 0xee);
+  private static final Color GRAY = new Color(0x6b, 0x6b, 0x6b);
+  private static final Color LINE = new Color(0xb0, 0xb0, 0xb0);
+  private static final Color HEADER_BACKGROUND = new Color(0xee, 0xee, 0xee);
 
   private final I18NProvider i18n;
   private final Font text;
-  private final Font fett;
-  private final Font klein;
-  private final Font titel;
-  private final Font vermerk;
+  private final Font boldText;
+  private final Font smallText;
+  private final Font titleText;
+  private final Font remark;
 
   TagesplanPdf(I18NProvider i18n) {
     this.i18n = i18n;
-    BaseFont regular = schrift("liberation/LiberationSans-Regular.ttf");
-    BaseFont bold = schrift("liberation/LiberationSans-Bold.ttf");
+    BaseFont regular = font("liberation/LiberationSans-Regular.ttf");
+    BaseFont bold = font("liberation/LiberationSans-Bold.ttf");
     this.text = new Font(regular, 10f);
-    this.fett = new Font(bold, 10f);
-    this.klein = new Font(regular, 8f, Font.NORMAL, GRAU);
-    this.titel = new Font(bold, 16f);
-    this.vermerk = new Font(regular, 9f, Font.ITALIC, GRAU);
+    this.boldText = new Font(bold, 10f);
+    this.smallText = new Font(regular, 8f, Font.NORMAL, GRAY);
+    this.titleText = new Font(bold, 16f);
+    this.remark = new Font(regular, 9f, Font.ITALIC, GRAY);
   }
 
-  byte[] setze(Header kopf, Sheet blatt, LocalDateTime stand) {
-    String standText = Formats.dateTimeShort(stand);
-    return nummeriere(rohfassung(kopf, blatt, standText), blatt, standText);
+  byte[] render(Header header, Sheet sheet, LocalDateTime asOf) {
+    String asOfText = Formats.dateTimeShort(asOf);
+    return addPageNumbers(renderRaw(header, sheet, asOfText), sheet, asOfText);
   }
 
-  private byte[] rohfassung(Header kopf, Sheet blatt, String stand) {
+  private byte[] renderRaw(Header header, Sheet sheet, String asOf) {
     ByteArrayOutputStream bytes = new ByteArrayOutputStream();
     // Unten mehr Rand: Dort setzt der zweite Durchgang die Fußzeile hinein.
-    Document dokument = new Document(PageSize.A4.rotate(), RAND, RAND, RAND, RAND + 14f);
-    PdfWriter.getInstance(dokument, bytes);
-    dokument.addTitle(blatt.displayName() + " — " + kopf.title());
-    dokument.open();
-    dokument.add(kopfzeilen(kopf, blatt, stand));
-    dokument.add(tabelle(blatt));
-    dokument.close();
+    Document document = new Document(PageSize.A4.rotate(), MARGIN, MARGIN, MARGIN, MARGIN + 14f);
+    PdfWriter.getInstance(document, bytes);
+    document.addTitle(sheet.displayName() + " — " + header.title());
+    document.open();
+    document.add(headerLines(header, sheet, asOf));
+    document.add(table(sheet));
+    document.close();
     return bytes.toByteArray();
   }
 
-  private Paragraph kopfzeilen(Header kopf, Sheet blatt, String stand) {
-    Paragraph kopfzeilen = new Paragraph();
-    Phrase name = new Phrase(blatt.displayName(), titel);
-    if (blatt.kuerzel() != null && !blatt.kuerzel().isBlank()) {
-      name.add(new Chunk("  " + blatt.kuerzel(), text));
+  private Paragraph headerLines(Header header, Sheet sheet, String asOf) {
+    Paragraph headerLines = new Paragraph();
+    Phrase name = new Phrase(sheet.displayName(), titleText);
+    if (sheet.kuerzel() != null && !sheet.kuerzel().isBlank()) {
+      name.add(new Chunk("  " + sheet.kuerzel(), text));
     }
-    kopfzeilen.add(name);
-    kopfzeilen.add(Chunk.NEWLINE);
+    headerLines.add(name);
+    headerLines.add(Chunk.NEWLINE);
 
     List<String> sprechtag = new ArrayList<>();
-    sprechtag.add(kopf.title());
-    sprechtag.add(Formats.dateLong(kopf.date()));
-    if (kopf.location() != null && !kopf.location().isBlank()) {
-      sprechtag.add(uebersetze("print.header.location", kopf.location()));
+    sprechtag.add(header.title());
+    sprechtag.add(Formats.dateLong(header.date()));
+    if (header.location() != null && !header.location().isBlank()) {
+      sprechtag.add(translate("print.header.location", header.location()));
     }
-    kopfzeilen.add(new Phrase(String.join(" · ", sprechtag), fett));
-    kopfzeilen.add(Chunk.NEWLINE);
-    kopfzeilen.add(new Phrase(uebersetze("print.header.as-of", stand), text));
-    if (kopf.anonymisiertAm() != null) {
-      kopfzeilen.add(Chunk.NEWLINE);
-      kopfzeilen.add(
+    headerLines.add(new Phrase(String.join(" · ", sprechtag), boldText));
+    headerLines.add(Chunk.NEWLINE);
+    headerLines.add(new Phrase(translate("print.header.as-of", asOf), text));
+    if (header.anonymisiertAm() != null) {
+      headerLines.add(Chunk.NEWLINE);
+      headerLines.add(
           new Phrase(
-              uebersetze("print.header.anonymisiert", Formats.dateLong(kopf.anonymisiertAm())),
-              vermerk));
+              translate("print.header.anonymisiert", Formats.dateLong(header.anonymisiertAm())),
+              remark));
     }
-    kopfzeilen.setSpacingAfter(12f);
-    return kopfzeilen;
+    headerLines.setSpacingAfter(12f);
+    return headerLines;
   }
 
-  private PdfPTable tabelle(Sheet blatt) {
-    PdfPTable tabelle = new PdfPTable(SPALTEN);
-    tabelle.setWidthPercentage(100f);
+  private PdfPTable table(Sheet sheet) {
+    PdfPTable table = new PdfPTable(COLUMNS);
+    table.setWidthPercentage(100f);
     // Die Kopfzeile wiederholt sich auf jeder Folgeseite.
-    tabelle.setHeaderRows(1);
-    for (String schluessel :
+    table.setHeaderRows(1);
+    for (String key :
         List.of(
             "auswertung.table.time",
             "auswertung.table.schueler",
@@ -136,121 +136,121 @@ final class TagesplanPdf {
             "auswertung.table.eltern",
             "auswertung.table.notiz",
             "print.table.handwriting")) {
-      PdfPCell zelle = zelle(new Phrase(uebersetze(schluessel), fett));
-      zelle.setBackgroundColor(KOPFGRUND);
-      tabelle.addCell(zelle);
+      PdfPCell cell = cell(new Phrase(translate(key), boldText));
+      cell.setBackgroundColor(HEADER_BACKGROUND);
+      table.addCell(cell);
     }
-    if (blatt.rows().isEmpty()) {
-      PdfPCell leer = zelle(new Phrase(uebersetze("print.empty"), vermerk));
-      leer.setColspan(SPALTEN.length);
-      leer.setMinimumHeight(MINDESTZEILENHOEHE);
-      tabelle.addCell(leer);
-      return tabelle;
+    if (sheet.rows().isEmpty()) {
+      PdfPCell empty = cell(new Phrase(translate("print.empty"), remark));
+      empty.setColspan(COLUMNS.length);
+      empty.setMinimumHeight(MIN_ROW_HEIGHT);
+      table.addCell(empty);
+      return table;
     }
-    for (Row zeile : blatt.rows()) {
-      zeile(tabelle, zeile);
+    for (Row row : sheet.rows()) {
+      addRow(table, row);
     }
-    return tabelle;
+    return table;
   }
 
-  private void zeile(PdfPTable tabelle, Row zeile) {
-    if (zeile.buchbar()) {
+  private void addRow(PdfPTable table, Row row) {
+    if (row.buchbar()) {
       // Ein freier Slot ist Platz für den Nachtrag am Tag selbst: Uhrzeit und Vermerk, die übrigen
       // Zellen bleiben leer — das Raster führt die Hand.
-      tabelle.addCell(inhaltszelle(new Phrase(Formats.time(zeile.startTime()), text)));
-      tabelle.addCell(inhaltszelle(new Phrase(uebersetze("print.row.buchbar"), vermerk)));
-      for (int spalte = 2; spalte < SPALTEN.length; spalte++) {
-        tabelle.addCell(inhaltszelle(new Phrase("")));
+      table.addCell(contentCell(new Phrase(Formats.time(row.startTime()), text)));
+      table.addCell(contentCell(new Phrase(translate("print.row.buchbar"), remark)));
+      for (int column = 2; column < COLUMNS.length; column++) {
+        table.addCell(contentCell(new Phrase("")));
       }
       return;
     }
-    tabelle.addCell(inhaltszelle(new Phrase(Formats.time(zeile.startTime()), fett)));
-    tabelle.addCell(inhaltszelle(new Phrase(leerWennNull(zeile.schuelerName()), text)));
-    tabelle.addCell(inhaltszelle(new Phrase(leerWennNull(zeile.klasse()), text)));
-    tabelle.addCell(inhaltszelle(new Phrase(leerWennNull(zeile.fach()), text)));
-    tabelle.addCell(inhaltszelle(new Phrase(leerWennNull(zeile.elternName()), text)));
+    table.addCell(contentCell(new Phrase(Formats.time(row.startTime()), boldText)));
+    table.addCell(contentCell(new Phrase(emptyIfNull(row.schuelerName()), text)));
+    table.addCell(contentCell(new Phrase(emptyIfNull(row.klasse()), text)));
+    table.addCell(contentCell(new Phrase(emptyIfNull(row.fach()), text)));
+    table.addCell(contentCell(new Phrase(emptyIfNull(row.elternName()), text)));
     // Sind die Angaben entfernt, steht statt der (ohnehin leeren) Notiz der Vermerk — wie am
     // Bildschirm.
     Phrase notiz =
-        zeile.anonymisiertAm() != null
+        row.anonymisiertAm() != null
             ? new Phrase(
-                uebersetze("auswertung.row.angaben-entfernt", Formats.dateLong(zeile.anonymisiertAm())),
-                vermerk)
-            : new Phrase(leerWennNull(zeile.notiz()), text);
-    tabelle.addCell(inhaltszelle(notiz));
-    tabelle.addCell(inhaltszelle(new Phrase("")));
+                translate("auswertung.row.angaben-entfernt", Formats.dateLong(row.anonymisiertAm())),
+                remark)
+            : new Phrase(emptyIfNull(row.notiz()), text);
+    table.addCell(contentCell(notiz));
+    table.addCell(contentCell(new Phrase("")));
   }
 
-  private PdfPCell inhaltszelle(Phrase inhalt) {
-    PdfPCell zelle = zelle(inhalt);
-    zelle.setMinimumHeight(MINDESTZEILENHOEHE);
-    return zelle;
+  private PdfPCell contentCell(Phrase content) {
+    PdfPCell cell = cell(content);
+    cell.setMinimumHeight(MIN_ROW_HEIGHT);
+    return cell;
   }
 
-  private static PdfPCell zelle(Phrase inhalt) {
-    PdfPCell zelle = new PdfPCell(inhalt);
-    zelle.setPadding(4f);
-    zelle.setPaddingBottom(6f);
-    zelle.setUseAscender(true);
-    zelle.setBorderColor(LINIE);
-    zelle.setBorderWidth(0.5f);
-    zelle.setVerticalAlignment(Element.ALIGN_TOP);
-    return zelle;
+  private static PdfPCell cell(Phrase content) {
+    PdfPCell cell = new PdfPCell(content);
+    cell.setPadding(4f);
+    cell.setPaddingBottom(6f);
+    cell.setUseAscender(true);
+    cell.setBorderColor(LINE);
+    cell.setBorderWidth(0.5f);
+    cell.setVerticalAlignment(Element.ALIGN_TOP);
+    return cell;
   }
 
   /** Zweiter Durchgang: Fußzeile mit Lehrkraft, Stand und „Seite x von y" auf jede Seite. */
-  private byte[] nummeriere(byte[] roh, Sheet blatt, String stand) {
+  private byte[] addPageNumbers(byte[] raw, Sheet sheet, String asOf) {
     try {
-      PdfReader leser = new PdfReader(roh);
+      PdfReader reader = new PdfReader(raw);
       ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-      PdfStamper stempel = new PdfStamper(leser, bytes);
-      int seiten = leser.getNumberOfPages();
-      for (int seite = 1; seite <= seiten; seite++) {
+      PdfStamper stamper = new PdfStamper(reader, bytes);
+      int pages = reader.getNumberOfPages();
+      for (int page = 1; page <= pages; page++) {
         // Mit Drehung: Das Blatt liegt quer, die ungedrehte Breite wäre die des Hochformats.
-        Rectangle format = leser.getPageSizeWithRotation(seite);
-        PdfContentByte ueber = stempel.getOverContent(seite);
+        Rectangle format = reader.getPageSizeWithRotation(page);
+        PdfContentByte overContent = stamper.getOverContent(page);
         ColumnText.showTextAligned(
-            ueber,
+            overContent,
             Element.ALIGN_LEFT,
-            new Phrase(uebersetze("print.footer.left", blatt.displayName(), stand), klein),
-            RAND,
-            RAND - 4f,
+            new Phrase(translate("print.footer.left", sheet.displayName(), asOf), smallText),
+            MARGIN,
+            MARGIN - 4f,
             0f);
         ColumnText.showTextAligned(
-            ueber,
+            overContent,
             Element.ALIGN_RIGHT,
-            new Phrase(uebersetze("print.footer.page", seite, seiten), klein),
-            format.getWidth() - RAND,
-            RAND - 4f,
+            new Phrase(translate("print.footer.page", page, pages), smallText),
+            format.getWidth() - MARGIN,
+            MARGIN - 4f,
             0f);
       }
-      stempel.close();
-      leser.close();
+      stamper.close();
+      reader.close();
       return bytes.toByteArray();
-    } catch (IOException fehler) {
-      throw new UncheckedIOException(fehler);
+    } catch (IOException error) {
+      throw new UncheckedIOException(error);
     }
   }
 
-  private String uebersetze(String schluessel, Object... parameter) {
-    return i18n.getTranslation(schluessel, LOCALE, parameter);
+  private String translate(String key, Object... parameter) {
+    return i18n.getTranslation(key, LOCALE, parameter);
   }
 
-  private static String leerWennNull(String wert) {
-    return wert == null ? "" : wert;
+  private static String emptyIfNull(String value) {
+    return value == null ? "" : value;
   }
 
   /**
    * Liberation Sans, eingebettet als Identity-H: Die Standard-Helvetica kann nur WinAnsi, und Namen
    * wie „Yılmaz" oder „Łukasz" kämen verstümmelt aufs Blatt.
    */
-  private static BaseFont schrift(String pfad) {
+  private static BaseFont font(String path) {
     try {
-      return BaseFont.createFont(pfad, BaseFont.IDENTITY_H, BaseFont.EMBEDDED);
-    } catch (IOException fehler) {
-      throw new UncheckedIOException(fehler);
-    } catch (DocumentException fehler) {
-      throw new IllegalStateException("Schrift nicht ladbar: " + pfad, fehler);
+      return BaseFont.createFont(path, BaseFont.IDENTITY_H, BaseFont.EMBEDDED);
+    } catch (IOException error) {
+      throw new UncheckedIOException(error);
+    } catch (DocumentException error) {
+      throw new IllegalStateException("Schrift nicht ladbar: " + path, error);
     }
   }
 }

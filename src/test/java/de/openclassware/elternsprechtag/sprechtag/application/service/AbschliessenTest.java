@@ -2,7 +2,7 @@ package de.openclassware.elternsprechtag.sprechtag.application.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import de.openclassware.elternsprechtag.SprechtagKontextTestConfig;
+import de.openclassware.elternsprechtag.SprechtagContextTestConfig;
 import de.openclassware.elternsprechtag.sprechtag.AbstractServiceTest;
 import de.openclassware.elternsprechtag.sprechtag.ServiceTest;
 import de.openclassware.elternsprechtag.sprechtag.domain.Sprechtag;
@@ -18,7 +18,7 @@ import org.springframework.context.annotation.Import;
  * time on the same day, final states — stand without Spring in {@code SprechtagTest}.
  */
 @ServiceTest
-@Import(SprechtagKontextTestConfig.class)
+@Import(SprechtagContextTestConfig.class)
 class AbschliessenTest extends AbstractServiceTest {
 
   private Sprechtag sprechtag(LocalDate date, SprechtagStatus status) {

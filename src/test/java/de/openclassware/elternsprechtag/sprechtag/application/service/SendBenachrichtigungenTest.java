@@ -3,7 +3,7 @@ package de.openclassware.elternsprechtag.sprechtag.application.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
-import de.openclassware.elternsprechtag.SprechtagKontextTestConfig;
+import de.openclassware.elternsprechtag.SprechtagContextTestConfig;
 import de.openclassware.elternsprechtag.sprechtag.AbstractServiceTest;
 import de.openclassware.elternsprechtag.sprechtag.FakeBenachrichtigungen;
 import de.openclassware.elternsprechtag.sprechtag.ServiceTest;
@@ -36,7 +36,7 @@ import org.springframework.context.annotation.Import;
  * (Storno, Anonymisierung, replacing) stand in the persistence test of the read side.
  */
 @ServiceTest
-@Import(SprechtagKontextTestConfig.class)
+@Import(SprechtagContextTestConfig.class)
 class SendBenachrichtigungenTest extends AbstractServiceTest {
 
   // In the future: the Zugangs-Link accepts Buchungen only until the Anmeldeschluss (Issue #122).

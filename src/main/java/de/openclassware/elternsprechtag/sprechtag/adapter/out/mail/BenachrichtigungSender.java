@@ -16,12 +16,12 @@ interface BenachrichtigungSender {
    * Adresse. Eine Implementierung braucht keinerlei Entities, Repository-Zugriff oder Kenntnis des
    * Anlasses.
    */
-  record Nachricht(String empfaenger, String betreff, String text) {}
+  record Message(String empfaenger, String subject, String text) {}
 
   /**
    * Versendet die Nachricht an den Empfänger. Darf bei Zustellproblemen eine
    * {@link RuntimeException} werfen; die aufrufende Kernlogik fängt Einzelfehler ab und versendet
    * best-effort an die übrigen Empfänger weiter.
    */
-  void sende(Nachricht nachricht);
+  void send(Message message);
 }

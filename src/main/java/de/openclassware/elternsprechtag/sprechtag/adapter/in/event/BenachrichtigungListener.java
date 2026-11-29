@@ -30,29 +30,29 @@ import org.springframework.transaction.event.TransactionalEventListener;
 @Component
 class BenachrichtigungListener {
 
-  private final SendBenachrichtigungen benachrichtigen;
+  private final SendBenachrichtigungen sendBenachrichtigungen;
 
   @Async
   @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
-  void onBuchungenBestaetigt(BuchungenConfirmed ereignis) {
-    benachrichtigen.sendBuchungsbestaetigung(ereignis);
+  void onBuchungenConfirmed(BuchungenConfirmed domainEvent) {
+    sendBenachrichtigungen.sendBuchungsbestaetigung(domainEvent);
   }
 
   @Async
   @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
-  void onErinnerungFaellig(ErinnerungDue ereignis) {
-    benachrichtigen.sendErinnerung(ereignis);
+  void onErinnerungDue(ErinnerungDue domainEvent) {
+    sendBenachrichtigungen.sendErinnerung(domainEvent);
   }
 
   @Async
   @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
-  void onSprechtagAbgesagt(SprechtagAbgesagt ereignis) {
-    benachrichtigen.sendAbsage(ereignis);
+  void onSprechtagAbgesagt(SprechtagAbgesagt domainEvent) {
+    sendBenachrichtigungen.sendAbsage(domainEvent);
   }
 
   @Async
   @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
-  void onAusfallErfasst(AusfallRecorded ereignis) {
-    benachrichtigen.sendAusfall(ereignis);
+  void onAusfallRecorded(AusfallRecorded domainEvent) {
+    sendBenachrichtigungen.sendAusfall(domainEvent);
   }
 }

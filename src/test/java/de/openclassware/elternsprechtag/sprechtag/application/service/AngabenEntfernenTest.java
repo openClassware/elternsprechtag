@@ -3,7 +3,7 @@ package de.openclassware.elternsprechtag.sprechtag.application.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import de.openclassware.elternsprechtag.SprechtagKontextTestConfig;
+import de.openclassware.elternsprechtag.SprechtagContextTestConfig;
 import de.openclassware.elternsprechtag.sprechtag.AbstractServiceTest;
 import de.openclassware.elternsprechtag.sprechtag.ServiceTest;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchen.BuchungRequest;
@@ -31,7 +31,7 @@ import org.springframework.context.annotation.Import;
  * and the result being committed.
  */
 @ServiceTest
-@Import(SprechtagKontextTestConfig.class)
+@Import(SprechtagContextTestConfig.class)
 class AngabenEntfernenTest extends AbstractServiceTest {
 
   private static final LocalDate DATE = LocalDate.of(2099, 7, 20);

@@ -10,8 +10,8 @@ import java.util.List;
  */
 final class LegalLinks {
 
-  static final String IMPRESSUM = "footer.imprint";
-  static final String DATENSCHUTZERKLAERUNG = "footer.privacy-policy";
+  static final String IMPRINT = "footer.imprint";
+  static final String PRIVACY_POLICY = "footer.privacy-policy";
 
   /** A footer link: translation key of the link text and target address. */
   record LegalLink(String textKey, String url) {}
@@ -21,8 +21,8 @@ final class LegalLinks {
   /** The links in fixed order; if an address is missing or empty, its link is left out. */
   static List<LegalLink> of(String impressumUrl, String datenschutzerklaerungUrl) {
     List<LegalLink> links = new ArrayList<>(2);
-    add(links, IMPRESSUM, impressumUrl);
-    add(links, DATENSCHUTZERKLAERUNG, datenschutzerklaerungUrl);
+    add(links, IMPRINT, impressumUrl);
+    add(links, PRIVACY_POLICY, datenschutzerklaerungUrl);
     return List.copyOf(links);
   }
 

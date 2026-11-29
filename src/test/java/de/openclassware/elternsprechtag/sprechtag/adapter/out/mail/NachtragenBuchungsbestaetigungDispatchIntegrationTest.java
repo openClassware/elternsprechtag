@@ -1,11 +1,11 @@
 package de.openclassware.elternsprechtag.sprechtag.adapter.out.mail;
 
-import de.openclassware.elternsprechtag.SprechtagKontextTestConfig;
+import de.openclassware.elternsprechtag.SprechtagContextTestConfig;
 import de.openclassware.elternsprechtag.sprechtag.AbstractServiceTest;
 import de.openclassware.elternsprechtag.sprechtag.ServiceTest;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import de.openclassware.elternsprechtag.sprechtag.adapter.out.mail.BenachrichtigungSender.Nachricht;
+import de.openclassware.elternsprechtag.sprechtag.adapter.out.mail.BenachrichtigungSender.Message;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Nachtragen.NachtragenRequest;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Nachtragen.NachtragenWunsch;
 import de.openclassware.elternsprechtag.sprechtag.domain.Sprechtag;
@@ -29,19 +29,19 @@ import org.springframework.scheduling.annotation.AsyncConfigurer;
 import org.springframework.scheduling.annotation.EnableAsync;
 
 /**
- * Dieselbe Bestätigungs-Naht wie {@link BuchungBestaetigungVersandIntegrationTest}, hier über den
+ * Dieselbe Bestätigungs-Naht wie {@link BuchungsbestaetigungDispatchIntegrationTest}, hier über den
  * Organizer-Nachtrag angestoßen: {@code Nachtragen#nachtragen} veröffentlicht dasselbe gebündelte
  * {@code BuchungenConfirmed}-Ereignis wie {@code Buchen#buchen}, weil beide über {@code
  * BuchungsvorgangService} laufen — der Versand-Listener kennt den Unterschied nicht.
  */
 @ServiceTest
 @Import({
-  SprechtagKontextTestConfig.Kern.class,
-  SprechtagKontextTestConfig.Ereigniseingang.class,
-  MailVersandTestConfig.class,
-  NachtragBestaetigungVersandIntegrationTest.SyncAsyncConfig.class
+  SprechtagContextTestConfig.Core.class,
+  SprechtagContextTestConfig.EventIngress.class,
+  MailDispatchTestConfig.class,
+  NachtragenBuchungsbestaetigungDispatchIntegrationTest.SyncAsyncConfig.class
 })
-class NachtragBestaetigungVersandIntegrationTest extends AbstractServiceTest {
+class NachtragenBuchungsbestaetigungDispatchIntegrationTest extends AbstractServiceTest {
 
   private static final LocalDate DATE = LocalDate.of(2026, 7, 20);
 
@@ -63,67 +63,67 @@ class NachtragBestaetigungVersandIntegrationTest extends AbstractServiceTest {
 
   private record Fixture(Sprechtag sprechtag, UUID lehrauftrag) {}
 
-  private Fixture publishedSprechtag(String ort) {
+  private Fixture veroeffentlichterSprechtag(String location) {
     UUID klasse = persistKlasse("5a");
     UUID lehrkraft = persistLehrkraft("Anna", "Berg", "BER");
     UUID fach = persistFach("Deutsch", "D");
     UUID lehrauftrag = persistLehrauftrag(lehrkraft, klasse, fach);
     Sprechtag sprechtag =
         persistSprechtag(
-            "Frühling", ort, DATE, LocalTime.of(14, 0), LocalTime.of(15, 0), 15,
+            "Frühling", location, DATE, LocalTime.of(14, 0), LocalTime.of(15, 0), 15,
             SprechtagStatus.ENTWURF, klasse);
     veroeffentlichen.veroeffentlichen(sprechtag.id().value());
     return new Fixture(sprechtag, lehrauftrag);
   }
 
-  private void trageNach(UUID auftrag, String email, String notiz, Termin... termine) {
+  private void nachtragen(UUID lehrauftrag, String email, String notiz, Termin... termine) {
     nachtragen.nachtragen(
         new NachtragenRequest(
             "Elke Elternteil",
             "Karl Kind",
             email,
             Arrays.stream(termine)
-                .map(t -> new NachtragenWunsch(auftrag, t.id().value(), notiz))
+                .map(t -> new NachtragenWunsch(lehrauftrag, t.id().value(), notiz))
                 .toList()));
   }
 
   @Test
-  void singleNachtrag_afterCommit_sendsOneConfirmation() {
-    Fixture f = publishedSprechtag("Aula");
-    trageNach(f.lehrauftrag(), "eltern@example.com", "Bitte pünktlich", allTermine().get(0));
+  void singleNachtragen_afterCommit_sendsOneBuchungsbestaetigung() {
+    Fixture f = veroeffentlichterSprechtag("Aula");
+    nachtragen(f.lehrauftrag(), "eltern@example.com", "Bitte pünktlich", allTermine().get(0));
 
-    assertThat(sender.empfangen).hasSize(1);
-    Nachricht nachricht = sender.empfangen.get(0);
-    assertThat(nachricht.empfaenger()).isEqualTo("eltern@example.com");
-    assertThat(nachricht.betreff()).contains("Frühling", "20. Juli 2026");
-    assertThat(nachricht.text())
+    assertThat(sender.received).hasSize(1);
+    Message message = sender.received.get(0);
+    assertThat(message.empfaenger()).isEqualTo("eltern@example.com");
+    assertThat(message.subject()).contains("Frühling", "20. Juli 2026");
+    assertThat(message.text())
         .contains("14:00", "Anna Berg", "Deutsch", "Karl Kind", "5a", "Aula", "Bitte pünktlich");
   }
 
   @Test
-  void vierTermineInEinemNachtrag_ergebenGenauEineBestaetigung() {
-    Fixture f = publishedSprechtag("Aula");
+  void fourTermineInOneNachtragen_yieldExactlyOneBuchungsbestaetigung() {
+    Fixture f = veroeffentlichterSprechtag("Aula");
     List<Termin> slots = allTermine();
 
-    trageNach(
+    nachtragen(
         f.lehrauftrag(), "eltern@example.com", null, slots.get(0), slots.get(1), slots.get(2),
         slots.get(3));
 
-    assertThat(sender.empfangen).hasSize(1);
-    assertThat(sender.empfangen.get(0).text()).contains("14:00", "14:15", "14:30", "14:45");
+    assertThat(sender.received).hasSize(1);
+    assertThat(sender.received.get(0).text()).contains("14:00", "14:15", "14:30", "14:45");
   }
 
   @Test
-  void rollback_sendetKeineMail() {
-    Fixture f = publishedSprechtag("Aula");
+  void rollback_sendsNoMail() {
+    Fixture f = veroeffentlichterSprechtag("Aula");
     Termin slot = allTermine().get(0);
-    trageNach(f.lehrauftrag(), "erste@example.com", null, slot);
+    nachtragen(f.lehrauftrag(), "erste@example.com", null, slot);
     sender.reset();
 
-    assertThatThrownBy(() -> trageNach(f.lehrauftrag(), "zweite@example.com", null, slot))
+    assertThatThrownBy(() -> nachtragen(f.lehrauftrag(), "zweite@example.com", null, slot))
         .isInstanceOf(TerminVergebenException.class);
 
-    assertThat(sender.versucht).isEmpty();
-    assertThat(sender.empfangen).isEmpty();
+    assertThat(sender.attempted).isEmpty();
+    assertThat(sender.received).isEmpty();
   }
 }

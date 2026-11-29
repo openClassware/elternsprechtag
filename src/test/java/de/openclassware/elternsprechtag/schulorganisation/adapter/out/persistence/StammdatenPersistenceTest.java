@@ -126,22 +126,22 @@ class StammdatenPersistenceTest {
 
   @Test
   void lehrauftragComesBackWithItsThreeReferences() {
-    Lehrauftrag auftrag = lehrauftragErteilen("Anna", "Berg", "BER", "5a", "Deutsch", "D");
+    Lehrauftrag lehrauftrag = lehrauftragErteilen("Anna", "Berg", "BER", "5a", "Deutsch", "D");
 
-    Lehrauftrag loaded = stammdaten.load(auftrag.id()).orElseThrow();
+    Lehrauftrag loaded = stammdaten.load(lehrauftrag.id()).orElseThrow();
 
-    assertThat(loaded.lehrkraft()).isEqualTo(auftrag.lehrkraft());
-    assertThat(loaded.klasse()).isEqualTo(auftrag.klasse());
-    assertThat(loaded.fach()).isEqualTo(auftrag.fach());
+    assertThat(loaded.lehrkraft()).isEqualTo(lehrauftrag.lehrkraft());
+    assertThat(loaded.klasse()).isEqualTo(lehrauftrag.klasse());
+    assertThat(loaded.fach()).isEqualTo(lehrauftrag.fach());
   }
 
   /** The rule the aggregate deliberately does not know — here it is put to the test. */
   @Test
   void sameTripleCannotBeErteiltTwice() {
-    Lehrauftrag auftrag = lehrauftragErteilen("Anna", "Berg", "BER", "5a", "Deutsch", "D");
+    Lehrauftrag lehrauftrag = lehrauftragErteilen("Anna", "Berg", "BER", "5a", "Deutsch", "D");
 
     Lehrauftrag duplicate =
-        Lehrauftrag.erteilen(auftrag.lehrkraft(), auftrag.klasse(), auftrag.fach());
+        Lehrauftrag.erteilen(lehrauftrag.lehrkraft(), lehrauftrag.klasse(), lehrauftrag.fach());
 
     assertThatThrownBy(() -> stammdaten.save(duplicate))
         .isInstanceOf(DuplicateKeyException.class);
@@ -192,12 +192,12 @@ class StammdatenPersistenceTest {
    */
   @Test
   void stillgelegteLehrkraftIsNoLongerSelectable() {
-    Lehrauftrag auftrag = lehrauftragErteilen("Anna", "Berg", "BER", "5a", "Deutsch", "D");
-    Lehrkraft berg = stammdaten.load(auftrag.lehrkraft()).orElseThrow();
+    Lehrauftrag lehrauftrag = lehrauftragErteilen("Anna", "Berg", "BER", "5a", "Deutsch", "D");
+    Lehrkraft berg = stammdaten.load(lehrauftrag.lehrkraft()).orElseThrow();
     berg.stilllegen();
     stammdaten.save(berg);
 
-    assertThat(queries.lehrauftraegeByKlasse(auftrag.klasse().value())).isEmpty();
+    assertThat(queries.lehrauftraegeByKlasse(lehrauftrag.klasse().value())).isEmpty();
   }
 
   /**
@@ -207,12 +207,12 @@ class StammdatenPersistenceTest {
    */
   @Test
   void stillgelegterLehrauftragStaysIndividuallyAvailable() {
-    Lehrauftrag auftrag = lehrauftragErteilen("Anna", "Berg", "BER", "5a", "Deutsch", "D");
-    Lehrauftrag loaded = stammdaten.load(auftrag.id()).orElseThrow();
+    Lehrauftrag lehrauftrag = lehrauftragErteilen("Anna", "Berg", "BER", "5a", "Deutsch", "D");
+    Lehrauftrag loaded = stammdaten.load(lehrauftrag.id()).orElseThrow();
     loaded.stilllegen();
     stammdaten.save(loaded);
 
-    assertThat(queries.lehrauftrag(auftrag.id().value()))
+    assertThat(queries.lehrauftrag(lehrauftrag.id().value()))
         .hasValueSatisfying(
             data -> {
               assertThat(data.lastName()).isEqualTo("Berg");
@@ -253,8 +253,8 @@ class StammdatenPersistenceTest {
     stammdaten.save(klasse);
     Fach fach = Fach.create(fachName, fachKuerzel);
     stammdaten.save(fach);
-    Lehrauftrag auftrag = Lehrauftrag.erteilen(lehrkraft.id(), klasse.id(), fach.id());
-    stammdaten.save(auftrag);
-    return auftrag;
+    Lehrauftrag lehrauftrag = Lehrauftrag.erteilen(lehrkraft.id(), klasse.id(), fach.id());
+    stammdaten.save(lehrauftrag);
+    return lehrauftrag;
   }
 }

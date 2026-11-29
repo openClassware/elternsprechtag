@@ -2,14 +2,14 @@ package de.openclassware.elternsprechtag.sprechtag.adapter.out.mail;
 
 import de.openclassware.elternsprechtag.sprechtag.AbstractServiceTest;
 import de.openclassware.elternsprechtag.sprechtag.ServiceTest;
-import de.openclassware.elternsprechtag.SprechtagKontextTestConfig;
+import de.openclassware.elternsprechtag.SprechtagContextTestConfig;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import de.openclassware.elternsprechtag.sprechtag.domain.Sprechtag;
 import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagStatus;
 import de.openclassware.elternsprechtag.sprechtag.domain.Termin;
-import de.openclassware.elternsprechtag.sprechtag.adapter.out.mail.BenachrichtigungSender.Nachricht;
+import de.openclassware.elternsprechtag.sprechtag.adapter.out.mail.BenachrichtigungSender.Message;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchen.BuchungRequest;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchen.BuchungsWunsch;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Umbuchen.UmbuchenRequest;
@@ -38,12 +38,12 @@ import org.springframework.scheduling.annotation.EnableAsync;
  */
 @ServiceTest
 @Import({
-  SprechtagKontextTestConfig.Kern.class,
-  SprechtagKontextTestConfig.Ereigniseingang.class,
-  MailVersandTestConfig.class,
-  BuchungBestaetigungVersandIntegrationTest.SyncAsyncConfig.class
+  SprechtagContextTestConfig.Core.class,
+  SprechtagContextTestConfig.EventIngress.class,
+  MailDispatchTestConfig.class,
+  BuchungsbestaetigungDispatchIntegrationTest.SyncAsyncConfig.class
 })
-class BuchungBestaetigungVersandIntegrationTest extends AbstractServiceTest {
+class BuchungsbestaetigungDispatchIntegrationTest extends AbstractServiceTest {
 
   // In der Zukunft: Der Elternlink bucht nur bis zum Anmeldeschluss (Issue #122).
   private static final LocalDate DATE = LocalDate.of(2099, 7, 20);
@@ -66,64 +66,64 @@ class BuchungBestaetigungVersandIntegrationTest extends AbstractServiceTest {
 
   private record Fixture(Sprechtag sprechtag, UUID lehrauftrag) {}
 
-  private Fixture publishedSprechtag(String ort) {
+  private Fixture veroeffentlichterSprechtag(String location) {
     UUID klasse = persistKlasse("5a");
     UUID lehrkraft = persistLehrkraft("Anna", "Berg", "BER");
     UUID fach = persistFach("Deutsch", "D");
     UUID lehrauftrag = persistLehrauftrag(lehrkraft, klasse, fach);
     Sprechtag sprechtag =
         persistSprechtag(
-            "Frühling", ort, DATE, LocalTime.of(14, 0), LocalTime.of(15, 0), 15,
+            "Frühling", location, DATE, LocalTime.of(14, 0), LocalTime.of(15, 0), 15,
             SprechtagStatus.ENTWURF, klasse);
     veroeffentlichen.veroeffentlichen(sprechtag.id().value());
     return new Fixture(sprechtag, lehrauftrag);
   }
 
-  private void book(UUID auftrag, String email, String notiz, Termin... termine) {
+  private void buchen(UUID lehrauftrag, String email, String notiz, Termin... termine) {
     buchen.buchen(
         new BuchungRequest(
             "Elke Elternteil",
             "Karl Kind",
             email,
             Arrays.stream(termine)
-                .map(t -> new BuchungsWunsch(auftrag, t.id().value(), notiz))
+                .map(t -> new BuchungsWunsch(lehrauftrag, t.id().value(), notiz))
                 .toList()));
   }
 
   @Test
-  void singleBooking_afterCommit_sendsOneConfirmation() {
-    Fixture f = publishedSprechtag("Aula");
-    book(f.lehrauftrag(), "eltern@example.com", "Bitte pünktlich", allTermine().get(0));
+  void singleBuchung_afterCommit_sendsOneBuchungsbestaetigung() {
+    Fixture f = veroeffentlichterSprechtag("Aula");
+    buchen(f.lehrauftrag(), "eltern@example.com", "Bitte pünktlich", allTermine().get(0));
 
-    assertThat(sender.empfangen).hasSize(1);
-    Nachricht nachricht = sender.empfangen.get(0);
-    assertThat(nachricht.empfaenger()).isEqualTo("eltern@example.com");
-    assertThat(nachricht.betreff()).contains("Frühling", "20. Juli 2099");
-    assertThat(nachricht.text())
+    assertThat(sender.received).hasSize(1);
+    Message message = sender.received.get(0);
+    assertThat(message.empfaenger()).isEqualTo("eltern@example.com");
+    assertThat(message.subject()).contains("Frühling", "20. Juli 2099");
+    assertThat(message.text())
         .contains(
             "14:00", "Anna Berg", "Deutsch", "Karl Kind", "5a", "Aula", "Bitte pünktlich",
             "Gesamtschule Lindenhof");
   }
 
   @Test
-  void multipleSlots_inOneSubmit_sendOneChronologicalConfirmation() {
-    Fixture f = publishedSprechtag("Aula");
+  void multipleSlots_inOneSubmit_sendOneChronologicalBuchungsbestaetigung() {
+    Fixture f = veroeffentlichterSprechtag("Aula");
     List<Termin> slots = allTermine();
     // Bewusst in umgekehrter Reihenfolge gewünscht — die Mail muss trotzdem chronologisch listen.
-    book(f.lehrauftrag(), "eltern@example.com", null, slots.get(2), slots.get(0));
+    buchen(f.lehrauftrag(), "eltern@example.com", null, slots.get(2), slots.get(0));
 
-    assertThat(sender.empfangen).hasSize(1);
-    String text = sender.empfangen.get(0).text();
+    assertThat(sender.received).hasSize(1);
+    String text = sender.received.get(0).text();
     assertThat(text).contains("14:00", "14:30");
     assertThat(text.indexOf("14:00")).isLessThan(text.indexOf("14:30"));
   }
 
   @Test
-  void vierTermineInEinemSubmit_ergebenGenauEineBestaetigung() {
-    Fixture f = publishedSprechtag("Aula");
+  void fourTermineInOneSubmit_yieldExactlyOneBuchungsbestaetigung() {
+    Fixture f = veroeffentlichterSprechtag("Aula");
     List<Termin> slots = allTermine();
 
-    book(
+    buchen(
         f.lehrauftrag(),
         "eltern@example.com",
         null,
@@ -134,53 +134,53 @@ class BuchungBestaetigungVersandIntegrationTest extends AbstractServiceTest {
 
     // Der Punkt der Bündelung: vier Aggregate melden vier Ereignisse, der Use Case macht daraus
     // einen Vorgang — und die Familie bekommt eine Mail, nicht vier.
-    assertThat(sender.empfangen).hasSize(1);
-    assertThat(sender.empfangen.get(0).text()).contains("14:00", "14:15", "14:30", "14:45");
+    assertThat(sender.received).hasSize(1);
+    assertThat(sender.received.get(0).text()).contains("14:00", "14:15", "14:30", "14:45");
   }
 
   @Test
-  void twoSubmits_sameAddress_sendTwoConfirmationsEachWithOwnSlots() {
-    Fixture f = publishedSprechtag("Aula");
+  void twoSubmits_sameAddress_sendTwoBuchungsbestaetigungenEachWithOwnSlots() {
+    Fixture f = veroeffentlichterSprechtag("Aula");
     List<Termin> slots = allTermine();
-    book(f.lehrauftrag(), "eltern@example.com", null, slots.get(0));
-    book(f.lehrauftrag(), "eltern@example.com", null, slots.get(3));
+    buchen(f.lehrauftrag(), "eltern@example.com", null, slots.get(0));
+    buchen(f.lehrauftrag(), "eltern@example.com", null, slots.get(3));
 
-    assertThat(sender.empfangen).hasSize(2);
-    assertThat(sender.empfangen.get(0).text()).contains("14:00").doesNotContain("14:45");
-    assertThat(sender.empfangen.get(1).text()).contains("14:45").doesNotContain("14:00");
+    assertThat(sender.received).hasSize(2);
+    assertThat(sender.received.get(0).text()).contains("14:00").doesNotContain("14:45");
+    assertThat(sender.received.get(1).text()).contains("14:45").doesNotContain("14:00");
   }
 
   @Test
   void withoutLocation_noEmptyLocationLine() {
-    Fixture f = publishedSprechtag(null);
-    book(f.lehrauftrag(), "eltern@example.com", null, allTermine().get(0));
+    Fixture f = veroeffentlichterSprechtag(null);
+    buchen(f.lehrauftrag(), "eltern@example.com", null, allTermine().get(0));
 
-    assertThat(sender.empfangen).hasSize(1);
-    assertThat(sender.empfangen.get(0).text()).doesNotContain("Ort:");
+    assertThat(sender.received).hasSize(1);
+    assertThat(sender.received.get(0).text()).doesNotContain("Ort:");
   }
 
   @Test
   void withSchulkontakt_appearsAsOwnParagraph() {
-    Fixture f = publishedSprechtag("Aula");
-    book(f.lehrauftrag(), "eltern@example.com", null, allTermine().get(0));
+    Fixture f = veroeffentlichterSprechtag("Aula");
+    buchen(f.lehrauftrag(), "eltern@example.com", null, allTermine().get(0));
 
-    String text = sender.empfangen.get(0).text();
+    String text = sender.received.get(0).text();
     // Eigener, beschrifteter Absatz zwischen Hinweis und Grußformel.
     assertThat(text).contains("\n\nSo erreichen Sie die Schule:\n" + SCHULKONTAKT + "\n\n");
   }
 
   @Test
-  void withoutNote_noNoteLineAtAll() {
-    Fixture f = publishedSprechtag("Aula");
-    book(f.lehrauftrag(), "eltern@example.com", "   ", allTermine().get(0));
+  void withoutNotiz_noNotizLineAtAll() {
+    Fixture f = veroeffentlichterSprechtag("Aula");
+    buchen(f.lehrauftrag(), "eltern@example.com", "   ", allTermine().get(0));
 
-    assertThat(sender.empfangen).hasSize(1);
-    assertThat(sender.empfangen.get(0).text()).doesNotContain("Notiz");
+    assertThat(sender.received).hasSize(1);
+    assertThat(sender.received.get(0).text()).doesNotContain("Notiz");
   }
 
   @Test
-  void noteBelongsToItsAppointment_indentedUnderIt() {
-    Fixture f = publishedSprechtag("Aula");
+  void notizBelongsToItsTermin_indentedUnderIt() {
+    Fixture f = veroeffentlichterSprechtag("Aula");
     List<Termin> slots = allTermine();
     // Zwei Termine, nur der zweite trägt eine Notiz.
     buchen.buchen(
@@ -193,8 +193,8 @@ class BuchungBestaetigungVersandIntegrationTest extends AbstractServiceTest {
                 new BuchungsWunsch(
                     f.lehrauftrag(), slots.get(1).id().value(), "Bitte über Mathe sprechen"))));
 
-    assertThat(sender.empfangen).hasSize(1);
-    String text = sender.empfangen.get(0).text();
+    assertThat(sender.received).hasSize(1);
+    String text = sender.received.get(0).text();
     // Der Termin ohne Notiz bleibt einzeilig, die Notiz steht eingerückt unter ihrem Termin.
     assertThat(text)
         .contains(
@@ -204,76 +204,76 @@ class BuchungBestaetigungVersandIntegrationTest extends AbstractServiceTest {
   }
 
   @Test
-  void bookingStands_evenWhenSendFails() {
-    Fixture f = publishedSprechtag("Aula");
-    sender.scheitertFuer.add("eltern@example.com");
+  void buchungStands_evenWhenSendFails() {
+    Fixture f = veroeffentlichterSprechtag("Aula");
+    sender.failsFor.add("eltern@example.com");
 
-    book(f.lehrauftrag(), "eltern@example.com", null, allTermine().get(0));
+    buchen(f.lehrauftrag(), "eltern@example.com", null, allTermine().get(0));
 
     // Versendet wurde versucht, die Zustellung scheiterte — die Buchung steht trotzdem.
-    assertThat(sender.versucht).hasSize(1);
-    assertThat(sender.empfangen).isEmpty();
+    assertThat(sender.attempted).hasSize(1);
+    assertThat(sender.received).isEmpty();
     assertThat(allBuchungen()).hasSize(1);
   }
 
   @Test
-  void failedBooking_onTakenSlot_triggersNoSend() {
-    Fixture f = publishedSprechtag("Aula");
+  void failedBuchen_onVergebenerSlot_triggersNoSend() {
+    Fixture f = veroeffentlichterSprechtag("Aula");
     Termin slot = allTermine().get(0);
-    book(f.lehrauftrag(), "erste@example.com", null, slot);
+    buchen(f.lehrauftrag(), "erste@example.com", null, slot);
     sender.reset();
 
-    assertThatThrownBy(() -> book(f.lehrauftrag(), "zweite@example.com", null, slot))
+    assertThatThrownBy(() -> buchen(f.lehrauftrag(), "zweite@example.com", null, slot))
         .isInstanceOf(TerminVergebenException.class);
 
-    assertThat(sender.versucht).isEmpty();
+    assertThat(sender.attempted).isEmpty();
   }
 
   @Test
   void submitWithoutSlots_triggersNoSend() {
-    publishedSprechtag("Aula");
+    veroeffentlichterSprechtag("Aula");
 
     buchen.buchen(
         new BuchungRequest("Elke", "Karl", "eltern@example.com", List.of()));
 
-    assertThat(sender.versucht).isEmpty();
+    assertThat(sender.attempted).isEmpty();
   }
 
   @Test
-  void umbuchen_afterCommit_sendsOneConfirmationWithChangedIntroAndOnlyTheNewAppointment() {
-    Fixture f = publishedSprechtag("Aula");
+  void umbuchen_afterCommit_sendsOneBuchungsbestaetigungWithChangedIntroAndOnlyTheNewTermin() {
+    Fixture f = veroeffentlichterSprechtag("Aula");
     List<Termin> slots = allTermine();
-    book(f.lehrauftrag(), "eltern@example.com", null, slots.get(0));
-    UUID alte =
+    buchen(f.lehrauftrag(), "eltern@example.com", null, slots.get(0));
+    UUID oldBuchung =
         termine.load(slots.get(0).id()).orElseThrow().activeBuchung().orElseThrow().id().value();
     sender.reset();
 
-    umbuchen.umbuchen(new UmbuchenRequest(alte, slots.get(2).id().value()));
+    umbuchen.umbuchen(new UmbuchenRequest(oldBuchung, slots.get(2).id().value()));
 
     // Genau eine Mail für den Umbuchen-Vorgang, nicht die bisherige Eingangsbestätigung: Wer
     // mehrere Termine hätte, dürfte nicht glauben, die anderen seien weg.
-    assertThat(sender.empfangen).hasSize(1);
-    String text = sender.empfangen.get(0).text();
+    assertThat(sender.received).hasSize(1);
+    String text = sender.received.get(0).text();
     assertThat(text).contains("Einer Ihrer Termine wurde verschoben");
     assertThat(text).doesNotContain("Ihre Buchung ist eingegangen");
     assertThat(text).contains("14:30").doesNotContain("14:00");
   }
 
   @Test
-  void umbuchen_onTakenSlot_triggersNoSend() {
-    Fixture f = publishedSprechtag("Aula");
+  void umbuchen_onVergebenerSlot_triggersNoSend() {
+    Fixture f = veroeffentlichterSprechtag("Aula");
     List<Termin> slots = allTermine();
-    book(f.lehrauftrag(), "erste@example.com", null, slots.get(0));
-    book(f.lehrauftrag(), "zweite@example.com", null, slots.get(1));
-    UUID alte =
+    buchen(f.lehrauftrag(), "erste@example.com", null, slots.get(0));
+    buchen(f.lehrauftrag(), "zweite@example.com", null, slots.get(1));
+    UUID oldBuchung =
         termine.load(slots.get(0).id()).orElseThrow().activeBuchung().orElseThrow().id().value();
     sender.reset();
 
     assertThatThrownBy(
             () ->
-                umbuchen.umbuchen(new UmbuchenRequest(alte, slots.get(1).id().value())))
+                umbuchen.umbuchen(new UmbuchenRequest(oldBuchung, slots.get(1).id().value())))
         .isInstanceOf(TerminVergebenException.class);
 
-    assertThat(sender.versucht).isEmpty();
+    assertThat(sender.attempted).isEmpty();
   }
 }

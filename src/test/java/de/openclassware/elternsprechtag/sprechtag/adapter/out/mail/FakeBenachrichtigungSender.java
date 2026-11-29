@@ -12,24 +12,24 @@ import java.util.Set;
  */
 class FakeBenachrichtigungSender implements BenachrichtigungSender {
 
-  final List<Nachricht> empfangen = new ArrayList<>();
+  final List<Message> received = new ArrayList<>();
   /** Auch die gescheiterten Zustellungen — damit ein Test „versucht, aber fehlgeschlagen" von
    * „gar nicht erst versucht" unterscheiden kann. */
-  final List<Nachricht> versucht = new ArrayList<>();
-  final Set<String> scheitertFuer = new HashSet<>();
+  final List<Message> attempted = new ArrayList<>();
+  final Set<String> failsFor = new HashSet<>();
 
   @Override
-  public void sende(Nachricht nachricht) {
-    versucht.add(nachricht);
-    if (scheitertFuer.contains(nachricht.empfaenger())) {
-      throw new RuntimeException("Zustellung fehlgeschlagen: " + nachricht.empfaenger());
+  public void send(Message message) {
+    attempted.add(message);
+    if (failsFor.contains(message.empfaenger())) {
+      throw new RuntimeException("Zustellung fehlgeschlagen: " + message.empfaenger());
     }
-    empfangen.add(nachricht);
+    received.add(message);
   }
 
   void reset() {
-    empfangen.clear();
-    versucht.clear();
-    scheitertFuer.clear();
+    received.clear();
+    attempted.clear();
+    failsFor.clear();
   }
 }

@@ -5,7 +5,7 @@ import de.openclassware.elternsprechtag.sprechtag.ServiceTest;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import de.openclassware.elternsprechtag.SprechtagKontextTestConfig;
+import de.openclassware.elternsprechtag.SprechtagContextTestConfig;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchen.BuchungRequest;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchen.BuchungsWunsch;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.OpenZugangsLink.PublicSprechtag;
@@ -46,7 +46,7 @@ import org.springframework.test.context.event.RecordApplicationEvents;
  * Sprechtag itself stand without Spring in {@code SprechtagTest} — where they apply.
  */
 @ServiceTest
-@Import(SprechtagKontextTestConfig.class)
+@Import(SprechtagContextTestConfig.class)
 @RecordApplicationEvents
 class SprechtagUseCaseTest extends AbstractServiceTest {
 

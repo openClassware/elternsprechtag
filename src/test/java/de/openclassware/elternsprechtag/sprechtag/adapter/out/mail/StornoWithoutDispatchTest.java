@@ -2,7 +2,7 @@ package de.openclassware.elternsprechtag.sprechtag.adapter.out.mail;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import de.openclassware.elternsprechtag.SprechtagKontextTestConfig;
+import de.openclassware.elternsprechtag.SprechtagContextTestConfig;
 import de.openclassware.elternsprechtag.sprechtag.AbstractServiceTest;
 import de.openclassware.elternsprechtag.sprechtag.ServiceTest;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchen.BuchungRequest;
@@ -34,15 +34,15 @@ import org.springframework.scheduling.annotation.EnableAsync;
  */
 @ServiceTest
 @Import({
-  SprechtagKontextTestConfig.Kern.class,
-  SprechtagKontextTestConfig.Ereigniseingang.class,
-  MailVersandTestConfig.class,
-  StornoOhneVersandTest.SyncAsyncConfig.class
+  SprechtagContextTestConfig.Core.class,
+  SprechtagContextTestConfig.EventIngress.class,
+  MailDispatchTestConfig.class,
+  StornoWithoutDispatchTest.SyncAsyncConfig.class
 })
-class StornoOhneVersandTest extends AbstractServiceTest {
+class StornoWithoutDispatchTest extends AbstractServiceTest {
 
   // In der Zukunft: Der Elternlink bucht nur bis zum Anmeldeschluss (Issue #122).
-  private static final LocalDate DATUM = LocalDate.of(2099, 7, 20);
+  private static final LocalDate DATE = LocalDate.of(2099, 7, 20);
 
   @TestConfiguration
   @EnableAsync
@@ -61,14 +61,14 @@ class StornoOhneVersandTest extends AbstractServiceTest {
   }
 
   @Test
-  void storniere_verschicktNichts() {
+  void stornieren_sendsNothing() {
     UUID klasse = persistKlasse("5a");
     UUID lehrkraft = persistLehrkraft("Anna", "Berg", "BER");
     UUID lehrauftrag = persistLehrauftrag(lehrkraft, klasse, persistFach("Deutsch", "D"));
     Sprechtag sprechtag =
         persistSprechtag(
             "Frühling",
-            DATUM,
+            DATE,
             LocalTime.of(14, 0),
             LocalTime.of(15, 0),
             15,
@@ -89,7 +89,7 @@ class StornoOhneVersandTest extends AbstractServiceTest {
 
     stornieren.stornieren(buchung, false);
 
-    assertThat(sender.versucht).isEmpty();
-    assertThat(sender.empfangen).isEmpty();
+    assertThat(sender.attempted).isEmpty();
+    assertThat(sender.received).isEmpty();
   }
 }

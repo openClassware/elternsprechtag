@@ -38,15 +38,15 @@ import org.springframework.test.context.ActiveProfiles;
  */
 @SpringBootTest(properties = "spring.flyway.clean-disabled=false")
 @ActiveProfiles({"test", "demo"})
-@Import(FlywayFrischAufsetzen.class)
+@Import(FlywayCleanSetup.class)
 class DemoSeedMigrationTest {
 
   @Autowired private JdbcTemplate jdbcTemplate;
-  @Autowired private OpenZugangsLink sprechtagszugang;
-  @Autowired private ViewAuswertung auswerten;
+  @Autowired private OpenZugangsLink openZugangsLink;
+  @Autowired private ViewAuswertung viewAuswertung;
 
   @Test
-  void migrationskettePlusSeedErgibtDieDemoStammdaten() {
+  void migrationChainPlusSeedYieldsTheDemoStammdaten() {
     // Kommt der Kontext überhaupt hoch, ist die Migrationskette durchgelaufen.
     // Bleibt die Frage, ob danach auch der Seed gelaufen ist.
     assertThat(count("faecher")).isEqualTo(8);
@@ -60,7 +60,7 @@ class DemoSeedMigrationTest {
    * anzulegen. Die Daten stehen relativ zu {@code CURRENT_DATE}; der tägliche Reset seedet neu.
    */
   @Test
-  void seedBringtJeEinenSprechtagInJedemZustandMit() {
+  void seedBringsASprechtagInEveryState() {
     assertThat(
             jdbcTemplate.queryForList(
                 "select status from sprechtage order by status", String.class))
@@ -72,22 +72,22 @@ class DemoSeedMigrationTest {
 
   /** Jede Seite, die ein Elternlink zeigen kann — die Anwender-Doku fotografiert sie alle. */
   @Test
-  void dieElternlinksDerDemoZeigenJedenZugangsstand() {
-    assertThat(sprechtagszugang.open("demo-aktiv").orElseThrow().zugangsstand())
+  void zugangsLinksOfTheDemoShowEveryZugangsstand() {
+    assertThat(openZugangsLink.open("demo-aktiv").orElseThrow().zugangsstand())
         .isEqualTo(Zugangsstand.BUCHBAR);
-    assertThat(sprechtagszugang.open("demo-anmeldung-beendet").orElseThrow().zugangsstand())
+    assertThat(openZugangsLink.open("demo-anmeldung-beendet").orElseThrow().zugangsstand())
         .isEqualTo(Zugangsstand.ANMELDUNG_BEENDET);
-    assertThat(sprechtagszugang.open("demo-abgeschlossen").orElseThrow().zugangsstand())
+    assertThat(openZugangsLink.open("demo-abgeschlossen").orElseThrow().zugangsstand())
         .isEqualTo(Zugangsstand.VORBEI);
-    assertThat(sprechtagszugang.open("demo-abgesagt").orElseThrow().zugangsstand())
+    assertThat(openZugangsLink.open("demo-abgesagt").orElseThrow().zugangsstand())
         .isEqualTo(Zugangsstand.ABGESAGT);
-    assertThat(sprechtagszugang.open("demo-entwurf").orElseThrow().zugangsstand())
+    assertThat(openZugangsLink.open("demo-entwurf").orElseThrow().zugangsstand())
         .isEqualTo(Zugangsstand.NICHT_VERFUEGBAR);
   }
 
   /** Ein Entwurf hat noch keine Termine — sie entstehen erst beim Veröffentlichen. */
   @Test
-  void derEntwurfHatKeineTermine() {
+  void entwurfHasNoTermine() {
     assertThat(
             jdbcTemplate.queryForObject(
                 """
@@ -99,7 +99,7 @@ class DemoSeedMigrationTest {
   }
 
   @Test
-  void seedTraegtDieStammdatenInhaltlichEin() {
+  void seedFillsInTheContentOfTheStammdaten() {
     // Stichprobe gegen die Zeilenzahlen oben: Die Zahlen allein überstünden auch vertauschte
     // Fremdschlüssel. Geprüft wird die Zuordnung, die ein Besucher der Demo als Erstes sieht —
     // welche Lehrkraft welches Fach in welcher Klasse unterrichtet.
@@ -123,9 +123,9 @@ class DemoSeedMigrationTest {
    * „Nicht erreicht“ still leer.
    */
   @Test
-  void derSprechtagMitBeendeterAnmeldungZeigtAusfallUndNichtErreichteFamilie() {
+  void sprechtagWithAnmeldungBeendet_showsAusfallAndFamilieNotReached() {
     SprechtagAuswertung auswertung =
-        auswerten
+        viewAuswertung
             .viewAuswertung(UUID.fromString("00000000-0000-0000-0005-000000000002"))
             .orElseThrow();
 
@@ -135,7 +135,7 @@ class DemoSeedMigrationTest {
             .findFirst()
             .orElseThrow();
     assertThat(wagner.entfallenCount()).isEqualTo(8);
-    assertThat(wagner.stornierte()).singleElement().matches(zeile -> zeile.entfallen());
+    assertThat(wagner.stornierte()).singleElement().matches(row -> row.entfallen());
 
     assertThat(auswertung.notReached())
         .singleElement()
@@ -149,9 +149,9 @@ class DemoSeedMigrationTest {
    * Telefon nach Hartmann, der bei zwei Lehrkräften einen Termin hat.
    */
   @Test
-  void derSprechtagMitBeendeterAnmeldungFuelltEinTagesplanBlatt() {
+  void sprechtagWithAnmeldungBeendet_fillsATagesplanSheet() {
     SprechtagAuswertung auswertung =
-        auswerten
+        viewAuswertung
             .viewAuswertung(UUID.fromString("00000000-0000-0000-0005-000000000002"))
             .orElseThrow();
 
@@ -166,13 +166,13 @@ class DemoSeedMigrationTest {
             tuple(LocalTime.of(15, 0), "Noah Hartmann"),
             tuple(LocalTime.of(15, 30), "Sophie Lange"),
             tuple(LocalTime.of(16, 15), "Elias Brandt"));
-    assertThat(krause.rows()).anyMatch(zeile -> zeile.notiz() != null);
+    assertThat(krause.rows()).anyMatch(row -> row.notiz() != null);
 
     assertThat(auswertung.plans())
         .filteredOn(
             plan ->
                 plan.rows().stream()
-                    .anyMatch(zeile -> zeile.elternName().equals("Jens Hartmann")))
+                    .anyMatch(row -> row.elternName().equals("Jens Hartmann")))
         .hasSize(2);
   }
 
@@ -183,34 +183,34 @@ class DemoSeedMigrationTest {
    * am …“ hängt an einer Spalte, die der Seed eigens setzen muss.
    */
   @Test
-  void derAbgeschlosseneSprechtagZeigtEntfernteAngabenUndEineStornierteBuchung() {
+  void abgeschlossenerSprechtag_showsEntfernteAngabenAndAStornierteBuchung() {
     SprechtagAuswertung auswertung =
-        auswerten
+        viewAuswertung
             .viewAuswertung(UUID.fromString("00000000-0000-0000-0005-000000000003"))
             .orElseThrow();
 
     assertThat(auswertung.anonymisiertAm()).isNull();
     assertThat(auswertung.plans())
         .flatExtracting(LehrkraftPlan::rows)
-        .filteredOn(zeile -> zeile.anonymisiertAm() != null)
+        .filteredOn(row -> row.anonymisiertAm() != null)
         .singleElement()
         .satisfies(
-            zeile -> {
-              assertThat(zeile.schuelerName()).startsWith("Schueler-");
-              assertThat(zeile.notiz()).isNull();
+            row -> {
+              assertThat(row.schuelerName()).startsWith("Schueler-");
+              assertThat(row.notiz()).isNull();
             });
 
     assertThat(auswertung.plans())
         .flatExtracting(LehrkraftPlan::stornierte)
         .singleElement()
         .satisfies(
-            zeile -> {
-              assertThat(zeile.schuelerName()).isEqualTo("Jonas Wolf");
-              assertThat(zeile.entfallen()).isFalse();
+            row -> {
+              assertThat(row.schuelerName()).isEqualTo("Jonas Wolf");
+              assertThat(row.entfallen()).isFalse();
             });
   }
 
-  private Integer count(String tabelle) {
-    return jdbcTemplate.queryForObject("select count(*) from " + tabelle, Integer.class);
+  private Integer count(String table) {
+    return jdbcTemplate.queryForObject("select count(*) from " + table, Integer.class);
   }
 }

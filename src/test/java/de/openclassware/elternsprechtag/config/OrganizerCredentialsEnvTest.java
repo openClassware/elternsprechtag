@@ -28,13 +28,13 @@ import org.springframework.test.context.ContextConfiguration;
  */
 @SpringBootTest
 @ActiveProfiles("test")
-@ContextConfiguration(initializers = OrganizerCredentialsEnvTest.SimulierteUmgebung.class)
+@ContextConfiguration(initializers = OrganizerCredentialsEnvTest.SimulatedEnvironment.class)
 class OrganizerCredentialsEnvTest {
 
-  private static final String KLARTEXT = "GeheimesDemoPasswort";
-  private static final String HASH = new BCryptPasswordEncoder().encode(KLARTEXT);
+  private static final String PLAIN_TEXT = "GeheimesDemoPasswort";
+  private static final String HASH = new BCryptPasswordEncoder().encode(PLAIN_TEXT);
 
-  static class SimulierteUmgebung
+  static class SimulatedEnvironment
       implements ApplicationContextInitializer<ConfigurableApplicationContext> {
 
     @Override
@@ -52,10 +52,10 @@ class OrganizerCredentialsEnvTest {
   @Autowired private UserDetailsService userDetailsService;
 
   @Test
-  void nimmtDenHashAusDerUmgebungAn() {
+  void acceptsTheHashFromTheEnvironment() {
     PasswordEncoder encoder = PasswordEncoderFactories.createDelegatingPasswordEncoder();
     var organizer = userDetailsService.loadUserByUsername("demo");
 
-    assertThat(encoder.matches(KLARTEXT, organizer.getPassword())).isTrue();
+    assertThat(encoder.matches(PLAIN_TEXT, organizer.getPassword())).isTrue();
   }
 }

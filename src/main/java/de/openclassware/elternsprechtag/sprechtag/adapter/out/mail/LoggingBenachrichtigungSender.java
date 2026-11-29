@@ -12,10 +12,10 @@ import lombok.extern.slf4j.Slf4j;
 class LoggingBenachrichtigungSender implements BenachrichtigungSender {
 
   @Override
-  public void sende(Nachricht nachricht) {
+  public void send(Message message) {
     log.info(
         "Benachrichtigung (kein SMTP konfiguriert) an {} — \"{}\"",
-        nachricht.empfaenger(),
-        nachricht.betreff());
+        message.empfaenger(),
+        message.subject());
   }
 }

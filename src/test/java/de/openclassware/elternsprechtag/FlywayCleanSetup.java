@@ -17,10 +17,10 @@ import org.springframework.context.annotation.Bean;
  * <p>Setzt {@code spring.flyway.clean-disabled=false} voraus; die Testklassen bringen es mit.
  */
 @TestConfiguration
-class FlywayFrischAufsetzen {
+class FlywayCleanSetup {
 
   @Bean
-  FlywayMigrationStrategy schemaVerwerfenUndNeuMigrieren() {
+  FlywayMigrationStrategy dropSchemaAndMigrate() {
     return flyway -> {
       flyway.clean();
       flyway.migrate();

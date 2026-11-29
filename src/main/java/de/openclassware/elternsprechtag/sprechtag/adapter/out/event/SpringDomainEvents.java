@@ -15,12 +15,12 @@ import org.springframework.stereotype.Component;
  */
 @RequiredArgsConstructor
 @Component
-class SpringEreignisse implements DomainEvents {
+class SpringDomainEvents implements DomainEvents {
 
   private final ApplicationEventPublisher publisher;
 
   @Override
-  public void publish(DomainEvent ereignis) {
-    publisher.publishEvent(ereignis);
+  public void publish(DomainEvent domainEvent) {
+    publisher.publishEvent(domainEvent);
   }
 }

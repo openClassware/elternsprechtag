@@ -28,7 +28,7 @@ import org.springframework.test.context.ActiveProfiles;
  */
 @SpringBootTest
 @ActiveProfiles("test")
-class DatenbankNachDemoBetriebTest {
+class DatabaseAfterDemoOperationTest {
 
   @Autowired private DataSource dataSource;
 
@@ -36,31 +36,31 @@ class DatenbankNachDemoBetriebTest {
   @Autowired private Flyway flyway;
 
   @Test
-  void startetAuchOhneDemoProfilWeiter() {
-    demoInstanzNachstellen();
+  void stillStartsWithoutDemoProfile() {
+    simulateDemoInstance();
 
     assertThatCode(() -> flyway.migrate()).doesNotThrowAnyException();
   }
 
   /** Hinterlässt eine Datenbank ohne Demo-Spuren — die Historientabelle überlebt den Testlauf. */
   @AfterEach
-  void demoSpurenEntfernen() {
-    ohneDemo().clean();
+  void removeDemoTraces() {
+    withoutDemo().clean();
     flyway.migrate();
   }
 
-  private void demoInstanzNachstellen() {
-    Flyway mitDemo =
+  private void simulateDemoInstance() {
+    Flyway withDemo =
         Flyway.configure()
             .dataSource(dataSource)
             .locations("classpath:db/migration", "classpath:db/demo")
             .cleanDisabled(false)
             .load();
-    mitDemo.clean();
-    mitDemo.migrate();
+    withDemo.clean();
+    withDemo.migrate();
   }
 
-  private Flyway ohneDemo() {
+  private Flyway withoutDemo() {
     return Flyway.configure()
         .dataSource(dataSource)
         .locations("classpath:db/migration")

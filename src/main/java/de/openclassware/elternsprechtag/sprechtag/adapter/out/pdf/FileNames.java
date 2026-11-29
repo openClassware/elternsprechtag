@@ -19,7 +19,7 @@ import java.util.regex.Pattern;
  * <p>Die Lehrkraft steht als Kürzel im Namen — der Bezeichner, den eine Schule kennt. Fehlt es
  * (eine Lehrkraft, die nur noch aus einer Buchung bekannt ist), steht ersatzweise ihr Name da.
  *
- * <p>Titel und Name werden auf je {@value #HOECHSTLAENGE} Zeichen gekürzt. Das ist keine
+ * <p>Titel und Name werden auf je {@value #MAX_LENGTH} Zeichen gekürzt. Das ist keine
  * Kosmetik: Der Windows-Explorer entpackt in einen Ordner mit dem ZIP-Namen, der Titel steht im
  * Pfad also zweimal — ungekürzt (bis zu 255 Zeichen) risse das die 260 Zeichen von MAX_PATH, und
  * das Entpacken bräche ab oder ließe Dateien stillschweigend aus. Der volle Text steht ohnehin im
@@ -28,63 +28,63 @@ import java.util.regex.Pattern;
  * <p>Umlaute bleiben, das ZIP schreibt UTF-8. Ersetzt wird, was ein Dateisystem nicht nimmt, dazu
  * Leerraum und Komma — aus „Müller, Anna" wird {@code Müller-Anna}.
  */
-final class Dateinamen {
+final class FileNames {
 
-  static final int HOECHSTLAENGE = 40;
+  static final int MAX_LENGTH = 40;
 
   /** Kein Anzeigeformat, sondern ein Namensbestandteil — deshalb nicht in {@code Formats}. */
-  private static final DateTimeFormatter STAND = DateTimeFormatter.ofPattern("yyyy-MM-dd_HHmm");
-  private static final Pattern UNZULAESSIG = Pattern.compile("[\\\\/:*?\"<>|,\\s\\p{Cntrl}]+");
-  private static final Pattern MEHRFACH = Pattern.compile("-{2,}");
+  private static final DateTimeFormatter AS_OF = DateTimeFormatter.ofPattern("yyyy-MM-dd_HHmm");
+  private static final Pattern DISALLOWED = Pattern.compile("[\\\\/:*?\"<>|,\\s\\p{Cntrl}]+");
+  private static final Pattern REPEATED = Pattern.compile("-{2,}");
 
-  private Dateinamen() {}
+  private FileNames() {}
 
-  static String plan(Header kopf, Sheet blatt, LocalDateTime stand) {
-    String lehrkraft = bereinigt(blatt.kuerzel());
+  static String plan(Header header, Sheet sheet, LocalDateTime asOf) {
+    String lehrkraft = sanitized(sheet.kuerzel());
     if (lehrkraft.isEmpty()) {
-      lehrkraft = bereinigt(blatt.displayName());
+      lehrkraft = sanitized(sheet.displayName());
     }
-    return verbinde(stand.format(STAND), bereinigt(kopf.title()), lehrkraft) + ".pdf";
+    return join(asOf.format(AS_OF), sanitized(header.title()), lehrkraft) + ".pdf";
   }
 
-  static String plaene(Header kopf, String wort, LocalDateTime stand) {
-    return verbinde(stand.format(STAND), bereinigt(kopf.title()), bereinigt(wort)) + ".zip";
+  static String plans(Header header, String word, LocalDateTime asOf) {
+    return join(asOf.format(AS_OF), sanitized(header.title()), sanitized(word)) + ".zip";
   }
 
   /**
    * Hängt {@code -2}, {@code -3} … an, wenn der Name im ZIP schon vergeben ist — zwei Lehrkräfte mit
    * gleichem Kürzel ließen den ZIP-Bau sonst mit einer {@code ZipException} abbrechen.
    */
-  static String eindeutig(String name, Set<String> vergeben) {
-    String kandidat = name;
-    int punkt = name.lastIndexOf('.');
-    for (int nummer = 2; !vergeben.add(kandidat); nummer++) {
-      kandidat = name.substring(0, punkt) + "-" + nummer + name.substring(punkt);
+  static String unique(String name, Set<String> taken) {
+    String candidate = name;
+    int dot = name.lastIndexOf('.');
+    for (int number = 2; !taken.add(candidate); number++) {
+      candidate = name.substring(0, dot) + "-" + number + name.substring(dot);
     }
-    return kandidat;
+    return candidate;
   }
 
   /** Ersetzt Unzulässiges durch {@code -} und kürzt auf die Höchstlänge — in Zeichen, nicht Bytes. */
-  static String bereinigt(String text) {
+  static String sanitized(String text) {
     if (text == null) {
       return "";
     }
-    String ersetzt =
-        MEHRFACH.matcher(UNZULAESSIG.matcher(text.strip()).replaceAll("-")).replaceAll("-");
-    if (ersetzt.codePointCount(0, ersetzt.length()) > HOECHSTLAENGE) {
-      ersetzt = ersetzt.substring(0, ersetzt.offsetByCodePoints(0, HOECHSTLAENGE));
+    String replaced =
+        REPEATED.matcher(DISALLOWED.matcher(text.strip()).replaceAll("-")).replaceAll("-");
+    if (replaced.codePointCount(0, replaced.length()) > MAX_LENGTH) {
+      replaced = replaced.substring(0, replaced.offsetByCodePoints(0, MAX_LENGTH));
     }
     // Windows verträgt keinen Punkt am Namensende; Bindestriche an den Rändern sind nur Rauschen.
-    return ersetzt.replaceAll("^[-.]+|[-.]+$", "");
+    return replaced.replaceAll("^[-.]+|[-.]+$", "");
   }
 
-  private static String verbinde(String... teile) {
-    List<String> vorhanden = new ArrayList<>();
-    for (String teil : teile) {
-      if (!teil.isEmpty()) {
-        vorhanden.add(teil);
+  private static String join(String... parts) {
+    List<String> present = new ArrayList<>();
+    for (String part : parts) {
+      if (!part.isEmpty()) {
+        present.add(part);
       }
     }
-    return String.join("_", vorhanden);
+    return String.join("_", present);
   }
 }

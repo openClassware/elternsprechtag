@@ -18,28 +18,28 @@ import org.springframework.stereotype.Component;
 @Component
 class MailBenachrichtigungen implements Benachrichtigungen {
 
-  private final BuchungBestaetigungService bestaetigung;
+  private final BuchungsbestaetigungService buchungsbestaetigung;
   private final ErinnerungBenachrichtigungService erinnerung;
   private final AbsageBenachrichtigungService absage;
   private final AusfallBenachrichtigungService ausfall;
 
   @Override
-  public List<Dispatch> sendBuchungsbestaetigung(List<BuchungId> buchungen, Reason anlass) {
-    return bestaetigung.bestaetige(buchungen, anlass);
+  public List<Dispatch> sendBuchungsbestaetigung(List<BuchungId> buchungen, Reason reason) {
+    return buchungsbestaetigung.send(buchungen, reason);
   }
 
   @Override
   public List<Dispatch> sendErinnerung(List<BuchungId> buchungen) {
-    return erinnerung.erinnere(buchungen);
+    return erinnerung.send(buchungen);
   }
 
   @Override
   public List<Dispatch> sendAbsage(SprechtagId sprechtag) {
-    return absage.benachrichtige(sprechtag);
+    return absage.send(sprechtag);
   }
 
   @Override
   public List<Dispatch> sendAusfall(List<BuchungId> buchungen, boolean nachbuchbar) {
-    return ausfall.benachrichtige(buchungen, nachbuchbar);
+    return ausfall.send(buchungen, nachbuchbar);
   }
 }

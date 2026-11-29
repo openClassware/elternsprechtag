@@ -19,37 +19,37 @@ import org.springframework.stereotype.Component;
 
 /**
  * Erfüllt {@link TagesplanPrinter}: ein PDF je Blatt über {@link TagesplanPdf}, gebündelt als ZIP,
- * die Namen über {@link Dateinamen}.
+ * die Namen über {@link FileNames}.
  *
  * <p>Der {@link I18NProvider} entsteht hier selbst, statt injiziert zu werden — derselbe Weg wie im
  * Mailtext, und aus demselben Grund: Gedruckt wird ohne Vaadin-{@code UI}-Kontext, und der Adapter
  * soll auch in einem Slice-Test ohne Vaadin-Verdrahtung stehen.
  */
 @Component
-class PdfTagesplandruck implements TagesplanPrinter {
+class PdfTagesplanPrinter implements TagesplanPrinter {
 
   static final String ZIP = "application/zip";
 
   private final I18NProvider i18n = new DefaultI18NProvider(List.of(Locale.GERMANY));
 
   @Override
-  public PrintedFile printBundle(Header kopf, List<Sheet> blaetter, LocalDateTime stand) {
+  public PrintedFile printBundle(Header header, List<Sheet> sheets, LocalDateTime asOf) {
     ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-    TagesplanPdf satz = new TagesplanPdf(i18n);
+    TagesplanPdf pdf = new TagesplanPdf(i18n);
     // UTF-8 setzt das Sprach-Flag der Einträge — Umlaute in den Namen überstehen damit auch den
     // Windows-Explorer.
     try (ZipOutputStream zip = new ZipOutputStream(bytes, StandardCharsets.UTF_8)) {
-      Set<String> vergeben = new HashSet<>();
-      for (Sheet blatt : blaetter) {
-        String name = Dateinamen.eindeutig(Dateinamen.plan(kopf, blatt, stand), vergeben);
+      Set<String> taken = new HashSet<>();
+      for (Sheet sheet : sheets) {
+        String name = FileNames.unique(FileNames.plan(header, sheet, asOf), taken);
         zip.putNextEntry(new ZipEntry(name));
-        zip.write(satz.setze(kopf, blatt, stand));
+        zip.write(pdf.render(header, sheet, asOf));
         zip.closeEntry();
       }
-    } catch (IOException fehler) {
-      throw new UncheckedIOException(fehler);
+    } catch (IOException error) {
+      throw new UncheckedIOException(error);
     }
-    String wort = i18n.getTranslation("print.file.tagesplaene", Locale.GERMANY);
-    return new PrintedFile(Dateinamen.plaene(kopf, wort, stand), ZIP, bytes.toByteArray());
+    String word = i18n.getTranslation("print.file.tagesplaene", Locale.GERMANY);
+    return new PrintedFile(FileNames.plans(header, word, asOf), ZIP, bytes.toByteArray());
   }
 }

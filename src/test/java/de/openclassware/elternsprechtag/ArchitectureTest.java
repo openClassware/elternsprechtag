@@ -32,31 +32,31 @@ import org.junit.jupiter.api.Test;
  * Code in einem der beiden Kontexte, Oberfläche und Versand eingeschlossen. Außerhalb stehen nur
  * noch {@code config} (Spring- und Vaadin-Verdrahtung) und {@code security} (die eine Rolle).
  */
-class ArchitekturTest {
+class ArchitectureTest {
 
-  private static final String BASIS = "de.openclassware.elternsprechtag";
-  private static final String SPRECHTAG = BASIS + ".sprechtag";
-  private static final String SCHULORGANISATION = BASIS + ".schulorganisation";
+  private static final String BASE_PACKAGE = "de.openclassware.elternsprechtag";
+  private static final String SPRECHTAG = BASE_PACKAGE + ".sprechtag";
+  private static final String SCHULORGANISATION = BASE_PACKAGE + ".schulorganisation";
 
-  private final JavaClasses klassen =
-      new ClassFileImporter().withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS).importPackages(BASIS);
+  private final JavaClasses classes =
+      new ClassFileImporter().withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS).importPackages(BASE_PACKAGE);
 
   @Test
-  void domaene_importiertNurJdk() {
-    for (String kontext : new String[] {SPRECHTAG, SCHULORGANISATION}) {
+  void domain_importsOnlyJdk() {
+    for (String context : new String[] {SPRECHTAG, SCHULORGANISATION}) {
       noClasses()
           .that()
-          .resideInAPackage(kontext + ".domain..")
+          .resideInAPackage(context + ".domain..")
           .should()
           .dependOnClassesThat()
-          .resideOutsideOfPackages(kontext + ".domain..", "java..", "javax..")
+          .resideOutsideOfPackages(context + ".domain..", "java..", "javax..")
           .as("Die Domäne ist technologiefrei: kein Spring, kein Lombok, keine Persistenz, kein Vaadin")
-          .check(klassen);
+          .check(classes);
     }
   }
 
   @Test
-  void keinViewKenntEinAggregat() {
+  void noViewKnowsAnAggregate() {
     noClasses()
         .that()
         .resideInAPackage(SPRECHTAG + ".adapter.in..")
@@ -67,11 +67,11 @@ class ArchitekturTest {
         .dependOnClassesThat()
         .haveFullyQualifiedName(Buchung.class.getName())
         .as("Über die Presenter-Grenze gehen ausschließlich Records, nie ein Aggregat")
-        .check(klassen);
+        .check(classes);
   }
 
   @Test
-  void aggregateReferenzierenEinanderNurUeberTypisierteIds() {
+  void aggregatesReferenceEachOtherOnlyByTypedIds() {
     noFields()
         .that()
         .areDeclaredInClassesThat()
@@ -84,7 +84,7 @@ class ArchitekturTest {
         .orShould()
         .haveRawType(assignableTo(Aggregate.class))
         .as("Über eine Aggregat-Grenze führt eine typisierte Id, keine Objektnavigation")
-        .check(klassen);
+        .check(classes);
   }
 
   /**
@@ -98,42 +98,42 @@ class ArchitekturTest {
    * Oberfläche und Mailtext gemeinsam benutzen).
    */
   @Test
-  void adapterKennenEinanderNicht() {
-    for (String kontext : new String[] {SPRECHTAG, SCHULORGANISATION}) {
+  void adaptersDoNotKnowEachOther() {
+    for (String context : new String[] {SPRECHTAG, SCHULORGANISATION}) {
       slices()
-          .matching(kontext + ".adapter.(*).(*)..")
+          .matching(context + ".adapter.(*).(*)..")
           .should()
           .notDependOnEachOther()
           .as("Ein Adapter erfüllt einen Port; ein zweiter Adapter ist ihm gleichgültig")
-          .check(klassen);
+          .check(classes);
     }
   }
 
   @Test
-  void anwendungKenntKeinenAdapter() {
-    for (String kontext : new String[] {SPRECHTAG, SCHULORGANISATION}) {
+  void applicationKnowsNoAdapter() {
+    for (String context : new String[] {SPRECHTAG, SCHULORGANISATION}) {
       noClasses()
           .that()
-          .resideInAPackage(kontext + ".application..")
+          .resideInAPackage(context + ".application..")
           .should()
           .dependOnClassesThat()
-          .resideInAPackage(kontext + ".adapter..")
+          .resideInAPackage(context + ".adapter..")
           .as("Die Abhängigkeit zeigt nach innen: Adapter kennen Ports, nicht umgekehrt")
-          .check(klassen);
+          .check(classes);
     }
   }
 
   @Test
-  void domaeneKenntKeineAnwendungUndKeinenAdapter() {
-    for (String kontext : new String[] {SPRECHTAG, SCHULORGANISATION}) {
+  void domainKnowsNoApplicationAndNoAdapter() {
+    for (String context : new String[] {SPRECHTAG, SCHULORGANISATION}) {
       noClasses()
           .that()
-          .resideInAPackage(kontext + ".domain..")
+          .resideInAPackage(context + ".domain..")
           .should()
           .dependOnClassesThat()
-          .resideInAnyPackage(kontext + ".application..", kontext + ".adapter..")
+          .resideInAnyPackage(context + ".application..", context + ".adapter..")
           .as("Der Kern weiß nichts von dem, was ihn benutzt")
-          .check(klassen);
+          .check(classes);
     }
   }
 
@@ -148,7 +148,7 @@ class ArchitekturTest {
    * macht aus zwei Kontexten ein Paket mit zwei Unterordnern.
    */
   @Test
-  void dieSchulorganisationKenntDenSprechtagNicht() {
+  void schulorganisationDoesNotKnowTheSprechtag() {
     noClasses()
         .that()
         .resideInAPackage(SCHULORGANISATION + "..")
@@ -156,7 +156,7 @@ class ArchitekturTest {
         .dependOnClassesThat()
         .resideInAPackage(SPRECHTAG + "..")
         .as("Die Schulorganisation weiß nichts vom Sprechtag — die Abhängigkeit ist einseitig")
-        .check(klassen);
+        .check(classes);
   }
 
   /**
@@ -169,7 +169,7 @@ class ArchitekturTest {
    * Fehler, den diese Regel verhindern soll, und dafür muss sie überall gelten.
    */
   @Test
-  void vonAussenFuehrtInDieSchulorganisationNurIhrPortIn() {
+  void onlyPortInLeadsFromOutsideIntoTheSchulorganisation() {
     noClasses()
         .that()
         .resideOutsideOfPackage(SCHULORGANISATION + "..")
@@ -181,7 +181,7 @@ class ArchitekturTest {
             SCHULORGANISATION + ".application.service..",
             SCHULORGANISATION + ".application.port.out..")
         .as("In einen fremden Kontext führt genau ein Weg: sein port/in")
-        .check(klassen);
+        .check(classes);
   }
 
   /**
@@ -190,12 +190,12 @@ class ArchitekturTest {
    * Frage beantwortet wird.
    */
   @Test
-  void dieSchulorganisationHatKeinenWebAdapter() {
+  void schulorganisationHasNoWebAdapter() {
     noClasses()
         .should()
         .resideInAPackage(SCHULORGANISATION + ".adapter.in..")
         .as("Die Schulorganisation hat keine Oberfläche — ihre Use Cases ruft der Sprechtag")
-        .check(klassen);
+        .check(classes);
   }
 
   // --- Sichtbarkeit (Issue #141) ---------------------------------------------------------------
@@ -210,17 +210,17 @@ class ArchitekturTest {
    * {@code public} — das ist keine Entscheidung, sondern Java.
    */
   @Test
-  void kennenAdapterInnenleben_bleibtImPaket() {
-    for (String kontext : new String[] {SPRECHTAG, SCHULORGANISATION}) {
+  void outboundAdapterInternals_stayInThePackage() {
+    for (String context : new String[] {SPRECHTAG, SCHULORGANISATION}) {
       noClasses()
           .that()
-          .resideInAPackage(kontext + ".adapter.out..")
+          .resideInAPackage(context + ".adapter.out..")
           .and()
           .areTopLevelClasses()
           .should()
           .bePublic()
           .as("Outbound-Adapter, Mapper und Persistenzmodelle sind package-private")
-          .check(klassen);
+          .check(classes);
     }
   }
 
@@ -229,17 +229,17 @@ class ArchitekturTest {
    * ihn erfüllt. Wäre der Service sichtbar, ließe sich der Port umgehen, ohne dass es auffällt.
    */
   @Test
-  void useCaseImplementierungenSindPackagePrivate() {
-    for (String kontext : new String[] {SPRECHTAG, SCHULORGANISATION}) {
+  void useCaseImplementationsArePackagePrivate() {
+    for (String context : new String[] {SPRECHTAG, SCHULORGANISATION}) {
       noClasses()
           .that()
-          .resideInAPackage(kontext + ".application.service..")
+          .resideInAPackage(context + ".application.service..")
           .and()
           .areTopLevelClasses()
           .should()
           .bePublic()
           .as("Nach außen gilt der Port, nicht seine Implementierung")
-          .check(klassen);
+          .check(classes);
     }
   }
 
@@ -250,7 +250,7 @@ class ArchitekturTest {
    * etwas an.
    */
   @Test
-  void presenterSindPackagePrivate() {
+  void presentersArePackagePrivate() {
     noClasses()
         .that()
         .resideInAPackage(SPRECHTAG + ".adapter.in.web..")
@@ -259,7 +259,7 @@ class ArchitekturTest {
         .should()
         .bePublic()
         .as("Ein Presenter gehört seinem View — nicht dem Projekt")
-        .check(klassen);
+        .check(classes);
   }
 
   /**
@@ -269,19 +269,19 @@ class ArchitekturTest {
    * aus dem Footer.
    */
   @Test
-  void jedeRouteHaengtAmSeitenlayout() {
-    List<String> ohneFooter =
-        klassen.stream()
-            .filter(klasse -> klasse.isAnnotatedWith(Route.class))
+  void everyRouteHangsOnThePageLayout() {
+    List<String> withoutFooter =
+        classes.stream()
+            .filter(type -> type.isAnnotatedWith(Route.class))
             .map(JavaClass::reflect)
-            .filter(view -> aeusserstesLayout(view) != PageLayout.class)
+            .filter(view -> outermostLayout(view) != PageLayout.class)
             .map(Class::getName)
             .toList();
 
-    assertThat(ohneFooter).as("Routen außerhalb des Seitenlayouts").isEmpty();
+    assertThat(withoutFooter).as("Routen außerhalb des Seitenlayouts").isEmpty();
   }
 
-  private static Class<?> aeusserstesLayout(Class<?> view) {
+  private static Class<?> outermostLayout(Class<?> view) {
     Route route = view.getAnnotation(Route.class);
     Class<?> layout = route.layout();
     if (layout == UI.class && route.autoLayout()) {

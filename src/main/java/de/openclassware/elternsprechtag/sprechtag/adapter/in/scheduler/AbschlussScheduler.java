@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
  * <p>Eine Löschfrist, die an einem vergessenen Handgriff hängt, ist keine Frist (`ABDECKUNG.md`
  * Z. 431): Dass der Sprechtag vorbei ist, stellt die Maschine fest. Die Uhrzeit ist eigens
  * konfigurierbar ({@code elternsprechtag.scheduler.abschluss-cron}) und bewusst vom
- * {@link ErinnerungsScheduler} getrennt.
+ * {@link ErinnerungScheduler} getrennt.
  */
 @Component
 @RequiredArgsConstructor
@@ -22,8 +22,8 @@ class AbschlussScheduler {
   private final Abschliessen abschliessen;
 
   @Scheduled(cron = "${elternsprechtag.scheduler.abschluss-cron}")
-  void laufe() {
-    int anzahl = abschliessen.abschliessenAllPast();
-    log.info("Abschluss-Lauf: {} Sprechtag(e) abgeschlossen", anzahl);
+  void run() {
+    int count = abschliessen.abschliessenAllPast();
+    log.info("Abschluss-Lauf: {} Sprechtag(e) abgeschlossen", count);
   }
 }

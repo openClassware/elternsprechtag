@@ -1,6 +1,6 @@
 package de.openclassware.elternsprechtag.sprechtag.adapter.in.web;
 
-import de.openclassware.elternsprechtag.sprechtag.adapter.Elternlink;
+import de.openclassware.elternsprechtag.sprechtag.adapter.ZugangsLink;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Absagen;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.DuplicateSprechtag;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Loeschen;
@@ -26,7 +26,7 @@ class ManageSprechtagPresenter {
   private final RevertToEntwurf revertToEntwurf;
   private final DuplicateSprechtag duplicateSprechtag;
   private final Loeschen loeschen;
-  private final Elternlink zugangsLink;
+  private final ZugangsLink zugangsLink;
 
   List<SprechtagRow> findAllSprechtage() {
     return viewSprechtagOverview.all();
@@ -34,7 +34,7 @@ class ManageSprechtagPresenter {
 
   /** The Zugangs-Link for passing on — the same one the Ausfall mail sends (Issue #109). */
   String zugangsLink(String accessToken) {
-    return zugangsLink.zu(accessToken);
+    return zugangsLink.urlFor(accessToken);
   }
 
   /**

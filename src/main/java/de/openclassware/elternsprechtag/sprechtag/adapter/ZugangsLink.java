@@ -16,31 +16,31 @@ import org.springframework.stereotype.Component;
  * falsche Links zu verschicken.
  */
 @Component
-public class Elternlink {
+public class ZugangsLink {
 
   /** Der Pfad der Elternansicht — zugleich ihre Route, damit Link und Route nicht auseinanderlaufen. */
-  public static final String PFAD = "elternsprechtag";
+  public static final String PATH = "elternsprechtag";
 
   private static final String PROPERTY = "elternsprechtag.oeffentliche-url";
 
-  private final String basis;
+  private final String baseUrl;
 
-  Elternlink(@Value("${" + PROPERTY + ":}") String oeffentlicheUrl) {
-    this.basis = pruefe(oeffentlicheUrl);
+  ZugangsLink(@Value("${" + PROPERTY + ":}") String publicUrl) {
+    this.baseUrl = check(publicUrl);
   }
 
   /** Der absolute Elternlink zu diesem Zugangs-Token. */
-  public String zu(String accessToken) {
-    return basis + "/" + PFAD + "/" + accessToken;
+  public String urlFor(String accessToken) {
+    return baseUrl + "/" + PATH + "/" + accessToken;
   }
 
   /**
    * Gesetzt, absolut, {@code http} oder {@code https}, mit Host und ohne Query oder Fragment. Ein
    * Pfad ist erlaubt (Betrieb unter einem Unterpfad), abschließende {@code /} fallen weg.
    */
-  private static String pruefe(String oeffentlicheUrl) {
-    String wert = oeffentlicheUrl == null ? "" : oeffentlicheUrl.trim();
-    if (wert.isEmpty()) {
+  private static String check(String publicUrl) {
+    String value = publicUrl == null ? "" : publicUrl.trim();
+    if (value.isEmpty()) {
       throw new IllegalStateException(
           PROPERTY
               + " ist nicht gesetzt (Umgebungsvariable ELTERNSPRECHTAG_OEFFENTLICHE_URL) — die"
@@ -49,25 +49,25 @@ public class Elternlink {
     }
     URI uri;
     try {
-      uri = new URI(wert);
+      uri = new URI(value);
     } catch (URISyntaxException e) {
-      throw unbrauchbar(wert);
+      throw unusable(value);
     }
-    String schema = uri.getScheme();
-    boolean webAdresse = "http".equalsIgnoreCase(schema) || "https".equalsIgnoreCase(schema);
-    if (!webAdresse || uri.getHost() == null || uri.getQuery() != null || uri.getFragment() != null) {
-      throw unbrauchbar(wert);
+    String scheme = uri.getScheme();
+    boolean webAddress = "http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme);
+    if (!webAddress || uri.getHost() == null || uri.getQuery() != null || uri.getFragment() != null) {
+      throw unusable(value);
     }
-    while (wert.endsWith("/")) {
-      wert = wert.substring(0, wert.length() - 1);
+    while (value.endsWith("/")) {
+      value = value.substring(0, value.length() - 1);
     }
-    return wert;
+    return value;
   }
 
-  private static IllegalStateException unbrauchbar(String wert) {
+  private static IllegalStateException unusable(String value) {
     return new IllegalStateException(
         PROPERTY
             + " ist keine absolute http(s)-Adresse ohne Query und Fragment: "
-            + wert);
+            + value);
   }
 }

@@ -48,7 +48,7 @@ class ForbiddenWordsTest {
 
   /** Today's violations. Whoever renames one of these types removes its line; none is ever added. */
   private static final Set<String> EXCEPTIONS =
-      Set.of("sprechtag.adapter.Elternlink", "sprechtag.adapter.ElternlinkTest");
+      Set.of();
 
   @Test
   void typeNames_containNoForbiddenWord() {

@@ -2,7 +2,7 @@ package de.openclassware.elternsprechtag.sprechtag.application.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import de.openclassware.elternsprechtag.SprechtagKontextTestConfig;
+import de.openclassware.elternsprechtag.SprechtagContextTestConfig;
 import de.openclassware.elternsprechtag.sprechtag.AbstractServiceTest;
 import de.openclassware.elternsprechtag.sprechtag.ServiceTest;
 import de.openclassware.elternsprechtag.sprechtag.adapter.Formats;
@@ -36,11 +36,11 @@ import org.springframework.context.annotation.Import;
  * it loads and puts together itself — Lehrkräfte from the Schulorganisation, Slots and Buchungen
  * that hold from the query port.
  *
- * <p>What the sheet looks like is checked by {@code PdfTagesplandruckTest} without Spring; here it
+ * <p>What the sheet looks like is checked by {@code PdfTagesplanPrinterTest} without Spring; here it
  * is about which Slots and which Lehrkräfte end up on it.
  */
 @ServiceTest
-@Import(SprechtagKontextTestConfig.class)
+@Import(SprechtagContextTestConfig.class)
 class PrintTagesplanTest extends AbstractServiceTest {
 
   // In the future: the Zugangs-Link accepts Buchungen only until the Anmeldeschluss (Issue #122).
