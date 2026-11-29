@@ -23,7 +23,7 @@ config/, security/  Verdrahtung, sonst nichts
 ```
 
 Alles Fachliche gehört in einen der beiden Kontexte. Die Grenze zwischen ihnen steht in
-[`CONTEXT-MAP.md`](CONTEXT-MAP.md).
+[`GLOSSARY-MAP.md`](GLOSSARY-MAP.md).
 
 ## Architektur & Schichten
 
@@ -129,4 +129,4 @@ Die fünf kanonischen Standard-Rollen, unverändert. See `docs/agents/triage-lab
 
 ### Domain docs
 
-Zwei Kontexte: `CONTEXT-MAP.md` im Repo-Root verweist auf je ein `CONTEXT.md` unter `docs/contexts/`; ADRs gemeinsam in `docs/adr/`. See `docs/agents/domain.md`.
+Zwei Kontexte: `GLOSSARY-MAP.md` im Repo-Root verweist auf je ein `GLOSSARY.md` unter `docs/contexts/`; ADRs gemeinsam in `docs/adr/`. See `docs/agents/domain.md`.

@@ -1,9 +1,9 @@
 # Domänen-Kontext — Sprechtag
 
 Das Vokabular des **Ablaufs**: anlegen, veröffentlichen, buchen, auswerten. Der erste der beiden
-Kontexte des Projekts — die Übersicht steht in [`CONTEXT-MAP.md`](../../../CONTEXT-MAP.md), die
+Kontexte des Projekts — die Übersicht steht in [`GLOSSARY-MAP.md`](../../../GLOSSARY-MAP.md), die
 Stammdaten (Lehrkraft, Klasse, Fach, Lehrauftrag) im zweiten:
-[`../schulorganisation/CONTEXT.md`](../schulorganisation/CONTEXT.md).
+[`../schulorganisation/GLOSSARY.md`](../schulorganisation/GLOSSARY.md).
 
 **Was hier _nicht_ steht:** Architekturregeln (Schichtung, DTO-Grenze, Auth-Modell, i18n, Tests)
 stehen in [`docs/arc/ARCHITECTURE.md`](../../arc/ARCHITECTURE.md), die Kurzfassung in
@@ -29,7 +29,7 @@ auf einen Lehrauftrag — also auf die konkrete Kombination aus Lehrkraft, Klass
 die gesprochen werden soll.
 
 **Lehrkraft, Klasse, Fach und Lehrauftrag gehören nicht diesem Kontext.** Sie sind Stammdaten der
-[Schulorganisation](../schulorganisation/CONTEXT.md); dieser Kontext liest sie und schreibt sie nie.
+[Schulorganisation](../schulorganisation/GLOSSARY.md); dieser Kontext liest sie und schreibt sie nie.
 Was er von ihnen kennt, sind ihre Ids und die Namen, die er anzeigt.
 
 ## Glossar
@@ -153,7 +153,7 @@ Lehrkraft, Klasse und Fach. Eltern buchen nicht abstrakt „bei einer Lehrkraft"
 bestimmten Fach in der Klasse ihres Kindes. Der Lehrauftrag ist damit auch die Einheit, in der die
 Eltern-Ansicht auswählt (eine Auswahl pro Lehrauftrag).
 
-Der Lehrauftrag selbst gehört der [Schulorganisation](../schulorganisation/CONTEXT.md). Was diesen
+Der Lehrauftrag selbst gehört der [Schulorganisation](../schulorganisation/GLOSSARY.md). Was diesen
 Kontext angeht, ist, was er mit ihm tut:
 
 Eine Buchung **kopiert** ihr Buchungsziel, statt darauf zu verweisen: Lehrkraft, Klasse und Fach
@@ -392,7 +392,7 @@ Familie anzurufen.
 
 | Nicht                            | Sondern                                                        |
 |----------------------------------|----------------------------------------------------------------|
-| Lehrer                           | **Lehrkraft** — siehe [Schulorganisation](../schulorganisation/CONTEXT.md) |
+| Lehrer                           | **Lehrkraft** — siehe [Schulorganisation](../schulorganisation/GLOSSARY.md) |
 | Admin, Sekretariat               | **Organizer**                                                  |
 | Einladungscode, Passwort         | **Access-Token** / **Zugangs-Link**                            |
 | Elternsprechtag (als Aggregat)   | **Sprechtag**                                                  |

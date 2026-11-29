@@ -16,7 +16,7 @@ import org.springframework.data.relational.core.mapping.Table;
  * <p>Die Tabelle heißt {@code lehrer} und bleibt es: Sie stammt aus der Zeit vor dem Umbau, und ein
  * Umbenennen brächte eine Migration über eine Tabelle mit Fremdschlüsseln, ohne dass irgendjemand
  * außerhalb dieser Klasse davon etwas hätte. Nach außen heißt sie überall <b>Lehrkraft</b>
- * (siehe {@code docs/contexts/schulorganisation/CONTEXT.md}).
+ * (siehe {@code docs/contexts/schulorganisation/GLOSSARY.md}).
  *
  * <p>Die Id vergibt die Domäne, nicht die Datenbank; Spring Data erkennt eine neue Zeile an
  * {@code version == 0} (ADR 0004).

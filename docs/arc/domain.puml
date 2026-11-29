@@ -11,7 +11,7 @@
 '     gemeinsam geladen, geaendert und gespeichert; ueber die Grenze fuehrt kein Verweis.
 '   - Gestrichelte Pfeile sind typisierte Ids, keine Objektnavigation. Man kann ihnen im
 '     Code nicht folgen — man laedt das andere Aggregat ueber seinen Port.
-' Die Rahmen sind die beiden Bounded Contexts (CONTEXT-MAP.md). Ueber die Kontextgrenze
+' Die Rahmen sind die beiden Bounded Contexts (GLOSSARY-MAP.md). Ueber die Kontextgrenze
 ' fuehren nur Ids und Text, nie ein geteilter Typ.
 ' ==========================================================
 
