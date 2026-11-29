@@ -85,7 +85,11 @@ final class NameSearch {
     if (!isActive()) {
       return 0;
     }
-    return (int) plans.stream().flatMap(plan -> plan.stornierte().stream()).filter(this::matches).count();
+    return (int)
+        plans.stream()
+            .flatMap(plan -> plan.stornierte().stream())
+            .filter(this::matches)
+            .count();
   }
 
   private LehrkraftPlan onlyMatches(LehrkraftPlan plan) {

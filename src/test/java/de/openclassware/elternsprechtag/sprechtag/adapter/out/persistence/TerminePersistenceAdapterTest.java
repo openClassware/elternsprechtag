@@ -176,7 +176,7 @@ class TerminePersistenceAdapterTest {
     assertThat(anonymisiert.familie())
         .isEqualTo(new Familie("Eltern-ab12-001", "Schueler-ab12-001", EMAIL));
     assertThat(anonymisiert.notiz()).isEmpty();
-    // Issue #129: the mark at the Buchung survives the way through the database.
+    // Issue #129: the remark at the Buchung survives the way through the database.
     assertThat(anonymisiert.anonymisiertAm()).contains(START.plusDays(31));
     assertThat(
             jdbc.queryForObject(

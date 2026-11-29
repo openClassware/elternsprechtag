@@ -46,10 +46,10 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Organizer Nachtragen: the Organizer books on behalf of a Familie that has no Buchung yet — the
- * same sequence as the Eltern route ({@link ElternsprechtagView}), only behind the login and in the
- * application layout. A view of its own instead of a mode at the Eltern view: the two access levels
- * (anonymous by token vs. logged-in Organizer) mean two view classes in Vaadin.
+ * Organizer Nachtragen: the Organizer makes the Buchung on behalf of a Familie that has no Buchung
+ * yet — the same sequence as the Eltern route ({@link ElternsprechtagView}), only behind the login
+ * and in the application layout. A view of its own instead of a mode at the Eltern view: the two
+ * access levels (anonymous by token vs. logged-in Organizer) mean two view classes in Vaadin.
  *
  * <p>Built from the same components as the Eltern view ({@code components} package) and uses the
  * same {@link BuchungsvorgangSession} cart unchanged.
@@ -345,12 +345,12 @@ public class NachtragenView extends Div implements HasUrlParameter<String> {
   private Component createLehrkraftCard(LehrkraftOption lehrkraft) {
     boolean selected =
         session.isActive(lehrkraft) || session.isSelected(lehrkraft.lehrauftragId());
-    SlotOption chosen = session.selectedSlot(lehrkraft.lehrauftragId());
+    SlotOption selectedSlot = session.selectedSlot(lehrkraft.lehrauftragId());
     return new LehrkraftCard(
         lehrkraft,
         selected,
         session.availability(lehrkraft) != BuchungsvorgangSession.Availability.BUCHBAR,
-        chosen,
+        selectedSlot,
         () -> {
           session.setActive(lehrkraft);
           refreshLehrkraefte();
@@ -562,13 +562,13 @@ public class NachtragenView extends Div implements HasUrlParameter<String> {
   private Component createConfirmBody(Angaben angaben, int count) {
     Div body = new Div();
     body.addClassName("elternsprechtag-view__body");
-    body.add(createRecipient(angaben), createGebuchteTermine(count), createBackButton());
+    body.add(createEmpfaenger(angaben), createGebuchteTermine(count), createBackButton());
     return body;
   }
 
-  private Component createRecipient(Angaben angaben) {
-    Div recipient = new Div();
-    recipient.addClassName("elternsprechtag-view__confirm-recipient");
+  private Component createEmpfaenger(Angaben angaben) {
+    Div empfaenger = new Div();
+    empfaenger.addClassName("elternsprechtag-view__confirm-recipient");
 
     Div forLine = new Div();
     forLine.addClassName("elternsprechtag-view__confirm-for");
@@ -583,8 +583,8 @@ public class NachtragenView extends Div implements HasUrlParameter<String> {
     mailLine.addClassName("elternsprechtag-view__confirm-mail");
     mailLine.setText(getTranslation("elternsprechtag.confirm.mail", angaben.email()));
 
-    recipient.add(forLine, elternLine, mailLine);
-    return recipient;
+    empfaenger.add(forLine, elternLine, mailLine);
+    return empfaenger;
   }
 
   private Component createGebuchteTermine(int count) {

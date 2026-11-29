@@ -6,7 +6,7 @@ import java.util.Objects;
 /**
  * Operation-level domain event: <em>one</em> Buchungsvorgang is committed. Carries only the
  * Buchungen of exactly this Buchungsvorgang — the dispatch hangs on it, and that is why a Familie
- * with four Termine gets one mail and not four (ADR 0003, ABDECKUNG.md Z. 261).
+ * with four Termine gets one mail and not four (ADR 0003, ABDECKUNG.md line 261).
  *
  * <p>Not raised by an aggregate, but bundled by the use case from the pulled {@link
  * BuchungCreated}: the Buchungsvorgang comprises several Termine, no single aggregate knows it.

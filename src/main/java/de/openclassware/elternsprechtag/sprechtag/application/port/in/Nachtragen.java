@@ -14,8 +14,8 @@ import java.util.UUID;
  * <p>A port of its own instead of a switch on the existing {@link Buchen}: both ways carry their
  * own preconditions. Concretely, the Anmeldeschluss will later hang on the Nachtragen — it closes
  * the Zugangs-Link, but leaves the Organizer route open until the Abschluss of the Sprechtag. With
- * a common port this deadline would need an exception; with separate ports it ends up in exactly
- * one place.
+ * a common port this Anmeldeschluss would need an exception; with separate ports it ends up in
+ * exactly one place.
  */
 public interface Nachtragen {
 

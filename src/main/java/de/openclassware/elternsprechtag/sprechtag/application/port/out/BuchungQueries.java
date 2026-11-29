@@ -18,8 +18,9 @@ public interface BuchungQueries {
 
   /**
    * All Buchungen of a Sprechtag, those that hold as well as stornierte, chronological by start
-   * time — the basis of the Auswertung. It includes stornierte so that their Angaben can be removed
-   * at the request of the Familie (Issue #129); what of it counts is decided by the use case.
+   * time — the basis of the Auswertung. It includes stornierte so that their Angaben can be
+   * entfernt at the request of the Familie (Issue #129); what of it counts is decided by the use
+   * case.
    */
   List<AuswertungRow> buchungenForAuswertung(SprechtagId sprechtag);
 

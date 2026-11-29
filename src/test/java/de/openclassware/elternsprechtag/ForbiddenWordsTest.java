@@ -16,9 +16,9 @@ import org.junit.jupiter.params.provider.ValueSource;
  * types included (ADR 0008).
  *
  * <p>Entries that are only wrong in a certain context are left out, because a name alone does not
- * show its context: "Elternsprechtag" is also the product name, "Zeitfenster" also the opening hours
- * of the Sprechtag, "Anmeldung" also the Organizer login. The remaining part of the language rule is
- * a matter of review.
+ * show its context: "Elternsprechtag" is also the product name, "Zeitfenster" also the opening
+ * hours of the Sprechtag, "Anmeldung" also the Organizer login. The remaining part of the language
+ * rule is a matter of review.
  */
 class ForbiddenWordsTest {
 
@@ -46,10 +46,6 @@ class ForbiddenWordsTest {
               "[Kk]urs",
               "[Uu]nterricht"));
 
-  /** Today's violations. Whoever renames one of these types removes its line; none is ever added. */
-  private static final Set<String> EXCEPTIONS =
-      Set.of();
-
   @Test
   void typeNames_containNoForbiddenWord() {
     Set<String> violations =
@@ -61,8 +57,8 @@ class ForbiddenWordsTest {
                 .collect(Collectors.toSet());
 
     assertThat(violations)
-        .as("Types named with a forbidden word; must match the exceptions exactly")
-        .containsExactlyInAnyOrderElementsOf(EXCEPTIONS);
+        .as("Types named with a forbidden word")
+        .isEmpty();
   }
 
   @ParameterizedTest

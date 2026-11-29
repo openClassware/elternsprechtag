@@ -134,7 +134,7 @@ class AngabenEntfernenTest extends AbstractServiceTest {
    * that count and Termin plan still only show the Zusagen that hold.
    */
   @Test
-  void auswertung_listsStornierteSeparatelyAndCarriesTheNote() {
+  void auswertung_listsStornierteSeparatelyAndCarriesTheRemark() {
     Fixture f = veroeffentlichterSprechtag();
     List<Termin> slots = allTermine();
     UUID storniert = buchen(f.lehrauftrag(), slots.get(0));

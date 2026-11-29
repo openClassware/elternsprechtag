@@ -24,7 +24,7 @@ public interface TerminQueries {
    *
    * <p>Why a flag and not the state: this slice does not distinguish between "vergeben" and
    * "entfällt" on the read side yet — the Eltern view does not know the third state yet
-   * (`ABDECKUNG.md` Z. 230). It is stored, it becomes visible with the Ausfall route.
+   * (`ABDECKUNG.md` line 230). It is stored, it becomes visible with the Ausfall route.
    */
   record SlotRow(UUID terminId, UUID lehrkraftId, LocalTime time, boolean buchbar) {}
 

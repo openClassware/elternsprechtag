@@ -160,7 +160,7 @@ Aufbau verlangen; der andere ist der Handabschluss in Phase 6.
 **Missbrauch des Links — bewusst nein.** Wer den Link hat, darf buchen; das Token ist der gesamte
 Zugangsschutz und laut `docs/contexts/sprechtag/GLOSSARY.md` eine bewusste Entscheidung. Personenbezogene Daten gibt die
 Elternsicht dabei nicht preis — `ViewBuchungOptions.SlotOption` trägt nur Termin-Id, Uhrzeit und ein
-`belegt`-Flag. Festzuhalten bleibt: Gegen mutwilliges Blockieren hat der Organizer kein
+`buchbar`-Flag. Festzuhalten bleibt: Gegen mutwilliges Blockieren hat der Organizer kein
 Mittel außer der Absage des ganzen Sprechtags.
 
 **Rest-Slot und Vergangenheitsdatum — weich eingestuft.** Beides ist im Entwurf sichtbar und vom
@@ -174,7 +174,7 @@ Anwender-Doku: [Anwendungsfälle › Buchungsphase](https://docs.openclassware.d
 
 | Fall | Akteur | Erwartet | Stufe | Heute |
 |---|---|---|---|---|
-| Buchung stornieren, Slot wird wieder frei | Organizer | Storno in der Auswertung, Termin geht auf `FREI` zurück | muss | **erfüllt** — Storno-Aktion je Zeile mit Bestätigungsdialog, `Stornieren`-Use-Case setzt die Buchung auf `STORNIERT` und gibt den Slot frei; ohne Mail, nur bei `VEROEFFENTLICHT` |
+| Buchung stornieren, Slot wird wieder frei | Organizer | Storno in der Auswertung, Termin ist wieder buchbar | muss | **erfüllt** — Storno-Aktion je Zeile mit Bestätigungsdialog, `Stornieren`-Use-Case setzt die Buchung auf `STORNIERT` und gibt den Slot frei; ohne Mail, nur bei `VEROEFFENTLICHT` |
 | Organizer bucht im Namen einer Familie (Nachtragen, Umbuchen) | Organizer | eigene Buchungsstrecke mit denselben Regeln | muss | **erfüllt** (#104) — eigene Route `NachtragenView` aus der Auswertung mit eigenem Port `Nachtragen`: dieselben Regeln wie der Eltern-Submit (alles oder nichts, kein Zeitkonflikt), nur an einem veröffentlichten Sprechtag, ohne Anmeldeschluss. Umbuchen je Zeile über den `UmbuchenDialog` (`Umbuchen`): Neubuchung und Storno in einem Zug, der alte Slot wird erst frei, wenn der neue steht — nur auf einen freien Slot derselben Lehrkraft |
 | Familie hat keine E-Mail-Adresse | Organizer | Stellvertreteradresse der Schule eintragen | muss | **erfüllt** (#104) — Schalter „Familie hat keine eigene E-Mail-Adresse" im Nachtragen setzt die konfigurierte `elternsprechtag.stellvertreteradresse`; ohne konfigurierte Adresse fehlt der Schalter. Das Sekretariat bekommt je Kind eine eigene Absage mit Name, Klasse und Terminen (#148, [ADR 0007](../adr/0007-benachrichtigung-je-kind-statt-je-adresse.md)) |
 | Gewählter Slot wird während des Absendens vergeben | Eltern | Meldung, übrige Auswahl bleibt, nur der verlorene Slot neu | muss | **erfüllt** — `TerminVergebenException` wird gefangen, Optionen neu geladen, ungültige Slots verworfen (`ElternsprechtagView:535`, `BuchungsvorgangSession.reload`) |
@@ -277,7 +277,7 @@ in Phase 3.
 | Einzelnen Termin verschieben, Buchung behalten | Organizer | Umbuchen in einem Zug, neue Bestätigungsmail | muss | **erfüllt** (#104) — `Umbuchen` aus Phase 3; Familie, Notiz und Buchungsziel wandern in die neue Buchung, die Angaben der alten fallen. Genau eine Mail mit dem Anlass `UMBUCHUNG`, die die Änderung benennt |
 | Elternlink nach der Absage | Eltern | Hinweis „abgesagt" plus Datum und Schulkontakt, keine Buchungsauskunft | muss | **erfüllt** (#131) — `Zugangsstand.ABGESAGT` hat Vorrang vor allen anderen Ständen und bleibt auch nach dem Datum stehen: Ein abgesagter Sprechtag wird nie abgeschlossen. Die Seite „Dieser Elternsprechtag wurde abgesagt" hat denselben Aufbau wie „Anmeldung beendet" — Titel, Datum, Uhrzeit und der Schulkontakt als Hauptaussage, ohne Ort (`ElternsprechtagPresenter.Hinweisseite`) |
 | Absage-Dialog nennt die Zahl der Betroffenen | Organizer | Zahl vor dem Bestätigen | muss | **erfüllt** — `Absagen.countAffectedEmpfaenger`, je Adresse und Kind einmal gezählt (ADR 0007) |
-| Absage ohne jede Buchung | Organizer | kein Versand, kein Fehler | muss | **erfüllt** — `benachrichtige` steigt bei leerer Adressliste aus |
+| Absage ohne jede Buchung | Organizer | kein Versand, kein Fehler | muss | **erfüllt** — `AbsageBenachrichtigungService.send` verschickt ohne Empfänger nichts |
 | Versand rollt die Absage zurück | Organizer | kann nicht passieren | muss | **erfüllt** — `AFTER_COMMIT` im `BenachrichtigungListener` (`adapter/in/event`) |
 | Sprechtag wird verschoben statt abgesagt | Organizer | — | darf fehlen | kein Weg; `startDate`/`startTime` nach Phase 2 gesperrt. Weg drumherum: absagen → `duplicate` → neu veröffentlichen |
 | Bounce der Absage- oder Bestätigungsmail auswerten | Organizer | — | darf fehlen | fehlt; `JavaMailSender.send` meldet nur die sofortige SMTP-Ablehnung |
@@ -300,7 +300,7 @@ wieder frei, sodass eine andere Familie in einen Termin bucht, der nicht stattfi
 erst ab 16 Uhr da ist, darf nicht ganz abgesagt werden müssen. Deshalb bekommt der `Termin` einen
 dritten Zustand `ENTFAELLT` (nicht buchbar; eine daran hängende `Buchung` geht auf `ABGESAGT`), und
 „Lehrkraft fällt aus" ist die **Sammelaktion** über eine Auswahl ihrer Termine — mit *einer* Mail je
-betroffener Familie. `FREI` wäre die Lüge, die der Bausteinweg erzeugt: Es sagt „buchbar". Die
+betroffener Familie. „Buchbar" wäre die Lüge, die der Bausteinweg erzeugt. Die
 Lehrkraft bleibt damit Stammdatum ohne Tageszustand; andernfalls bräuchte sie einen Zustand *je
 Sprechtag* und damit eine neue Zwischenentität, für die es sonst keinen Anlass gibt.
 
@@ -525,7 +525,7 @@ sondern wird entfernt (#166). Die Stunden zwischen Endzeit und nächtlichem Lauf
 Sprechtag noch als veröffentlicht dasteht, sind harmlos; wer es anders will, stellt
 `elternsprechtag.scheduler.abschluss-cron` um.
 
-**Anonymisieren statt Löschen.** Die Buchung bleibt als Datensatz stehen, der Termin bleibt `BELEGT`.
+**Anonymisieren statt Löschen.** Die Buchung bleibt als Datensatz stehen, der Termin bleibt vergeben.
 Damit verschwindet alles Personenbezogene, aber die Auslastung bleibt — genau das Wissen, aus dem der
 nächste Sprechtag geplant wird (Slot-Dauer, welche Lehrkraft überrannt wurde, wie viele Slots leer
 blieben). Es braucht dafür kein zweites Aggregat-Modell, nur ein Leeren von Feldern. Das

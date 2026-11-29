@@ -145,7 +145,11 @@ class AusfallBenachrichtigungService {
     for (AusfallPosition termin : termine) {
       list.add(
           i18n.getTranslation(
-              "ausfall.mail.termin", LOCALE, Formats.time(termin.time()), termin.lehrkraft(), termin.fach()));
+              "ausfall.mail.termin",
+              LOCALE,
+              Formats.time(termin.time()),
+              termin.lehrkraft(),
+              termin.fach()));
     }
     paragraphs.add(String.join("\n", list));
 

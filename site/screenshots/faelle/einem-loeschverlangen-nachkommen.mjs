@@ -1,6 +1,6 @@
 // Einem Löschverlangen nachkommen: the confirmation "Angaben der Familie entfernen" at a row of the
 // abgeschlossener Sprechtag, and the block of a Lehrkraft with a row whose Angaben are already
-// removed. The run aborts in the dialog — nothing is ever removed; the removed row comes ready made
+// entfernt. The run aborts in the dialog — nothing is ever entfernt; that row comes ready made
 // from the demo seed.
 
 /** The abgeschlossener Sprechtag from the demo seed. */
@@ -9,7 +9,7 @@ const SPRECHTAG = 'Elternsprechtag Herbst';
 /** A Familie with Buchungen that hold at this Sprechtag. */
 const SCHUELER = 'Jonas Wolf';
 
-/** The placeholder of the Buchung whose Angaben the demo seed has already removed. */
+/** The placeholder of the Buchung whose Angaben the demo seed has already entfernt. */
 const PLACEHOLDER = 'Schueler-7c1e4a90-001';
 
 export default async function ({ page, baseUrl, photo, settle }) {

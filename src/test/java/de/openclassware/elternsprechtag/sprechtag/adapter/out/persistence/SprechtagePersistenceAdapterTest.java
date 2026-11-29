@@ -119,7 +119,7 @@ class SprechtagePersistenceAdapterTest {
     assertThat(loaded.anonymisiertAm()).isEmpty();
   }
 
-  /** Issue #126: the mark of the Anonymisierung survives saving and loading. */
+  /** Issue #126: the remark of the Anonymisierung survives saving and loading. */
   @Test
   void anonymisiertAm_survivesSavingAndLoading() {
     Sprechtag sprechtag = entwurf(klasse5a);

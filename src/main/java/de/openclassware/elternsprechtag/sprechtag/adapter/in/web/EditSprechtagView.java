@@ -124,7 +124,7 @@ public class EditSprechtagView extends Div implements HasUrlParameter<String> {
         .asRequired(getTranslation("edit-sprechtag.validation.end-time-required"))
         .bind(SprechtagForm::getEnd, SprechtagForm::setEnd);
 
-    // Required field: without a Slotdauer no Termine can be formed (`ABDECKUNG.md` Z. 95). The
+    // Required field: without a Slotdauer no Termine can be formed (`ABDECKUNG.md` line 95). The
     // selection can be emptied, and without this line the Veröffentlichen ran into a
     // NullPointerException.
     binder
@@ -174,7 +174,9 @@ public class EditSprechtagView extends Div implements HasUrlParameter<String> {
   }
 
   private Set<UUID> toIds(Set<KlasseOption> selection) {
-    return selection.stream().map(KlasseOption::id).collect(Collectors.toCollection(LinkedHashSet::new));
+    return selection.stream()
+        .map(KlasseOption::id)
+        .collect(Collectors.toCollection(LinkedHashSet::new));
   }
 
   /**
@@ -225,15 +227,15 @@ public class EditSprechtagView extends Div implements HasUrlParameter<String> {
     headerTitle.setText(getTranslation("edit-sprechtag.header.title-edit"));
     // In edit mode the main button only saves — a status change runs through the management and its
     // own ways. That "Speichern" once veröffentlichte at the same time was the way by which an
-    // abgesagter Sprechtag could be revived (`ABDECKUNG.md` Z. 93).
+    // abgesagter Sprechtag could be revived (`ABDECKUNG.md` line 93).
     createButton.setText(getTranslation("edit-sprechtag.button.save"));
     entwurfButton.setVisible(false);
   }
 
   /**
    * Takes date, Zeitfenster, Slotdauer and Klassen out of the input and writes the reason next to
-   * it (`ABDECKUNG.md` Z. 87–89). The refusal of the aggregate on saving remains nevertheless — it
-   * is the truth, this here is the courtesy: the Organizer should not even type what would be
+   * it (`ABDECKUNG.md` lines 87–89). The refusal of the aggregate on saving remains nevertheless —
+   * it is the truth, this here is the courtesy: the Organizer should not even type what would be
    * rejected anyway.
    */
   private void freezeRahmen() {

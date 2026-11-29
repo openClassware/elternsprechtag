@@ -130,7 +130,8 @@ class ErinnerungBenachrichtigungService {
     List<String> header = new ArrayList<>();
     header.add(i18n.getTranslation("erinnerung.mail.sprechtag", LOCALE, sprechtag.title(), date));
     if (hasContent(sprechtag.location())) {
-      header.add(i18n.getTranslation("erinnerung.mail.location", LOCALE, sprechtag.location().trim()));
+      header.add(
+          i18n.getTranslation("erinnerung.mail.location", LOCALE, sprechtag.location().trim()));
     }
     header.add(
         i18n.getTranslation(
@@ -142,7 +143,11 @@ class ErinnerungBenachrichtigungService {
     for (ErinnerungPosition termin : termine) {
       list.add(
           i18n.getTranslation(
-              "erinnerung.mail.termin", LOCALE, Formats.time(termin.time()), termin.lehrkraft(), termin.fach()));
+              "erinnerung.mail.termin",
+              LOCALE,
+              Formats.time(termin.time()),
+              termin.lehrkraft(),
+              termin.fach()));
     }
     paragraphs.add(String.join("\n", list));
 

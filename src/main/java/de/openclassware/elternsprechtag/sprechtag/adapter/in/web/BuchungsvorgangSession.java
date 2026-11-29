@@ -38,7 +38,7 @@ class BuchungsvorgangSession {
     NO_TERMINE
   }
 
-  /** Lehrkraft selection of the selected Klasse; only filled after the Klasse has been chosen. */
+  /** Lehrkraft selection of the selected Klasse; only filled after the Klasse has been selected. */
   private List<LehrkraftOption> lehrkraftOptions = List.of();
 
   /** Currently opened Lehrkraft in step 3. */
@@ -121,23 +121,24 @@ class BuchungsvorgangSession {
    * Without a selection there is nothing the Notiz could hang on — the call then has no effect.
    */
   void setNotiz(UUID lehrauftragId, String text) {
-    Selection chosen = selection.get(lehrauftragId);
-    if (chosen == null) {
+    Selection selected = selection.get(lehrauftragId);
+    if (selected == null) {
       return;
     }
     selection.put(
-        lehrauftragId, new Selection(chosen.slot(), text == null || text.isBlank() ? null : text));
+        lehrauftragId,
+        new Selection(selected.slot(), text == null || text.isBlank() ? null : text));
   }
 
   /** Notiz of the Lehrkraft — never {@code null}, so that the view can display it directly. */
   String notiz(UUID lehrauftragId) {
-    Selection chosen = selection.get(lehrauftragId);
-    return chosen == null || chosen.notiz() == null ? "" : chosen.notiz();
+    Selection selected = selection.get(lehrauftragId);
+    return selected == null || selected.notiz() == null ? "" : selected.notiz();
   }
 
   SlotOption selectedSlot(UUID lehrauftragId) {
-    Selection chosen = selection.get(lehrauftragId);
-    return chosen == null ? null : chosen.slot();
+    Selection selected = selection.get(lehrauftragId);
+    return selected == null ? null : selected.slot();
   }
 
   boolean isSelected(UUID lehrauftragId) {
@@ -169,11 +170,11 @@ class BuchungsvorgangSession {
   SlotState slotState(SlotOption slot) {
     if (!slot.buchbar()) {
       // The port only says "not buchbar"; the Eltern view knows one representation for it so far.
-      // As soon as "entfällt" gets words of its own (ABDECKUNG.md Z. 230), it branches here.
+      // As soon as "entfällt" gets words of its own (ABDECKUNG.md line 230), it branches here.
       return SlotState.NOT_BUCHBAR;
     }
-    SlotOption chosen = selectedSlot(activeLehrkraft.lehrauftragId());
-    if (chosen != null && chosen.terminId().equals(slot.terminId())) {
+    SlotOption selected = selectedSlot(activeLehrkraft.lehrauftragId());
+    if (selected != null && selected.terminId().equals(slot.terminId())) {
       return SlotState.SELECTED;
     }
     // Zeitkonflikt: the same point in time is already selected for another Lehrkraft.
@@ -211,11 +212,11 @@ class BuchungsvorgangSession {
   }
 
   /** Is the selected Lehrkraft still in the options, and is its Termin still buchbar? */
-  private boolean isBuchbar(UUID lehrauftragId, Selection chosen) {
+  private boolean isBuchbar(UUID lehrauftragId, Selection selected) {
     LehrkraftOption lehrkraft = findLehrkraft(lehrauftragId);
     return lehrkraft != null
         && lehrkraft.slots().stream()
-            .anyMatch(slot -> slot.terminId().equals(chosen.slot().terminId()) && slot.buchbar());
+            .anyMatch(slot -> slot.terminId().equals(selected.slot().terminId()) && slot.buchbar());
   }
 
   private LehrkraftOption findLehrkraft(UUID lehrauftragId) {

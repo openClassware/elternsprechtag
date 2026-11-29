@@ -1,7 +1,7 @@
 package de.openclassware.elternsprechtag.sprechtag.domain;
 
 /**
- * Who made the Buchung: parent, Schüler and the contact e-mail. The Buchung keeps these Angaben
+ * Who made the Buchung: Eltern, Schüler and the contact e-mail. The Buchung keeps these Angaben
  * itself — there is deliberately no Eltern entity, and an import must never overwrite them (ADR
  * 0003).
  *

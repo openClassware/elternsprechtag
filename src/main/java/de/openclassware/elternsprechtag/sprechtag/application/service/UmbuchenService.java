@@ -28,9 +28,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Moves a Buchung to another buchbarer Slot of the same Lehrkraft — Storno and new Buchung in one
- * go (ADR 0005). No case for {@link BuchungsvorgangService}: the mechanism shared there only does
- * the Buchen, here a Storno at an aggregate of its own is added, and the Buchungsziel is not
+ * Umbuchen of a Buchung to another buchbarer Slot of the same Lehrkraft — Storno and new Buchung in
+ * one go (ADR 0005). No case for {@link BuchungsvorgangService}: the mechanism shared there only
+ * does the Buchen, here a Storno at an aggregate of its own is added, and the Buchungsziel is not
  * resolved anew but taken over from the old Buchung.
  *
  * <p><b>The order decides.</b> First the new Slot is gebucht and saved immediately — only once it
@@ -92,8 +92,8 @@ class UmbuchenService implements Umbuchen {
     }
 
     // The same check as with the Storno: only the currently active Buchung of its Termin may be
-    // umgebucht — a second click from an old browser tab should not silently move a Buchung that by
-    // now is a different one.
+    // umgebucht — a second click from an old browser tab should not silently umbuchen a Buchung
+    // that by now is a different one.
     Optional<Buchung> active = oldTermin.activeBuchung();
     if (active.isEmpty() || !active.get().id().equals(oldId)) {
       throw new BuchungAlreadyStorniertException(

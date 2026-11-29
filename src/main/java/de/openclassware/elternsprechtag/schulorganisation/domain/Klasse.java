@@ -44,8 +44,8 @@ public final class Klasse implements Aggregate {
 
   /**
    * Rename, not move up: the 5a does <em>not</em> become the 6a in the next school year, because
-   * the 5a is then made up of other children. This method corrects a name; the move to the next
-   * year is decided by the import, once source system and format are known.
+   * the 5a is then made up of other Schüler. This method corrects a name; the move to the next year
+   * is decided by the import, once source system and format are known.
    */
   public void rename(String name) {
     if (stillgelegt) {

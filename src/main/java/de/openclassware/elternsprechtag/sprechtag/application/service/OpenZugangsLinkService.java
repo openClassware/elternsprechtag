@@ -27,7 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
  * question — it belongs in the same place as the rule.
  *
  * <p>An empty or unknown token simply yields no result. The way around it if Eltern have lost their
- * link is the call to the school (`ABDECKUNG.md` Z. 98).
+ * link is the call to the school (`ABDECKUNG.md` line 98).
  */
 @RequiredArgsConstructor
 @Service

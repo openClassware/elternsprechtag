@@ -11,10 +11,10 @@ import org.springframework.stereotype.Component;
  * SendErinnerungen} daily — nothing else. Like a presenter, this trigger calls exclusively the use
  * case port, never the service directly.
  *
- * <p>Deliberately without a button for the Organizer (`ABDECKUNG.md` Z. 292): whoever prepared the
- * Sprechtag three weeks ahead is exactly the one who has other things to do on the day before. The
- * time of day is configurable ({@code elternsprechtag.scheduler.erinnerung-cron}), so that it can
- * be moved without a deployment in case it clashes with the SMTP window or other runs.
+ * <p>Deliberately without a button for the Organizer (`ABDECKUNG.md` line 292): whoever prepared
+ * the Sprechtag three weeks ahead is exactly the one who has other things to do on the day before.
+ * The time of day is configurable ({@code elternsprechtag.scheduler.erinnerung-cron}), so that it
+ * can be moved without a deployment in case it clashes with the SMTP window or other runs.
  */
 @Component
 @RequiredArgsConstructor

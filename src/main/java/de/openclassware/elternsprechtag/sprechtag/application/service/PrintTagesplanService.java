@@ -93,7 +93,7 @@ class PrintTagesplanService implements PrintTagesplan {
   }
 
   /**
-   * The note "Angaben entfernt am …" only stands in the row as long as the Sprechtag is not
+   * The remark "Angaben entfernt am …" only stands in the row as long as the Sprechtag is not
    * anonymisiert anyway — then the header explains everything. The same rule as in the Auswertung.
    */
   private static List<Row> rows(

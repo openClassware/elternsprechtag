@@ -145,7 +145,7 @@ class SprechtagUseCaseTest extends AbstractServiceTest {
   }
 
   /**
-   * `ABDECKUNG.md` Z. 87 demands "locked", not "rejected": the form tells the user interface that
+   * `ABDECKUNG.md` line 87 demands "locked", not "rejected": the form tells the user interface that
    * it should not offer these fields for input in the first place.
    */
   @Test
@@ -185,7 +185,7 @@ class SprechtagUseCaseTest extends AbstractServiceTest {
         .isInstanceOf(IllegalArgumentException.class);
   }
 
-  /** `ABDECKUNG.md` Z. 87 — the lock also applies through the form, not only at the aggregate. */
+  /** `ABDECKUNG.md` line 87 — the lock also applies through the form, not only at the aggregate. */
   @Test
   void edit_zeitfensterOfAVeroeffentlichter_isRejected() {
     UUID klasse = klasseWithLehrkraft("5a");
@@ -203,7 +203,7 @@ class SprechtagUseCaseTest extends AbstractServiceTest {
     assertThat(loadSprechtag(id).zeitfenster().start()).isEqualTo(LocalTime.of(14, 0));
   }
 
-  /** `ABDECKUNG.md` Z. 90 — title and location stay changeable afterwards, too. */
+  /** `ABDECKUNG.md` line 90 — title and location stay changeable afterwards, too. */
   @Test
   void edit_titleOfAVeroeffentlichter_staysAllowed() {
     UUID klasse = klasseWithLehrkraft("5a");
@@ -218,7 +218,7 @@ class SprechtagUseCaseTest extends AbstractServiceTest {
     assertThat(loadSprechtag(id).title()).isEqualTo("Frühling (Raumänderung)");
   }
 
-  /** `ABDECKUNG.md` Z. 93 — an abgesagter Sprechtag cannot be revived through "Speichern". */
+  /** `ABDECKUNG.md` line 93 — an abgesagter Sprechtag cannot be revived through "Speichern". */
   @Test
   void edit_ofAnAbgesagter_isRejected() {
     UUID klasse = persistKlasse("5a");
@@ -269,7 +269,7 @@ class SprechtagUseCaseTest extends AbstractServiceTest {
         .isEqualTo(2);
   }
 
-  /** `ABDECKUNG.md` Z. 94 — none of the selected Klassen has a Lehrauftrag. */
+  /** `ABDECKUNG.md` line 94 — none of the selected Klassen has a Lehrauftrag. */
   @Test
   void veroeffentlichen_withoutLehrauftrag_reportsNoTermine() {
     UUID klasse = persistKlasse("5a");
@@ -318,7 +318,7 @@ class SprechtagUseCaseTest extends AbstractServiceTest {
 
   // --- Back to Entwurf ------------------------------------------------------------------------
 
-  /** `ABDECKUNG.md` Z. 91 — veröffentlicht too early, no Buchung yet: allowed. */
+  /** `ABDECKUNG.md` line 91 — veröffentlicht too early, no Buchung yet: allowed. */
   @Test
   void revertToEntwurf_withoutBuchung_discardsTheTermine() {
     UUID klasse = klasseWithLehrkraft("5a");
@@ -352,7 +352,7 @@ class SprechtagUseCaseTest extends AbstractServiceTest {
     assertThat(allTermine()).hasSize(2);
   }
 
-  /** `ABDECKUNG.md` Z. 92 — back to Entwurf although there is a Buchung: prevented. */
+  /** `ABDECKUNG.md` line 92 — back to Entwurf although there is a Buchung: prevented. */
   @Test
   void revertToEntwurf_afterABuchung_pointsToTheAbsage() {
     UUID klasse = klasseWithLehrkraft("5a");

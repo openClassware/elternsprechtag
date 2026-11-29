@@ -490,7 +490,7 @@
     line-height: 1.5;
 }
 
-/* Recipient block above the panel of gebuchte Termine. */
+/* Empfänger block above the panel of gebuchte Termine. */
 .elternsprechtag-view__confirm-for {
     font-weight: 600;
     color: #111827;
@@ -503,7 +503,8 @@
     color: #6b7280;
 }
 
-/* Target address of the confirmation mail: long addresses wrap instead of bursting the card. */
+/* Target address of the Buchungsbestätigung mail: long addresses wrap instead of bursting the
+   card. */
 .elternsprechtag-view__confirm-mail {
     overflow-wrap: anywhere;
 }
@@ -531,8 +532,8 @@
     margin-top: 1rem;
 }
 
-/* The main statement of the page: lines of the maintained contact are kept (pre-line), long
-   addresses wrap instead of bursting the card. */
+/* The main statement of the page: lines of the maintained Schulkontakt are kept (pre-line),
+   long addresses wrap instead of bursting the card. */
 .elternsprechtag-view__schulkontakt {
     padding: 1rem 1.25rem;
     border-left: 4px solid var(--aura-accent-color);

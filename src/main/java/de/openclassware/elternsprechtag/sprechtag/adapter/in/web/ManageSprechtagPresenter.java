@@ -50,7 +50,7 @@ class ManageSprechtagPresenter {
   }
 
   /**
-   * Switches the Sprechtag to the chosen target status — every way has its own use case, and each
+   * Switches the Sprechtag to the selected target status — every way has its own use case, and each
    * checks at the aggregate whether it can be taken. That the user interface offers an entry means
    * nothing: the menu comes into being from a read model and may be outdated.
    *
@@ -91,8 +91,8 @@ class ManageSprechtagPresenter {
   }
 
   /**
-   * Löscht the Entwurf. As with the status change: that the menu offers the entry means nothing —
-   * whether the Sprechtag is still an Entwurf is checked by the aggregate at the click.
+   * Löschen of the Entwurf. As with the status change: that the menu offers the entry means nothing
+   * — whether the Sprechtag is still an Entwurf is checked by the aggregate at the click.
    *
    * @return empty if it was gelöscht (or there was nothing left to löschen) — otherwise the reason
    *     for the refusal

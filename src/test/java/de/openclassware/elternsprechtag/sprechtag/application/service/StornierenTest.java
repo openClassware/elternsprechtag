@@ -92,10 +92,10 @@ class StornierenTest extends AbstractServiceTest {
   }
 
   /**
-   * Issue #129: the deletion request before the Sprechtag — Storno and removed Angaben in one go.
+   * Issue #129: the deletion request before the Sprechtag — Storno and entfernte Angaben in one go.
    */
   @Test
-  void stornieren_withRemovedAngaben_releasesTheTerminAndReplacesTheFamilie() {
+  void stornieren_withEntfernteAngaben_releasesTheTerminAndReplacesTheFamilie() {
     Fixture f = veroeffentlichterSprechtag();
     Termin termin = allTermine().get(0);
     UUID buchung = buchen(f.lehrauftrag(), termin, "Eltern Müller", "Lukas Müller");
@@ -112,7 +112,7 @@ class StornierenTest extends AbstractServiceTest {
   }
 
   @Test
-  void stornieren_withoutRemovedAngaben_keepsTheFamilie() {
+  void stornieren_withoutEntfernteAngaben_keepsTheFamilie() {
     Fixture f = veroeffentlichterSprechtag();
     Termin termin = allTermine().get(0);
     UUID buchung = buchen(f.lehrauftrag(), termin, "Eltern Müller", "Lukas Müller");

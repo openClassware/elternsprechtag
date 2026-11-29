@@ -75,7 +75,7 @@ class ViewSprechtagOverviewService implements ViewSprechtagOverview {
 
   /**
    * Veröffentlichte do not have a running Aufbewahrungsfrist yet — the daily job sets them
-   * abgeschlossen before it begins. The switch only happens with the mark of the run; an aborted
+   * abgeschlossen before it begins. The switch only happens with the remark of the run; an aborted
    * run has not set any and therefore keeps warning.
    */
   private Datenfrist datenfrist(SprechtagQueries.SprechtagRow raw) {

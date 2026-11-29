@@ -18,7 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
  * The single steps of the Anonymisierung run, each in its <b>own</b> transaction ({@link
  * Propagation#REQUIRES_NEW}) and each at exactly one aggregate — called from {@code
  * AnonymisierenService}. That way "one transaction, one aggregate" (ADR 0005) still applies: a
- * Sprechtag with a hundred vergebene Termine means a hundred transactions and one for the mark.
+ * Sprechtag with a hundred vergebene Termine means a hundred transactions and one for the remark.
  */
 @RequiredArgsConstructor
 @Service
@@ -40,9 +40,9 @@ class AnonymisierungStepService {
   }
 
   /**
-   * Sets the mark at the Sprechtag — only once all its Termine are done.
+   * Sets the remark at the Sprechtag — only once all its Termine are done.
    *
-   * @return whether the mark was set; {@code false} if another run was faster
+   * @return whether the remark was set; {@code false} if another run was faster
    */
   @Transactional(propagation = Propagation.REQUIRES_NEW)
   boolean recordAnonymisierung(

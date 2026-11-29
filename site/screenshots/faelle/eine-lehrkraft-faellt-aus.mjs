@@ -2,7 +2,7 @@
 // so that the summary "… Termine ausgewählt · etwa … Kinder betroffen" shows something. The run aborts
 // in the dialog — no Termin is ever marked entfallen, the demo seed stays unchanged.
 
-/** The active Sprechtag from the demo seed: the Anmeldung is running, the mail leads back into the Buchung. */
+/** The veröffentlichter Sprechtag from the demo seed: the Anmeldung is running, the mail leads back into the Buchung. */
 const SPRECHTAG = 'Elternsprechtag Klassen 5 und 6';
 
 /** The Lehrkraft with whom the demo seed has two Buchungen that hold right at the start. */

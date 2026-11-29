@@ -127,8 +127,8 @@ class AnonymisierenTest extends AbstractServiceTest {
   }
 
   /**
-   * A run that aborts after the Termine but before the mark leaves the Sprechtag due — the next one
-   * repeats it and merely overwrites the Pseudonyme once more.
+   * A run that aborts after the Termine but before the remark leaves the Sprechtag due — the next
+   * one repeats it and merely overwrites the Pseudonyme once more.
    */
   @Test
   void anonymisieren_afterAbortBeforeRecording_nextRunRepeatsTheSprechtag() {
@@ -136,8 +136,8 @@ class AnonymisierenTest extends AbstractServiceTest {
     buchen(f.lehrauftrag(), allTermine().get(0), "mueller");
     abschliessen(f.sprechtag().id().value());
     anonymisieren.anonymisieren();
-    // The abort between last Termin and mark, re-enacted: Termine anonymisiert, no mark. The state
-    // cannot be produced any other way without injecting an error.
+    // The abort between last Termin and remark, re-enacted: Termine anonymisiert, no remark. The
+    // state cannot be produced any other way without injecting an error.
     jdbc.update("update sprechtage set anonymisiert_am = null");
 
     int count = anonymisieren.anonymisieren();
@@ -150,7 +150,7 @@ class AnonymisierenTest extends AbstractServiceTest {
   }
 
   /**
-   * As long as the Aufbewahrungsfrist runs, the Auswertung carries no mark — it should not show a
+   * As long as the Aufbewahrungsfrist runs, the Auswertung carries no remark — it should not show a
    * notice.
    */
   @Test

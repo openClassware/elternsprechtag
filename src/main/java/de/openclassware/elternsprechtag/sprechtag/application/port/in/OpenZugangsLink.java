@@ -23,8 +23,8 @@ public interface OpenZugangsLink {
    * (#131) would be mutually exclusive flags whose order the presenter would have to know. The
    * Zugangsstand deliberately lies in the port and not in the domain — it is the view of the
    * Eltern, no status of the Sprechtag. {@link #VORBEI} follows solely the status abgeschlossen,
-   * not the clock: until the daily job closes it, the Anmeldung is beendet. To Eltern an Entwurf is
-   * simply {@link #NICHT_VERFUEGBAR}.
+   * not the clock: until the daily job sets it abgeschlossen, the Anmeldung is beendet. To Eltern
+   * an Entwurf is simply {@link #NICHT_VERFUEGBAR}.
    */
   enum Zugangsstand {
     BUCHBAR,

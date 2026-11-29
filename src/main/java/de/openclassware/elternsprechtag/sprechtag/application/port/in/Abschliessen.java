@@ -7,9 +7,9 @@ package de.openclassware.elternsprechtag.sprechtag.application.port.in;
 public interface Abschliessen {
 
   /**
-   * One run of the daily Abschluss scheduler (Issue #124): closes every veröffentlichter Sprechtag
-   * whose end time has passed. "The afternoon is over" is established by the machine, not by the
-   * Organizer.
+   * One run of the daily Abschluss scheduler (Issue #124): sets every veröffentlichter Sprechtag
+   * abgeschlossen whose end time has passed. "The afternoon is over" is established by the machine,
+   * not by the Organizer.
    *
    * @return how many Sprechtage were abgeschlossen in this run
    */

@@ -72,7 +72,7 @@ public interface ViewAuswertung {
    *
    * <p>{@code rows} are the Zusagen that hold, {@code count} counts exactly them. {@code
    * stornierte} stand separately and likewise chronologically beside them (Issue #129): they do not
-   * count towards the plan, but stay reachable so that their Angaben can be removed at the request
+   * count towards the plan, but stay reachable so that their Angaben can be entfernt at the request
    * of the Familie.
    */
   record LehrkraftPlan(
@@ -90,7 +90,7 @@ public interface ViewAuswertung {
    * Sprechtag.
    *
    * <p>The {@code buchungId} is the identity of the row: only with it can the user interface relate
-   * an action — Storno, Umbuchen, removing Angaben — to exactly this Buchung.
+   * an action — Storno, Umbuchen, entfernen of Angaben — to exactly this Buchung.
    *
    * <p>{@code anonymisiertAm} is the day on which the Angaben of the Familie were dropped, or
    * {@code null} as long as they still stand there (Issue #129). Only the day, as at the Sprechtag.

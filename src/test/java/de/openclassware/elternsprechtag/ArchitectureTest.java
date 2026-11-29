@@ -194,7 +194,9 @@ class ArchitectureTest {
     noClasses()
         .should()
         .resideInAPackage(SCHULORGANISATION + ".adapter.in..")
-        .as("The Schulorganisation has no user interface — its use cases are called by the Sprechtag")
+        .as(
+            "The Schulorganisation has no user interface"
+                + " — its use cases are called by the Sprechtag")
         .check(classes);
   }
 

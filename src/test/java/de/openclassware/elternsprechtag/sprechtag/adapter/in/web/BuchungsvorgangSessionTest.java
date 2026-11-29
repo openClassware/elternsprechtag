@@ -125,7 +125,7 @@ class BuchungsvorgangSessionTest {
     session.select(bSlot);
 
     assertThat(session.selectionCount()).isEqualTo(2);
-    // Every Notiz hangs on its Lehrkraft; whoever has written none books without.
+    // Every Notiz hangs on its Lehrkraft; whoever has written none makes the Buchung without.
     assertThat(session.toWuensche())
         .containsExactly(
             new BuchungsWunsch(a.lehrauftragId(), aSlot.terminId(), "Anliegen A"),

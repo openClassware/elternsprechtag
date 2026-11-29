@@ -1,7 +1,7 @@
 // Eine Buchung umbuchen: the dialog with the buchbare Termine of the same Lehrkraft. The run aborts
 // in the dialog — nothing is ever umgebucht, the demo seed stays unchanged.
 
-/** The active Sprechtag from the demo seed. */
+/** The veröffentlichter Sprechtag from the demo seed. */
 const SPRECHTAG = 'Elternsprechtag Klassen 5 und 6';
 
 /** A Buchung that holds at this Sprechtag. */
