@@ -5,7 +5,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>4.1.2</version>
+        <version>4.2.0</version>
         <relativePath/> <!-- lookup parent from repository -->
     </parent>
     <groupId>de.openclassware</groupId>
@@ -33,9 +33,9 @@
     <properties>
         <java.version>25</java.version>
         <org.mapstruct.version>1.6.3</org.mapstruct.version>
-        <vaadin.version>25.3.4</vaadin.version>
+        <vaadin.version>25.3.6</vaadin.version>
         <archunit.version>1.5.1</archunit.version>
-        <openpdf.version>3.0.5</openpdf.version>
+        <openpdf.version>3.0.6</openpdf.version>
     </properties>
     <dependencies>
         <!-- Spring Data JDBC carries the aggregates of both contexts (ADR 0004). JPA/Hibernate was
