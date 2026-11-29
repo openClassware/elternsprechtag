@@ -55,7 +55,7 @@ Buchungsbestätigung. Die Buchung stornieren Sie danach wieder, den Sprechtag sa
 Kommt keine E-Mail an, sehen Sie im Log nach:
 
 ```sh
-docker compose logs app | grep -i -E "failed|skipped|no SMTP"
+docker compose logs app | grep -i -E "failed|no SMTP"
 ```
 
 ## Wenn der Versand scheitert

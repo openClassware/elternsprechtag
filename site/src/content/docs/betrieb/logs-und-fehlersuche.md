@@ -113,7 +113,7 @@ kurzer Zeit. Mit Caddy wie in der Installation tritt das nicht auf; bei einem an
 
 ### Eltern bekommen keine E-Mails
 
-Suchen Sie im Log nach `failed`, `skipped` und `no SMTP`. Was die Meldungen bedeuten und was dann
+Suchen Sie im Log nach `failed` und `no SMTP`. Was die Meldungen bedeuten und was dann
 zu tun ist, steht unter [Mail](/betrieb/mail/#wenn-der-versand-scheitert).
 
 ### Der Zugangs-Link, den die Eltern bekommen haben, führt ins Leere
