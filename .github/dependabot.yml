@@ -42,6 +42,6 @@ updates:
     schedule:
       interval: monthly
     groups:
-      doku-site:
+      docs-site:
         patterns:
           - "*"

@@ -11,7 +11,7 @@ FROM scratch
 
 # The source links the GHCR package to the repository.
 LABEL org.opencontainers.image.source="https://github.com/openClassware/elternsprechtag" \
-      org.opencontainers.image.description="Statische Dateien der Anwender-Doku unter /site" \
+      org.opencontainers.image.description="Static files of the user documentation under /site" \
       org.opencontainers.image.licenses="Apache-2.0"
 
 COPY . /site/
