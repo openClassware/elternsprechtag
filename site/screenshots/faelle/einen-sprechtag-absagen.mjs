@@ -12,8 +12,8 @@ export default async function ({ page, basis, foto, bereit }) {
 	await zeile.locator('.sprechtag-table__menu').click();
 	await page.locator('vaadin-context-menu-item').filter({ hasText: 'Absagen' }).click();
 
-	const dialog = page.locator('vaadin-dialog.cancel-sprechtag-dialog');
-	await dialog.locator('.cancel-sprechtag-dialog__affected').waitFor();
+	const dialog = page.locator('vaadin-dialog.sprechtag-absagen-dialog');
+	await dialog.locator('.sprechtag-absagen-dialog__affected').waitFor();
 	await foto(dialog.locator('[part="overlay"]'), 'dialog');
 
 	await dialog.getByRole('button', { name: 'Abbrechen' }).click();

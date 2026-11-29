@@ -15,6 +15,6 @@ export default async function ({ page, basis, foto, rahmen, bereit }) {
 	await page.waitForURL(/\/auswertung\//);
 	await bereit(page);
 
-	await rahmen(page.locator('.auswertung__druck-link vaadin-button'));
+	await rahmen(page.locator('.auswertung__print-link vaadin-button'));
 	await foto(page.locator('.auswertung__header'), 'kopf');
 }

@@ -12,29 +12,29 @@ import com.vaadin.flow.component.html.Div;
  * übergebenen Callback auf. Bleibt eine reine Anzeige-Komponente: Zähl-/Entscheidungslogik liegt im
  * Presenter/Service, hier kommen nur die fertigen Werte an.
  */
-@CssImport("./styles/components/cancel-sprechtag-dialog.css")
-public class CancelSprechtagDialog extends Dialog {
+@CssImport("./styles/components/sprechtag-absagen-dialog.css")
+public class SprechtagAbsagenDialog extends Dialog {
 
-  public CancelSprechtagDialog(String titel, long betroffene, Runnable onConfirm) {
-    setHeaderTitle(getTranslation("manage-sprechtag.cancel.title"));
-    addClassName("cancel-sprechtag-dialog");
+  public SprechtagAbsagenDialog(String title, long affectedEmpfaenger, Runnable onConfirm) {
+    setHeaderTitle(getTranslation("manage-sprechtag.absagen.title"));
+    addClassName("sprechtag-absagen-dialog");
 
     Div message = new Div();
-    message.addClassName("cancel-sprechtag-dialog__message");
-    message.setText(getTranslation("manage-sprechtag.cancel.message", titel));
+    message.addClassName("sprechtag-absagen-dialog__message");
+    message.setText(getTranslation("manage-sprechtag.absagen.message", title));
 
     Div affected = new Div();
-    affected.addClassName("cancel-sprechtag-dialog__affected");
-    affected.setText(getTranslation("manage-sprechtag.cancel.affected", betroffene));
+    affected.addClassName("sprechtag-absagen-dialog__affected");
+    affected.setText(getTranslation("manage-sprechtag.absagen.affected", affectedEmpfaenger));
 
     add(message, affected);
 
-    Button abort = new Button(getTranslation("manage-sprechtag.cancel.abort"), _ -> close());
+    Button abort = new Button(getTranslation("manage-sprechtag.absagen.abort"), _ -> close());
     abort.addThemeVariants(ButtonVariant.TERTIARY);
 
     Button confirm =
         new Button(
-            getTranslation("manage-sprechtag.cancel.confirm"),
+            getTranslation("manage-sprechtag.absagen.confirm"),
             _ -> {
               onConfirm.run();
               close();

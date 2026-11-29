@@ -171,9 +171,9 @@ class BuchungBestaetigungService {
         i18n.getTranslation(
             "buchung.mail.sprechtag", LOCALE, b.sprechtagTitel(), Formats.dateLong(b.datum())));
     if (hatInhalt(b.ort())) {
-      kopf.add(i18n.getTranslation("buchung.mail.ort", LOCALE, b.ort().trim()));
+      kopf.add(i18n.getTranslation("buchung.mail.location", LOCALE, b.ort().trim()));
     }
-    kopf.add(i18n.getTranslation("buchung.mail.kind", LOCALE, b.schuelerName(), b.klasse()));
+    kopf.add(i18n.getTranslation("buchung.mail.schueler", LOCALE, b.schuelerName(), b.klasse()));
     absaetze.add(String.join("\n", kopf));
 
     List<String> liste = new ArrayList<>();
@@ -192,7 +192,7 @@ class BuchungBestaetigungService {
     }
     absaetze.add(String.join("\n", liste));
 
-    absaetze.add(i18n.getTranslation("buchung.mail.hinweis", LOCALE));
+    absaetze.add(i18n.getTranslation("buchung.mail.notice", LOCALE));
     // Eigener Absatz mit eigener Beschriftung — der Schulkontakt ist mehrzeiliger Freitext und
     // passt in keinen laufenden Satz. Er ist ab dem Entwurf Pflicht, kann hier also nicht fehlen.
     absaetze.add(i18n.getTranslation("buchung.mail.schulkontakt", LOCALE, b.schulkontakt().trim()));

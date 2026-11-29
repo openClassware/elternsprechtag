@@ -21,21 +21,21 @@ import java.util.function.Consumer;
  * „alle auswählen" den Ganztagsfall wählen und zeigt vor dem Bestätigen, wie viele Termine und
  * (geschätzt) wie viele Kinder betroffen sind.
  *
- * <p>Die Auswahl-Entscheidung selbst liegt im Vaadin-freien {@link AusfallAuswahl}-Modell, das
+ * <p>Die Auswahl-Entscheidung selbst liegt im Vaadin-freien {@link AusfallSelection}-Modell, das
  * dieser Dialog hält; er rendert nur, was es liefert. Fertige Slots herein, die gewählten
  * Termin-Ids bei Bestätigung heraus.
  */
 @CssImport("./styles/components/ausfall-dialog.css")
 public class AusfallDialog extends Dialog {
 
-  private final AusfallAuswahl auswahl;
+  private final AusfallSelection selection;
   private final Div rows = new Div();
   private final Span summary = new Span();
   private final Button confirm = new Button();
 
-  public AusfallDialog(String lehrkraftName, Offer angebot, Consumer<List<UUID>> onConfirm) {
-    List<SlotRow> slots = angebot.slots();
-    this.auswahl = new AusfallAuswahl(slots);
+  public AusfallDialog(String lehrkraftName, Offer offer, Consumer<List<UUID>> onConfirm) {
+    List<SlotRow> slots = offer.slots();
+    this.selection = new AusfallSelection(slots);
     setHeaderTitle(getTranslation("auswertung.ausfall.title"));
     addClassName("ausfall-dialog");
 
@@ -51,7 +51,7 @@ public class AusfallDialog extends Dialog {
     if (slots.isEmpty()) {
       Div empty = new Div();
       empty.addClassName("ausfall-dialog__empty");
-      empty.setText(getTranslation("auswertung.ausfall.keine-slots"));
+      empty.setText(getTranslation("auswertung.ausfall.no-slots"));
       add(empty);
       confirm.setEnabled(false);
       getFooter().add(abort, confirm);
@@ -63,9 +63,9 @@ public class AusfallDialog extends Dialog {
     selectAll.addValueChangeListener(
         event -> {
           if (Boolean.TRUE.equals(event.getValue())) {
-            auswahl.waehleAlle();
+            selection.selectAll();
           } else {
-            auswahl.waehleKeine();
+            selection.selectNone();
           }
           render();
         });
@@ -83,9 +83,9 @@ public class AusfallDialog extends Dialog {
     nachbuchen.addClassName("ausfall-dialog__nachbuchen");
     nachbuchen.setText(
         getTranslation(
-            angebot.nachbuchbar()
+            offer.nachbuchbar()
                 ? "auswertung.ausfall.nachbuchbar"
-                : "auswertung.ausfall.nicht-nachbuchbar"));
+                : "auswertung.ausfall.not-nachbuchbar"));
     add(nachbuchen);
 
     Div warning = new Div();
@@ -98,7 +98,7 @@ public class AusfallDialog extends Dialog {
     confirm.addThemeVariants(ButtonVariant.PRIMARY, ButtonVariant.ERROR);
     confirm.addClickListener(
         _ -> {
-          onConfirm.accept(auswahl.gewaehlteTerminIds());
+          onConfirm.accept(selection.selectedTerminIds());
           close();
         });
 
@@ -107,45 +107,45 @@ public class AusfallDialog extends Dialog {
 
   private void render() {
     rows.removeAll();
-    for (SlotRow slot : auswahl.slots()) {
+    for (SlotRow slot : selection.slots()) {
       rows.add(createRow(slot));
     }
     summary.setText(
-        getTranslation("auswertung.ausfall.summary.termine", auswahl.anzahlTermine())
+        getTranslation("auswertung.ausfall.summary.termine", selection.terminCount())
             + " · "
-            + getTranslation("auswertung.ausfall.summary.kinder", auswahl.anzahlKinder()));
-    confirm.setEnabled(auswahl.hatAuswahl());
+            + getTranslation("auswertung.ausfall.summary.empfaenger", selection.empfaengerCount()));
+    confirm.setEnabled(selection.hasSelection());
   }
 
   private Div createRow(SlotRow slot) {
     Div row = new Div();
     row.addClassName("ausfall-dialog__row");
 
-    Checkbox checkbox = new Checkbox(auswahl.istGewaehlt(slot));
-    checkbox.setEnabled(auswahl.istWaehlbar(slot));
+    Checkbox checkbox = new Checkbox(selection.isSelected(slot));
+    checkbox.setEnabled(selection.isSelectable(slot));
     checkbox.addValueChangeListener(
         event -> {
-          auswahl.toggle(slot);
+          selection.toggle(slot);
           render();
         });
 
-    Span zeit = new Span(Formats.time(slot.time()));
-    zeit.addClassName("ausfall-dialog__zeit");
+    Span time = new Span(Formats.time(slot.time()));
+    time.addClassName("ausfall-dialog__time");
 
-    Span zustand = new Span(zustandsText(slot));
-    zustand.addClassName("ausfall-dialog__zustand");
+    Span state = new Span(stateText(slot));
+    state.addClassName("ausfall-dialog__state");
 
-    row.add(checkbox, zeit, zustand);
+    row.add(checkbox, time, state);
     return row;
   }
 
-  private String zustandsText(SlotRow slot) {
+  private String stateText(SlotRow slot) {
     if (slot.state() == SlotState.ENTFALLEN) {
-      return getTranslation("auswertung.ausfall.zustand.entfallen");
+      return getTranslation("auswertung.ausfall.state.entfallen");
     }
     if (slot.state() == SlotState.VERGEBEN) {
-      return getTranslation("auswertung.ausfall.zustand.gebucht") + " · " + slot.schuelerName();
+      return getTranslation("auswertung.ausfall.state.vergeben") + " · " + slot.schuelerName();
     }
-    return getTranslation("auswertung.ausfall.zustand.frei");
+    return getTranslation("auswertung.ausfall.state.buchbar");
   }
 }

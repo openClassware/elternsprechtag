@@ -21,7 +21,7 @@ export default async function ({ page, basis, foto, bereit }) {
 	await buchung.locator('.auswertung__umbuchen').click();
 
 	const dialog = page.locator('vaadin-dialog.umbuchen-dialog');
-	await dialog.locator('.umbuchen-dialog__auswahl').waitFor();
+	await dialog.locator('.umbuchen-dialog__selection').waitFor();
 	// Die Auswahl „Neuer Termin“ hat ein eigenes Overlay; das erste ist das des Dialogs.
 	await foto(dialog.locator('[part="overlay"]').first(), 'dialog');
 

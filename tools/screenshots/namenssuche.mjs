@@ -68,7 +68,7 @@ try {
     await shot(page, `namenssuche-stornierte-${width}`);
   }
   // Der Button im Hinweis schaltet die Stornierten ein.
-  await page.locator(".auswertung__suchhinweis-button").click();
+  await page.locator(".auswertung__search-notice-button").click();
   await settle(page);
   await shot(page, "namenssuche-stornierte-eingeblendet-1280");
 } finally {
@@ -83,7 +83,7 @@ async function oeffne(page, width) {
 }
 
 async function suche(page, begriff) {
-  await page.locator(".auswertung__suche input").fill(begriff);
+  await page.locator(".auswertung__search input").fill(begriff);
   // ValueChangeMode.LAZY wartet 400 ms nach dem letzten Tastendruck.
   await page.waitForTimeout(900);
   await settle(page);

@@ -14,7 +14,7 @@ import java.util.function.Consumer;
 
 /**
  * Dialog vor dem Umbuchen einer Buchung: benennt Schüler/in und Lehrkraft und bietet die freien
- * Slots derselben Lehrkraft zur Wahl — nach dem Muster von {@link StornoBuchungDialog}. Reine
+ * Slots derselben Lehrkraft zur Wahl — nach dem Muster von {@link BuchungStornierenDialog}. Reine
  * Anzeige-Komponente: fertige Werte herein, die gewählte Termin-Id bei Bestätigung heraus, keine
  * Entscheidung liegt hier.
  */
@@ -22,7 +22,7 @@ import java.util.function.Consumer;
 public class UmbuchenDialog extends Dialog {
 
   public UmbuchenDialog(
-      String schuelerName, String lehrkraft, List<SlotOption> optionen, Consumer<UUID> onConfirm) {
+      String schuelerName, String lehrkraft, List<SlotOption> options, Consumer<UUID> onConfirm) {
     setHeaderTitle(getTranslation("auswertung.umbuchen.title"));
     addClassName("umbuchen-dialog");
 
@@ -34,31 +34,31 @@ public class UmbuchenDialog extends Dialog {
     Button confirm = new Button(getTranslation("auswertung.umbuchen.confirm"));
     confirm.addThemeVariants(ButtonVariant.PRIMARY);
 
-    if (optionen.isEmpty()) {
+    if (options.isEmpty()) {
       Div empty = new Div();
       empty.addClassName("umbuchen-dialog__empty");
-      empty.setText(getTranslation("auswertung.umbuchen.keine-slots"));
+      empty.setText(getTranslation("auswertung.umbuchen.no-slots"));
       add(empty);
       confirm.setEnabled(false);
     } else {
-      ComboBox<SlotOption> auswahl = new ComboBox<>();
-      auswahl.addClassName("umbuchen-dialog__auswahl");
-      auswahl.setLabel(getTranslation("auswertung.umbuchen.slot-label"));
-      auswahl.setPlaceholder(getTranslation("auswertung.umbuchen.slot-placeholder"));
-      auswahl.setItems(optionen);
-      auswahl.setItemLabelGenerator(option -> Formats.time(option.time()));
-      auswahl.addValueChangeListener(
+      ComboBox<SlotOption> selection = new ComboBox<>();
+      selection.addClassName("umbuchen-dialog__selection");
+      selection.setLabel(getTranslation("auswertung.umbuchen.slot-label"));
+      selection.setPlaceholder(getTranslation("auswertung.umbuchen.slot-placeholder"));
+      selection.setItems(options);
+      selection.setItemLabelGenerator(option -> Formats.time(option.time()));
+      selection.addValueChangeListener(
           event -> confirm.setEnabled(event.getValue() != null));
       confirm.setEnabled(false);
-      add(auswahl);
+      add(selection);
 
       confirm.addClickListener(
           _ -> {
-            SlotOption gewaehlt = auswahl.getValue();
-            if (gewaehlt == null) {
+            SlotOption selected = selection.getValue();
+            if (selected == null) {
               return;
             }
-            onConfirm.accept(gewaehlt.terminId());
+            onConfirm.accept(selected.terminId());
             close();
           });
     }

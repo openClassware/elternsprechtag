@@ -1,19 +1,19 @@
 package de.openclassware.elternsprechtag.sprechtag.adapter.in.web.layouts;
 
 import de.openclassware.elternsprechtag.config.ElternsprechtagProperties;
-import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.layouts.Rechtslinks.Rechtslink;
+import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.layouts.LegalLinks.LegalLink;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 @RequiredArgsConstructor
 @Component
-class SeitenLayoutPresenter {
+class PageLayoutPresenter {
 
   private final ElternsprechtagProperties elternsprechtagProperties;
 
-  List<Rechtslink> getRechtslinks() {
-    return Rechtslinks.aus(
+  List<LegalLink> getLegalLinks() {
+    return LegalLinks.of(
         elternsprechtagProperties.getImpressumUrl(),
         elternsprechtagProperties.getDatenschutzerklaerungUrl());
   }

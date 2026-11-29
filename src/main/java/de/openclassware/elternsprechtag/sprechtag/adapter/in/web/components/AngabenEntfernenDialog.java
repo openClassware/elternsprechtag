@@ -8,7 +8,7 @@ import com.vaadin.flow.component.html.Div;
 
 /**
  * Rückfrage vor „Angaben entfernen" (Issue #129) — dem Löschverlangen einer Familie. Wie der
- * {@link StornoBuchungDialog} identifiziert sie die Zeile, hier zusätzlich mit den Eltern: An ihnen
+ * {@link BuchungStornierenDialog} identifiziert sie die Zeile, hier zusätzlich mit den Eltern: An ihnen
  * erkennt der Organizer, wer die Löschung verlangt hat.
  *
  * <p>Der Hinweis auf weitere Termine ist fest, ohne Zählung: Die Aktion betrifft genau eine Buchung,
@@ -20,34 +20,35 @@ import com.vaadin.flow.component.html.Div;
 public class AngabenEntfernenDialog extends Dialog {
 
   /**
-   * @param zeit bereits formatiert — die Uhrzeit kommt über die zentrale Formatter-Stelle herein
+   * @param time bereits formatiert — die Uhrzeit kommt über die zentrale Formatter-Stelle herein
    */
   public AngabenEntfernenDialog(
-      String schuelerName, String elternName, String zeit, String lehrkraft, Runnable onConfirm) {
-    setHeaderTitle(getTranslation("auswertung.entfernen.title"));
+      String schuelerName, String elternName, String time, String lehrkraft, Runnable onConfirm) {
+    setHeaderTitle(getTranslation("auswertung.angaben-entfernen.title"));
     addClassName("angaben-entfernen-dialog");
 
     Div message = new Div();
     message.addClassName("angaben-entfernen-dialog__message");
-    message.setText(getTranslation("auswertung.entfernen.message"));
+    message.setText(getTranslation("auswertung.angaben-entfernen.message"));
 
     Div buchung = new Div();
     buchung.addClassName("angaben-entfernen-dialog__buchung");
     buchung.setText(
-        getTranslation("auswertung.entfernen.buchung", schuelerName, elternName, zeit, lehrkraft));
+        getTranslation(
+            "auswertung.angaben-entfernen.buchung", schuelerName, elternName, time, lehrkraft));
 
-    Div weitere = new Div();
-    weitere.addClassName("angaben-entfernen-dialog__weitere");
-    weitere.setText(getTranslation("auswertung.entfernen.weitere"));
+    Div further = new Div();
+    further.addClassName("angaben-entfernen-dialog__further");
+    further.setText(getTranslation("auswertung.angaben-entfernen.further"));
 
-    add(message, buchung, weitere);
+    add(message, buchung, further);
 
-    Button abort = new Button(getTranslation("auswertung.entfernen.abort"), _ -> close());
+    Button abort = new Button(getTranslation("auswertung.angaben-entfernen.abort"), _ -> close());
     abort.addThemeVariants(ButtonVariant.TERTIARY);
 
     Button confirm =
         new Button(
-            getTranslation("auswertung.entfernen.confirm"),
+            getTranslation("auswertung.angaben-entfernen.confirm"),
             _ -> {
               onConfirm.run();
               close();

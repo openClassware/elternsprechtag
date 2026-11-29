@@ -14,11 +14,11 @@
     max-width: 720px;
 }
 
-.nachtragen-view__stellvertreter-schalter {
+.nachtragen-view__stellvertreteradresse-toggle {
     margin-top: 1.25rem;
 }
 
-.nachtragen-view__zurueck {
+.nachtragen-view__back {
     margin-top: 1.5rem;
     display: flex;
     justify-content: flex-end;

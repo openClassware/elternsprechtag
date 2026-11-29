@@ -19,9 +19,9 @@ import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewBuchun
  * Der Entfernen-Button liegt bewusst außerhalb der klickbaren Fläche, damit sein Klick nicht
  * zugleich das Panel aufklappt.
  */
-public class AuswahlZeile extends Div {
+public class SelectionRow extends Div {
 
-  public AuswahlZeile(
+  public SelectionRow(
       LehrkraftOption lehrkraft,
       SlotOption slot,
       String notiz,

@@ -9,12 +9,12 @@ import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.EditSprechtagView;
 
-@CssImport("./styles/components/no-next-elternsprechtage.css")
-public class NoNextElternsprechtage extends Div {
+@CssImport("./styles/components/no-next-sprechtage.css")
+public class NoNextSprechtage extends Div {
 
-  public NoNextElternsprechtage() {
-    addClassName("no-next-elternsprechtage");
-    add(createIcon(), createTitel(), createDescription(), createButton());
+  public NoNextSprechtage() {
+    addClassName("no-next-sprechtage");
+    add(createIcon(), createTitle(), createDescription(), createButton());
   }
 
   private Button createButton() {
@@ -33,21 +33,21 @@ public class NoNextElternsprechtage extends Div {
   private Div createDescription() {
     Div description = new Div();
     description.setText(getTranslation("no-next.description"));
-    description.addClassName("no-next-elternsprechtage__description");
+    description.addClassName("no-next-sprechtage__description");
     return description;
   }
 
-  private Div createTitel() {
-    Div titel = new Div();
-    titel.setText(getTranslation("no-next.title"));
-    titel.addClassName("no-next-elternsprechtage__title");
-    return titel;
+  private Div createTitle() {
+    Div title = new Div();
+    title.setText(getTranslation("no-next.title"));
+    title.addClassName("no-next-sprechtage__title");
+    return title;
   }
 
   private Icon createIcon() {
     Icon icon = new Icon();
     icon.setIcon(VaadinIcon.CALENDAR);
-    icon.addClassName("no-next-elternsprechtage__icon");
+    icon.addClassName("no-next-sprechtage__icon");
     return icon;
   }
 }

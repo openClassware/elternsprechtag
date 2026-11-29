@@ -17,14 +17,14 @@ import java.util.UUID;
  * <p>Bewusst <b>Vaadin-frei</b>, damit die Logik ohne UI unit-testbar ist. Der View hält eine
  * Instanz, ruft die Methoden und rendert nur das Ergebnis.
  */
-class BookingSession {
+class BuchungsvorgangSession {
 
   /** Zustand eines Slots aus Sicht der aktuellen Auswahl. */
   enum SlotState {
-    FREI,
-    BELEGT,
-    GEWAEHLT,
-    KONFLIKT
+    BUCHBAR,
+    NOT_BUCHBAR,
+    SELECTED,
+    ZEITKONFLIKT
   }
 
   /**
@@ -32,14 +32,14 @@ class BookingSession {
    * heißt: Slots gibt es, keiner ist buchbar; ob vergeben oder entfallen, unterscheidet die
    * Eltern-Ansicht bewusst nicht.
    */
-  enum Verfuegbarkeit {
-    FREI,
-    NICHTS_FREI,
-    KEINE_TERMINE
+  enum Availability {
+    BUCHBAR,
+    NONE_BUCHBAR,
+    NO_TERMINE
   }
 
   /** Lehrkraft-Auswahl der gewählten Klasse; erst nach Klassenwahl befüllt. */
-  private List<LehrkraftOption> lehrkraftOptionen = List.of();
+  private List<LehrkraftOption> lehrkraftOptions = List.of();
 
   /** Aktuell aufgeklappte Lehrkraft in Schritt 3. */
   private LehrkraftOption activeLehrkraft;
@@ -49,14 +49,14 @@ class BookingSession {
    * ({@code null}, solange keine geschrieben wurde). Beides sitzt in einem Wert, damit die Notiz
    * gar nicht erst getrennt von ihrer Wahl gepflegt — und dabei vergessen — werden kann.
    */
-  private record Wahl(SlotOption slot, String notiz) {}
+  private record Selection(SlotOption slot, String notiz) {}
 
   /** Wahl je Lehrauftrag (Schlüssel = lehrauftragId), in Auswahl-Reihenfolge. */
-  private final Map<UUID, Wahl> selection = new LinkedHashMap<>();
+  private final Map<UUID, Selection> selection = new LinkedHashMap<>();
 
   /** Neue Klasse gewählt: Optionen ersetzen und Auswahl komplett verwerfen. */
-  void reset(List<LehrkraftOption> optionen) {
-    this.lehrkraftOptionen = optionen;
+  void reset(List<LehrkraftOption> options) {
+    this.lehrkraftOptions = options;
     this.activeLehrkraft = null;
     this.selection.clear();
   }
@@ -65,20 +65,20 @@ class BookingSession {
    * Nach einem Buchungskonflikt: Optionen neu setzen, zwischenzeitlich vergebene/verschwundene
    * Slots aus der Auswahl werfen und die aktive Lehrkraft neu auflösen (kann {@code null} werden).
    */
-  void reload(List<LehrkraftOption> optionen) {
-    this.lehrkraftOptionen = optionen;
-    pruneUngueltige();
+  void reload(List<LehrkraftOption> options) {
+    this.lehrkraftOptions = options;
+    pruneInvalid();
     if (activeLehrkraft != null) {
       activeLehrkraft = findLehrkraft(activeLehrkraft.lehrauftragId());
     }
   }
 
-  List<LehrkraftOption> optionen() {
-    return lehrkraftOptionen;
+  List<LehrkraftOption> options() {
+    return lehrkraftOptions;
   }
 
-  boolean hatOptionen() {
-    return !lehrkraftOptionen.isEmpty();
+  boolean hasOptions() {
+    return !lehrkraftOptions.isEmpty();
   }
 
   void setActive(LehrkraftOption lehrkraft) {
@@ -98,19 +98,19 @@ class BookingSession {
    * Slot der aktiven Lehrkraft wählen (ersetzt eine frühere Wahl für dieselbe Lehrkraft). Wer nur
    * die Uhrzeit korrigiert, behält seine Notiz.
    */
-  void waehle(SlotOption slot) {
+  void select(SlotOption slot) {
     UUID lehrauftragId = activeLehrkraft.lehrauftragId();
-    Wahl bisher = selection.get(lehrauftragId);
-    selection.put(lehrauftragId, new Wahl(slot, bisher == null ? null : bisher.notiz()));
+    Selection previous = selection.get(lehrauftragId);
+    selection.put(lehrauftragId, new Selection(slot, previous == null ? null : previous.notiz()));
   }
 
   /** Wahl der aktiven Lehrkraft aufheben. */
-  void abwaehlen() {
-    entferne(activeLehrkraft.lehrauftragId());
+  void deselect() {
+    remove(activeLehrkraft.lehrauftragId());
   }
 
   /** Wahl einer beliebigen Lehrkraft entfernen (z. B. aus der Zusammenfassung). */
-  void entferne(UUID lehrauftragId) {
+  void remove(UUID lehrauftragId) {
     selection.remove(lehrauftragId);
   }
 
@@ -122,34 +122,34 @@ class BookingSession {
    * verpufft dann.
    */
   void setNotiz(UUID lehrauftragId, String text) {
-    Wahl wahl = selection.get(lehrauftragId);
-    if (wahl == null) {
+    Selection chosen = selection.get(lehrauftragId);
+    if (chosen == null) {
       return;
     }
     selection.put(
-        lehrauftragId, new Wahl(wahl.slot(), text == null || text.isBlank() ? null : text));
+        lehrauftragId, new Selection(chosen.slot(), text == null || text.isBlank() ? null : text));
   }
 
   /** Notiz der Lehrkraft — nie {@code null}, damit der View sie direkt anzeigen kann. */
   String notiz(UUID lehrauftragId) {
-    Wahl wahl = selection.get(lehrauftragId);
-    return wahl == null || wahl.notiz() == null ? "" : wahl.notiz();
+    Selection chosen = selection.get(lehrauftragId);
+    return chosen == null || chosen.notiz() == null ? "" : chosen.notiz();
   }
 
-  SlotOption gewaehlterSlot(UUID lehrauftragId) {
-    Wahl wahl = selection.get(lehrauftragId);
-    return wahl == null ? null : wahl.slot();
+  SlotOption selectedSlot(UUID lehrauftragId) {
+    Selection chosen = selection.get(lehrauftragId);
+    return chosen == null ? null : chosen.slot();
   }
 
-  boolean istGewaehlt(UUID lehrauftragId) {
+  boolean isSelected(UUID lehrauftragId) {
     return selection.containsKey(lehrauftragId);
   }
 
-  boolean hatAuswahl() {
+  boolean hasSelection() {
     return !selection.isEmpty();
   }
 
-  int auswahlAnzahl() {
+  int selectionCount() {
     return selection.size();
   }
 
@@ -157,13 +157,13 @@ class BookingSession {
    * Verfügbarkeit einer Lehrkraft. Ein Zeitkonflikt mit der eigenen Auswahl zählt nicht: Die
    * Lehrkraft hat dann noch etwas frei, nur nicht zu dieser Uhrzeit.
    */
-  Verfuegbarkeit verfuegbarkeit(LehrkraftOption lehrkraft) {
+  Availability availability(LehrkraftOption lehrkraft) {
     if (lehrkraft.slots().isEmpty()) {
-      return Verfuegbarkeit.KEINE_TERMINE;
+      return Availability.NO_TERMINE;
     }
     return lehrkraft.slots().stream().anyMatch(SlotOption::buchbar)
-        ? Verfuegbarkeit.FREI
-        : Verfuegbarkeit.NICHTS_FREI;
+        ? Availability.BUCHBAR
+        : Availability.NONE_BUCHBAR;
   }
 
   /** Zustand eines Slots relativ zur aktiven Lehrkraft und zur bisherigen Auswahl. */
@@ -171,20 +171,20 @@ class BookingSession {
     if (!slot.buchbar()) {
       // Der Port sagt nur „nicht buchbar"; die Eltern-Ansicht kennt dafür bislang eine Darstellung.
       // Sobald „entfällt" eigene Wörter bekommt (ABDECKUNG.md Z. 230), verzweigt es hier.
-      return SlotState.BELEGT;
+      return SlotState.NOT_BUCHBAR;
     }
-    SlotOption chosen = gewaehlterSlot(activeLehrkraft.lehrauftragId());
+    SlotOption chosen = selectedSlot(activeLehrkraft.lehrauftragId());
     if (chosen != null && chosen.terminId().equals(slot.terminId())) {
-      return SlotState.GEWAEHLT;
+      return SlotState.SELECTED;
     }
     // Konflikt: derselbe Zeitpunkt ist bereits für eine andere Lehrkraft gewählt.
-    for (Map.Entry<UUID, Wahl> entry : selection.entrySet()) {
+    for (Map.Entry<UUID, Selection> entry : selection.entrySet()) {
       if (!entry.getKey().equals(activeLehrkraft.lehrauftragId())
           && entry.getValue().slot().time().equals(slot.time())) {
-        return SlotState.KONFLIKT;
+        return SlotState.ZEITKONFLIKT;
       }
     }
-    return SlotState.FREI;
+    return SlotState.BUCHBAR;
   }
 
   /**
@@ -198,29 +198,29 @@ class BookingSession {
                 new BuchungsWunsch(
                     entry.getKey(),
                     entry.getValue().slot().terminId(),
-                    beschnitten(entry.getValue().notiz())))
+                    trimmed(entry.getValue().notiz())))
         .toList();
   }
 
-  private static String beschnitten(String notiz) {
+  private static String trimmed(String notiz) {
     return notiz == null ? null : notiz.trim();
   }
 
   /** Wirft ungültig gewordene Wahlen — samt ihrer Notizen — aus dem Warenkorb. */
-  private void pruneUngueltige() {
-    selection.entrySet().removeIf(entry -> !istBuchbar(entry.getKey(), entry.getValue()));
+  private void pruneInvalid() {
+    selection.entrySet().removeIf(entry -> !isBuchbar(entry.getKey(), entry.getValue()));
   }
 
   /** Steht die gewählte Lehrkraft noch in den Optionen, und ist ihr Termin noch frei? */
-  private boolean istBuchbar(UUID lehrauftragId, Wahl wahl) {
+  private boolean isBuchbar(UUID lehrauftragId, Selection chosen) {
     LehrkraftOption lehrkraft = findLehrkraft(lehrauftragId);
     return lehrkraft != null
         && lehrkraft.slots().stream()
-            .anyMatch(slot -> slot.terminId().equals(wahl.slot().terminId()) && slot.buchbar());
+            .anyMatch(slot -> slot.terminId().equals(chosen.slot().terminId()) && slot.buchbar());
   }
 
   private LehrkraftOption findLehrkraft(UUID lehrauftragId) {
-    return lehrkraftOptionen.stream()
+    return lehrkraftOptions.stream()
         .filter(lehrkraft -> lehrkraft.lehrauftragId().equals(lehrauftragId))
         .findFirst()
         .orElse(null);

@@ -28,92 +28,92 @@ import java.util.List;
  * <p>Was nicht zugeordnet ist, wird nicht geschluckt: Ein unerwarteter Fehler soll als Fehler
  * sichtbar werden und nicht als freundlicher Hinweis.
  */
-final class SprechtagMeldungen {
+final class SprechtagMessages {
 
-  private SprechtagMeldungen() {}
+  private SprechtagMessages() {}
 
   /**
    * Was die Oberfläche nach einer Aktion anzeigt: der i18n-Schlüssel und ob es eine Weigerung war
-   * ({@code fehler}) oder nur ein Hinweis.
+   * ({@code error}) oder nur ein Hinweis.
    */
-  record Meldung(String schluessel, boolean fehler) {
+  record Message(String key, boolean error) {
 
-    static Meldung fehler(String schluessel) {
-      return new Meldung(schluessel, true);
+    static Message error(String key) {
+      return new Message(key, true);
     }
 
-    static Meldung hinweis(String schluessel) {
-      return new Meldung(schluessel, false);
+    static Message notice(String key) {
+      return new Message(key, false);
     }
   }
 
   /** Ein veröffentlichter Sprechtag ohne einen einzigen Termin (`ABDECKUNG.md` Z. 94). */
-  static Meldung ohneTermine() {
-    return Meldung.hinweis("sprechtag.hinweis.keine-termine");
+  static Message withoutTermine() {
+    return Message.notice("sprechtag.notice.no-termine");
   }
 
   /** Veröffentlicht, aber der Anmeldeschluss ist schon vorbei — der Elternlink bucht nicht. */
-  static Meldung anmeldungBereitsBeendet() {
-    return Meldung.hinweis("sprechtag.hinweis.anmeldung-beendet");
+  static Message anmeldungAlreadyBeendet() {
+    return Message.notice("sprechtag.notice.anmeldung-beendet");
   }
 
   /**
    * Die Hinweise, die ein gelungenes Veröffentlichen verdient — keine Weigerungen: veröffentlicht
    * ist in beiden Fällen, der Organizer soll nur sehen, was daraus folgt.
    */
-  static List<Meldung> hinweiseZu(Veroeffentlichen.Result ergebnis) {
-    List<Meldung> meldungen = new ArrayList<>();
-    if (ergebnis.withoutTermine()) {
-      meldungen.add(ohneTermine());
+  static List<Message> noticesFor(Veroeffentlichen.Result result) {
+    List<Message> messages = new ArrayList<>();
+    if (result.withoutTermine()) {
+      messages.add(withoutTermine());
     }
-    if (ergebnis.anmeldungAlreadyBeendet()) {
-      meldungen.add(anmeldungBereitsBeendet());
+    if (result.anmeldungAlreadyBeendet()) {
+      messages.add(anmeldungAlreadyBeendet());
     }
-    return meldungen;
+    return messages;
   }
 
   /**
    * Zeigt die Meldung an. Die Übersetzung holt sie sich am aufrufenden View — {@code getTranslation}
    * hängt an der Komponente, nicht an dieser Klasse.
    */
-  static void zeige(Component quelle, Meldung meldung) {
-    Notification notification = Notification.show(quelle.getTranslation(meldung.schluessel()));
+  static void show(Component source, Message message) {
+    Notification notification = Notification.show(source.getTranslation(message.key()));
     notification.addThemeVariants(
-        meldung.fehler() ? NotificationVariant.LUMO_ERROR : NotificationVariant.LUMO_CONTRAST);
+        message.error() ? NotificationVariant.LUMO_ERROR : NotificationVariant.LUMO_CONTRAST);
   }
 
   /**
    * @return die Begründung zur fachlichen Weigerung
    * @throws RuntimeException die übergebene Ausnahme, wenn sie keine fachliche Weigerung ist
    */
-  static Meldung zu(RuntimeException fehler) {
-    if (fehler instanceof RahmenFrozenException) {
-      return Meldung.fehler("sprechtag.fehler.zeitstruktur-eingefroren");
+  static Message messageFor(RuntimeException error) {
+    if (error instanceof RahmenFrozenException) {
+      return Message.error("sprechtag.error.rahmen-frozen");
     }
-    if (fehler instanceof SprechtagHasBuchungenException) {
-      return Meldung.fehler("sprechtag.fehler.hat-buchungen");
+    if (error instanceof SprechtagHasBuchungenException) {
+      return Message.error("sprechtag.error.has-buchungen");
     }
-    if (fehler instanceof SprechtagNotLoeschbarException) {
-      return Meldung.fehler("sprechtag.fehler.nicht-loeschbar");
+    if (error instanceof SprechtagNotLoeschbarException) {
+      return Message.error("sprechtag.error.not-loeschbar");
     }
-    if (fehler instanceof StatusTransitionException) {
-      return Meldung.fehler("sprechtag.fehler.status-uebergang");
+    if (error instanceof StatusTransitionException) {
+      return Message.error("sprechtag.error.status-transition");
     }
-    if (fehler instanceof BuchungNotFoundException) {
-      return Meldung.fehler("buchung.fehler.nicht-gefunden");
+    if (error instanceof BuchungNotFoundException) {
+      return Message.error("buchung.error.not-found");
     }
-    if (fehler instanceof BuchungAlreadyStorniertException) {
-      return Meldung.fehler("buchung.fehler.bereits-storniert");
+    if (error instanceof BuchungAlreadyStorniertException) {
+      return Message.error("buchung.error.already-storniert");
     }
-    if (fehler instanceof SprechtagNotVeroeffentlichtException) {
-      return Meldung.fehler("buchung.fehler.sprechtag-nicht-veroeffentlicht");
+    if (error instanceof SprechtagNotVeroeffentlichtException) {
+      return Message.error("buchung.error.sprechtag-not-veroeffentlicht");
     }
-    if (fehler instanceof BuchungStillActiveException) {
-      return Meldung.fehler("buchung.fehler.noch-aktiv");
+    if (error instanceof BuchungStillActiveException) {
+      return Message.error("buchung.error.still-active");
     }
-    if (fehler instanceof TerminVergebenException) {
-      return Meldung.fehler("buchung.fehler.termin-belegt");
+    if (error instanceof TerminVergebenException) {
+      return Message.error("buchung.error.termin-vergeben");
     }
-    throw fehler;
+    throw error;
   }
 }

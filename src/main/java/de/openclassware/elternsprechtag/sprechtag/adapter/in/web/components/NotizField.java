@@ -12,12 +12,12 @@ import java.util.function.Consumer;
  * <p>Es schreibt bei jedem Tastendruck über {@code onChange} zurück ins Warenkorb-Modell, damit
  * beim Panel-Wechsel nichts verloren geht.
  */
-public class NotizFeld extends TextArea {
+public class NotizField extends TextArea {
 
   /** Zeichengrenze einer Notiz; deckt sich mit der Spaltenlänge in der Buchung. */
   private static final int MAX_LENGTH = 500;
 
-  public NotizFeld(String value, boolean enabled, Consumer<String> onChange) {
+  public NotizField(String value, boolean enabled, Consumer<String> onChange) {
     setLabel(getTranslation("elternsprechtag.notiz.label"));
     addClassName("elternsprechtag-view__notiz-field");
     setPlaceholder(getTranslation("elternsprechtag.notiz.placeholder"));

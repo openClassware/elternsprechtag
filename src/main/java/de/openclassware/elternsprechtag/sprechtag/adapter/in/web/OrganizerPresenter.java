@@ -14,11 +14,11 @@ import org.springframework.stereotype.Component;
 @Component
 class OrganizerPresenter {
 
-  private static final Set<SprechtagStatus> AKTIVE_STATUS =
+  private static final Set<SprechtagStatus> UPCOMING_STATUS =
       EnumSet.of(SprechtagStatus.VEROEFFENTLICHT, SprechtagStatus.ENTWURF);
 
   private final AuthenticationContext authenticationContext;
-  private final ViewSprechtagOverview uebersicht;
+  private final ViewSprechtagOverview viewSprechtagOverview;
 
   /** View-Model der Organizer-Übersicht: alles, was der View zum Rendern braucht — ohne Logik im View. */
   record OrganizerModel(String username, List<SprechtagRow> upcoming) {
@@ -28,16 +28,16 @@ class OrganizerPresenter {
   }
 
   OrganizerModel load() {
-    return new OrganizerModel(username(), activeAndDraftSprechtage());
+    return new OrganizerModel(username(), upcomingSprechtage());
   }
 
   private String username() {
     return authenticationContext.getPrincipalName().orElse("?");
   }
 
-  private List<SprechtagRow> activeAndDraftSprechtage() {
-    return uebersicht.all().stream()
-        .filter(sprechtag -> AKTIVE_STATUS.contains(sprechtag.status()))
+  private List<SprechtagRow> upcomingSprechtage() {
+    return viewSprechtagOverview.all().stream()
+        .filter(sprechtag -> UPCOMING_STATUS.contains(sprechtag.status()))
         .toList();
   }
 }

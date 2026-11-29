@@ -1,18 +1,18 @@
 /* Wörtliche Werte, keine `--lumo-*`-Variablen: Das Projekt bindet Lumo nicht ein, eine
-   Deklaration mit unbekannter Variable fiele ersatzlos aus (siehe cancel-sprechtag-dialog.css). */
-.storno-buchung-dialog__message {
+   Deklaration mit unbekannter Variable fiele ersatzlos aus (siehe sprechtag-absagen-dialog.css). */
+.buchung-stornieren-dialog__message {
   margin-bottom: 1rem;
   max-width: 28rem;
 }
 
-.storno-buchung-dialog__buchung {
+.buchung-stornieren-dialog__buchung {
   font-weight: 600;
   color: #1f2933;
 }
 
 /* Kein eigenes display: vaadin-checkbox legt Kästchen, Label und Hilfetext per internem Grid an —
    ein display: block risse sie auseinander. */
-.storno-buchung-dialog__entfernen {
+.buchung-stornieren-dialog__angaben-entfernen {
   margin-top: 1.25rem;
   max-width: 28rem;
 }

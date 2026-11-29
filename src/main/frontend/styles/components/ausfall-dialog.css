@@ -1,5 +1,5 @@
 /* Wörtliche Werte, keine `--lumo-*`-Variablen: Das Projekt bindet Lumo nicht ein, eine
-   Deklaration mit unbekannter Variable fiele ersatzlos aus (siehe cancel-sprechtag-dialog.css). */
+   Deklaration mit unbekannter Variable fiele ersatzlos aus (siehe sprechtag-absagen-dialog.css). */
 .ausfall-dialog__message {
   margin-bottom: 1rem;
   max-width: 28rem;
@@ -29,12 +29,12 @@
   gap: 0.75rem;
 }
 
-.ausfall-dialog__zeit {
+.ausfall-dialog__time {
   font-weight: 600;
   min-width: 3.5rem;
 }
 
-.ausfall-dialog__zustand {
+.ausfall-dialog__state {
   color: #5a6069;
 }
 

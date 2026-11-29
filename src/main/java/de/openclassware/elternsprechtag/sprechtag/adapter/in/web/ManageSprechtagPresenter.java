@@ -9,7 +9,7 @@ import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewSprech
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Veroeffentlichen;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.RevertToEntwurf;
 import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagStatus;
-import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.SprechtagMeldungen.Meldung;
+import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.SprechtagMessages.Message;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
@@ -20,30 +20,30 @@ import org.springframework.stereotype.Component;
 @Component
 class ManageSprechtagPresenter {
 
-  private final ViewSprechtagOverview uebersicht;
+  private final ViewSprechtagOverview viewSprechtagOverview;
   private final Veroeffentlichen veroeffentlichen;
   private final Absagen absagen;
-  private final RevertToEntwurf zurueckAufEntwurf;
-  private final DuplicateSprechtag duplizieren;
+  private final RevertToEntwurf revertToEntwurf;
+  private final DuplicateSprechtag duplicateSprechtag;
   private final Loeschen loeschen;
-  private final Elternlink elternlink;
+  private final Elternlink zugangsLink;
 
   List<SprechtagRow> findAllSprechtage() {
-    return uebersicht.all();
+    return viewSprechtagOverview.all();
   }
 
   /** Der Elternlink zum Weitergeben — derselbe, den die Ausfall-Mail verschickt (Issue #109). */
-  String elternlink(String accessToken) {
-    return elternlink.zu(accessToken);
+  String zugangsLink(String accessToken) {
+    return zugangsLink.zu(accessToken);
   }
 
   /**
    * Filtert die Sprechtage nach Status und Titel-Suchbegriff. {@code status == null} bedeutet „alle";
    * die Query wird normalisiert (getrimmt, kleingeschrieben) und als Teilstring im Titel gesucht.
    */
-  List<SprechtagRow> filter(List<SprechtagRow> alle, SprechtagStatus status, String query) {
+  List<SprechtagRow> filter(List<SprechtagRow> all, SprechtagStatus status, String query) {
     String needle = query == null ? "" : query.trim().toLowerCase(Locale.GERMANY);
-    return alle.stream()
+    return all.stream()
         .filter(sprechtag -> status == null || sprechtag.status() == status)
         .filter(sprechtag -> sprechtag.title().toLowerCase(Locale.GERMANY).contains(needle))
         .toList();
@@ -57,24 +57,24 @@ class ManageSprechtagPresenter {
    * @return leer, wenn es nichts zu sagen gibt — sonst die Begründung der Weigerung oder die
    *     Hinweise zum Veröffentlichen: ohne einen einzigen Termin, Anmeldeschluss schon vorbei
    */
-  List<Meldung> wechsleStatus(UUID id, SprechtagStatus ziel) {
+  List<Message> changeStatus(UUID id, SprechtagStatus target) {
     try {
-      return switch (ziel) {
+      return switch (target) {
         case VEROEFFENTLICHT ->
-            SprechtagMeldungen.hinweiseZu(veroeffentlichen.veroeffentlichen(id));
+            SprechtagMessages.noticesFor(veroeffentlichen.veroeffentlichen(id));
         case ABGESAGT -> {
           absagen.absagen(id);
           yield List.of();
         }
         case ENTWURF -> {
-          zurueckAufEntwurf.revertToEntwurf(id);
+          revertToEntwurf.revertToEntwurf(id);
           yield List.of();
         }
         // Kein Handgriff: Abgeschlossen wird allein durch den Tagesjob (#166).
         case ABGESCHLOSSEN -> List.of();
       };
-    } catch (RuntimeException fehler) {
-      return List.of(SprechtagMeldungen.zu(fehler));
+    } catch (RuntimeException error) {
+      return List.of(SprechtagMessages.messageFor(error));
     }
   }
 
@@ -82,12 +82,12 @@ class ManageSprechtagPresenter {
    * Anzahl der von einer Absage betroffenen Kinder (aktive Buchungen, je Adresse und Kind einmal) —
    * für den Bestätigungsdialog vor dem Absagen.
    */
-  long zaehleBetroffeneKinder(UUID id) {
+  long countAffectedEmpfaenger(UUID id) {
     return absagen.countAffectedEmpfaenger(id);
   }
 
   UUID duplicate(UUID id) {
-    return duplizieren.duplicate(id);
+    return duplicateSprechtag.duplicate(id);
   }
 
   /**
@@ -97,12 +97,12 @@ class ManageSprechtagPresenter {
    * @return leer, wenn gelöscht wurde (oder es nichts mehr zu löschen gab) — sonst die Begründung
    *     der Weigerung
    */
-  List<Meldung> loesche(UUID id) {
+  List<Message> loeschen(UUID id) {
     try {
       loeschen.loeschen(id);
       return List.of();
-    } catch (RuntimeException fehler) {
-      return List.of(SprechtagMeldungen.zu(fehler));
+    } catch (RuntimeException error) {
+      return List.of(SprechtagMessages.messageFor(error));
     }
   }
 }

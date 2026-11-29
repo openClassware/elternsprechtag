@@ -8,27 +8,27 @@ import java.util.List;
  * jeweils nur, wenn ihre Adresse konfiguriert ist. Vaadin-frei, damit die Entscheidung ohne
  * Spring und ohne Oberfläche testbar bleibt.
  */
-final class Rechtslinks {
+final class LegalLinks {
 
-  static final String IMPRESSUM = "footer.impressum";
-  static final String DATENSCHUTZERKLAERUNG = "footer.datenschutzerklaerung";
+  static final String IMPRESSUM = "footer.imprint";
+  static final String DATENSCHUTZERKLAERUNG = "footer.privacy-policy";
 
   /** Ein Footer-Link: Übersetzungsschlüssel des Linktexts und Zieladresse. */
-  record Rechtslink(String textKey, String url) {}
+  record LegalLink(String textKey, String url) {}
 
-  private Rechtslinks() {}
+  private LegalLinks() {}
 
   /** Die Links in fester Reihenfolge; fehlt eine Adresse oder ist sie leer, entfällt ihr Link. */
-  static List<Rechtslink> aus(String impressumUrl, String datenschutzerklaerungUrl) {
-    List<Rechtslink> links = new ArrayList<>(2);
-    hinzu(links, IMPRESSUM, impressumUrl);
-    hinzu(links, DATENSCHUTZERKLAERUNG, datenschutzerklaerungUrl);
+  static List<LegalLink> of(String impressumUrl, String datenschutzerklaerungUrl) {
+    List<LegalLink> links = new ArrayList<>(2);
+    add(links, IMPRESSUM, impressumUrl);
+    add(links, DATENSCHUTZERKLAERUNG, datenschutzerklaerungUrl);
     return List.copyOf(links);
   }
 
-  private static void hinzu(List<Rechtslink> links, String textKey, String url) {
+  private static void add(List<LegalLink> links, String textKey, String url) {
     if (url != null && !url.isBlank()) {
-      links.add(new Rechtslink(textKey, url.strip()));
+      links.add(new LegalLink(textKey, url.strip()));
     }
   }
 }

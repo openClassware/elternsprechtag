@@ -11,24 +11,24 @@ import com.vaadin.flow.component.html.Div;
  * der sich nicht umkehren lässt — ein Fehlklick direkt neben „Duplizieren" soll ihn nicht auslösen.
  * Reine Anzeige: Ob der Sprechtag noch ein Entwurf ist, entscheidet das Aggregat nach dem Klick.
  */
-@CssImport("./styles/components/delete-sprechtag-dialog.css")
-public class DeleteSprechtagDialog extends Dialog {
+@CssImport("./styles/components/sprechtag-loeschen-dialog.css")
+public class SprechtagLoeschenDialog extends Dialog {
 
-  public DeleteSprechtagDialog(String titel, Runnable onConfirm) {
-    setHeaderTitle(getTranslation("manage-sprechtag.delete.title"));
-    addClassName("delete-sprechtag-dialog");
+  public SprechtagLoeschenDialog(String title, Runnable onConfirm) {
+    setHeaderTitle(getTranslation("manage-sprechtag.loeschen.title"));
+    addClassName("sprechtag-loeschen-dialog");
 
     Div message = new Div();
-    message.addClassName("delete-sprechtag-dialog__message");
-    message.setText(getTranslation("manage-sprechtag.delete.message", titel));
+    message.addClassName("sprechtag-loeschen-dialog__message");
+    message.setText(getTranslation("manage-sprechtag.loeschen.message", title));
     add(message);
 
-    Button abort = new Button(getTranslation("manage-sprechtag.delete.abort"), _ -> close());
+    Button abort = new Button(getTranslation("manage-sprechtag.loeschen.abort"), _ -> close());
     abort.addThemeVariants(ButtonVariant.TERTIARY);
 
     Button confirm =
         new Button(
-            getTranslation("manage-sprechtag.delete.confirm"),
+            getTranslation("manage-sprechtag.loeschen.confirm"),
             _ -> {
               onConfirm.run();
               close();

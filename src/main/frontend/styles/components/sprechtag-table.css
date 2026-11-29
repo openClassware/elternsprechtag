@@ -75,13 +75,13 @@
     color: #8a909a;
 }
 
-.sprechtag-table__datenfrist--entfernt {
+.sprechtag-table__datenfrist--removed {
     color: #8a909a;
 }
 
 /* Nicht zugestellte Nachrichten (#110): gebaut wie die Datenfrist, aber in Bernstein und als Link
    in die Auswertung, wo die Liste zum Abtelefonieren steht. */
-.sprechtag-table__nicht-erreicht {
+.sprechtag-table__not-reached {
     display: flex;
     align-items: flex-start;
     gap: 5px;
@@ -90,11 +90,11 @@
     text-decoration: none;
 }
 
-.sprechtag-table__nicht-erreicht:hover {
+.sprechtag-table__not-reached:hover {
     text-decoration: underline;
 }
 
-.sprechtag-table__nicht-erreicht vaadin-icon {
+.sprechtag-table__not-reached vaadin-icon {
     flex-shrink: 0;
     width: 14px;
     height: 14px;

@@ -34,7 +34,7 @@
 }
 
 /* Sprechtag head: the only top-level section set off by a border, like the header. */
-.elternsprechtag-view__kopf {
+.elternsprechtag-view__head {
     padding: 2rem;
     border-bottom: 1px solid #e5e7eb;
 }
@@ -104,7 +104,7 @@
 }
 
 /* Step 2: teacher list. Einspaltig, damit das Terminraster eindeutig unter seiner Karte sitzt. */
-.elternsprechtag-view__lehrkraft-liste {
+.elternsprechtag-view__lehrkraft-list {
     display: flex;
     flex-direction: column;
     gap: 12px;
@@ -112,7 +112,7 @@
 }
 
 /* Karte plus aufgeklapptes Terminraster: ein zusammenhängender Block. */
-.elternsprechtag-view__lehrkraft-item--offen .elternsprechtag-view__lehrkraft {
+.elternsprechtag-view__lehrkraft-item--open .elternsprechtag-view__lehrkraft {
     border-bottom-left-radius: 0;
     border-bottom-right-radius: 0;
 }
@@ -209,12 +209,12 @@
 /* Lehrkraft ohne freien Termin: tritt zurück, bleibt aber klickbar. Gedämpft wird nur der Inhalt,
    nicht die Karte — aufgeklappt behält sie den Rahmen, der sie mit ihrem Raster verbindet. Die
    Aussage selbst trägt die Pille in Worten. */
-.elternsprechtag-view__lehrkraft--nichts-frei .elternsprechtag-view__lehrkraft-badge,
-.elternsprechtag-view__lehrkraft--nichts-frei .elternsprechtag-view__lehrkraft-info {
+.elternsprechtag-view__lehrkraft--none-buchbar .elternsprechtag-view__lehrkraft-badge,
+.elternsprechtag-view__lehrkraft--none-buchbar .elternsprechtag-view__lehrkraft-info {
     opacity: 0.55;
 }
 
-.elternsprechtag-view__lehrkraft-pill--nichts-frei {
+.elternsprechtag-view__lehrkraft-pill--none-buchbar {
     background-color: #eef1f5;
     color: #4b5563;
     font-weight: 500;
@@ -240,11 +240,11 @@
     border: 1px solid #e5e7eb;
 }
 
-.elternsprechtag-view__legend-swatch--frei {
+.elternsprechtag-view__legend-swatch--buchbar {
     background-color: #ffffff;
 }
 
-.elternsprechtag-view__legend-swatch--belegt {
+.elternsprechtag-view__legend-swatch--not-buchbar {
     background-color: #eef1f5;
 }
 
@@ -281,16 +281,16 @@
     border-color: var(--aura-accent-color);
 }
 
-.elternsprechtag-view__slot--belegt,
-.elternsprechtag-view__slot--belegt:hover {
+.elternsprechtag-view__slot--not-buchbar,
+.elternsprechtag-view__slot--not-buchbar:hover {
     background-color: #eef1f5;
     color: #b0b6c0;
     border-color: #eef1f5;
     cursor: not-allowed;
 }
 
-.elternsprechtag-view__slot--konflikt,
-.elternsprechtag-view__slot--konflikt:hover {
+.elternsprechtag-view__slot--zeitkonflikt,
+.elternsprechtag-view__slot--zeitkonflikt:hover {
     background-color: #eef2ff;
     color: #a5b4fc;
     border-color: #e0e7ff;
@@ -570,7 +570,7 @@
         padding: 1.25rem 1rem 2rem;
     }
 
-    .elternsprechtag-view__kopf,
+    .elternsprechtag-view__head,
     .elternsprechtag-view__body,
     .elternsprechtag-view__hinweisseite-title {
         padding: 1.25rem;

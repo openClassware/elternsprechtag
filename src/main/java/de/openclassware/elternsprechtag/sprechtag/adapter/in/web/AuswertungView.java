@@ -31,13 +31,13 @@ import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewAuswer
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.PrintTagesplan.PrintedFile;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.RecordAusfall.Offer;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Umbuchen.SlotOption;
-import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.AuswertungPresenter.AusfallAusgang;
-import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.AuswertungPresenter.Planansicht;
-import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.SprechtagMeldungen.Meldung;
+import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.AuswertungPresenter.AusfallOutcome;
+import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.AuswertungPresenter.PlanDisplay;
+import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.SprechtagMessages.Message;
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.AngabenEntfernenDialog;
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.AusfallDialog;
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.Breadcrumb;
-import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.StornoBuchungDialog;
+import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.BuchungStornierenDialog;
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.UmbuchenDialog;
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.layouts.MainLayout;
 import jakarta.annotation.security.RolesAllowed;
@@ -64,31 +64,31 @@ public class AuswertungView extends Div implements HasUrlParameter<String> {
   private final H2 headerTitle = new H2();
   private final Div headerMeta = new Div();
   private final Button headerNachtragenButton = new Button();
-  private final Anchor druckLink = new Anchor();
-  private final Button druckButton = new Button();
-  private final Div anonymisiertHinweis = new Div();
+  private final Anchor printLink = new Anchor();
+  private final Button printButton = new Button();
+  private final Div anonymisiertNotice = new Div();
   private final Paragraph anonymisiertText = new Paragraph();
-  private final Div nichtErreichtBlock = new Div();
-  private final Span nichtErreichtTitel = new Span();
-  private final Div nichtErreichtListe = new Div();
+  private final Div notReachedBlock = new Div();
+  private final Span notReachedTitle = new Span();
+  private final Div notReachedList = new Div();
   private final ComboBox<LehrkraftPlan> lehrkraftFilter = new ComboBox<>();
-  private final Checkbox stornierteSchalter = new Checkbox();
-  private final TextField suchfeld = new TextField();
-  private final Div suchhinweis = new Div();
-  private final Span suchhinweisText = new Span();
+  private final Checkbox stornierteToggle = new Checkbox();
+  private final TextField searchField = new TextField();
+  private final Div searchNotice = new Div();
+  private final Span searchNoticeText = new Span();
   private final Div sections = new Div();
 
   private SprechtagAuswertung auswertung;
-  private List<LehrkraftPlan> allePlaene = List.of();
+  private List<LehrkraftPlan> allPlans = List.of();
   private UUID sprechtagId;
   private UUID filterLehrkraft;
   // Bewusst nicht in der URL: Ein Name als Query-Parameter landete in Browser-Historie und
   // Server-Logs — genau die Datenspur, die die Anonymisierung vermeiden soll.
-  private String suchbegriff = "";
-  private boolean stornierteAnzeigen;
-  private boolean aktionsspalte;
-  private boolean nachtragenMoeglich;
-  private boolean ausfallMoeglich;
+  private String searchTerm = "";
+  private boolean stornierteVisible;
+  private boolean actionColumn;
+  private boolean nachtragenPossible;
+  private boolean ausfallPossible;
 
   AuswertungView(AuswertungPresenter presenter) {
     this.presenter = presenter;
@@ -99,17 +99,17 @@ public class AuswertungView extends Div implements HasUrlParameter<String> {
     add(
         createBreadcrumb(),
         createHeader(),
-        createAnonymisiertHinweis(),
-        createNichtErreicht(),
+        createAnonymisiertNotice(),
+        createNotReached(),
         createFilter(),
-        createSuchhinweis(),
+        createSearchNotice(),
         sections);
   }
 
   @Override
   public void setParameter(BeforeEvent event, String sprechtagId) {
     Optional<UUID> id = parseId(sprechtagId);
-    Optional<SprechtagAuswertung> auswertung = id.flatMap(presenter::werteAus);
+    Optional<SprechtagAuswertung> auswertung = id.flatMap(presenter::viewAuswertung);
     if (auswertung.isEmpty()) {
       event.rerouteToError(NotFoundException.class, "Sprechtag not found: " + sprechtagId);
       return;
@@ -121,9 +121,9 @@ public class AuswertungView extends Div implements HasUrlParameter<String> {
     // nie gleich einem String, die Auswahl fiele sonst bei jeder Navigation.
     if (!id.get().equals(this.sprechtagId)) {
       filterLehrkraft = null;
-      stornierteAnzeigen = false;
-      suchbegriff = "";
-      suchfeld.clear();
+      stornierteVisible = false;
+      searchTerm = "";
+      searchField.clear();
     }
     this.sprechtagId = id.get();
     render(auswertung.get());
@@ -135,43 +135,43 @@ public class AuswertungView extends Div implements HasUrlParameter<String> {
     headerMeta.add(new Span(Formats.dateLong(auswertung.date())));
 
     this.auswertung = auswertung;
-    allePlaene = auswertung.plans();
-    aktionsspalte = presenter.hatAktionsspalte(auswertung);
-    stornierteSchalter.setVisible(presenter.hatStornierte(auswertung));
-    stornierteSchalter.setValue(stornierteAnzeigen);
-    nachtragenMoeglich = presenter.darfNachtragen(auswertung);
-    ausfallMoeglich = presenter.darfAusfallErfassen(auswertung);
-    headerNachtragenButton.setVisible(nachtragenMoeglich);
-    druckLink.setVisible(presenter.darfDrucken(auswertung));
+    allPlans = auswertung.plans();
+    actionColumn = presenter.hasActionColumn(auswertung);
+    stornierteToggle.setVisible(presenter.hasStornierte(auswertung));
+    stornierteToggle.setValue(stornierteVisible);
+    nachtragenPossible = presenter.canNachtragen(auswertung);
+    ausfallPossible = presenter.canRecordAusfall(auswertung);
+    headerNachtragenButton.setVisible(nachtragenPossible);
+    printLink.setVisible(presenter.canPrint(auswertung));
     presenter
-        .anonymisierungsHinweis(auswertung)
+        .anonymisierungNotice(auswertung)
         .ifPresentOrElse(
-            datum -> {
+            date -> {
               anonymisiertText.setText(
-                  getTranslation("auswertung.anonymisiert.text", Formats.dateLong(datum)));
-              anonymisiertHinweis.setVisible(true);
+                  getTranslation("auswertung.anonymisiert.text", Formats.dateLong(date)));
+              anonymisiertNotice.setVisible(true);
             },
-            () -> anonymisiertHinweis.setVisible(false));
-    renderNichtErreicht(presenter.nichtErreicht(auswertung));
+            () -> anonymisiertNotice.setVisible(false));
+    renderNotReached(presenter.notReached(auswertung));
     // Die Filterauswahl ist Per-View-Zustand und soll ein Storno überleben: gemerkt, die Items
     // getauscht, dieselbe Lehrkraft wieder gesetzt. Steht sie nicht mehr im Plan, bleibt „alle".
-    UUID gewaehlt = filterLehrkraft;
-    lehrkraftFilter.setItems(allePlaene);
-    lehrkraftFilter.setValue(planMit(gewaehlt));
+    UUID selected = filterLehrkraft;
+    lehrkraftFilter.setItems(allPlans);
+    lehrkraftFilter.setValue(planWith(selected));
     renderSections();
   }
 
   /** Lädt die Auswertung neu — nach einem Storno ist der bisherige Stand überholt. */
   private void reload() {
-    presenter.werteAus(sprechtagId).ifPresent(this::render);
+    presenter.viewAuswertung(sprechtagId).ifPresent(this::render);
   }
 
-  private LehrkraftPlan planMit(UUID lehrerId) {
-    if (lehrerId == null) {
+  private LehrkraftPlan planWith(UUID lehrkraftId) {
+    if (lehrkraftId == null) {
       return null;
     }
-    return allePlaene.stream()
-        .filter(plan -> plan.lehrkraftId().equals(lehrerId))
+    return allPlans.stream()
+        .filter(plan -> plan.lehrkraftId().equals(lehrkraftId))
         .findFirst()
         .orElse(null);
   }
@@ -181,51 +181,51 @@ public class AuswertungView extends Div implements HasUrlParameter<String> {
     renderSections();
   }
 
-  private void onStornierteChange(boolean anzeigen) {
-    stornierteAnzeigen = anzeigen;
+  private void onStornierteChange(boolean show) {
+    stornierteVisible = show;
     renderSections();
   }
 
-  private void onSucheChange(String begriff) {
-    suchbegriff = begriff;
+  private void onSearchChange(String term) {
+    searchTerm = term;
     renderSections();
   }
 
   /** Der Hinweis auf ausgeblendete stornierte Treffer schaltet „Stornierte anzeigen" ein. */
-  private void zeigeStornierte() {
-    stornierteSchalter.setValue(true);
+  private void showStornierte() {
+    stornierteToggle.setValue(true);
     onStornierteChange(true);
   }
 
   private void renderSections() {
-    Planansicht ansicht =
-        presenter.ansicht(allePlaene, filterLehrkraft, suchbegriff, stornierteAnzeigen);
+    PlanDisplay display =
+        presenter.display(allPlans, filterLehrkraft, searchTerm, stornierteVisible);
     sections.removeAll();
-    ansicht.plaene().stream().map(this::createSection).forEach(sections::add);
-    ansicht
-        .keinTrefferFuer()
-        .ifPresent(begriff -> sections.add(createKeinTreffer(begriff)));
-    int verborgen = ansicht.verborgeneStornierte();
-    suchhinweis.setVisible(verborgen > 0);
-    if (verborgen > 0) {
-      suchhinweisText.setText(
-          verborgen == 1
-              ? getTranslation("auswertung.suche.stornierte.one")
-              : getTranslation("auswertung.suche.stornierte.other", verborgen));
+    display.plans().stream().map(this::createSection).forEach(sections::add);
+    display
+        .noMatchFor()
+        .ifPresent(term -> sections.add(createNoMatch(term)));
+    int hidden = display.hiddenStornierte();
+    searchNotice.setVisible(hidden > 0);
+    if (hidden > 0) {
+      searchNoticeText.setText(
+          hidden == 1
+              ? getTranslation("auswertung.search.stornierte.one")
+              : getTranslation("auswertung.search.stornierte.other", hidden));
     }
   }
 
-  private Component createKeinTreffer(String begriff) {
-    Div leer = new Div();
-    leer.addClassName("auswertung__leer");
-    leer.setText(getTranslation("auswertung.suche.leer", begriff));
-    return leer;
+  private Component createNoMatch(String term) {
+    Div empty = new Div();
+    empty.addClassName("auswertung__empty");
+    empty.setText(getTranslation("auswertung.search.empty", term));
+    return empty;
   }
 
   private Breadcrumb createBreadcrumb() {
     Breadcrumb breadcrumb = new Breadcrumb();
     breadcrumb.addClassName("auswertung__breadcrumb");
-    breadcrumb.addLink(getTranslation("breadcrumb.uebersicht"), OrganizerView.class);
+    breadcrumb.addLink(getTranslation("breadcrumb.overview"), OrganizerView.class);
     breadcrumb.addLink(
         getTranslation("manage-sprechtag.header.title"), ManageSprechtagView.class);
     breadcrumb.addCurrent(getTranslation("auswertung.breadcrumb.title"));
@@ -238,13 +238,13 @@ public class AuswertungView extends Div implements HasUrlParameter<String> {
     Span eyebrow = new Span(getTranslation("auswertung.header.title"));
     eyebrow.addClassName("auswertung__eyebrow");
 
-    Div aktionen = new Div();
-    aktionen.addClassName("auswertung__header-aktionen");
-    aktionen.add(createDruckLink(), createNachtragenButton());
+    Div actions = new Div();
+    actions.addClassName("auswertung__header-actions");
+    actions.add(createPrintLink(), createNachtragenButton());
 
     Div titleRow = new Div();
     titleRow.addClassName("auswertung__title-row");
-    titleRow.add(headerTitle, aktionen);
+    titleRow.add(headerTitle, actions);
 
     header.add(eyebrow, titleRow, headerMeta);
     return header;
@@ -255,34 +255,34 @@ public class AuswertungView extends Div implements HasUrlParameter<String> {
    * Filter und Suche. Die Datei entsteht erst beim Klick, frisch aus der Datenbank. Sichtbar setzt
    * {@link #render(SprechtagAuswertung)}.
    */
-  private Anchor createDruckLink() {
-    druckLink.addClassName("auswertung__druck-link");
-    druckLink.setHref(
+  private Anchor createPrintLink() {
+    printLink.addClassName("auswertung__print-link");
+    printLink.setHref(
         DownloadHandler.fromInputStream(
             event -> {
               // Der Download läuft außerhalb der Sitzungssperre; die Id gehört der UI und wird
               // unter ihrer Sperre gelesen, gedruckt wird danach ohne sie.
               AtomicReference<UUID> id = new AtomicReference<>();
               event.getUI().accessSynchronously(() -> id.set(sprechtagId));
-              Optional<PrintedFile> gedruckt = presenter.drucke(id.get());
-              if (gedruckt.isEmpty()) {
+              Optional<PrintedFile> printed = presenter.print(id.get());
+              if (printed.isEmpty()) {
                 return DownloadResponse.error(404);
               }
-              PrintedFile datei = gedruckt.get();
+              PrintedFile file = printed.get();
               return new DownloadResponse(
-                  new ByteArrayInputStream(datei.content()),
-                  datei.name(),
-                  datei.mediaType(),
-                  datei.content().length);
+                  new ByteArrayInputStream(file.content()),
+                  file.name(),
+                  file.mediaType(),
+                  file.content().length);
             }),
         AttachmentType.DOWNLOAD);
-    druckButton.setText(getTranslation("auswertung.druck.plaene"));
-    druckButton.setIcon(VaadinIcon.DOWNLOAD_ALT.create());
+    printButton.setText(getTranslation("auswertung.print.tagesplaene"));
+    printButton.setIcon(VaadinIcon.DOWNLOAD_ALT.create());
     // Der Link trägt Fokus und Klick; der Knopf darin ist nur seine Gestalt.
-    druckButton.setTabIndex(-1);
-    druckLink.add(druckButton);
-    druckLink.setVisible(false);
-    return druckLink;
+    printButton.setTabIndex(-1);
+    printLink.add(printButton);
+    printLink.setVisible(false);
+    return printLink;
   }
 
   /** Einstieg ins Nachtragen — nur an einem veröffentlichten Sprechtag sichtbar. */
@@ -303,86 +303,86 @@ public class AuswertungView extends Div implements HasUrlParameter<String> {
    * gestaltet, nicht als Warnung — es ist der geplante Normalfall. Sichtbar nur, wenn der Presenter
    * ein Datum liefert.
    */
-  private Component createAnonymisiertHinweis() {
-    anonymisiertHinweis.addClassName("auswertung__anonymisiert");
-    anonymisiertHinweis.getElement().setAttribute("role", "note");
-    anonymisiertHinweis.setVisible(false);
+  private Component createAnonymisiertNotice() {
+    anonymisiertNotice.addClassName("auswertung__anonymisiert");
+    anonymisiertNotice.getElement().setAttribute("role", "note");
+    anonymisiertNotice.setVisible(false);
 
     Span icon = new Span(VaadinIcon.INFO_CIRCLE_O.create());
     icon.addClassName("auswertung__anonymisiert-icon");
 
-    Div texte = new Div();
-    texte.addClassName("auswertung__anonymisiert-texte");
-    Span titel = new Span(getTranslation("auswertung.anonymisiert.titel"));
-    titel.addClassName("auswertung__anonymisiert-titel");
+    Div texts = new Div();
+    texts.addClassName("auswertung__anonymisiert-texts");
+    Span title = new Span(getTranslation("auswertung.anonymisiert.title"));
+    title.addClassName("auswertung__anonymisiert-title");
     anonymisiertText.addClassName("auswertung__anonymisiert-text");
-    texte.add(titel, anonymisiertText);
+    texts.add(title, anonymisiertText);
 
-    anonymisiertHinweis.add(icon, texte);
-    return anonymisiertHinweis;
+    anonymisiertNotice.add(icon, texts);
+    return anonymisiertNotice;
   }
 
   /**
    * Die Arbeitsliste fürs Telefon (Issue #110): je Nachricht, die ihre Familie nicht erreicht hat,
    * ein Eintrag — unabhängig von Filter, Suche und „Stornierte anzeigen". Sichtbar setzt
-   * {@link #renderNichtErreicht(List)}.
+   * {@link #renderNotReached(List)}.
    */
-  private Component createNichtErreicht() {
-    nichtErreichtBlock.addClassName("auswertung__nicht-erreicht");
-    nichtErreichtBlock.getElement().setAttribute("role", "region");
-    nichtErreichtBlock
+  private Component createNotReached() {
+    notReachedBlock.addClassName("auswertung__not-reached");
+    notReachedBlock.getElement().setAttribute("role", "region");
+    notReachedBlock
         .getElement()
-        .setAttribute("aria-label", getTranslation("auswertung.nicht-erreicht.label"));
-    nichtErreichtBlock.setVisible(false);
+        .setAttribute("aria-label", getTranslation("auswertung.not-reached.label"));
+    notReachedBlock.setVisible(false);
 
     Span icon = new Span(VaadinIcon.ENVELOPE_O.create());
-    icon.addClassName("auswertung__nicht-erreicht-icon");
+    icon.addClassName("auswertung__not-reached-icon");
 
-    Div texte = new Div();
-    texte.addClassName("auswertung__nicht-erreicht-texte");
-    nichtErreichtTitel.addClassName("auswertung__nicht-erreicht-titel");
-    Paragraph erklaerung = new Paragraph(getTranslation("auswertung.nicht-erreicht.text"));
-    erklaerung.addClassName("auswertung__nicht-erreicht-text");
-    nichtErreichtListe.addClassName("auswertung__nicht-erreicht-liste");
-    texte.add(nichtErreichtTitel, erklaerung, nichtErreichtListe);
+    Div texts = new Div();
+    texts.addClassName("auswertung__not-reached-texts");
+    notReachedTitle.addClassName("auswertung__not-reached-title");
+    Paragraph explanation = new Paragraph(getTranslation("auswertung.not-reached.text"));
+    explanation.addClassName("auswertung__not-reached-text");
+    notReachedList.addClassName("auswertung__not-reached-list");
+    texts.add(notReachedTitle, explanation, notReachedList);
 
-    nichtErreichtBlock.add(icon, texte);
-    return nichtErreichtBlock;
+    notReachedBlock.add(icon, texts);
+    return notReachedBlock;
   }
 
-  private void renderNichtErreicht(List<NotReached> eintraege) {
-    nichtErreichtBlock.setVisible(!eintraege.isEmpty());
-    nichtErreichtTitel.setText(getTranslation("auswertung.nicht-erreicht.titel", eintraege.size()));
-    nichtErreichtListe.removeAll();
-    eintraege.stream().map(this::createNichtErreichtEintrag).forEach(nichtErreichtListe::add);
+  private void renderNotReached(List<NotReached> entries) {
+    notReachedBlock.setVisible(!entries.isEmpty());
+    notReachedTitle.setText(getTranslation("auswertung.not-reached.title", entries.size()));
+    notReachedList.removeAll();
+    entries.stream().map(this::createNotReachedEntry).forEach(notReachedList::add);
   }
 
-  private Component createNichtErreichtEintrag(NotReached eintrag) {
-    Div zeile = new Div();
-    zeile.addClassName("auswertung__nicht-erreicht-eintrag");
+  private Component createNotReachedEntry(NotReached entry) {
+    Div row = new Div();
+    row.addClassName("auswertung__not-reached-entry");
 
-    Span namen =
+    Span names =
         new Span(
             getTranslation(
-                "auswertung.nicht-erreicht.namen",
-                eintrag.schuelerName(),
-                eintrag.klasse(),
-                String.join(", ", eintrag.elternNames())));
-    namen.addClassName("auswertung__nicht-erreicht-namen");
+                "auswertung.not-reached.names",
+                entry.schuelerName(),
+                entry.klasse(),
+                String.join(", ", entry.elternNames())));
+    names.addClassName("auswertung__not-reached-names");
 
-    Span adresse = new Span(eintrag.email());
-    adresse.addClassName("auswertung__nicht-erreicht-adresse");
+    Span address = new Span(entry.email());
+    address.addClassName("auswertung__not-reached-address");
 
-    Span nachricht =
+    Span message =
         new Span(
             getTranslation(
-                "auswertung.nicht-erreicht.nachricht",
-                getTranslation(presenter.nachrichtSchluessel(eintrag.type())),
-                Formats.dateTimeShort(eintrag.timestamp())));
-    nachricht.addClassName("auswertung__nicht-erreicht-nachricht");
+                "auswertung.not-reached.message",
+                getTranslation(presenter.messageKey(entry.type())),
+                Formats.dateTimeShort(entry.timestamp())));
+    message.addClassName("auswertung__not-reached-message");
 
-    zeile.add(namen, adresse, nachricht);
-    return zeile;
+    row.add(names, address, message);
+    return row;
   }
 
   private Component createFilter() {
@@ -390,36 +390,36 @@ public class AuswertungView extends Div implements HasUrlParameter<String> {
     filterRow.addClassName("auswertung__filter");
     // Die Namenssuche (Issue #121) ist der Einstieg der Telefonauskunft und steht deshalb vorn.
     // Gefiltert wird schon beim Tippen, kurz verzögert — der Name wird oft buchstabiert.
-    suchfeld.addClassName("auswertung__suche");
-    suchfeld.setLabel(getTranslation("auswertung.suche.label"));
-    suchfeld.setPlaceholder(getTranslation("auswertung.suche.placeholder"));
-    suchfeld.setPrefixComponent(VaadinIcon.SEARCH.create());
-    suchfeld.setClearButtonVisible(true);
-    suchfeld.setValueChangeMode(ValueChangeMode.LAZY);
-    suchfeld.addValueChangeListener(
+    searchField.addClassName("auswertung__search");
+    searchField.setLabel(getTranslation("auswertung.search.label"));
+    searchField.setPlaceholder(getTranslation("auswertung.search.placeholder"));
+    searchField.setPrefixComponent(VaadinIcon.SEARCH.create());
+    searchField.setClearButtonVisible(true);
+    searchField.setValueChangeMode(ValueChangeMode.LAZY);
+    searchField.addValueChangeListener(
         event -> {
           if (event.isFromClient()) {
-            onSucheChange(event.getValue());
+            onSearchChange(event.getValue());
           }
         });
     lehrkraftFilter.addClassName("auswertung__filter-select");
     lehrkraftFilter.setLabel(getTranslation("auswertung.filter.label"));
-    lehrkraftFilter.setPlaceholder(getTranslation("auswertung.filter.alle"));
+    lehrkraftFilter.setPlaceholder(getTranslation("auswertung.filter.all"));
     lehrkraftFilter.setClearButtonVisible(true);
     lehrkraftFilter.setItemLabelGenerator(LehrkraftPlan::displayName);
     lehrkraftFilter.addValueChangeListener(event -> onFilterChange(event.getValue()));
     // Stornierte Buchungen stehen nur auf Wunsch im Plan — dort, um ihre Angaben auf Verlangen der
     // Familie zu entfernen (Issue #129). Ohne Stornierte gibt es den Schalter nicht.
-    stornierteSchalter.setLabel(getTranslation("auswertung.stornierte.label"));
-    stornierteSchalter.addClassName("auswertung__stornierte-schalter");
-    stornierteSchalter.setVisible(false);
-    stornierteSchalter.addValueChangeListener(
+    stornierteToggle.setLabel(getTranslation("auswertung.stornierte.label"));
+    stornierteToggle.addClassName("auswertung__stornierte-toggle");
+    stornierteToggle.setVisible(false);
+    stornierteToggle.addValueChangeListener(
         event -> {
           if (event.isFromClient()) {
             onStornierteChange(event.getValue());
           }
         });
-    filterRow.add(suchfeld, lehrkraftFilter, stornierteSchalter);
+    filterRow.add(searchField, lehrkraftFilter, stornierteToggle);
     return filterRow;
   }
 
@@ -428,17 +428,17 @@ public class AuswertungView extends Div implements HasUrlParameter<String> {
    * gerade ausblendet — beim Auskunftsverlangen gehören sie dazu. Sichtbar nur, wenn der Presenter
    * eine Zahl liefert.
    */
-  private Component createSuchhinweis() {
-    suchhinweis.addClassName("auswertung__suchhinweis");
-    suchhinweis.getElement().setAttribute("role", "status");
-    suchhinweis.setVisible(false);
-    suchhinweisText.addClassName("auswertung__suchhinweis-text");
-    Button anzeigen = new Button(getTranslation("auswertung.stornierte.label"));
-    anzeigen.addClassName("auswertung__suchhinweis-button");
-    anzeigen.addThemeVariants(ButtonVariant.TERTIARY, ButtonVariant.SMALL);
-    anzeigen.addClickListener(_ -> zeigeStornierte());
-    suchhinweis.add(suchhinweisText, anzeigen);
-    return suchhinweis;
+  private Component createSearchNotice() {
+    searchNotice.addClassName("auswertung__search-notice");
+    searchNotice.getElement().setAttribute("role", "status");
+    searchNotice.setVisible(false);
+    searchNoticeText.addClassName("auswertung__search-notice-text");
+    Button show = new Button(getTranslation("auswertung.stornierte.label"));
+    show.addClassName("auswertung__search-notice-button");
+    show.addThemeVariants(ButtonVariant.TERTIARY, ButtonVariant.SMALL);
+    show.addClickListener(_ -> showStornierte());
+    searchNotice.add(searchNoticeText, show);
+    return searchNotice;
   }
 
   private Component createSection(LehrkraftPlan plan) {
@@ -463,24 +463,24 @@ public class AuswertungView extends Div implements HasUrlParameter<String> {
 
     head.add(name, kuerzel, count);
     if (plan.entfallenCount() > 0) {
-      head.add(createEntfallenHinweis(plan.entfallenCount()));
+      head.add(createEntfallenNotice(plan.entfallenCount()));
     }
-    if (ausfallMoeglich) {
+    if (ausfallPossible) {
       head.add(createAusfallButton(plan));
     }
     return head;
   }
 
-  private Component createEntfallenHinweis(int entfalleneAnzahl) {
-    Span hinweis = new Span(entfallenLabel(entfalleneAnzahl));
-    hinweis.addClassName("auswertung__section-entfallen");
-    return hinweis;
+  private Component createEntfallenNotice(int entfallenCount) {
+    Span notice = new Span(entfallenLabel(entfallenCount));
+    notice.addClassName("auswertung__section-entfallen");
+    return notice;
   }
 
-  private String entfallenLabel(int entfalleneAnzahl) {
-    return entfalleneAnzahl == 1
+  private String entfallenLabel(int entfallenCount) {
+    return entfallenCount == 1
         ? getTranslation("auswertung.section.entfallen.one")
-        : getTranslation("auswertung.section.entfallen.other", entfalleneAnzahl);
+        : getTranslation("auswertung.section.entfallen.other", entfallenCount);
   }
 
   private Component createAusfallButton(LehrkraftPlan plan) {
@@ -494,36 +494,36 @@ public class AuswertungView extends Div implements HasUrlParameter<String> {
   private void openAusfallDialog(LehrkraftPlan plan) {
     // Die Auswertung ist ein Read-Modell und darf veraltet sein — dieselbe Begründung wie beim
     // Umbuchen-Dialog. Der Dialog zeigt, was der Query-Port gerade liefert.
-    Offer angebot = presenter.ausfallAngebot(sprechtagId, plan.lehrkraftId());
-    new AusfallDialog(plan.displayName(), angebot, this::entfalleLassen).open();
+    Offer offer = presenter.ausfallOffer(sprechtagId, plan.lehrkraftId());
+    new AusfallDialog(plan.displayName(), offer, this::recordAusfall).open();
   }
 
-  private void entfalleLassen(List<UUID> terminIds) {
-    AusfallAusgang ausgang = presenter.entfalleLassen(terminIds);
-    if (ausgang.istWeigerung()) {
-      SprechtagMeldungen.zeige(this, ausgang.weigerung());
+  private void recordAusfall(List<UUID> terminIds) {
+    AusfallOutcome outcome = presenter.recordAusfall(terminIds);
+    if (outcome.isRefusal()) {
+      SprechtagMessages.show(this, outcome.refusal());
     } else {
       Notification.show(
           getTranslation(
-              "auswertung.ausfall.erfolg",
-              ausgang.ergebnis().entfalleneTermine(),
-              ausgang.ergebnis().notifiedEmpfaenger()));
+              "auswertung.ausfall.success",
+              outcome.result().entfalleneTermine(),
+              outcome.result().notifiedEmpfaenger()));
     }
     reload();
   }
 
-  private String countLabel(int anzahl) {
-    if (anzahl == 0) {
+  private String countLabel(int count) {
+    if (count == 0) {
       return getTranslation("auswertung.section.empty");
     }
-    return anzahl == 1
+    return count == 1
         ? getTranslation("auswertung.section.count.one")
-        : getTranslation("auswertung.section.count.other", anzahl);
+        : getTranslation("auswertung.section.count.other", count);
   }
 
   private Component createSectionBody(LehrkraftPlan plan) {
-    List<BuchungRow> zeilen = presenter.sichtbareZeilen(plan, stornierteAnzeigen);
-    if (zeilen.isEmpty()) {
+    List<BuchungRow> rows = presenter.visibleRows(plan, stornierteVisible);
+    if (rows.isEmpty()) {
       Div empty = new Div();
       empty.addClassName("auswertung__section-empty");
       empty.setText(getTranslation("auswertung.section.empty"));
@@ -532,11 +532,11 @@ public class AuswertungView extends Div implements HasUrlParameter<String> {
 
     Div table = new Div();
     table.addClassName("auswertung__table");
-    if (aktionsspalte) {
-      table.addClassName("auswertung__table--mit-aktion");
+    if (actionColumn) {
+      table.addClassName("auswertung__table--with-action");
     }
     table.add(createTableHead());
-    zeilen.stream().map(zeile -> createRow(plan, zeile)).forEach(table::add);
+    rows.stream().map(buchungRow -> createRow(plan, buchungRow)).forEach(table::add);
     return table;
   }
 
@@ -545,14 +545,14 @@ public class AuswertungView extends Div implements HasUrlParameter<String> {
     head.addClassName("auswertung__row");
     head.addClassName("auswertung__row--head");
     head.add(
-        headCell("auswertung.table.zeit"),
+        headCell("auswertung.table.time"),
         headCell("auswertung.table.schueler"),
         headCell("auswertung.table.klasse"),
         headCell("auswertung.table.fach"),
         headCell("auswertung.table.eltern"),
         headCell("auswertung.table.notiz"));
-    if (aktionsspalte) {
-      head.add(headCell("auswertung.table.aktion"));
+    if (actionColumn) {
+      head.add(headCell("auswertung.table.action"));
     }
     return head;
   }
@@ -563,38 +563,38 @@ public class AuswertungView extends Div implements HasUrlParameter<String> {
     return cell;
   }
 
-  private Component createRow(LehrkraftPlan plan, BuchungRow zeile) {
+  private Component createRow(LehrkraftPlan plan, BuchungRow buchungRow) {
     Div row = new Div();
     row.addClassName("auswertung__row");
-    if (zeile.storniert()) {
+    if (buchungRow.storniert()) {
       row.addClassName("auswertung__row--storniert");
     }
     row.add(
-        createZeitCell(zeile),
-        cell(zeile.schuelerName(), "auswertung__cell--schueler"),
-        cell(zeile.klasse(), "auswertung__cell--klasse"),
-        cell(zeile.fach(), "auswertung__cell--fach"),
-        cell(zeile.elternName(), "auswertung__cell--eltern"),
-        createNotizCell(zeile));
-    if (aktionsspalte) {
-      row.add(createAktion(plan, zeile));
+        createTimeCell(buchungRow),
+        cell(buchungRow.schuelerName(), "auswertung__cell--schueler"),
+        cell(buchungRow.klasse(), "auswertung__cell--klasse"),
+        cell(buchungRow.fach(), "auswertung__cell--fach"),
+        cell(buchungRow.elternName(), "auswertung__cell--eltern"),
+        createNotizCell(buchungRow));
+    if (actionColumn) {
+      row.add(createAction(plan, buchungRow));
     }
     return row;
   }
 
   /** Die Uhrzeit bleibt Scan-Anker; eine stornierte Zeile trägt darunter ihren Zustand. */
-  private Component createZeitCell(BuchungRow zeile) {
+  private Component createTimeCell(BuchungRow buchungRow) {
     Div cell = new Div();
     cell.addClassName("auswertung__cell");
-    cell.addClassName("auswertung__cell--zeit");
-    cell.add(new Span(Formats.time(zeile.startTime())));
+    cell.addClassName("auswertung__cell--time");
+    cell.add(new Span(Formats.time(buchungRow.startTime())));
     presenter
-        .zustandsEtikett(zeile)
+        .stateLabelKey(buchungRow)
         .ifPresent(
-            schluessel -> {
-              Span etikett = new Span(getTranslation(schluessel));
-              etikett.addClassName("auswertung__zeile-zustand");
-              cell.add(etikett);
+            key -> {
+              Span label = new Span(getTranslation(key));
+              label.addClassName("auswertung__row-state");
+              cell.add(label);
             });
     return cell;
   }
@@ -603,128 +603,130 @@ public class AuswertungView extends Div implements HasUrlParameter<String> {
    * Die Notiz — oder, sind die Angaben entfernt, der Vermerk dazu. Die Notiz ist dann ohnehin leer,
    * und der Vermerk erklärt die Platzhalter in derselben Zeile.
    */
-  private Component createNotizCell(BuchungRow zeile) {
-    Optional<String> vermerk =
+  private Component createNotizCell(BuchungRow buchungRow) {
+    Optional<String> note =
         presenter
-            .entferntVermerk(auswertung, zeile)
-            .map(datum -> getTranslation("auswertung.zeile.entfernt", Formats.dateLong(datum)));
-    if (vermerk.isPresent()) {
-      Span cell = cell(vermerk.get(), "auswertung__cell--notiz");
-      cell.addClassName("auswertung__cell--entfernt");
+            .angabenEntferntNote(auswertung, buchungRow)
+            .map(date -> getTranslation("auswertung.row.angaben-entfernt", Formats.dateLong(date)));
+    if (note.isPresent()) {
+      Span cell = cell(note.get(), "auswertung__cell--notiz");
+      cell.addClassName("auswertung__cell--removed");
       return cell;
     }
-    return cell(zeile.notiz() == null ? "" : zeile.notiz(), "auswertung__cell--notiz");
+    return cell(buchungRow.notiz() == null ? "" : buchungRow.notiz(), "auswertung__cell--notiz");
   }
 
-  private Component createAktion(LehrkraftPlan plan, BuchungRow zeile) {
-    Div aktion = new Div();
-    aktion.addClassName("auswertung__cell");
-    aktion.addClassName("auswertung__cell--aktion");
-    if (presenter.darfStornieren(auswertung, zeile)) {
-      aktion.add(createUmbuchenButton(plan, zeile), createStornoButton(plan, zeile));
+  private Component createAction(LehrkraftPlan plan, BuchungRow buchungRow) {
+    Div action = new Div();
+    action.addClassName("auswertung__cell");
+    action.addClassName("auswertung__cell--action");
+    if (presenter.canStornieren(auswertung, buchungRow)) {
+      action.add(createUmbuchenButton(plan, buchungRow), createStornoButton(plan, buchungRow));
     }
-    if (presenter.darfAngabenEntfernen(auswertung, zeile)) {
-      aktion.add(createEntfernenButton(plan, zeile));
+    if (presenter.canAngabenEntfernen(auswertung, buchungRow)) {
+      action.add(createAngabenEntfernenButton(plan, buchungRow));
     }
-    return aktion;
+    return action;
   }
 
-  private Button createEntfernenButton(LehrkraftPlan plan, BuchungRow zeile) {
-    Button entfernen = new Button(VaadinIcon.ERASER.create());
-    entfernen.addClassName("auswertung__entfernen");
-    entfernen.addThemeVariants(ButtonVariant.TERTIARY, ButtonVariant.ERROR, ButtonVariant.SMALL);
-    entfernen.setAriaLabel(getTranslation("auswertung.entfernen.button"));
-    entfernen.setTooltipText(getTranslation("auswertung.entfernen.button"));
-    entfernen.addClickListener(_ -> openEntfernenDialog(plan, zeile));
-    return entfernen;
+  private Button createAngabenEntfernenButton(LehrkraftPlan plan, BuchungRow buchungRow) {
+    Button angabenEntfernen = new Button(VaadinIcon.ERASER.create());
+    angabenEntfernen.addClassName("auswertung__angaben-entfernen");
+    angabenEntfernen.addThemeVariants(
+        ButtonVariant.TERTIARY, ButtonVariant.ERROR, ButtonVariant.SMALL);
+    angabenEntfernen.setAriaLabel(getTranslation("auswertung.angaben-entfernen.button"));
+    angabenEntfernen.setTooltipText(getTranslation("auswertung.angaben-entfernen.button"));
+    angabenEntfernen.addClickListener(_ -> openAngabenEntfernenDialog(plan, buchungRow));
+    return angabenEntfernen;
   }
 
-  private void openEntfernenDialog(LehrkraftPlan plan, BuchungRow zeile) {
+  private void openAngabenEntfernenDialog(LehrkraftPlan plan, BuchungRow buchungRow) {
     new AngabenEntfernenDialog(
-            zeile.schuelerName(),
-            zeile.elternName(),
-            Formats.time(zeile.startTime()),
+            buchungRow.schuelerName(),
+            buchungRow.elternName(),
+            Formats.time(buchungRow.startTime()),
             plan.displayName(),
-            () -> entferneAngaben(zeile))
+            () -> angabenEntfernen(buchungRow))
         .open();
   }
 
-  private void entferneAngaben(BuchungRow zeile) {
-    Optional<Meldung> weigerung = presenter.entferneAngaben(zeile.buchungId());
-    if (weigerung.isPresent()) {
-      SprechtagMeldungen.zeige(this, weigerung.get());
+  private void angabenEntfernen(BuchungRow buchungRow) {
+    Optional<Message> refusal = presenter.angabenEntfernen(buchungRow.buchungId());
+    if (refusal.isPresent()) {
+      SprechtagMessages.show(this, refusal.get());
     } else {
-      Notification.show(getTranslation("auswertung.entfernen.erfolg", zeile.schuelerName()));
+      Notification.show(
+          getTranslation("auswertung.angaben-entfernen.success", buchungRow.schuelerName()));
     }
     reload();
   }
 
-  private Button createUmbuchenButton(LehrkraftPlan plan, BuchungRow zeile) {
+  private Button createUmbuchenButton(LehrkraftPlan plan, BuchungRow buchungRow) {
     Button umbuchen = new Button(VaadinIcon.EXCHANGE.create());
     umbuchen.addClassName("auswertung__umbuchen");
     umbuchen.addThemeVariants(ButtonVariant.TERTIARY, ButtonVariant.SMALL);
     umbuchen.setAriaLabel(getTranslation("auswertung.umbuchen.button"));
     umbuchen.setTooltipText(getTranslation("auswertung.umbuchen.button"));
-    umbuchen.addClickListener(_ -> openUmbuchenDialog(plan, zeile));
+    umbuchen.addClickListener(_ -> openUmbuchenDialog(plan, buchungRow));
     return umbuchen;
   }
 
-  private Button createStornoButton(LehrkraftPlan plan, BuchungRow zeile) {
+  private Button createStornoButton(LehrkraftPlan plan, BuchungRow buchungRow) {
     Button storno = new Button(VaadinIcon.CLOSE_SMALL.create());
     storno.addClassName("auswertung__storno");
     storno.addThemeVariants(ButtonVariant.TERTIARY, ButtonVariant.ERROR, ButtonVariant.SMALL);
     storno.setAriaLabel(getTranslation("auswertung.storno.button"));
     storno.setTooltipText(getTranslation("auswertung.storno.button"));
-    storno.addClickListener(_ -> openStornoDialog(plan, zeile));
+    storno.addClickListener(_ -> openStornoDialog(plan, buchungRow));
     return storno;
   }
 
-  private void openStornoDialog(LehrkraftPlan plan, BuchungRow zeile) {
-    new StornoBuchungDialog(
-            zeile.schuelerName(),
-            Formats.time(zeile.startTime()),
+  private void openStornoDialog(LehrkraftPlan plan, BuchungRow buchungRow) {
+    new BuchungStornierenDialog(
+            buchungRow.schuelerName(),
+            Formats.time(buchungRow.startTime()),
             plan.displayName(),
-            angabenEntfernen -> storniere(zeile, angabenEntfernen))
+            angabenEntfernen -> stornieren(buchungRow, angabenEntfernen))
         .open();
   }
 
-  private void storniere(BuchungRow zeile, boolean angabenEntfernen) {
-    Optional<Meldung> weigerung = presenter.storniere(zeile.buchungId(), angabenEntfernen);
-    if (weigerung.isPresent()) {
-      SprechtagMeldungen.zeige(this, weigerung.get());
+  private void stornieren(BuchungRow buchungRow, boolean angabenEntfernen) {
+    Optional<Message> refusal = presenter.stornieren(buchungRow.buchungId(), angabenEntfernen);
+    if (refusal.isPresent()) {
+      SprechtagMessages.show(this, refusal.get());
     } else {
       Notification.show(
-          getTranslation(presenter.stornoErfolg(angabenEntfernen), zeile.schuelerName()));
+          getTranslation(presenter.stornoSuccessKey(angabenEntfernen), buchungRow.schuelerName()));
     }
     reload();
   }
 
-  private void openUmbuchenDialog(LehrkraftPlan plan, BuchungRow zeile) {
+  private void openUmbuchenDialog(LehrkraftPlan plan, BuchungRow buchungRow) {
     // Die Auswertung ist ein Read-Modell und darf veraltet sein: Zwischen dem Rendern der Zeile
     // und dem Klick kann die Buchung anderswo storniert oder umgebucht worden sein. Derselbe Fang
     // wie bei storniere()/umbuche() — sonst crashte der Klick statt einer Meldung.
-    List<SlotOption> optionen;
+    List<SlotOption> options;
     try {
-      optionen = presenter.freieSlots(zeile.buchungId());
-    } catch (RuntimeException fehler) {
-      SprechtagMeldungen.zeige(this, SprechtagMeldungen.zu(fehler));
+      options = presenter.buchbareSlots(buchungRow.buchungId());
+    } catch (RuntimeException error) {
+      SprechtagMessages.show(this, SprechtagMessages.messageFor(error));
       reload();
       return;
     }
     new UmbuchenDialog(
-            zeile.schuelerName(),
+            buchungRow.schuelerName(),
             plan.displayName(),
-            optionen,
-            neuerTerminId -> umbuche(zeile, neuerTerminId))
+            options,
+            newTerminId -> umbuchen(buchungRow, newTerminId))
         .open();
   }
 
-  private void umbuche(BuchungRow zeile, UUID neuerTerminId) {
-    Optional<Meldung> weigerung = presenter.umbuche(zeile.buchungId(), neuerTerminId);
-    if (weigerung.isPresent()) {
-      SprechtagMeldungen.zeige(this, weigerung.get());
+  private void umbuchen(BuchungRow buchungRow, UUID newTerminId) {
+    Optional<Message> refusal = presenter.umbuchen(buchungRow.buchungId(), newTerminId);
+    if (refusal.isPresent()) {
+      SprechtagMessages.show(this, refusal.get());
     } else {
-      Notification.show(getTranslation("auswertung.umbuchen.erfolg", zeile.schuelerName()));
+      Notification.show(getTranslation("auswertung.umbuchen.success", buchungRow.schuelerName()));
     }
     reload();
   }

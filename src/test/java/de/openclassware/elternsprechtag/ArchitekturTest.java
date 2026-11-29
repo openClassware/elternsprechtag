@@ -15,7 +15,7 @@ import com.vaadin.flow.router.ParentLayout;
 import com.vaadin.flow.router.Route;
 import de.openclassware.elternsprechtag.schulorganisation.domain.Aggregate;
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.layouts.MainLayout;
-import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.layouts.SeitenLayout;
+import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.layouts.PageLayout;
 import de.openclassware.elternsprechtag.sprechtag.domain.AggregateRoot;
 import de.openclassware.elternsprechtag.sprechtag.domain.Buchung;
 import java.util.List;
@@ -264,7 +264,7 @@ class ArchitekturTest {
 
   /**
    * Impressum und Datenschutzerklärung stehen im Footer jeder Web-View (Issue #230). Den Footer
-   * trägt das {@link SeitenLayout}; jede Route muss deshalb — direkt oder über ihr Layout — darin
+   * trägt das {@link PageLayout}; jede Route muss deshalb — direkt oder über ihr Layout — darin
    * hängen. Eine neue View mit {@code autoLayout = false} oder eigenem Layout fiele sonst still
    * aus dem Footer.
    */
@@ -274,7 +274,7 @@ class ArchitekturTest {
         klassen.stream()
             .filter(klasse -> klasse.isAnnotatedWith(Route.class))
             .map(JavaClass::reflect)
-            .filter(view -> aeusserstesLayout(view) != SeitenLayout.class)
+            .filter(view -> aeusserstesLayout(view) != PageLayout.class)
             .map(Class::getName)
             .toList();
 

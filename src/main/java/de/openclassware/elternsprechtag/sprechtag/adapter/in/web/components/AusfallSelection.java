@@ -17,12 +17,12 @@ import java.util.UUID;
  * eine Schätzung auf dem Read-Modell, mit dem der Dialog geöffnet wurde; verbindlich entschieden
  * wird beim Bestätigen erneut am Aggregat.
  */
-class AusfallAuswahl {
+class AusfallSelection {
 
   private final List<SlotRow> slots;
-  private final Set<UUID> ausgewaehlt = new LinkedHashSet<>();
+  private final Set<UUID> selected = new LinkedHashSet<>();
 
-  AusfallAuswahl(List<SlotRow> slots) {
+  AusfallSelection(List<SlotRow> slots) {
     this.slots = List.copyOf(slots);
   }
 
@@ -31,59 +31,59 @@ class AusfallAuswahl {
   }
 
   /** Bereits entfallene Slots sind sichtbar, aber nicht wählbar. */
-  boolean istWaehlbar(SlotRow slot) {
+  boolean isSelectable(SlotRow slot) {
     return slot.state() != SlotState.ENTFALLEN;
   }
 
-  boolean istGewaehlt(SlotRow slot) {
-    return ausgewaehlt.contains(slot.terminId());
+  boolean isSelected(SlotRow slot) {
+    return selected.contains(slot.terminId());
   }
 
   void toggle(SlotRow slot) {
-    if (!istWaehlbar(slot)) {
+    if (!isSelectable(slot)) {
       return;
     }
-    if (!ausgewaehlt.remove(slot.terminId())) {
-      ausgewaehlt.add(slot.terminId());
+    if (!selected.remove(slot.terminId())) {
+      selected.add(slot.terminId());
     }
   }
 
   /** Wählt alle wählbaren Slots — der häufige Ganztags-Ausfall kostet damit einen Klick. */
-  void waehleAlle() {
+  void selectAll() {
     for (SlotRow slot : slots) {
-      if (istWaehlbar(slot)) {
-        ausgewaehlt.add(slot.terminId());
+      if (isSelectable(slot)) {
+        selected.add(slot.terminId());
       }
     }
   }
 
-  void waehleKeine() {
-    ausgewaehlt.clear();
+  void selectNone() {
+    selected.clear();
   }
 
-  boolean hatAuswahl() {
-    return !ausgewaehlt.isEmpty();
+  boolean hasSelection() {
+    return !selected.isEmpty();
   }
 
-  int anzahlTermine() {
-    return ausgewaehlt.size();
+  int terminCount() {
+    return selected.size();
   }
 
   /**
    * Geschätzte Anzahl betroffener Kinder — je Adresse und Kind, wie der Versand (ADR 0007): ein Kind
    * mit zwei ausgewählten Slots zählt einmal. Freie Slots ohne Empfänger-Schlüssel zählen nicht mit.
    */
-  int anzahlKinder() {
+  int empfaengerCount() {
     Set<String> empfaenger = new LinkedHashSet<>();
     for (SlotRow slot : slots) {
-      if (ausgewaehlt.contains(slot.terminId()) && slot.empfaengerKey() != null) {
+      if (selected.contains(slot.terminId()) && slot.empfaengerKey() != null) {
         empfaenger.add(slot.empfaengerKey());
       }
     }
     return empfaenger.size();
   }
 
-  List<UUID> gewaehlteTerminIds() {
-    return List.copyOf(ausgewaehlt);
+  List<UUID> selectedTerminIds() {
+    return List.copyOf(selected);
   }
 }

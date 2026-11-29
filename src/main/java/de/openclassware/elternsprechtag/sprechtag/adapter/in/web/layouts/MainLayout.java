@@ -20,7 +20,7 @@ import jakarta.annotation.security.RolesAllowed;
 
 @RolesAllowed(Roles.ORGANIZER)
 @Layout
-@ParentLayout(SeitenLayout.class)
+@ParentLayout(PageLayout.class)
 @CssImport("./styles/layouts/main-layout.css")
 public class MainLayout extends VerticalLayout implements RouterLayout {
 

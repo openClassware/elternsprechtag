@@ -1,5 +1,5 @@
 /* Wörtliche Werte, keine `--lumo-*`-Variablen: Das Projekt bindet Lumo nicht ein, eine
-   Deklaration mit unbekannter Variable fiele ersatzlos aus (siehe cancel-sprechtag-dialog.css). */
+   Deklaration mit unbekannter Variable fiele ersatzlos aus (siehe sprechtag-absagen-dialog.css). */
 .angaben-entfernen-dialog__message {
   margin-bottom: 1rem;
   max-width: 28rem;
@@ -10,7 +10,7 @@
   color: #1f2933;
 }
 
-.angaben-entfernen-dialog__weitere {
+.angaben-entfernen-dialog__further {
   margin-top: 1rem;
   max-width: 28rem;
   font-size: 14px;

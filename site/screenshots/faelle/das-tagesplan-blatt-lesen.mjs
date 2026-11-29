@@ -22,7 +22,7 @@ export default async function ({ page, basis, foto, ablegen, bereit }) {
 
 	const [download] = await Promise.all([
 		page.waitForEvent('download'),
-		page.locator('.auswertung__druck-link').click(),
+		page.locator('.auswertung__print-link').click(),
 	]);
 	const pdf = blattAusZip(await readFile(await download.path()), KUERZEL);
 

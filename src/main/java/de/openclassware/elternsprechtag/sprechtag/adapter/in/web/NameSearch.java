@@ -20,86 +20,86 @@ import java.util.Objects;
  * <p>Bewusst <b>Vaadin-frei</b> und ohne Zustand, damit die Regel ohne UI unit-testbar ist. Den
  * Begriff hält die View, die Entscheidungen für die Anzeige trifft der {@link AuswertungPresenter}.
  */
-final class Namenssuche {
+final class NameSearch {
 
-  private static final Namenssuche KEINE = new Namenssuche("", List.of());
+  private static final NameSearch NONE = new NameSearch("", List.of());
 
-  private final String begriff;
-  private final List<String> woerter;
+  private final String term;
+  private final List<String> words;
 
-  private Namenssuche(String begriff, List<String> woerter) {
-    this.begriff = begriff;
-    this.woerter = woerter;
+  private NameSearch(String term, List<String> words) {
+    this.term = term;
+    this.words = words;
   }
 
   /** Die Suche zu einem eingegebenen Begriff; {@code null} oder nur Leerzeichen heißt: keine. */
-  static Namenssuche nach(String eingabe) {
-    String begriff = eingabe == null ? "" : eingabe.strip();
-    if (begriff.isEmpty()) {
-      return KEINE;
+  static NameSearch of(String input) {
+    String term = input == null ? "" : input.strip();
+    if (term.isEmpty()) {
+      return NONE;
     }
-    return new Namenssuche(
-        begriff, Arrays.stream(begriff.split("\\s+")).map(Namenssuche::normiert).toList());
+    return new NameSearch(
+        term, Arrays.stream(term.split("\\s+")).map(NameSearch::normalized).toList());
   }
 
   /** Ob überhaupt gesucht wird — ohne Begriff bleibt jede Liste, wie sie ist. */
-  boolean istAktiv() {
-    return !woerter.isEmpty();
+  boolean isActive() {
+    return !words.isEmpty();
   }
 
   /** Der Begriff, wie er im Hinweis „Keine Buchung passt zu …" steht — ohne Randleerzeichen. */
-  String begriff() {
-    return begriff;
+  String term() {
+    return term;
   }
 
-  boolean passt(BuchungRow zeile) {
+  boolean matches(BuchungRow row) {
     // Ein Wort enthält kein Leerzeichen und kann deshalb nicht über die Fuge zwischen beiden Namen
     // hinweg treffen.
-    String namen =
-        normiert(Objects.toString(zeile.schuelerName(), "")
+    String names =
+        normalized(Objects.toString(row.schuelerName(), "")
             + " "
-            + Objects.toString(zeile.elternName(), ""));
-    return woerter.stream().allMatch(namen::contains);
+            + Objects.toString(row.elternName(), ""));
+    return words.stream().allMatch(names::contains);
   }
 
   /**
    * Die Pläne mit nur noch den passenden Zeilen — geltende wie stornierte. Ein Plan bleibt stehen,
    * solange er eine <em>sichtbare</em> passende Zeile hat; stornierte zählen dafür nur, wenn sie
-   * angezeigt werden. Die Kopfzahlen ({@code anzahl}, {@code entfalleneAnzahl}) bleiben unverändert:
+   * angezeigt werden. Die Kopfzahlen ({@code count}, {@code entfallenCount}) bleiben unverändert:
    * Sie beschreiben die Auslastung der Lehrkraft, nicht die Trefferliste.
    */
-  List<LehrkraftPlan> filtere(List<LehrkraftPlan> plaene, boolean stornierteAnzeigen) {
-    if (!istAktiv()) {
-      return plaene;
+  List<LehrkraftPlan> filter(List<LehrkraftPlan> plans, boolean stornierteVisible) {
+    if (!isActive()) {
+      return plans;
     }
-    return plaene.stream()
-        .map(this::nurTreffer)
+    return plans.stream()
+        .map(this::onlyMatches)
         .filter(
             plan ->
-                !plan.rows().isEmpty() || (stornierteAnzeigen && !plan.stornierte().isEmpty()))
+                !plan.rows().isEmpty() || (stornierteVisible && !plan.stornierte().isEmpty()))
         .toList();
   }
 
   /** Wie viele stornierte Buchungen in diesen Plänen passen — für den Hinweis bei ausgeblendeten. */
-  int stornierteTreffer(List<LehrkraftPlan> plaene) {
-    if (!istAktiv()) {
+  int stornierteMatches(List<LehrkraftPlan> plans) {
+    if (!isActive()) {
       return 0;
     }
-    return (int) plaene.stream().flatMap(plan -> plan.stornierte().stream()).filter(this::passt).count();
+    return (int) plans.stream().flatMap(plan -> plan.stornierte().stream()).filter(this::matches).count();
   }
 
-  private LehrkraftPlan nurTreffer(LehrkraftPlan plan) {
+  private LehrkraftPlan onlyMatches(LehrkraftPlan plan) {
     return new LehrkraftPlan(
         plan.lehrkraftId(),
         plan.kuerzel(),
         plan.displayName(),
         plan.count(),
         plan.entfallenCount(),
-        plan.rows().stream().filter(this::passt).toList(),
-        plan.stornierte().stream().filter(this::passt).toList());
+        plan.rows().stream().filter(this::matches).toList(),
+        plan.stornierte().stream().filter(this::matches).toList());
   }
 
-  private static String normiert(String text) {
+  private static String normalized(String text) {
     return text.toLowerCase(Locale.GERMAN);
   }
 }

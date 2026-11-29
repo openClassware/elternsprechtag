@@ -8,10 +8,10 @@ import com.vaadin.flow.router.BeforeEnterEvent;
 import com.vaadin.flow.router.BeforeEnterObserver;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.server.auth.AnonymousAllowed;
-import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.layouts.SeitenLayout;
+import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.layouts.PageLayout;
 
 @AnonymousAllowed
-@Route(value = "login", layout = SeitenLayout.class)
+@Route(value = "login", layout = PageLayout.class)
 @CssImport("./styles/login-view.css")
 public class LoginView extends Div implements BeforeEnterObserver {
 

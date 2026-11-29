@@ -138,7 +138,7 @@ class AusfallBenachrichtigungService {
     absaetze.add(i18n.getTranslation("ausfall.mail.intro", LOCALE, sprechtag.title(), datum));
     absaetze.add(
         i18n.getTranslation(
-            "ausfall.mail.kind", LOCALE, empfaenger.schuelerName(), empfaenger.klasse()));
+            "ausfall.mail.schueler", LOCALE, empfaenger.schuelerName(), empfaenger.klasse()));
 
     List<String> liste = new ArrayList<>();
     liste.add(i18n.getTranslation("ausfall.mail.termine", LOCALE));

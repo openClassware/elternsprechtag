@@ -21,8 +21,8 @@ export default async function ({ page, basis, foto, bereit }) {
 	const buchung = page.locator('.auswertung__row').filter({ hasText: KIND }).first();
 	await buchung.locator('.auswertung__storno').click();
 
-	const dialog = page.locator('vaadin-dialog.storno-buchung-dialog');
-	await dialog.locator('.storno-buchung-dialog__entfernen').waitFor();
+	const dialog = page.locator('vaadin-dialog.buchung-stornieren-dialog');
+	await dialog.locator('.buchung-stornieren-dialog__angaben-entfernen').waitFor();
 	await foto(dialog.locator('[part="overlay"]'), 'dialog');
 
 	await dialog.getByRole('button', { name: 'Abbrechen' }).click();

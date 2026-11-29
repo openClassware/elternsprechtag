@@ -14,29 +14,29 @@ import java.util.Locale;
  * <p>Bewusst <b>Vaadin-frei</b> und ohne Zustand, damit die Regel ohne UI unit-testbar ist und
  * beide Ansichten dieselbe teilen.
  */
-final class EmailWiederholung {
+final class EmailRepetition {
 
   /** Wie die Wiederholung zur ersten Eingabe steht. */
-  enum Abgleich {
+  enum Match {
     /** Die Wiederholung ist noch leer. */
-    LEER,
+    EMPTY,
     /** Die Wiederholung ist ausgefüllt, weicht aber ab. */
-    ABWEICHEND,
+    DIFFERENT,
     /** Beide Eingaben stimmen überein. */
-    GLEICH
+    EQUAL
   }
 
-  private EmailWiederholung() {}
+  private EmailRepetition() {}
 
-  static Abgleich vergleiche(String email, String wiederholung) {
-    String wiederholt = normiert(wiederholung);
-    if (wiederholt.isEmpty()) {
-      return Abgleich.LEER;
+  static Match compare(String email, String repetition) {
+    String repeated = normalized(repetition);
+    if (repeated.isEmpty()) {
+      return Match.EMPTY;
     }
-    return wiederholt.equals(normiert(email)) ? Abgleich.GLEICH : Abgleich.ABWEICHEND;
+    return repeated.equals(normalized(email)) ? Match.EQUAL : Match.DIFFERENT;
   }
 
-  private static String normiert(String eingabe) {
-    return eingabe == null ? "" : eingabe.strip().toLowerCase(Locale.ROOT);
+  private static String normalized(String input) {
+    return input == null ? "" : input.strip().toLowerCase(Locale.ROOT);
   }
 }

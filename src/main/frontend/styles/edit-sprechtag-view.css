@@ -22,7 +22,7 @@
     border-top: 1px solid #e5e7eb;
 }
 
-.edit-sprechtag-view__draft-button {
+.edit-sprechtag-view__entwurf-button {
     margin-left: auto;
 }
 
@@ -41,7 +41,7 @@
         order: 1;
     }
 
-    .edit-sprechtag-view__draft-button {
+    .edit-sprechtag-view__entwurf-button {
         order: 2;
         margin-left: 0;
     }
@@ -52,26 +52,26 @@
     }
 }
 
-.edit-sprechtag-view__link-hinweis {
+.edit-sprechtag-view__link-notice {
     margin: 0;
     color: #6b7280;
 }
 
 /* Der Link öffnet die Elternansicht, der Knopf darin ist nur seine Gestalt. */
-.edit-sprechtag-view__eltern-link {
+.edit-sprechtag-view__zugangs-link {
     text-decoration: none;
 }
 
-.edit-sprechtag-view__eltern-link vaadin-button {
+.edit-sprechtag-view__zugangs-link vaadin-button {
     width: 100%;
     cursor: pointer;
 }
 
-.edit-sprechtag-view__link-aktionen {
+.edit-sprechtag-view__link-actions {
     display: flex;
     gap: 0.5rem;
 }
 
-.edit-sprechtag-view__link-aktionen > * {
+.edit-sprechtag-view__link-actions > * {
     flex: 1;
 }

@@ -8,7 +8,7 @@ import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Footer;
 import com.vaadin.flow.router.RouterLayout;
 import com.vaadin.flow.server.auth.AnonymousAllowed;
-import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.layouts.Rechtslinks.Rechtslink;
+import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.layouts.LegalLinks.LegalLink;
 import java.util.List;
 
 /**
@@ -21,17 +21,17 @@ import java.util.List;
  * Eltern erreichen ihre Seite anonym.
  */
 @AnonymousAllowed
-@CssImport("./styles/layouts/seiten-layout.css")
-public class SeitenLayout extends Div implements RouterLayout {
+@CssImport("./styles/layouts/page-layout.css")
+public class PageLayout extends Div implements RouterLayout {
 
   private final Div content = new Div();
 
-  SeitenLayout(SeitenLayoutPresenter presenter) {
-    addClassName("seiten-layout");
-    content.addClassName("seiten-layout__content");
+  PageLayout(PageLayoutPresenter presenter) {
+    addClassName("page-layout");
+    content.addClassName("page-layout__content");
     add(content);
 
-    List<Rechtslink> links = presenter.getRechtslinks();
+    List<LegalLink> links = presenter.getLegalLinks();
     if (!links.isEmpty()) {
       add(footer(links));
     }
@@ -45,14 +45,14 @@ public class SeitenLayout extends Div implements RouterLayout {
     }
   }
 
-  private Footer footer(List<Rechtslink> links) {
+  private Footer footer(List<LegalLink> links) {
     Footer footer = new Footer();
-    footer.addClassName("seiten-layout__footer");
-    for (Rechtslink link : links) {
+    footer.addClassName("page-layout__footer");
+    for (LegalLink link : links) {
       Anchor anchor = new Anchor(link.url(), getTranslation(link.textKey()));
       anchor.setTarget(AnchorTarget.BLANK);
       anchor.getElement().setAttribute("rel", "noopener");
-      anchor.addClassName("seiten-layout__link");
+      anchor.addClassName("page-layout__link");
       footer.add(anchor);
     }
     return footer;

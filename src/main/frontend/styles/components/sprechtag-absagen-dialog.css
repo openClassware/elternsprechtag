@@ -5,12 +5,12 @@
    ersatzlos aus, der Hinweis auf die betroffenen Eltern stand deshalb schwarz und ohne
    Abstand statt in Warnrot. Die Werte stehen jetzt wörtlich da; das Rot ist dasselbe wie
    im Status-Badge "Abgesagt" (`status-badge.css`). */
-.cancel-sprechtag-dialog__message {
+.sprechtag-absagen-dialog__message {
   margin-bottom: 1rem;
   max-width: 28rem;
 }
 
-.cancel-sprechtag-dialog__affected {
+.sprechtag-absagen-dialog__affected {
   font-weight: 600;
   color: #b91c1c;
 }

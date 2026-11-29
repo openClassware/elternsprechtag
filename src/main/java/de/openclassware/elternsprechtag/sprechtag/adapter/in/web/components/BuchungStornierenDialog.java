@@ -16,33 +16,33 @@ import java.util.function.Consumer;
  * <p>Die Checkbox „Angaben der Familie entfernen" ist das Löschverlangen vor dem Sprechtag (Issue
  * #129) — bewusst nicht vorab angehakt: Entfernt wird auf Verlangen, nicht bei jedem Storno.
  *
- * <p>Reine Anzeige-Komponente nach dem Vorbild von {@link CancelSprechtagDialog}: fertige Werte
+ * <p>Reine Anzeige-Komponente nach dem Vorbild von {@link SprechtagAbsagenDialog}: fertige Werte
  * herein, die Wahl der Checkbox bei Bestätigung hinaus — keine Entscheidung liegt hier.
  */
-@CssImport("./styles/components/storno-buchung-dialog.css")
-public class StornoBuchungDialog extends Dialog {
+@CssImport("./styles/components/buchung-stornieren-dialog.css")
+public class BuchungStornierenDialog extends Dialog {
 
   /**
-   * @param zeit bereits formatiert — die Uhrzeit kommt über die zentrale Formatter-Stelle herein
+   * @param time bereits formatiert — die Uhrzeit kommt über die zentrale Formatter-Stelle herein
    * @param onConfirm bekommt, ob die Angaben der Familie mit entfernt werden sollen
    */
-  public StornoBuchungDialog(
-      String schuelerName, String zeit, String lehrkraft, Consumer<Boolean> onConfirm) {
+  public BuchungStornierenDialog(
+      String schuelerName, String time, String lehrkraft, Consumer<Boolean> onConfirm) {
     setHeaderTitle(getTranslation("auswertung.storno.title"));
-    addClassName("storno-buchung-dialog");
+    addClassName("buchung-stornieren-dialog");
 
     Div message = new Div();
-    message.addClassName("storno-buchung-dialog__message");
+    message.addClassName("buchung-stornieren-dialog__message");
     message.setText(getTranslation("auswertung.storno.message"));
 
     Div buchung = new Div();
-    buchung.addClassName("storno-buchung-dialog__buchung");
-    buchung.setText(getTranslation("auswertung.storno.buchung", schuelerName, zeit, lehrkraft));
+    buchung.addClassName("buchung-stornieren-dialog__buchung");
+    buchung.setText(getTranslation("auswertung.storno.buchung", schuelerName, time, lehrkraft));
 
     Checkbox angabenEntfernen =
         new Checkbox(getTranslation("auswertung.storno.angaben-entfernen"), false);
-    angabenEntfernen.addClassName("storno-buchung-dialog__entfernen");
-    angabenEntfernen.setHelperText(getTranslation("auswertung.storno.angaben-entfernen.hilfe"));
+    angabenEntfernen.addClassName("buchung-stornieren-dialog__angaben-entfernen");
+    angabenEntfernen.setHelperText(getTranslation("auswertung.storno.angaben-entfernen.help"));
 
     add(message, buchung, angabenEntfernen);
 

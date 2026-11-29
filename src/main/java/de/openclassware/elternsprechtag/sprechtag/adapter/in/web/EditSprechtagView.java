@@ -61,9 +61,9 @@ public class EditSprechtagView extends Div implements HasUrlParameter<String> {
   private Breadcrumb breadcrumb;
   private H2 headerTitle;
   private Button createButton;
-  private Button draftButton;
+  private Button entwurfButton;
 
-  private TextField titel;
+  private TextField title;
   private TextField location;
   private TextArea description;
   private TextArea schulkontakt;
@@ -72,11 +72,11 @@ public class EditSprechtagView extends Div implements HasUrlParameter<String> {
   private TimePicker startTime;
   private TimePicker endTime;
   private CheckboxGroup<KlasseOption> klassen;
-  private IntegerField erinnerungsVorlauf;
+  private IntegerField erinnerungLeadTime;
   private IntegerField anmeldefrist;
 
   private FormRow linkRow;
-  private Paragraph linkHinweis;
+  private Paragraph linkNotice;
   private TextField shareLink;
   private Anchor openLink;
 
@@ -90,18 +90,18 @@ public class EditSprechtagView extends Div implements HasUrlParameter<String> {
         createHeader(),
         createGeneralInfoPanel(),
         createTimingPanel(),
-        createClassesPanel(),
+        createKlassenPanel(),
         createAccessTokenPanel(),
         createBottomButtonBar());
     configureBinder();
     // Erst hier: Frist und Datum liegen in verschiedenen Panels, beide müssen schon stehen.
-    zeigeHilfetexte();
+    showHelpTexts();
   }
 
   private void configureBinder() {
     binder
-        .forField(titel)
-        .asRequired(getTranslation("edit-sprechtag.validation.titel-required"))
+        .forField(title)
+        .asRequired(getTranslation("edit-sprechtag.validation.title-required"))
         .bind(SprechtagForm::getTitle, SprechtagForm::setTitle);
     binder.forField(location).bind(SprechtagForm::getLocation, SprechtagForm::setLocation);
     binder
@@ -113,15 +113,15 @@ public class EditSprechtagView extends Div implements HasUrlParameter<String> {
         .bind(SprechtagForm::getSchulkontakt, SprechtagForm::setSchulkontakt);
     binder
         .forField(datePicker)
-        .asRequired(getTranslation("edit-sprechtag.validation.datum-required"))
+        .asRequired(getTranslation("edit-sprechtag.validation.date-required"))
         .bind(SprechtagForm::getDate, SprechtagForm::setDate);
     binder
         .forField(startTime)
-        .asRequired(getTranslation("edit-sprechtag.validation.startzeit-required"))
+        .asRequired(getTranslation("edit-sprechtag.validation.start-time-required"))
         .bind(SprechtagForm::getStart, SprechtagForm::setStart);
     binder
         .forField(endTime)
-        .asRequired(getTranslation("edit-sprechtag.validation.endzeit-required"))
+        .asRequired(getTranslation("edit-sprechtag.validation.end-time-required"))
         .bind(SprechtagForm::getEnd, SprechtagForm::setEnd);
 
     // Pflichtfeld: Ohne Slot-Dauer lassen sich keine Termine bilden (`ABDECKUNG.md` Z. 95). Die
@@ -134,12 +134,12 @@ public class EditSprechtagView extends Div implements HasUrlParameter<String> {
 
     // Als Zahl angeboten wie die Anmeldefrist, gespeichert bleibt eine der festen Optionen (#106).
     binder
-        .forField(erinnerungsVorlauf)
+        .forField(erinnerungLeadTime)
         .asRequired(getTranslation("edit-sprechtag.validation.erinnerung-required"))
         .withValidator(
             ErinnerungLeadTime::isAllowed,
             getTranslation(
-                "edit-sprechtag.validation.erinnerung-bereich", ErinnerungLeadTime.maxDays()))
+                "edit-sprechtag.validation.erinnerung-range", ErinnerungLeadTime.maxDays()))
         .withConverter(ErinnerungLeadTime::ofDays, ErinnerungLeadTime::daysBefore)
         .bind(
             SprechtagForm::getErinnerungLeadTime, SprechtagForm::setErinnerungLeadTime);
@@ -152,7 +152,7 @@ public class EditSprechtagView extends Div implements HasUrlParameter<String> {
         .withValidator(
             Anmeldefrist::isAllowed,
             getTranslation(
-                "edit-sprechtag.validation.anmeldefrist-bereich", Anmeldefrist.MAX_DAYS))
+                "edit-sprechtag.validation.anmeldefrist-range", Anmeldefrist.MAX_DAYS))
         .bind(SprechtagForm::getAnmeldefristDays, SprechtagForm::setAnmeldefristDays);
 
     // Die Oberfläche wählt Klassen als Optionen, das Formular trägt ihre Ids: Die Namen gehören der
@@ -162,7 +162,7 @@ public class EditSprechtagView extends Div implements HasUrlParameter<String> {
         .withValidator(
             selected -> selected != null && !selected.isEmpty(),
             getTranslation("edit-sprechtag.validation.klasse-required"))
-        .withConverter(this::zuIds, this::zuOptionen)
+        .withConverter(this::toIds, this::toOptions)
         .bind(SprechtagForm::getKlasseIds, SprechtagForm::setKlasseIds);
 
     binder.withValidator(
@@ -173,28 +173,28 @@ public class EditSprechtagView extends Div implements HasUrlParameter<String> {
         getTranslation("edit-sprechtag.validation.end-after-start"));
   }
 
-  private Set<UUID> zuIds(Set<KlasseOption> auswahl) {
-    return auswahl.stream().map(KlasseOption::id).collect(Collectors.toCollection(LinkedHashSet::new));
+  private Set<UUID> toIds(Set<KlasseOption> selection) {
+    return selection.stream().map(KlasseOption::id).collect(Collectors.toCollection(LinkedHashSet::new));
   }
 
   /**
    * Füllt die Klassen-Auswahl. Welche Klassen darin stehen, entscheidet der Use Case — er nimmt die
    * bereits gewählten mit auf, auch stillgelegte.
    */
-  private void zeigeKlassen(Set<UUID> bereitsGewaehlt) {
-    List<KlasseOption> optionen =
-        presenter.waehlbareKlassen(bereitsGewaehlt == null ? Set.of() : bereitsGewaehlt);
+  private void showKlassen(Set<UUID> alreadySelected) {
+    List<KlasseOption> options =
+        presenter.selectableKlassen(alreadySelected == null ? Set.of() : alreadySelected);
     klassenById.clear();
-    optionen.forEach(option -> klassenById.put(option.id(), option));
-    klassen.setItems(optionen);
+    options.forEach(option -> klassenById.put(option.id(), option));
+    klassen.setItems(options);
   }
 
   /**
    * Eine Klasse, die es gar nicht mehr gibt, fällt aus der Auswahl. Das bleibt der einzige Fall:
-   * Stillgelegte Klassen bietet {@link #zeigeKlassen(Set)} weiterhin an, sonst nähme das Formular
+   * Stillgelegte Klassen bietet {@link #showKlassen(Set)} weiterhin an, sonst nähme das Formular
    * sie dem Sprechtag beim nächsten Speichern kommentarlos weg.
    */
-  private Set<KlasseOption> zuOptionen(Set<UUID> ids) {
+  private Set<KlasseOption> toOptions(Set<UUID> ids) {
     return ids.stream()
         .map(klassenById::get)
         .filter(Objects::nonNull)
@@ -215,11 +215,11 @@ public class EditSprechtagView extends Div implements HasUrlParameter<String> {
     editingId = id.get();
     // Vor dem Lesen, nicht danach: Der Konverter unten schlägt die Ids in `klassenById` nach, und
     // was dort fehlt, fiele beim nächsten Speichern still aus dem Sprechtag.
-    zeigeKlassen(form.get().getKlasseIds());
+    showKlassen(form.get().getKlasseIds());
     binder.readBean(form.get());
-    zeigeLink(form.get().getAccessToken());
+    showLink(form.get().getAccessToken());
     if (form.get().isRahmenFrozen()) {
-      sperreZeitstruktur();
+      freezeRahmen();
     }
     breadcrumb.setCurrentText(getTranslation("edit-sprechtag.breadcrumb.title-edit"));
     headerTitle.setText(getTranslation("edit-sprechtag.header.title-edit"));
@@ -227,7 +227,7 @@ public class EditSprechtagView extends Div implements HasUrlParameter<String> {
     // und ihre eigenen Wege. Dass „Speichern" früher zugleich veröffentlichte, war der Weg, auf dem
     // sich ein abgesagter Sprechtag wiederbeleben ließ (`ABDECKUNG.md` Z. 93).
     createButton.setText(getTranslation("edit-sprechtag.button.save"));
-    draftButton.setVisible(false);
+    entwurfButton.setVisible(false);
   }
 
   /**
@@ -236,14 +236,14 @@ public class EditSprechtagView extends Div implements HasUrlParameter<String> {
    * sie ist die Wahrheit, das hier ist die Höflichkeit: Der Organizer soll gar nicht erst tippen,
    * was ohnehin abgewiesen würde.
    */
-  private void sperreZeitstruktur() {
+  private void freezeRahmen() {
     datePicker.setReadOnly(true);
     startTime.setReadOnly(true);
     endTime.setReadOnly(true);
     slotInMinutes.setReadOnly(true);
     klassen.setReadOnly(true);
-    datePicker.setHelperText(getTranslation("edit-sprechtag.timing.eingefroren"));
-    klassen.setHelperText(getTranslation("edit-sprechtag.timing.eingefroren"));
+    datePicker.setHelperText(getTranslation("edit-sprechtag.timing.frozen"));
+    klassen.setHelperText(getTranslation("edit-sprechtag.timing.frozen"));
   }
 
   private Optional<UUID> parseId(String id) {
@@ -255,28 +255,28 @@ public class EditSprechtagView extends Div implements HasUrlParameter<String> {
   }
 
   /** Speichert, ohne den Status anzurühren: anlegen als Entwurf oder zurückschreiben. */
-  private void speichere() {
+  private void save() {
     SprechtagForm form = new SprechtagForm();
     if (!binder.writeBeanIfValid(form)) {
       return;
     }
     try {
-      presenter.speichere(editingId, form);
+      presenter.save(editingId, form);
       navigateToOrganizerView();
-    } catch (RuntimeException fehler) {
-      SprechtagMeldungen.zeige(this, SprechtagMeldungen.zu(fehler));
+    } catch (RuntimeException error) {
+      SprechtagMessages.show(this, SprechtagMessages.messageFor(error));
     }
   }
 
   /** Legt an und veröffentlicht in einem Zug — nur im Anlege-Modus erreichbar. */
-  private void legeAnUndVeroeffentliche() {
+  private void createAndVeroeffentlichen() {
     SprechtagForm form = new SprechtagForm();
     if (!binder.writeBeanIfValid(form)) {
       return;
     }
     presenter
-        .legeAnUndVeroeffentliche(form)
-        .forEach(meldung -> SprechtagMeldungen.zeige(this, meldung));
+        .createAndVeroeffentlichen(form)
+        .forEach(message -> SprechtagMessages.show(this, message));
     navigateToOrganizerView();
   }
 
@@ -294,8 +294,8 @@ public class EditSprechtagView extends Div implements HasUrlParameter<String> {
     panel.setDescription(getTranslation("edit-sprechtag.zugang.description"));
     FormLayout formLayout = panel.getFormLayout();
 
-    linkHinweis = new Paragraph(getTranslation("edit-sprechtag.zugang.link-entsteht"));
-    linkHinweis.addClassName("edit-sprechtag-view__link-hinweis");
+    linkNotice = new Paragraph(getTranslation("edit-sprechtag.zugang.link-pending"));
+    linkNotice.addClassName("edit-sprechtag-view__link-notice");
 
     shareLink = new TextField();
     shareLink.setLabel(getTranslation("edit-sprechtag.field.link.label"));
@@ -324,17 +324,17 @@ public class EditSprechtagView extends Div implements HasUrlParameter<String> {
     openLink = new Anchor();
     openLink.setTarget(AnchorTarget.BLANK);
     openLink.setTitle(getTranslation("edit-sprechtag.button.open-link.title"));
-    openLink.addClassName("edit-sprechtag-view__eltern-link");
+    openLink.addClassName("edit-sprechtag-view__zugangs-link");
     openLink.add(openLinkButton);
 
     // Eine Spalte für beide Knöpfe: Je nach Breite hat das Formular drei oder vier Spalten, und
     // einzeln umbräche der zweite Knopf allein in die nächste Zeile.
-    Div linkAktionen = new Div(copyLinkButton, openLink);
-    linkAktionen.addClassName("edit-sprechtag-view__link-aktionen");
-    linkRow.add(linkAktionen, 1);
+    Div linkActions = new Div(copyLinkButton, openLink);
+    linkActions.addClassName("edit-sprechtag-view__link-actions");
+    linkRow.add(linkActions, 1);
 
-    formLayout.add(linkHinweis, linkRow);
-    zeigeLink(null);
+    formLayout.add(linkNotice, linkRow);
+    showLink(null);
     return panel;
   }
 
@@ -343,22 +343,22 @@ public class EditSprechtagView extends Div implements HasUrlParameter<String> {
    * Organizers — die kann eine interne sein (Issue #109). „Öffnen" bleibt relativ: Es ist der Blick
    * des Organizers aus seinem eigenen Netz.
    */
-  private void zeigeLink(String token) {
-    linkHinweis.setVisible(token == null);
+  private void showLink(String token) {
+    linkNotice.setVisible(token == null);
     linkRow.setVisible(token != null);
     if (token != null) {
       openLink.setHref("/" + ElternsprechtagView.ROUTE + "/" + token);
-      shareLink.setValue(presenter.elternlink(token));
+      shareLink.setValue(presenter.zugangsLink(token));
     }
   }
 
-  private Component createClassesPanel() {
+  private Component createKlassenPanel() {
     FormPanel panel = new FormPanel();
     panel.setTitle(getTranslation("edit-sprechtag.klassen.title"));
     panel.setDescription(getTranslation("edit-sprechtag.klassen.description"));
 
     klassen = new CheckboxGroup<>();
-    zeigeKlassen(Set.of());
+    showKlassen(Set.of());
     klassen.setHelperText(getTranslation("edit-sprechtag.klassen.helper", 0));
     klassen.addThemeVariants(CheckboxGroupVariant.AURA_HORIZONTAL);
     klassen.setRenderer(new TextRenderer<>(KlasseOption::name));
@@ -377,24 +377,24 @@ public class EditSprechtagView extends Div implements HasUrlParameter<String> {
     panel.setDescription(getTranslation("edit-sprechtag.general.description"));
 
     FormRow firstRow = new FormRow();
-    titel = new TextField();
-    titel.setLabel(getTranslation("edit-sprechtag.field.titel.label"));
-    titel.setRequiredIndicatorVisible(true);
-    titel.setSizeFull();
-    titel.setPlaceholder(getTranslation("edit-sprechtag.field.titel.placeholder"));
+    title = new TextField();
+    title.setLabel(getTranslation("edit-sprechtag.field.title.label"));
+    title.setRequiredIndicatorVisible(true);
+    title.setSizeFull();
+    title.setPlaceholder(getTranslation("edit-sprechtag.field.title.placeholder"));
 
-    firstRow.add(titel, 2);
+    firstRow.add(title, 2);
 
     FormRow secondRow = new FormRow();
     location = new TextField();
-    location.setLabel(getTranslation("edit-sprechtag.field.ort.label"));
-    location.setPlaceholder(getTranslation("edit-sprechtag.field.ort.placeholder"));
+    location.setLabel(getTranslation("edit-sprechtag.field.location.label"));
+    location.setPlaceholder(getTranslation("edit-sprechtag.field.location.placeholder"));
     secondRow.add(location, 2);
 
     FormRow thirdRow = new FormRow();
     description = new TextArea();
-    description.setLabel(getTranslation("edit-sprechtag.field.beschreibung.label"));
-    description.setPlaceholder(getTranslation("edit-sprechtag.field.beschreibung.placeholder"));
+    description.setLabel(getTranslation("edit-sprechtag.field.description.label"));
+    description.setPlaceholder(getTranslation("edit-sprechtag.field.description.placeholder"));
     description.setMinRows(3);
     thirdRow.add(description, 2);
 
@@ -418,15 +418,15 @@ public class EditSprechtagView extends Div implements HasUrlParameter<String> {
    * Erinnerung und Anmeldefrist — beide in Tagen vor dem Sprechtag, deshalb im Zeiten-Panel nach
    * dem Datum, aus dem sich ihre Hilfetexte errechnen.
    */
-  private FormRow createFristenRow() {
-    erinnerungsVorlauf = new IntegerField();
-    erinnerungsVorlauf.setLabel(getTranslation("edit-sprechtag.field.erinnerung.label"));
-    erinnerungsVorlauf.setMin(0);
-    erinnerungsVorlauf.setMax(ErinnerungLeadTime.maxDays());
-    erinnerungsVorlauf.setStepButtonsVisible(true);
-    erinnerungsVorlauf.setRequiredIndicatorVisible(true);
-    erinnerungsVorlauf.setValue(ErinnerungLeadTime.KEINE.daysBefore());
-    erinnerungsVorlauf.addValueChangeListener(_ -> zeigeHilfetexte());
+  private FormRow createDaysBeforeRow() {
+    erinnerungLeadTime = new IntegerField();
+    erinnerungLeadTime.setLabel(getTranslation("edit-sprechtag.field.erinnerung.label"));
+    erinnerungLeadTime.setMin(0);
+    erinnerungLeadTime.setMax(ErinnerungLeadTime.maxDays());
+    erinnerungLeadTime.setStepButtonsVisible(true);
+    erinnerungLeadTime.setRequiredIndicatorVisible(true);
+    erinnerungLeadTime.setValue(ErinnerungLeadTime.KEINE.daysBefore());
+    erinnerungLeadTime.addValueChangeListener(_ -> showHelpTexts());
     anmeldefrist = new IntegerField();
     anmeldefrist.setLabel(getTranslation("edit-sprechtag.field.anmeldefrist.label"));
     anmeldefrist.setMin(0);
@@ -434,9 +434,9 @@ public class EditSprechtagView extends Div implements HasUrlParameter<String> {
     anmeldefrist.setStepButtonsVisible(true);
     anmeldefrist.setRequiredIndicatorVisible(true);
     anmeldefrist.setValue(Anmeldefrist.DEFAULT.daysBefore());
-    anmeldefrist.addValueChangeListener(_ -> zeigeHilfetexte());
+    anmeldefrist.addValueChangeListener(_ -> showHelpTexts());
     FormRow row = new FormRow();
-    row.add(erinnerungsVorlauf, anmeldefrist);
+    row.add(erinnerungLeadTime, anmeldefrist);
     return row;
   }
 
@@ -445,25 +445,25 @@ public class EditSprechtagView extends Div implements HasUrlParameter<String> {
    * und bei jeder Änderung von Datum, Beginn, Erinnerung oder Frist neu. Die Rechnung liefert der
    * Presenter.
    */
-  private void zeigeHilfetexte() {
-    if (erinnerungsVorlauf == null
+  private void showHelpTexts() {
+    if (erinnerungLeadTime == null
         || anmeldefrist == null
         || datePicker == null
         || startTime == null) {
       return; // noch im Aufbau
     }
-    LocalDate datum = datePicker.getValue();
-    erinnerungsVorlauf.setHelperText(
-        uebersetze(presenter.erinnerungHilfetext(datum, erinnerungsVorlauf.getValue())));
+    LocalDate date = datePicker.getValue();
+    erinnerungLeadTime.setHelperText(
+        translate(presenter.erinnerungHelpText(date, erinnerungLeadTime.getValue())));
     anmeldefrist.setHelperText(
-        uebersetze(
-            presenter.anmeldefristHilfetext(
-                datum, startTime.getValue(), anmeldefrist.getValue())));
+        translate(
+            presenter.anmeldefristHelpText(
+                date, startTime.getValue(), anmeldefrist.getValue())));
   }
 
-  private String uebersetze(Optional<EditSprechtagPresenter.Hilfetext> hilfetext) {
-    return hilfetext
-        .map(hilfe -> getTranslation(hilfe.schluessel(), hilfe.parameter()))
+  private String translate(Optional<EditSprechtagPresenter.HelpText> helpText) {
+    return helpText
+        .map(help -> getTranslation(help.key(), help.parameters()))
         .orElse(null);
   }
 
@@ -475,9 +475,9 @@ public class EditSprechtagView extends Div implements HasUrlParameter<String> {
     FormRow firstRow = new FormRow();
 
     datePicker = new DatePicker();
-    datePicker.setLabel(getTranslation("edit-sprechtag.field.datum.label"));
+    datePicker.setLabel(getTranslation("edit-sprechtag.field.date.label"));
     datePicker.setRequiredIndicatorVisible(true);
-    datePicker.addValueChangeListener(_ -> zeigeHilfetexte());
+    datePicker.addValueChangeListener(_ -> showHelpTexts());
 
     slotInMinutes = new ComboBox<>();
     slotInMinutes.setLabel(getTranslation("edit-sprechtag.field.slot.label"));
@@ -491,18 +491,18 @@ public class EditSprechtagView extends Div implements HasUrlParameter<String> {
     firstRow.add(datePicker, slotInMinutes);
 
     startTime = new TimePicker();
-    startTime.setLabel(getTranslation("edit-sprechtag.field.startzeit.label"));
+    startTime.setLabel(getTranslation("edit-sprechtag.field.start-time.label"));
     startTime.setRequiredIndicatorVisible(true);
-    startTime.addValueChangeListener(_ -> zeigeHilfetexte());
+    startTime.addValueChangeListener(_ -> showHelpTexts());
 
     endTime = new TimePicker();
-    endTime.setLabel(getTranslation("edit-sprechtag.field.endzeit.label"));
+    endTime.setLabel(getTranslation("edit-sprechtag.field.end-time.label"));
     endTime.setRequiredIndicatorVisible(true);
 
     FormRow secondRow = new FormRow();
     secondRow.add(startTime, endTime);
 
-    formLayout.add(firstRow, secondRow, createFristenRow());
+    formLayout.add(firstRow, secondRow, createDaysBeforeRow());
     return panel;
   }
 
@@ -510,7 +510,7 @@ public class EditSprechtagView extends Div implements HasUrlParameter<String> {
     Div header = new Div();
     header.addClassName("edit-sprechtag-view__header");
     breadcrumb = new Breadcrumb();
-    breadcrumb.addLink(getTranslation("breadcrumb.uebersicht"), OrganizerView.class);
+    breadcrumb.addLink(getTranslation("breadcrumb.overview"), OrganizerView.class);
     breadcrumb.addCurrent(getTranslation("edit-sprechtag.breadcrumb.title"));
     headerTitle = new H2(getTranslation("edit-sprechtag.header.title"));
     header.add(breadcrumb, headerTitle);
@@ -520,7 +520,7 @@ public class EditSprechtagView extends Div implements HasUrlParameter<String> {
   private Div createBottomButtonBar() {
     Div buttonBar = new Div();
     buttonBar.addClassName("edit-sprechtag-view__bottom-button-bar");
-    buttonBar.add(createCancelButton(), createSaveAsDraftButton(), createCreateButton());
+    buttonBar.add(createCancelButton(), createSaveAsEntwurfButton(), createCreateButton());
     return buttonBar;
   }
 
@@ -534,20 +534,20 @@ public class EditSprechtagView extends Div implements HasUrlParameter<String> {
     createButton.addClickListener(
         _ -> {
           if (editingId == null) {
-            legeAnUndVeroeffentliche();
+            createAndVeroeffentlichen();
           } else {
-            speichere();
+            save();
           }
         });
     return createButton;
   }
 
-  private Button createSaveAsDraftButton() {
-    draftButton = new Button();
-    draftButton.setText(getTranslation("edit-sprechtag.button.draft"));
-    draftButton.addClassName("edit-sprechtag-view__draft-button");
-    draftButton.addClickListener(_ -> speichere());
-    return draftButton;
+  private Button createSaveAsEntwurfButton() {
+    entwurfButton = new Button();
+    entwurfButton.setText(getTranslation("edit-sprechtag.button.entwurf"));
+    entwurfButton.addClassName("edit-sprechtag-view__entwurf-button");
+    entwurfButton.addClickListener(_ -> save());
+    return entwurfButton;
   }
 
   private Button createCancelButton() {
