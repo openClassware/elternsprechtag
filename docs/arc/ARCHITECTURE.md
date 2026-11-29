@@ -45,7 +45,7 @@ de.openclassware.elternsprechtag
 │       ├── Formats         geteilte Datums-/Zeit-Formatierung (Oberfläche wie Mailtext)
 │       ├── in/web          Views, Presenter, gemeinsame UI-Bausteine
 │       ├── in/scheduler    die täglichen Läufe (Erinnerung, Abschluss, Anonymisierung)
-│       ├── in/event        Vorgangs-Ereignisse nach dem Commit → Use Case `Benachrichtigen`
+│       ├── in/event        Vorgangs-Ereignisse nach dem Commit → Use Case `SendBenachrichtigungen`
 │       ├── out/persistence Persistenzmodell, Mapper, Query-SQL
 │       ├── out/mail        Versand (Bestätigung, Erinnerung, Absage, Ausfall), meldet den Ausgang
 │       ├── out/pdf         Tagespläne der Lehrkräfte als PDF/ZIP (OpenPDF)
@@ -87,10 +87,10 @@ Adapter out/…       Spring Data JDBC, handgeschriebenes SQL, Mail, Events
   ausschließlich Records. Die Begründung ist heute eine andere als früher — es geht nicht mehr um
   Lazy Loading, sondern um die Aggregat-Grenze: Ein `Termin` im View wäre ein Schreibobjekt in
   einer Hand, die nicht schreiben darf.
-- Die Records liegen **im Use-Case-Port**, der sie zusagt (`Buchungsoptionen.LehrkraftOption`,
-  `Auswerten.SprechtagAuswertung`, `Buchen.BuchungsAnfrage`, `Sprechtagsuebersicht.SprechtagZeile`):
+- Die Records liegen **im Use-Case-Port**, der sie zusagt (`ViewBuchungOptions.LehrkraftOption`,
+  `ViewAuswertung.SprechtagAuswertung`, `Buchen.BuchungRequest`, `ViewSprechtagOverview.SprechtagRow`):
   Dort steht der Vertrag, und der Presenter kennt nur ihn. Die eine Ausnahme ist
-  `SprechtagFormular` — veränderlich, weil der Vaadin-`Binder` Feld für Feld hinein- und
+  `SprechtagForm` — veränderlich, weil der Vaadin-`Binder` Feld für Feld hinein- und
   herausschreibt.
 - **Die Domäne importiert nur JDK.** Kein Spring, kein Lombok, keine Persistenz, kein Vaadin.
   Aggregate referenzieren einander ausschließlich über typisierte Ids.
@@ -128,8 +128,8 @@ Kern-Kette: **Sprechtag → Termin → Buchung**, mit **Lehrauftrag** als Buchun
   Ziel einer Buchung.
 - **Termin** — Ein **materialisierter** Zeit-Slot einer Lehrkraft an einem Sprechtag. Ein
   **Aggregat-Root** mit den `Buchung`en darin (`sprechtag.domain.Termin`). Gespeichert ist nur
-  die `Verfuegbarkeit` (`VERFUEGBAR`/`ENTFAELLT`) — die Absicht des Organizers; „belegt" ist
-  abgeleitet (`istBuchbar()`) und hat keine Spalte mehr. Sprechtag und Lehrkraft stehen als
+  die `Availability` (`VERFUEGBAR`/`ENTFAELLT`) — die Absicht des Organizers; „belegt" ist
+  abgeleitet (`isBuchbar()`) und hat keine Spalte mehr. Sprechtag und Lehrkraft stehen als
   typisierte Ids darin, nicht als Objektverweis.
 - **Buchung** — **Innere Entity** von `Termin`, kein eigenes Aggregat: Nur so hat die Invariante
   *ein Slot, höchstens eine aktive Buchung* einen Hüter. Status `ZUGESAGT`/`STORNIERT` (nicht
@@ -141,13 +141,13 @@ Kern-Kette: **Sprechtag → Termin → Buchung**, mit **Lehrauftrag** als Buchun
 
 ### Slot-Materialisierung
 
-Beim Wechsel auf `VEROEFFENTLICHT` erzeugt der Use Case `Materialisieren` für **jede teilnehmende
+Beim Wechsel auf `VEROEFFENTLICHT` erzeugt der Use Case `CreateTermine` für **jede teilnehmende
 Lehrkraft × jeden Zeit-Slot** einen freien `Termin`. Die Slots rechnet das Sprechtag-Aggregat selbst
 aus (`Sprechtag.slots()`); ein Rest-Slot, der nicht mehr voll ins Zeitfenster passt, entfällt.
 Teilnehmende Lehrkräfte kommen über den `Lehrauftraege`-Port aus der Schulorganisation — jede genau
 einmal, geteilt über all ihre Fächer. Der Existenz-Check macht den Aufruf idempotent.
 
-Der Gegenzug ist `ZurueckAufEntwurf`: Es **verwirft** die Termine, denn sie haben ihre Grundlage
+Der Gegenzug ist `RevertToEntwurf`: Es **verwirft** die Termine, denn sie haben ihre Grundlage
 verloren. Nur so ist die Zeitstruktur danach wieder änderbar und das nächste Veröffentlichen rechnet
 neu. Gebucht sein darf dabei nichts — auch nicht storniert; benachrichtigt wurde trotzdem, und dann
 führt nur die Absage weiter.
@@ -165,19 +165,19 @@ Dieser Bereich gilt als solide und ist **bewusst** so gebaut:
   reale Kollision zweier Organizer-Fenster.
 - **Atomare Buchung** (`BuchenService.buchen`): Ein Eltern-Submit mit N Wünschen ist
   „alles oder nichts". Ist auch nur ein Slot vergeben, rollt die ganze Transaktion zurück
-  (`TerminBelegtException`) und es wird kein Ereignis veröffentlicht. Jedes Aggregat wird sofort
+  (`TerminVergebenException`) und es wird kein Ereignis veröffentlicht. Jedes Aggregat wird sofort
   gespeichert, damit ein Versionskonflikt im `try`-Block auftritt und nicht erst beim Commit;
   parallele Doppelbuchung eines Slots ist fachlich derselbe Fall.
 - Das ist die **einzige** Stelle, die mehrere Aggregate in einer Transaktion ändert — ein benannter
   Bruch von „eine Transaktion, ein Aggregat" ([ADR 0005](../adr/0005-eltern-submit-bricht-eine-transaktion-ein-aggregat.md)).
-- **Domain-Events**: Das Aggregat *meldet* feinkörnig (`BuchungAngelegt`, `BuchungStorniert`,
+- **Domain-Events**: Das Aggregat *meldet* feinkörnig (`BuchungCreated`, `BuchungStorniert`,
   `SprechtagVeroeffentlicht`, `SprechtagAbgesagt`), der Use Case *holt ab und bündelt* — beim Buchen
-  zu `BuchungenBestaetigt`. Daran hängt der Versand; deshalb bekommt eine Familie mit vier Terminen
+  zu `BuchungenConfirmed`. Daran hängt der Versand; deshalb bekommt eine Familie mit vier Terminen
   eine Mail und nicht vier, und die Absage-Mails hängen an `SprechtagAbgesagt`. Veröffentlicht wird
-  über den `Ereignisse`-Port; dessen Adapter ist die einzige Stelle, die `ApplicationEventPublisher`
+  über den `DomainEvents`-Port; dessen Adapter ist die einzige Stelle, die `ApplicationEventPublisher`
   kennt. Semantik unverändert: `@TransactionalEventListener(AFTER_COMMIT)` plus `@Async`.
 - **Versand schreibt zurück** (#110): Die Ereignisse nimmt ein Eingangs-Adapter (`adapter/in/event`)
-  entgegen und ruft den Use Case `Benachrichtigen`. Der versendet über den Port `Benachrichtigungen`,
+  entgegen und ruft den Use Case `SendBenachrichtigungen`. Der versendet über den Port `Benachrichtigungen`,
   bekommt je Nachricht die getragenen Buchungen samt Ausgang zurück und hält ihn als eigenes
   Aggregat `Zustellung` fest — in eigener Transaktion (`REQUIRES_NEW`), ohne die Version des
   Termins zu berühren. Der Mail-Adapter kennt keine Persistenz.
@@ -196,17 +196,17 @@ Im migrierten Kontext gibt es sie bewusst:
 
 - **Aggregat-Repositories** (`Termine`, `Sprechtage`) — der Schreibweg. Laden und speichern ganze
   Aggregate.
-- **Query-Ports** (`TerminAnsichten`, `BuchungsAnsichten`, `SprechtagAnsichten`) — die Leseseite,
+- **Query-Ports** (`TerminQueries`, `BuchungQueries`, `SprechtagQueries`) — die Leseseite,
   handgeschriebenes SQL an den Aggregaten vorbei. Die Auswertung über Aggregate zu bauen wären rund
   600 Ladevorgänge.
 
-Eine Ausnahme, die man kennen sollte: Der **Eltern-Zugang** (`Sprechtagszugang`) liest über das
+Eine Ausnahme, die man kennen sollte: Der **Eltern-Zugang** (`OpenZugangsLink`) liest über das
 Aggregat, nicht über einen Query-Port. Es geht um genau einen Sprechtag, und „darf hier gebucht
 werden" ist keine Anzeigefrage — sie gehört an dieselbe Stelle wie die Regel.
 
 Daraus folgt eine Regel, die man kennen muss: **Read-Modelle dürfen veraltet sein.** Jede
 Entscheidung, die auf ihnen beruht, wird beim Schreiben am Aggregat erneut geprüft. Dass ein Slot in
-der Eltern-Ansicht als frei erscheint, ist keine Zusage; `Termin.buche` entscheidet.
+der Eltern-Ansicht als frei erscheint, ist keine Zusage; `Termin.buchen` entscheidet.
 
 **Kein SQL-Statement joint über die Kontextgrenze.** Wo ein Read-Modell Stammdaten und Buchungen
 braucht, liefern zwei Ports ihre Teile und der Use Case fügt sie in Java zusammen.

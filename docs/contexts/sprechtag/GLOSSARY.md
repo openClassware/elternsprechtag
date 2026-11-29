@@ -81,7 +81,7 @@ Zwei Begriffe, einer gespeichert, einer errechnet:
 Der Anmeldeschluss schließt **nur den Zugangs-Link** — beim Öffnen der Seite ebenso wie beim
 Abschicken. Die Organizer-Strecke (**Nachtragen**) bleibt bis zum Abschluss offen: Wer am Tag
 selbst anruft oder vor der Tür steht, bekommt über den Organizer noch einen Termin. Ob der Link
-bucht, entscheidet genau eine Stelle, `Sprechtag.nimmtElternbuchungenAn(jetzt)`: veröffentlicht
+bucht, entscheidet genau eine Stelle, `Sprechtag.acceptsElternBuchungen(now)`: veröffentlicht
 **und** der Anmeldeschluss nicht erreicht. Eine Zeitprüfung je Slot gibt es deshalb nicht.
 
 Die Anmeldefrist gehört **nicht** zum Rahmen — sie erzeugt keinen Termin und macht keine
@@ -111,18 +111,18 @@ Nicht „Deadline".
   nachdem alle Termine anonymisiert sind; fehlt er, ist der Sprechtag noch nicht (vollständig)
   anonymisiert. Die Auswertung zeigt seinen Tag im Hinweis, der die Pseudonyme erklärt.
 - **Angaben entfernen** — die Anonymisierung, vorgezogen auf **eine** Buchung, weil die Familie die
-  Löschung verlangt (`AngabenEntfernen`, `Termin.entferneAngaben`). Dieselbe Wirkung wie der Lauf,
+  Löschung verlangt (`AngabenEntfernen`, `Termin.angabenEntfernen`). Dieselbe Wirkung wie der Lauf,
   nur für eine Zeile; Lehrkraft, Klasse, Fach und Uhrzeit bleiben. Vor dem Sprechtag geht das über
   das **Storno mit entfernten Angaben** — eine geltende Zusage am veröffentlichten Sprechtag bloß
-  zu anonymisieren, hinterließe einen Geistertermin (`BuchungNochAktivException`). Nach dem
+  zu anonymisieren, hinterließe einen Geistertermin (`BuchungStillActiveException`). Nach dem
   Sprechtag und an stornierten Buchungen direkt. Beim **Umbuchen** fallen die Angaben der alten
   Buchung immer; sie stehen in der neuen.
 - **`Buchung.anonymisiertAm`** — wann die Angaben einer einzelnen Buchung gefallen sind, ob per
   Einzelaktion oder im Lauf; ein zweites Entfernen ändert ihn nicht. Nur **wann**, nicht **wer** —
   ein Protokoll gibt es bewusst nicht.
-- **Datenfrist** — die Vorwarnung in der Sprechtag-Liste (`Sprechtagsuebersicht.Datenfrist`). An
+- **Datenfrist** — die Vorwarnung in der Sprechtag-Liste (`ViewSprechtagOverview.Datenfrist`). An
   jedem abgeschlossenen oder abgesagten Sprechtag steht entweder der letzte Tag, an dem die Angaben
-  noch vorhanden sind (`Aufbewahrungsfrist.verfuegbarBis`: der Kalendertag von Endzeit plus Frist),
+  noch vorhanden sind (`Aufbewahrungsfrist.availableUntil`: der Kalendertag von Endzeit plus Frist),
   oder, nach dem Lauf, der Tag von `anonymisiertAm`. Das Datum stimmt, weil der Lauf **nachts**
   läuft, vor der Uhrzeit, zu der ein Sprechtag endet.
 

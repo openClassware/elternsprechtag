@@ -37,9 +37,12 @@ heißt teils zweierlei (`BookingSession` neben `Buchungsvorgang`, `CancelSprecht
 
 - Methoden stehen im **Infinitiv** (`stornieren`, `absagen`), Ereignisse und Zustände im
   **Partizip** (`BuchungStorniert`, `isStorniert`).
+- Glossarverb **mit Objekt**: Das Objekt steht vor dem Infinitiv (`lehrkraftStilllegen`,
+  `angabenEntfernen`). Ein englisches Verb steht vorn (`changeAnmeldefrist`).
 - Zusammensetzungen entstehen **Wort für Wort**, ohne Fugen-s vor einem englischen Wort:
   `BuchungNotFoundException`, `BuchungRequest`, `TerminRow`. Definierte Komposita bleiben ganz
-  (`Buchungsziel`). Umlaute werden `ae`/`oe`/`ue`.
+  (`Buchungsziel`). Umlaute werden `ae`/`oe`/`ue` — aber nur in **Bezeichnern**: In Kommentaren und
+  Exception-Texten behalten Glossarwörter ihre Umlaute und werden normal gebeugt.
 - **Deutsche Plurale**, auch als Repository-Ports: `termine.save(termin)`, nie `Termins`.
 - Use-Case-Ports ohne Glossarverb sind englisch mit Objekt: `CreateSprechtag`, `EditSprechtag`,
   `PrintTagesplan`, `DuplicateSprechtag`, `ViewAuswertung`. Glossarverben stehen allein (`Umbuchen`).
