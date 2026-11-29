@@ -16,9 +16,9 @@ public class SprechtagFilterBar extends Div {
 
   private static final List<Option> OPTIONS =
       List.of(
-          new Option("manage-sprechtag.filter.alle", null),
-          new Option("manage-sprechtag.filter.aktiv", SprechtagStatus.VEROEFFENTLICHT),
-          new Option("manage-sprechtag.filter.entwuerfe", SprechtagStatus.ENTWURF),
+          new Option("manage-sprechtag.filter.all", null),
+          new Option("manage-sprechtag.filter.veroeffentlicht", SprechtagStatus.VEROEFFENTLICHT),
+          new Option("manage-sprechtag.filter.entwurf", SprechtagStatus.ENTWURF),
           new Option("manage-sprechtag.filter.abgeschlossen", SprechtagStatus.ABGESCHLOSSEN),
           new Option("manage-sprechtag.filter.abgesagt", SprechtagStatus.ABGESAGT));
 

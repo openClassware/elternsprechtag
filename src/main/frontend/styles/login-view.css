@@ -1,13 +1,12 @@
 /*
- * Login-Seite: Bild links (60 %), Formular rechts (40 %).
- * Unter 1024 px wird das Bild vollflächig und das Formular sitzt als Karte darüber —
- * bei 640 px wäre die Formularspalte nur noch 256 px breit, der Split muss also schon
- * an der Tablet-Schwelle kippen.
+ * Login page: image on the left (60 %), form on the right (40 %). Below 1024 px the image becomes
+ * full-bleed and the form sits above it as a card — at 640 px the form column would only be 256 px
+ * wide, so the split has to flip already at the tablet threshold.
  *
- * Das CSS setzt ein hochformatiges Motiv mit dunklem, ruhigem unterem Bildbereich
- * voraus. Siehe META-INF/resources/images/README.md.
+ * The CSS presupposes a portrait-format motif with a dark, calm lower image area. See
+ * META-INF/resources/images/README.md.
  */
-/* Füllt den Inhaltsbereich des Seitenlayouts: Fensterhöhe abzüglich Footer (#230). */
+/* Fills the content area of the page layout: window height minus footer (#230). */
 .login-view {
     position: relative;
     display: flex;
@@ -22,8 +21,8 @@
     background-position: center;
 }
 
-/* Schwacher Verlauf nur im unteren Bilddrittel — trägt den Markentext,
-   ohne das helle Gegenlicht des Motivs zu ersticken. */
+/* Weak gradient only in the lower third of the image — carries the brand text without smothering
+   the bright backlight of the motif. */
 .login-view__media::after {
     content: "";
     position: absolute;
@@ -33,7 +32,7 @@
     pointer-events: none;
 }
 
-/* Geschwister des Bildes, deshalb hier absolut auf die linke 60-%-Spalte begrenzt. */
+/* Sibling of the image, therefore limited absolutely to the left 60 % column here. */
 .login-view__brand {
     position: absolute;
     left: clamp(1.5rem, 4vw, 3rem);
@@ -66,14 +65,14 @@
     background-color: #ffffff;
 }
 
-/* Auf dem Desktop trägt die weiße Spalte das Formular — keine Karte nötig. */
+/* On the desktop the white column carries the form — no card needed. */
 .login-view__card {
     width: 100%;
     max-width: 320px;
 }
 
 @media (max-width: 1024px) {
-    /* Formular und Markentext stehen untereinander im Fluss, das Bild liegt dahinter. */
+    /* Form and brand text stand below each other in the flow, the image lies behind. */
     .login-view {
         flex-direction: column;
         background-image: url("/images/login-bg.webp");
@@ -81,7 +80,7 @@
         background-position: center;
     }
 
-    /* Das Medium trägt hier nur noch den Verlauf; das Bild liegt am Block. */
+    /* The medium only carries the gradient here; the image lies at the block. */
     .login-view__media {
         position: absolute;
         inset: 0;
@@ -97,8 +96,8 @@
         background-color: transparent;
     }
 
-    /* Im Fluss unter der Karte — eine wachsende Karte (Fehlermeldung) schiebt ihn
-       nach unten, statt ihn zu überdecken. */
+    /* In the flow below the card — a growing card (error message) pushes it down instead of
+       covering it. */
     .login-view__brand {
         position: relative;
         z-index: 1;
@@ -108,11 +107,11 @@
         padding: 0 1.5rem 2rem;
     }
 
-    /* Über dem Foto braucht das Formular einen eigenen Grund. */
+    /* Above the photo the form needs a ground of its own. */
     .login-view__card {
         max-width: 22rem;
-        /* Ohne border-box addiert sich der Innenabstand auf die Breite und die Karte
-           läuft bei 375 px über den Viewport hinaus. */
+        /* Without border-box the padding adds to the width and the card runs beyond the viewport
+           at 375 px. */
         box-sizing: border-box;
         padding: 1.75rem;
         border-radius: 12px;

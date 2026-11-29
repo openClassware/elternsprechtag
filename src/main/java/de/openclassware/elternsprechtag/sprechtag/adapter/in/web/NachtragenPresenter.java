@@ -21,69 +21,69 @@ import org.springframework.stereotype.Component;
 @Component
 class NachtragenPresenter {
 
-  private final EditSprechtag bearbeiten;
-  private final SelectKlassen klassenauswahl;
-  private final ViewBuchungOptions buchungsoptionen;
+  private final EditSprechtag editSprechtag;
+  private final SelectKlassen selectKlassen;
+  private final ViewBuchungOptions viewBuchungOptions;
   private final Nachtragen nachtragenUseCase;
   private final ElternsprechtagProperties properties;
 
   /**
-   * Kopfdaten des Sprechtags, wie sie die Nachtrag-Ansicht zeigt — dieselben Felder wie
-   * {@code OpenZugangsLink.PublicSprechtag}, nur über das Bearbeiten-Formular gelesen: Die
-   * Organizer-Strecke kennt keinen Zugangs-Token, sondern die Sprechtag-Id aus der Route.
+   * Header data of the Sprechtag as the Nachtragen view shows them — the same fields as {@code
+   * OpenZugangsLink.PublicSprechtag}, only read through the edit form: the Organizer route knows no
+   * AccessToken but the Sprechtag id from the route.
    */
-  record SprechtagKopf(
-      String titel,
-      LocalDate datum,
+  record SprechtagHeader(
+      String title,
+      LocalDate date,
       LocalTime beginn,
       LocalTime ende,
-      String ort,
-      String beschreibung,
-      int slotInMinuten,
+      String location,
+      String description,
+      int slotInMinutes,
       List<KlasseOption> klassen) {}
 
-  /** Leeres Optional, wenn es zu dieser Id keinen Sprechtag gibt. */
-  Optional<SprechtagKopf> ladeSprechtag(UUID sprechtagId) {
-    return bearbeiten.loadForm(sprechtagId).map(this::zuKopf);
+  /** Empty Optional if there is no Sprechtag for this id. */
+  Optional<SprechtagHeader> loadSprechtag(UUID sprechtagId) {
+    return editSprechtag.loadForm(sprechtagId).map(this::toHeader);
   }
 
-  private SprechtagKopf zuKopf(SprechtagForm formular) {
+  private SprechtagHeader toHeader(SprechtagForm form) {
     List<KlasseOption> klassen =
-        klassenauswahl.selectableKlassen(formular.getKlasseIds()).stream()
-            .filter(option -> formular.getKlasseIds().contains(option.id()))
+        selectKlassen.selectableKlassen(form.getKlasseIds()).stream()
+            .filter(option -> form.getKlasseIds().contains(option.id()))
             .toList();
-    return new SprechtagKopf(
-        formular.getTitle(),
-        formular.getDate(),
-        formular.getStart(),
-        formular.getEnd(),
-        formular.getLocation(),
-        formular.getDescription(),
-        formular.getSlotInMinutes(),
+    return new SprechtagHeader(
+        form.getTitle(),
+        form.getDate(),
+        form.getStart(),
+        form.getEnd(),
+        form.getLocation(),
+        form.getDescription(),
+        form.getSlotInMinutes(),
         klassen);
   }
 
-  List<LehrkraftOption> ladeLehrkraftOptionen(UUID sprechtagId, UUID klasseId) {
-    return buchungsoptionen.loadLehrkraftOptions(sprechtagId, klasseId);
+  List<LehrkraftOption> loadLehrkraftOptions(UUID sprechtagId, UUID klasseId) {
+    return viewBuchungOptions.loadLehrkraftOptions(sprechtagId, klasseId);
   }
 
   /**
-   * Schreibt den Nachtrag atomar fest und gibt die Anzahl gebuchter Termine zurück. Wirft
-   * {@link de.openclassware.elternsprechtag.sprechtag.domain.TerminVergebenException}, {@link
-   * de.openclassware.elternsprechtag.sprechtag.domain.ZeitkonfliktException} und {@link
+   * Commits the Nachtragen atomically and returns the number of gebuchte Termine. Throws {@link
+   * de.openclassware.elternsprechtag.sprechtag.domain.TerminVergebenException}, {@link
+   * de.openclassware.elternsprechtag.sprechtag.domain.ZeitkonfliktException} and {@link
    * de.openclassware.elternsprechtag.sprechtag.domain.SprechtagNotVeroeffentlichtException}.
    */
-  int trageNach(NachtragenRequest anfrage) {
-    return nachtragenUseCase.nachtragen(anfrage);
+  int nachtragen(NachtragenRequest request) {
+    return nachtragenUseCase.nachtragen(request);
   }
 
   /**
-   * Ob die Ansicht den Stellvertreteradresse-Schalter überhaupt anbietet. Ohne konfigurierte
-   * Adresse gäbe es nichts einzusetzen — der Schalter bliebe eine leere Behauptung.
+   * Whether the view offers the Stellvertreteradresse toggle at all. Without a configured address
+   * there would be nothing to insert — the toggle would stay an empty claim.
    */
-  boolean stellvertreteradresseVerfuegbar() {
-    String adresse = properties.getStellvertreteradresse();
-    return adresse != null && !adresse.isBlank();
+  boolean isStellvertreteradresseAvailable() {
+    String address = properties.getStellvertreteradresse();
+    return address != null && !address.isBlank();
   }
 
   String stellvertreteradresse() {

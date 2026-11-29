@@ -52,7 +52,7 @@ export default async function (werkzeug) {
 	await zurAuswertung();
 	await lehrkraft('Julia Schmidt').locator('.auswertung__row').filter({ hasText: FAMILIE.kind }).locator('.auswertung__umbuchen').click();
 	const umbuchen = page.locator('vaadin-dialog.umbuchen-dialog');
-	await umbuchen.locator('.umbuchen-dialog__auswahl input').click();
+	await umbuchen.locator('.umbuchen-dialog__selection input').click();
 	await page.locator('vaadin-combo-box-item').nth(2).click();
 	stand = await mails.stand();
 	await umbuchen.getByRole('button', { name: 'Umbuchen' }).click();

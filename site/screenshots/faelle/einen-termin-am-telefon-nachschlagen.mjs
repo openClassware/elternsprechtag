@@ -19,7 +19,7 @@ export default async function ({ page, basis, foto, bereit }) {
 
 	const abschnitte = page.locator('.auswertung__section');
 	const vorher = await abschnitte.count();
-	const eingabe = page.locator('.auswertung__suche input');
+	const eingabe = page.locator('.auswertung__search input');
 	await eingabe.fill(NAME);
 	// Gefiltert wird beim Tippen; fertig ist es, wenn nur noch die Blöcke mit Treffer stehen.
 	await page.waitForFunction(

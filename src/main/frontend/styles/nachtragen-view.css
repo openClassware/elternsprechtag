@@ -1,5 +1,5 @@
-/* Organizer-facing Nachtrag page: hosts the shared booking card (elternsprechtag-view__card)
-   inside the application layout, centered like the public booking page but without its own
+/* Organizer-facing Nachtragen page: hosts the shared Buchung card (elternsprechtag-view__card)
+   inside the application layout, centered like the public Buchung page but without its own
    branding header — the MainLayout header already carries that. */
 .nachtragen-view {
     display: flex;
@@ -14,11 +14,11 @@
     max-width: 720px;
 }
 
-.nachtragen-view__stellvertreter-schalter {
+.nachtragen-view__stellvertreteradresse-toggle {
     margin-top: 1.25rem;
 }
 
-.nachtragen-view__zurueck {
+.nachtragen-view__back {
     margin-top: 1.5rem;
     display: flex;
     justify-content: flex-end;

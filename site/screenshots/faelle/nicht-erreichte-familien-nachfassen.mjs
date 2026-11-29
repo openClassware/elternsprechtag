@@ -10,7 +10,7 @@ export default async function ({ page, basis, foto, rahmen, bereit }) {
 	await bereit(page);
 
 	const zeile = page.locator('.sprechtag-table__row').filter({ hasText: SPRECHTAG });
-	const hinweis = zeile.locator('.sprechtag-table__nicht-erreicht');
+	const hinweis = zeile.locator('.sprechtag-table__not-reached');
 	await rahmen(hinweis);
 	await foto(zeile, 'hinweis-in-der-liste');
 
@@ -18,5 +18,5 @@ export default async function ({ page, basis, foto, rahmen, bereit }) {
 	await page.waitForURL(/\/auswertung\//);
 	await bereit(page);
 
-	await foto(page.locator('.auswertung__nicht-erreicht'), 'block-nicht-erreicht');
+	await foto(page.locator('.auswertung__not-reached'), 'block-nicht-erreicht');
 }

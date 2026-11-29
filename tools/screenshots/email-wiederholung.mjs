@@ -49,7 +49,7 @@ try {
     await settle(page);
     await page
       .locator(
-        ".elternsprechtag-view__slot:not(.elternsprechtag-view__slot--belegt):not(.elternsprechtag-view__slot--konflikt)",
+        ".elternsprechtag-view__slot:not(.elternsprechtag-view__slot--not-buchbar):not(.elternsprechtag-view__slot--zeitkonflikt)",
       )
       .first()
       .click();

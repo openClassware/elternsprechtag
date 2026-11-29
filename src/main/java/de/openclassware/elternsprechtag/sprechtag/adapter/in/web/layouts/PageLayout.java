@@ -8,30 +8,30 @@ import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Footer;
 import com.vaadin.flow.router.RouterLayout;
 import com.vaadin.flow.server.auth.AnonymousAllowed;
-import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.layouts.Rechtslinks.Rechtslink;
+import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.layouts.LegalLinks.LegalLink;
 import java.util.List;
 
 /**
- * Äußerster Rahmen jeder Web-View (Issue #230): Inhalt oben, darunter der Footer mit den Links
- * auf Impressum und Datenschutzerklärung. {@link MainLayout} hängt sich als Kind ein, Login und
- * Eltern-Buchung direkt — so trägt jede View denselben Footer. Ohne konfigurierte Adresse
- * entfällt der Footer ganz.
+ * Outermost frame of every web view (Issue #230): content on top, below it the footer with the
+ * links to imprint and privacy policy. {@link MainLayout} hooks itself in as a child, login and
+ * Eltern Buchung directly — so every view carries the same footer. Without a configured address the
+ * footer is left out altogether.
  *
- * <p>{@code @AnonymousAllowed}, weil Vaadin den Zugriff auch an jedem Eltern-Layout prüft: Die
- * Eltern erreichen ihre Seite anonym.
+ * <p>{@code @AnonymousAllowed}, because Vaadin checks the access at every parent layout, too: the
+ * Eltern reach their page anonymously.
  */
 @AnonymousAllowed
-@CssImport("./styles/layouts/seiten-layout.css")
-public class SeitenLayout extends Div implements RouterLayout {
+@CssImport("./styles/layouts/page-layout.css")
+public class PageLayout extends Div implements RouterLayout {
 
   private final Div content = new Div();
 
-  SeitenLayout(SeitenLayoutPresenter presenter) {
-    addClassName("seiten-layout");
-    content.addClassName("seiten-layout__content");
+  PageLayout(PageLayoutPresenter presenter) {
+    addClassName("page-layout");
+    content.addClassName("page-layout__content");
     add(content);
 
-    List<Rechtslink> links = presenter.getRechtslinks();
+    List<LegalLink> links = presenter.getLegalLinks();
     if (!links.isEmpty()) {
       add(footer(links));
     }
@@ -45,14 +45,14 @@ public class SeitenLayout extends Div implements RouterLayout {
     }
   }
 
-  private Footer footer(List<Rechtslink> links) {
+  private Footer footer(List<LegalLink> links) {
     Footer footer = new Footer();
-    footer.addClassName("seiten-layout__footer");
-    for (Rechtslink link : links) {
+    footer.addClassName("page-layout__footer");
+    for (LegalLink link : links) {
       Anchor anchor = new Anchor(link.url(), getTranslation(link.textKey()));
       anchor.setTarget(AnchorTarget.BLANK);
       anchor.getElement().setAttribute("rel", "noopener");
-      anchor.addClassName("seiten-layout__link");
+      anchor.addClassName("page-layout__link");
       footer.add(anchor);
     }
     return footer;

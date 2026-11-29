@@ -39,7 +39,7 @@ Alles Fachliche gehört in einen der beiden Kontexte. Die Grenze zwischen ihnen 
 - Views sind **so dumm wie möglich**: Anzeige- und Entscheidungslogik liegt im Presenter,
   nicht im View. Presenter sind **zustandslos** (Singletons) — Per-View-Zustand bleibt im View.
 - **Komplexe UI-Entscheidungslogik** (mit Zustand) gehört in ein **Vaadin-freies Modell**
-  (z. B. `BookingSession`), das der View hält — so bleibt sie per plain JUnit testbar.
+  (z. B. `BuchungsvorgangSession`), das der View hält — so bleibt sie per plain JUnit testbar.
 - **Zwei Wege in die Datenbank**: Aggregat-Repository zum Schreiben, Query-Port mit
   handgeschriebenem SQL zum Lesen. **Read-Modelle dürfen veraltet sein**; jede Entscheidung darauf
   wird beim Schreiben am Aggregat erneut geprüft.
@@ -104,7 +104,7 @@ Alles Fachliche gehört in einen der beiden Kontexte. Die Grenze zwischen ihnen 
   Datenbank), **Persistenz-Adapter ⇒ `@DataJdbcTest`**, **Use Case ⇒ `@ServiceTest`** (gegen eine
   echte Postgres). Eine Regel, die ins Aggregat gehört, wird nicht auf Service-Ebene getestet.
 - Views bleiben dumm und testfrei.
-- Ausnahme: Vaadin-freie UI-Modelle (z. B. `BookingSession`) tragen Entscheidungslogik und
+- Ausnahme: Vaadin-freie UI-Modelle (z. B. `BuchungsvorgangSession`) tragen Entscheidungslogik und
   bekommen **plain-JUnit-Tests** ohne Spring-Kontext.
 - **Ausgangsadapter ohne Datenbank ⇒ plain JUnit** (z. B. der PDF-Druck in `adapter/out/pdf`): Er
   wird direkt konstruiert, sein Ergebnis zurückgelesen — kein Spring-Kontext, keine Postgres.

@@ -49,7 +49,7 @@ class PdfTagesplandruck implements TagesplanPrinter {
     } catch (IOException fehler) {
       throw new UncheckedIOException(fehler);
     }
-    String wort = i18n.getTranslation("druck.datei.plaene", Locale.GERMANY);
+    String wort = i18n.getTranslation("print.file.tagesplaene", Locale.GERMANY);
     return new PrintedFile(Dateinamen.plaene(kopf, wort, stand), ZIP, bytes.toByteArray());
   }
 }

@@ -15,7 +15,7 @@ import de.openclassware.elternsprechtag.sprechtag.application.port.in.Stornieren
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Umbuchen;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Umbuchen.SlotOption;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Umbuchen.UmbuchenRequest;
-import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.SprechtagMeldungen.Meldung;
+import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.SprechtagMessages.Message;
 import de.openclassware.elternsprechtag.sprechtag.domain.MailType;
 import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagStatus;
 import java.time.LocalDate;
@@ -31,285 +31,286 @@ import org.springframework.stereotype.Component;
 @Component
 class AuswertungPresenter {
 
-  private final ViewAuswertung auswerten;
+  private final ViewAuswertung viewAuswertung;
   private final Stornieren stornieren;
   private final Umbuchen umbuchen;
-  private final RecordAusfall entfallenLassen;
+  private final RecordAusfall recordAusfall;
   private final AngabenEntfernen angabenEntfernen;
-  private final PrintTagesplan drucken;
+  private final PrintTagesplan printTagesplan;
 
-  Optional<SprechtagAuswertung> werteAus(UUID sprechtagId) {
-    return auswerten.viewAuswertung(sprechtagId);
+  Optional<SprechtagAuswertung> viewAuswertung(UUID sprechtagId) {
+    return viewAuswertung.viewAuswertung(sprechtagId);
   }
 
   /**
-   * Ob die Ansicht je Zeile eine Storno-Aktion anbietet. Nur an einem veröffentlichten Sprechtag:
-   * Danach ist „wieder frei" eine Lüge, weil niemand mehr bucht, und ein Löschverlangen nach dem
-   * Sprechtag ist Anonymisierung, nicht Storno.
+   * Whether the view offers a Storno action per row. Only at a veröffentlichter Sprechtag:
+   * afterwards "buchbar again" is a lie, because nobody books any more, and a demand for deletion
+   * after the Sprechtag is Anonymisierung, not Storno.
    *
-   * <p>Die Entscheidung liegt hier und nicht im View — der rendert nur, was er bekommt. Verbindlich
-   * ist sie ohnehin erst im Use Case: Die Route ist per URL für jeden Status erreichbar.
+   * <p>The decision lies here and not in the view — that one only renders what it gets. It is
+   * binding only in the use case anyway: the route is reachable by URL for every status.
    */
-  boolean darfStornieren(SprechtagAuswertung auswertung) {
+  boolean canStornieren(SprechtagAuswertung auswertung) {
     return auswertung.status() == SprechtagStatus.VEROEFFENTLICHT;
   }
 
   /**
-   * Ob die Ansicht den Einstieg ins Nachtragen anbietet. Dieselbe Bedingung wie beim Storno: Nur an
-   * einem veröffentlichten Sprechtag gibt es Termine, die eine Familie belegen könnte.
+   * Whether the view offers the entry into the Nachtragen. The same condition as for the Storno:
+   * only at a veröffentlichter Sprechtag are there Termine a Familie could take.
    *
-   * <p>Verbindlich ist auch das erst im {@code Nachtragen}-Use-Case — die Route ist per URL für
-   * jeden Status erreichbar.
+   * <p>This, too, is binding only in the {@code Nachtragen} use case — the route is reachable by
+   * URL for every status.
    */
-  boolean darfNachtragen(SprechtagAuswertung auswertung) {
+  boolean canNachtragen(SprechtagAuswertung auswertung) {
     return auswertung.status() == SprechtagStatus.VEROEFFENTLICHT;
   }
 
   /**
-   * Ob die Ansicht die Sammelaktion „Lehrkraft fällt aus" anbietet. Dieselbe Bedingung wie beim
-   * Storno und aus demselben Grund: Verbindlich ist sie ohnehin erst im
-   * {@code RecordAusfall}-Use-Case — die Route ist per URL für jeden Status erreichbar.
+   * Whether the view offers the bulk action "Lehrkraft fällt aus". The same condition as for the
+   * Storno and for the same reason: it is binding only in the {@code RecordAusfall} use case anyway
+   * — the route is reachable by URL for every status.
    */
-  boolean darfAusfallErfassen(SprechtagAuswertung auswertung) {
+  boolean canRecordAusfall(SprechtagAuswertung auswertung) {
     return auswertung.status() == SprechtagStatus.VEROEFFENTLICHT;
   }
 
   /**
-   * Ob die Ansicht den Hinweis auf die abgelaufene Aufbewahrungsfrist zeigt, und mit welchem Datum
-   * (Issue #127). Ohne ihn hielte der Organizer die Pseudonyme und leeren Notizen für einen Fehler.
+   * Whether the view shows the notice on the expired Aufbewahrungsfrist, and with which date (Issue
+   * #127). Without it the Organizer would take the Pseudonyme and empty Notizen for a defect.
    *
-   * <p>Unabhängig vom Status: Auch die Buchungen eines abgesagten Sprechtags werden anonymisiert.
-   * Solange die Frist läuft — oder ein abgebrochener Lauf den Sprechtag noch nicht vermerkt hat —
-   * bleibt das Optional leer.
+   * <p>Independent of the status: the Buchungen of an abgesagter Sprechtag are anonymisiert, too.
+   * As long as the Aufbewahrungsfrist is running — or an aborted run has not recorded the Sprechtag
+   * yet — the Optional stays empty.
    */
-  Optional<LocalDate> anonymisierungsHinweis(SprechtagAuswertung auswertung) {
+  Optional<LocalDate> anonymisierungNotice(SprechtagAuswertung auswertung) {
     return Optional.ofNullable(auswertung.anonymisiertAm());
   }
 
   /**
-   * Die Arbeitsliste „Nicht erreicht" (Issue #110). Leer heißt: kein Block — auch dann nicht, wenn
-   * der Sprechtag schon anonymisiert ist; anonymisierte Buchungen führt die Liste ohnehin nicht.
+   * The work list "Nicht erreicht" (Issue #110). Empty means: no block — not even when the
+   * Sprechtag is already anonymisiert; the list does not carry anonymisierte Buchungen anyway.
    */
-  List<NotReached> nichtErreicht(SprechtagAuswertung auswertung) {
+  List<NotReached> notReached(SprechtagAuswertung auswertung) {
     return auswertung.notReached();
   }
 
-  /** Der i18n-Schlüssel, unter dem die Liste eine Nachrichtenart nennt. */
-  String nachrichtSchluessel(MailType art) {
-    return switch (art) {
-      case BESTAETIGUNG -> "auswertung.nicht-erreicht.art.bestaetigung";
-      case ERINNERUNG -> "auswertung.nicht-erreicht.art.erinnerung";
-      case ABSAGE -> "auswertung.nicht-erreicht.art.absage";
-      case AUSFALL -> "auswertung.nicht-erreicht.art.ausfall";
+  /** The i18n key under which the list names a mail type. */
+  String messageKey(MailType type) {
+    return switch (type) {
+      case BESTAETIGUNG -> "auswertung.not-reached.type.buchungsbestaetigung";
+      case ERINNERUNG -> "auswertung.not-reached.type.erinnerung";
+      case ABSAGE -> "auswertung.not-reached.type.absage";
+      case AUSFALL -> "auswertung.not-reached.type.ausfall";
     };
   }
 
   /**
-   * Ob die Tabelle eine Aktionsspalte trägt: überall dort, wo es an irgendeiner Zeile etwas zu tun
-   * geben kann — Storno und Umbuchen am veröffentlichten Sprechtag, „Angaben entfernen" auch danach.
-   * Nach dem Anonymisierungs-Lauf gibt es nichts mehr zu entfernen, die Spalte fällt weg.
+   * Whether the table carries an action column: wherever there can be something to do at any row —
+   * Storno and Umbuchen at a veröffentlichter Sprechtag, "Angaben entfernen" also afterwards. After
+   * the Anonymisierung run there is nothing left to remove, the column goes away.
    */
-  boolean hatAktionsspalte(SprechtagAuswertung auswertung) {
+  boolean hasActionColumn(SprechtagAuswertung auswertung) {
     return auswertung.status() != SprechtagStatus.ENTWURF && auswertung.anonymisiertAm() == null;
   }
 
   /**
-   * Ob diese Zeile „Angaben entfernen" anbietet (Issue #129): solange ihre Angaben noch dastehen,
-   * und an einem veröffentlichten Sprechtag nur für eine stornierte Buchung — eine geltende Zusage
-   * läuft dort über das Storno mit entfernten Angaben. Verbindlich prüft der Termin.
+   * Whether this row offers "Angaben entfernen" (Issue #129): as long as its Angaben are still
+   * there, and at a veröffentlichter Sprechtag only for a stornierte Buchung — a valid commitment
+   * goes there through the Storno with removed Angaben. The binding check is made by the Termin.
    */
-  boolean darfAngabenEntfernen(SprechtagAuswertung auswertung, BuchungRow zeile) {
-    return hatAktionsspalte(auswertung)
-        && zeile.anonymisiertAm() == null
-        && (zeile.storniert() || auswertung.status() != SprechtagStatus.VEROEFFENTLICHT);
+  boolean canAngabenEntfernen(SprechtagAuswertung auswertung, BuchungRow row) {
+    return hasActionColumn(auswertung)
+        && row.anonymisiertAm() == null
+        && (row.storniert() || auswertung.status() != SprechtagStatus.VEROEFFENTLICHT);
   }
 
-  /** Ob diese Zeile Storno und Umbuchen anbietet — nur eine geltende Zusage, nur veröffentlicht. */
-  boolean darfStornieren(SprechtagAuswertung auswertung, BuchungRow zeile) {
-    return darfStornieren(auswertung) && !zeile.storniert();
+  /** Whether this row offers Storno and Umbuchen — only a valid commitment, only veröffentlicht. */
+  boolean canStornieren(SprechtagAuswertung auswertung, BuchungRow row) {
+    return canStornieren(auswertung) && !row.storniert();
   }
 
   /**
-   * Der Vermerk „Angaben entfernt am …" an der Zeile. Nach dem Anonymisierungs-Lauf erklärt der
-   * Hinweis über der Tabelle alles, der Vermerk an jeder Zeile wäre nur Wiederholung.
+   * The note "Angaben entfernt am …" at the row. After the Anonymisierung run the notice above the
+   * table explains everything, the note at every row would only be repetition.
    */
-  Optional<LocalDate> entferntVermerk(SprechtagAuswertung auswertung, BuchungRow zeile) {
+  Optional<LocalDate> angabenEntferntNote(SprechtagAuswertung auswertung, BuchungRow row) {
     if (auswertung.anonymisiertAm() != null) {
       return Optional.empty();
     }
-    return Optional.ofNullable(zeile.anonymisiertAm());
+    return Optional.ofNullable(row.anonymisiertAm());
   }
 
   /**
-   * Das Etikett unter der Uhrzeit einer stornierten Zeile: „entfallen", wenn der Ausfall der
-   * Lehrkraft sie zurückgenommen hat, sonst „storniert". Eine geltende Zusage trägt keins.
+   * The label below the time of a stornierte row: "entfallen" if the Ausfall of the Lehrkraft has
+   * taken it back, otherwise "storniert". A valid commitment carries none.
    */
-  Optional<String> zustandsEtikett(BuchungRow zeile) {
-    if (!zeile.storniert()) {
+  Optional<String> stateLabelKey(BuchungRow row) {
+    if (!row.storniert()) {
       return Optional.empty();
     }
     return Optional.of(
-        zeile.entfallen() ? "auswertung.zeile.entfallen" : "auswertung.zeile.storniert");
+        row.entfallen() ? "auswertung.row.entfallen" : "auswertung.row.storniert");
   }
 
-  /** Ob es den Schalter „Stornierte anzeigen" braucht — nur, wenn es Stornierte gibt. */
-  boolean hatStornierte(SprechtagAuswertung auswertung) {
+  /** Whether the toggle "Stornierte anzeigen" is needed — only if there are stornierte ones. */
+  boolean hasStornierte(SprechtagAuswertung auswertung) {
     return auswertung.plans().stream().anyMatch(plan -> !plan.stornierte().isEmpty());
   }
 
   /**
-   * Die Zeilen eines Plans, wie der View sie zeigt: die geltenden Zusagen, auf Wunsch mit den
-   * stornierten dazwischen — chronologisch, eine stornierte vor einer späteren Buchung desselben
-   * Slots.
+   * The rows of a plan as the view shows them: the valid commitments, on demand with the stornierte
+   * ones in between — chronological, a stornierte one before a later Buchung of the same Slot.
    */
-  List<BuchungRow> sichtbareZeilen(LehrkraftPlan plan, boolean stornierteAnzeigen) {
-    if (!stornierteAnzeigen || plan.stornierte().isEmpty()) {
+  List<BuchungRow> visibleRows(LehrkraftPlan plan, boolean stornierteVisible) {
+    if (!stornierteVisible || plan.stornierte().isEmpty()) {
       return plan.rows();
     }
-    List<BuchungRow> alle = new ArrayList<>(plan.stornierte());
-    alle.addAll(plan.rows());
-    // Stabil sortiert: Bei gleicher Startzeit bleibt die stornierte vor der geltenden stehen.
-    alle.sort(Comparator.comparing(BuchungRow::startTime));
-    return alle;
+    List<BuchungRow> all = new ArrayList<>(plan.stornierte());
+    all.addAll(plan.rows());
+    // Sorted stably: at the same start time the stornierte one stays before the valid one.
+    all.sort(Comparator.comparing(BuchungRow::startTime));
+    return all;
   }
 
   /**
-   * Reicht das Storno an den Use Case durch.
+   * Passes the Storno on to the use case.
    *
-   * @param angabenEntfernen ob die Angaben der Familie im selben Zug fallen — das Löschverlangen
-   *     vor dem Sprechtag
-   * @return leer, wenn es geklappt hat — sonst die Begründung der Weigerung. Eine verletzte
-   *     Vorbedingung (fremder Tab, Sprechtag inzwischen abgeschlossen) soll der Organizer sehen und
-   *     nicht als stille Wirkungslosigkeit erleben.
+   * @param angabenEntfernen whether the Angaben of the Familie fall in the same go — the demand for
+   *     deletion before the Sprechtag
+   * @return empty if it worked — otherwise the reason for the refusal. A violated precondition
+   *     (other tab, Sprechtag meanwhile abgeschlossen) is something the Organizer should see and
+   *     not experience as silent ineffectiveness.
    */
-  Optional<Meldung> storniere(UUID buchungId, boolean angabenEntfernen) {
+  Optional<Message> stornieren(UUID buchungId, boolean angabenEntfernen) {
     try {
       stornieren.stornieren(buchungId, angabenEntfernen);
       return Optional.empty();
-    } catch (RuntimeException fehler) {
-      return Optional.of(SprechtagMeldungen.zu(fehler));
+    } catch (RuntimeException error) {
+      return Optional.of(SprechtagMessages.messageFor(error));
     }
   }
 
-  /** Der i18n-Schlüssel der Erfolgsmeldung — mit entfernten Angaben sagt sie das dazu. */
-  String stornoErfolg(boolean angabenEntfernen) {
-    return angabenEntfernen ? "auswertung.storno.erfolg-entfernt" : "auswertung.storno.erfolg";
+  /** The i18n key of the success message — with removed Angaben it says so. */
+  String stornoSuccessKey(boolean angabenEntfernen) {
+    return angabenEntfernen
+        ? "auswertung.storno.success-angaben-entfernt"
+        : "auswertung.storno.success";
   }
 
   /**
-   * Reicht „Angaben entfernen" an den Use Case durch — Spiegelbild zu
-   * {@link #storniere(UUID, boolean)}.
+   * Passes "Angaben entfernen" on to the use case — mirror image of {@link #stornieren(UUID,
+   * boolean)}.
    *
-   * @return leer, wenn es geklappt hat — sonst die Begründung der Weigerung.
+   * @return empty if it worked — otherwise the reason for the refusal.
    */
-  Optional<Meldung> entferneAngaben(UUID buchungId) {
+  Optional<Message> angabenEntfernen(UUID buchungId) {
     try {
       angabenEntfernen.angabenEntfernen(buchungId);
       return Optional.empty();
-    } catch (RuntimeException fehler) {
-      return Optional.of(SprechtagMeldungen.zu(fehler));
+    } catch (RuntimeException error) {
+      return Optional.of(SprechtagMessages.messageFor(error));
     }
   }
 
   /**
-   * Die freien Slots derselben Lehrkraft wie die übergebene Buchung — das Angebot des
-   * Umbuchen-Dialogs. Reicht nur durch: Die Auswahl trifft {@code Umbuchen} selbst.
+   * The buchbare Slots of the same Lehrkraft as the given Buchung — the offer of the Umbuchen
+   * dialog. Only passes on: the selection is made by {@code Umbuchen} itself.
    */
-  List<SlotOption> freieSlots(UUID buchungId) {
+  List<SlotOption> buchbareSlots(UUID buchungId) {
     return umbuchen.buchbareSlots(buchungId);
   }
 
   /**
-   * Reicht das Umbuchen an den Use Case durch — Spiegelbild zu {@link #storniere(UUID)}.
+   * Passes the Umbuchen on to the use case — mirror image of {@link #stornieren(UUID, boolean)}.
    *
-   * @return leer, wenn es geklappt hat — sonst die Begründung der Weigerung.
+   * @return empty if it worked — otherwise the reason for the refusal.
    */
-  Optional<Meldung> umbuche(UUID buchungId, UUID neuerTerminId) {
+  Optional<Message> umbuchen(UUID buchungId, UUID newTerminId) {
     try {
-      umbuchen.umbuchen(new UmbuchenRequest(buchungId, neuerTerminId));
+      umbuchen.umbuchen(new UmbuchenRequest(buchungId, newTerminId));
       return Optional.empty();
-    } catch (RuntimeException fehler) {
-      return Optional.of(SprechtagMeldungen.zu(fehler));
+    } catch (RuntimeException error) {
+      return Optional.of(SprechtagMessages.messageFor(error));
     }
   }
 
   /**
-   * Die Slots dieser Lehrkraft an diesem Sprechtag und ob die Familien danach selbst neu buchen
-   * können — das Angebot des Ausfall-Dialogs. Reicht nur durch: Die Auswahl trifft der Dialog,
-   * verbindlich entschieden wird in {@link #entfalleLassen(List)}.
+   * The Slots of this Lehrkraft at this Sprechtag and whether the Familien can make a new Buchung
+   * themselves afterwards — the offer of the Ausfall dialog. Only passes on: the selection is made
+   * by the dialog, the binding decision is made in {@link #recordAusfall(List)}.
    */
-  Offer ausfallAngebot(UUID sprechtagId, UUID lehrkraftId) {
-    return entfallenLassen.offer(sprechtagId, lehrkraftId);
+  Offer ausfallOffer(UUID sprechtagId, UUID lehrkraftId) {
+    return recordAusfall.offer(sprechtagId, lehrkraftId);
   }
 
   /**
-   * Reicht die Sammelaktion an den Use Case durch.
+   * Passes the bulk action on to the use case.
    *
-   * @return das Ergebnis, wenn es geklappt hat — sonst die Begründung der Weigerung
+   * @return the result if it worked — otherwise the reason for the refusal
    */
-  AusfallAusgang entfalleLassen(List<UUID> terminIds) {
+  AusfallOutcome recordAusfall(List<UUID> terminIds) {
     try {
-      return AusfallAusgang.erfolg(entfallenLassen.recordAusfall(terminIds));
-    } catch (RuntimeException fehler) {
-      return AusfallAusgang.weigerung(SprechtagMeldungen.zu(fehler));
+      return AusfallOutcome.success(recordAusfall.recordAusfall(terminIds));
+    } catch (RuntimeException error) {
+      return AusfallOutcome.refusal(SprechtagMessages.messageFor(error));
     }
   }
 
-  /** Ergebnis der Sammelaktion — entweder das echte Ergebnis oder die Begründung der Weigerung. */
-  record AusfallAusgang(Result ergebnis, Meldung weigerung) {
-    static AusfallAusgang erfolg(Result ergebnis) {
-      return new AusfallAusgang(ergebnis, null);
+  /** Outcome of the bulk action — either the real result or the reason for the refusal. */
+  record AusfallOutcome(Result result, Message refusal) {
+    static AusfallOutcome success(Result result) {
+      return new AusfallOutcome(result, null);
     }
 
-    static AusfallAusgang weigerung(Meldung weigerung) {
-      return new AusfallAusgang(null, weigerung);
+    static AusfallOutcome refusal(Message refusal) {
+      return new AusfallOutcome(null, refusal);
     }
 
-    boolean istWeigerung() {
-      return weigerung != null;
+    boolean isRefusal() {
+      return refusal != null;
     }
   }
 
   /**
-   * Was die View unter der Filterzeile zeigt: Lehrkraft-Filter und Namenssuche gelten zugleich
-   * (Issue #121). {@code lehrerId == null} bedeutet „alle Lehrkräfte", ein leerer Suchbegriff „keine
-   * Suche". Reine Ableitung ohne Zustand — Auswahl und Begriff hält der View.
+   * What the view shows below the filter row: Lehrkraft filter and name search apply at the same
+   * time (Issue #121). {@code lehrkraftId == null} means "all Lehrkräfte", an empty search term "no
+   * search". Pure derivation without state — selection and term are held by the view.
    */
-  Planansicht ansicht(
-      List<LehrkraftPlan> alle, UUID lehrerId, String suchbegriff, boolean stornierteAnzeigen) {
-    List<LehrkraftPlan> plaene =
-        lehrerId == null
-            ? alle
-            : alle.stream().filter(plan -> plan.lehrkraftId().equals(lehrerId)).toList();
-    Namenssuche suche = Namenssuche.nach(suchbegriff);
-    List<LehrkraftPlan> treffer = suche.filtere(plaene, stornierteAnzeigen);
-    Optional<String> keinTreffer =
-        suche.istAktiv() && treffer.isEmpty() ? Optional.of(suche.begriff()) : Optional.empty();
-    // Ausgeblendete stornierte Treffer verschwiegen sonst eine gespeicherte Buchung der Familie —
-    // beim Auskunftsverlangen genau die falsche Antwort.
-    int verborgeneStornierte = stornierteAnzeigen ? 0 : suche.stornierteTreffer(plaene);
-    return new Planansicht(treffer, keinTreffer, verborgeneStornierte);
+  PlanDisplay display(
+      List<LehrkraftPlan> all, UUID lehrkraftId, String searchTerm, boolean stornierteVisible) {
+    List<LehrkraftPlan> plans =
+        lehrkraftId == null
+            ? all
+            : all.stream().filter(plan -> plan.lehrkraftId().equals(lehrkraftId)).toList();
+    NameSearch search = NameSearch.of(searchTerm);
+    List<LehrkraftPlan> matches = search.filter(plans, stornierteVisible);
+    Optional<String> noMatch =
+        search.isActive() && matches.isEmpty() ? Optional.of(search.term()) : Optional.empty();
+    // Hidden stornierte matches would otherwise conceal a stored Buchung of the Familie — at a
+    // demand for information exactly the wrong answer.
+    int hiddenStornierte = stornierteVisible ? 0 : search.stornierteMatches(plans);
+    return new PlanDisplay(matches, noMatch, hiddenStornierte);
   }
 
   /**
-   * Die Pläne, die die View rendert; dazu der Suchbegriff für „Keine Buchung passt zu …", wenn eine
-   * Suche nichts findet, und die Zahl passender stornierter Buchungen, die der Schalter gerade
-   * ausblendet ({@code 0}: kein Hinweis).
+   * The plans the view renders; in addition the search term for "Keine Buchung passt zu …" if a
+   * search finds nothing, and the number of matching stornierte Buchungen the toggle is hiding
+   * right now ({@code 0}: no notice).
    */
-  record Planansicht(
-      List<LehrkraftPlan> plaene, Optional<String> keinTrefferFuer, int verborgeneStornierte) {}
+  record PlanDisplay(
+      List<LehrkraftPlan> plans, Optional<String> noMatchFor, int hiddenStornierte) {}
 
   /**
-   * Ob die Ansicht den Download der Tagespläne anbietet (Issue #120): sobald der Sprechtag eine
-   * beteiligte Lehrkraft hat, in jedem Status. Filter und Suche spielen keine Rolle — gedruckt wird
-   * immer der vollständige Tag jeder Lehrkraft.
+   * Whether the view offers the download of the Tagespläne (Issue #120): as soon as the Sprechtag
+   * has a participating Lehrkraft, in every status. Filter and search play no part — what is
+   * printed is always the complete day of every Lehrkraft.
    */
-  boolean darfDrucken(SprechtagAuswertung auswertung) {
+  boolean canPrint(SprechtagAuswertung auswertung) {
     return !auswertung.plans().isEmpty();
   }
 
-  /** Reicht den Druck an den Use Case durch — er lädt selbst, frisch aus der Datenbank. */
-  Optional<PrintedFile> drucke(UUID sprechtagId) {
-    return drucken.printTagesplaene(sprechtagId);
+  /** Passes the printing on to the use case — it loads by itself, fresh from the database. */
+  Optional<PrintedFile> print(UUID sprechtagId) {
+    return printTagesplan.printTagesplaene(sprechtagId);
   }
 }

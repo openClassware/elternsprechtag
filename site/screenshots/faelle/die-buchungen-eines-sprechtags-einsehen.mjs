@@ -18,7 +18,7 @@ export default async function ({ page, basis, foto, bereit }) {
 	await page.waitForURL(/\/auswertung\//);
 	await bereit(page);
 
-	await page.locator('.auswertung__stornierte-schalter').click();
+	await page.locator('.auswertung__stornierte-toggle').click();
 	const block = page.locator('.auswertung__section').filter({ hasText: LEHRKRAFT });
 	await block.locator('.auswertung__row--storniert').waitFor();
 	await bereit(page);

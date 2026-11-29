@@ -9,10 +9,10 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
 
 /**
- * Zeigt den Zugangs-Link eines Sprechtags zum Weitergeben an die Eltern und legt ihn auf Wunsch in
- * die Zwischenablage. Der Link steht als Text in einem {@link Div} und nicht in einem
- * schreibgeschützten Textfeld: ein {@code input} bricht nie um und schnitt den Link ab — die
- * Messung dazu steht im Stylesheet. Bleibt eine reine Anzeige-Komponente.
+ * Shows the Zugangs-Link of a Sprechtag for passing on to the Eltern and puts it into the clipboard
+ * on demand. The link stands as text in a {@link Div} and not in a read-only text field: an {@code
+ * input} never wraps and cut the link off — the measurement is in the stylesheet. Stays a pure
+ * display component.
  */
 @CssImport("./styles/components/share-link-dialog.css")
 public class ShareLinkDialog extends Dialog {

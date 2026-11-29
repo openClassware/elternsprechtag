@@ -1,0 +1,16 @@
+/* Spacing and warning color used to be here as `var(--lumo-space-m)` and
+   `var(--lumo-error-text-color)` — both without effect: the project does not include Lumo,
+   `--lumo-*` is defined nowhere (measured: `getComputedStyle(document.documentElement)` yields
+   the empty string for each of these variables). A declaration with an unknown variable drops
+   out without replacement, the notice on the affected Eltern therefore stood black and without
+   spacing instead of in warning red. The values are now literal; the red is the same as in the
+   status badge "Abgesagt" (`status-badge.css`). */
+.sprechtag-absagen-dialog__message {
+  margin-bottom: 1rem;
+  max-width: 28rem;
+}
+
+.sprechtag-absagen-dialog__affected {
+  font-weight: 600;
+  color: #b91c1c;
+}

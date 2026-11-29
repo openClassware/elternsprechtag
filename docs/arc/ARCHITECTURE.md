@@ -106,8 +106,8 @@ Adapter out/…       Spring Data JDBC, handgeschriebenes SQL, Mail, Events
   Presenter gelieferte View-Model.
 - **Presenter sind zustandslos** (`@Component`-Singletons). Per-View-Zustand (Filterauswahl,
   Buchungs-„Warenkorb") lebt im View bzw. in einem vom View gehaltenen Modell — nicht im Presenter.
-- **Komplexe UI-Entscheidungslogik gehört in ein Vaadin-freies Modell** (z. B. `BookingSession`
-  für den Eltern-Buchungsflow: Slot-Zustand inkl. Zeitkonflikt, Aufräumen nach Konflikt,
+- **Komplexe UI-Entscheidungslogik gehört in ein Vaadin-freies Modell** (z. B.
+  `BuchungsvorgangSession` für den Eltern-Buchungsflow: Slot-Zustand inkl. Zeitkonflikt, Aufräumen nach Konflikt,
   Anfrage-Bau). Bewusst ohne Vaadin-Abhängigkeit, damit die Logik per plain JUnit testbar ist —
   der View hält eine Instanz und rendert nur.
 - UI-Texte kommen über `getTranslation(...)`, nicht als String-Literal.
@@ -261,8 +261,8 @@ gehört, wird nicht auf Service-Ebene getestet**:
 - **Verbotene Glossarwörter** in Typnamen lehnt der `ForbiddenWordsTest` ab; heutige Verstöße stehen
   dort in einer Ausnahmeliste, die nur kürzer wird.
 - Views bleiben dumm → kein Vaadin-E2E, keine View-Tests nötig. **Vaadin-freie UI-Modelle**
-  (z. B. `BookingSession`) sind die Ausnahme: Sie tragen Entscheidungslogik und werden per plain
-  JUnit getestet (`BookingSessionTest`) — ohne Spring-Kontext.
+  (z. B. `BuchungsvorgangSession`) sind die Ausnahme: Sie tragen Entscheidungslogik und werden per
+  plain JUnit getestet (`BuchungsvorgangSessionTest`) — ohne Spring-Kontext.
 
 ## Konventionen
 
@@ -317,5 +317,5 @@ Die Tabelle bleibt als Changelog stehen:
 | F5 | `OrganizerView` dumm, Logik ins View-Model                  | ✅ erledigt                    |
 | F6 | Sichtbarkeit von Presentern/Views vereinheitlicht           | ✅ erledigt, seither Regel     |
 | F7 | Filterlogik `ManageSprechtagView` → `…Presenter.filter(…)`  | ✅ erledigt                    |
-| F8 | Screen-Entscheidung Eltern-View → `…Presenter.pruefeZugang` | ✅ erledigt                    |
-| F9 | Buchungs-Warenkorb + Konfliktlogik → `BookingSession` (+Test)| ✅ erledigt                    |
+| F8 | Screen-Entscheidung Eltern-View → `…Presenter.checkZugang`  | ✅ erledigt                    |
+| F9 | Buchungs-Warenkorb + Konfliktlogik → `BuchungsvorgangSession` (+Test) | ✅ erledigt                    |

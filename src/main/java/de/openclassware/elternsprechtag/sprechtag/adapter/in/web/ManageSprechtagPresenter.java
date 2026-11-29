@@ -9,7 +9,7 @@ import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewSprech
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Veroeffentlichen;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.RevertToEntwurf;
 import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagStatus;
-import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.SprechtagMeldungen.Meldung;
+import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.SprechtagMessages.Message;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
@@ -20,89 +20,89 @@ import org.springframework.stereotype.Component;
 @Component
 class ManageSprechtagPresenter {
 
-  private final ViewSprechtagOverview uebersicht;
+  private final ViewSprechtagOverview viewSprechtagOverview;
   private final Veroeffentlichen veroeffentlichen;
   private final Absagen absagen;
-  private final RevertToEntwurf zurueckAufEntwurf;
-  private final DuplicateSprechtag duplizieren;
+  private final RevertToEntwurf revertToEntwurf;
+  private final DuplicateSprechtag duplicateSprechtag;
   private final Loeschen loeschen;
-  private final Elternlink elternlink;
+  private final Elternlink zugangsLink;
 
   List<SprechtagRow> findAllSprechtage() {
-    return uebersicht.all();
+    return viewSprechtagOverview.all();
   }
 
-  /** Der Elternlink zum Weitergeben — derselbe, den die Ausfall-Mail verschickt (Issue #109). */
-  String elternlink(String accessToken) {
-    return elternlink.zu(accessToken);
+  /** The Zugangs-Link for passing on — the same one the Ausfall mail sends (Issue #109). */
+  String zugangsLink(String accessToken) {
+    return zugangsLink.zu(accessToken);
   }
 
   /**
-   * Filtert die Sprechtage nach Status und Titel-Suchbegriff. {@code status == null} bedeutet „alle";
-   * die Query wird normalisiert (getrimmt, kleingeschrieben) und als Teilstring im Titel gesucht.
+   * Filters the Sprechtage by status and title search term. {@code status == null} means "all"; the
+   * query is normalized (trimmed, lower case) and searched as a substring in the title.
    */
-  List<SprechtagRow> filter(List<SprechtagRow> alle, SprechtagStatus status, String query) {
+  List<SprechtagRow> filter(List<SprechtagRow> all, SprechtagStatus status, String query) {
     String needle = query == null ? "" : query.trim().toLowerCase(Locale.GERMANY);
-    return alle.stream()
+    return all.stream()
         .filter(sprechtag -> status == null || sprechtag.status() == status)
         .filter(sprechtag -> sprechtag.title().toLowerCase(Locale.GERMANY).contains(needle))
         .toList();
   }
 
   /**
-   * Schaltet den Sprechtag auf den gewählten Zielstatus — jeder Weg hat seinen eigenen Use Case, und
-   * jeder prüft am Aggregat, ob er gangbar ist. Dass die Oberfläche einen Eintrag anbietet, heißt
-   * nichts: Das Menü entsteht aus einem Read-Modell und darf veraltet sein.
+   * Switches the Sprechtag to the chosen target status — every way has its own use case, and each
+   * checks at the aggregate whether it can be taken. That the user interface offers an entry means
+   * nothing: the menu comes into being from a read model and may be outdated.
    *
-   * @return leer, wenn es nichts zu sagen gibt — sonst die Begründung der Weigerung oder die
-   *     Hinweise zum Veröffentlichen: ohne einen einzigen Termin, Anmeldeschluss schon vorbei
+   * @return empty if there is nothing to say — otherwise the reason for the refusal or the notices
+   *     on the Veröffentlichen: without a single Termin, Anmeldeschluss already past
    */
-  List<Meldung> wechsleStatus(UUID id, SprechtagStatus ziel) {
+  List<Message> changeStatus(UUID id, SprechtagStatus target) {
     try {
-      return switch (ziel) {
+      return switch (target) {
         case VEROEFFENTLICHT ->
-            SprechtagMeldungen.hinweiseZu(veroeffentlichen.veroeffentlichen(id));
+            SprechtagMessages.noticesFor(veroeffentlichen.veroeffentlichen(id));
         case ABGESAGT -> {
           absagen.absagen(id);
           yield List.of();
         }
         case ENTWURF -> {
-          zurueckAufEntwurf.revertToEntwurf(id);
+          revertToEntwurf.revertToEntwurf(id);
           yield List.of();
         }
-        // Kein Handgriff: Abgeschlossen wird allein durch den Tagesjob (#166).
+        // Not done by hand: abgeschlossen happens through the daily job alone (#166).
         case ABGESCHLOSSEN -> List.of();
       };
-    } catch (RuntimeException fehler) {
-      return List.of(SprechtagMeldungen.zu(fehler));
+    } catch (RuntimeException error) {
+      return List.of(SprechtagMessages.messageFor(error));
     }
   }
 
   /**
-   * Anzahl der von einer Absage betroffenen Kinder (aktive Buchungen, je Adresse und Kind einmal) —
-   * für den Bestätigungsdialog vor dem Absagen.
+   * Number of Schüler affected by an Absage (active Buchungen, per address and Schüler once) — for
+   * the confirmation dialog before the Absagen.
    */
-  long zaehleBetroffeneKinder(UUID id) {
+  long countAffectedEmpfaenger(UUID id) {
     return absagen.countAffectedEmpfaenger(id);
   }
 
   UUID duplicate(UUID id) {
-    return duplizieren.duplicate(id);
+    return duplicateSprechtag.duplicate(id);
   }
 
   /**
-   * Löscht den Entwurf. Wie beim Statuswechsel gilt: Dass das Menü den Eintrag anbietet, heißt
-   * nichts — ob der Sprechtag noch ein Entwurf ist, prüft das Aggregat beim Klick.
+   * Löscht the Entwurf. As with the status change: that the menu offers the entry means nothing —
+   * whether the Sprechtag is still an Entwurf is checked by the aggregate at the click.
    *
-   * @return leer, wenn gelöscht wurde (oder es nichts mehr zu löschen gab) — sonst die Begründung
-   *     der Weigerung
+   * @return empty if it was gelöscht (or there was nothing left to löschen) — otherwise the reason
+   *     for the refusal
    */
-  List<Meldung> loesche(UUID id) {
+  List<Message> loeschen(UUID id) {
     try {
       loeschen.loeschen(id);
       return List.of();
-    } catch (RuntimeException fehler) {
-      return List.of(SprechtagMeldungen.zu(fehler));
+    } catch (RuntimeException error) {
+      return List.of(SprechtagMessages.messageFor(error));
     }
   }
 }

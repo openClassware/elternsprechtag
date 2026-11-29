@@ -46,10 +46,10 @@ async function raeumeAuf(page, werkzeug, titel) {
 		if ((await offen.count()) === 0) return;
 		if ((await offen.locator('.status-badge').innerText()).includes('Entwurf')) {
 			await waehleImMenu(page, offen, 'Löschen');
-			await page.locator('vaadin-dialog.delete-sprechtag-dialog').getByRole('button', { name: 'Löschen' }).click();
+			await page.locator('vaadin-dialog.sprechtag-loeschen-dialog').getByRole('button', { name: 'Löschen' }).click();
 		} else {
 			await waehleImMenu(page, offen, 'Absagen');
-			await page.locator('vaadin-dialog.cancel-sprechtag-dialog').getByRole('button', { name: 'Absagen' }).click();
+			await page.locator('vaadin-dialog.sprechtag-absagen-dialog').getByRole('button', { name: 'Absagen' }).click();
 		}
 		await werkzeug.bereit(page);
 	}
@@ -106,7 +106,7 @@ export async function legeSprechtagAn(page, werkzeug, { titel, inTagen, erinneru
 export async function sageAb(page, werkzeug, { titel }) {
 	await zurListe(page, werkzeug);
 	await waehleImMenu(page, zeileMit(page, titel).filter({ hasText: 'Aktiv' }), 'Absagen');
-	await page.locator('vaadin-dialog.cancel-sprechtag-dialog').getByRole('button', { name: 'Absagen' }).click();
+	await page.locator('vaadin-dialog.sprechtag-absagen-dialog').getByRole('button', { name: 'Absagen' }).click();
 	await zeileMit(page, titel).filter({ hasText: 'Aktiv' }).waitFor({ state: 'detached' });
 }
 
@@ -142,7 +142,7 @@ export async function fuelleAus(page, { bereit }, { name, kind, email, klasse, t
 		const eintrag = page.locator('.elternsprechtag-view__lehrkraft-item').filter({ hasText: lehrkraft });
 		await eintrag.locator('.elternsprechtag-view__lehrkraft').click();
 		await bereit(page);
-		await eintrag.locator('.elternsprechtag-view__slot:not(.elternsprechtag-view__slot--belegt)').nth(i).click();
+		await eintrag.locator('.elternsprechtag-view__slot:not(.elternsprechtag-view__slot--not-buchbar)').nth(i).click();
 		await bereit(page);
 		if (notiz) {
 			await eintrag.locator('.elternsprechtag-view__notiz-field textarea').fill(notiz);

@@ -22,10 +22,10 @@ import java.util.function.Consumer;
 public class SprechtagTable extends Div {
 
   /**
-   * Display order of the status actions offered in the row menu. Angeboten wird nur, was
-   * {@link SprechtagStatus#selectableTransitions()} hergibt — und selbst das nur als Vorschlag: Ob
-   * der Weg wirklich gangbar ist, entscheidet das Aggregat beim Klick. Den Abschluss gibt es hier
-   * nicht; ihn stellt der Tagesjob fest (#166).
+   * Display order of the status actions offered in the row menu. Only what {@link
+   * SprechtagStatus#selectableTransitions()} yields is offered — and even that only as a proposal:
+   * whether the way can really be taken is decided by the aggregate at the click. The Abschluss
+   * does not exist here; it is established by the daily job (#166).
    */
   private static final List<SprechtagStatus> TRANSITION_ORDER =
       List.of(
@@ -37,18 +37,18 @@ public class SprechtagTable extends Div {
   private final BiConsumer<SprechtagRow, SprechtagStatus> onStatusChange;
   private final Consumer<SprechtagRow> onDuplicate;
   private final Consumer<SprechtagRow> onShare;
-  private final Consumer<SprechtagRow> onDelete;
+  private final Consumer<SprechtagRow> onLoeschen;
 
   public SprechtagTable(
       List<SprechtagRow> sprechtage,
       BiConsumer<SprechtagRow, SprechtagStatus> onStatusChange,
       Consumer<SprechtagRow> onDuplicate,
       Consumer<SprechtagRow> onShare,
-      Consumer<SprechtagRow> onDelete) {
+      Consumer<SprechtagRow> onLoeschen) {
     this.onStatusChange = onStatusChange;
     this.onDuplicate = onDuplicate;
     this.onShare = onShare;
-    this.onDelete = onDelete;
+    this.onLoeschen = onLoeschen;
     addClassName("sprechtag-table");
     body.addClassName("sprechtag-table__body");
     add(createHead(), body);
@@ -68,9 +68,9 @@ public class SprechtagTable extends Div {
     Div head = new Div();
     head.addClassName("sprechtag-table__head");
     head.add(
-        headCell("manage-sprechtag.table.datum"),
-        headCell("manage-sprechtag.table.titel"),
-        headCell("manage-sprechtag.table.zeit"),
+        headCell("manage-sprechtag.table.date"),
+        headCell("manage-sprechtag.table.title"),
+        headCell("manage-sprechtag.table.time"),
         headCell("manage-sprechtag.table.klassen"),
         headCell("manage-sprechtag.table.status"),
         new Span());
@@ -132,48 +132,48 @@ public class SprechtagTable extends Div {
     }
 
     if (sprechtag.notReached() > 0) {
-      title.add(createNichtErreicht(sprechtag));
+      title.add(createNotReached(sprechtag));
     }
 
     return title;
   }
 
   /**
-   * Der Hinweis auf Nachrichten, die ihre Familie nicht erreicht haben (Issue #110) — ruhig wie die
-   * Datenfrist, aber ein Link: Die Liste zum Abtelefonieren steht in der Auswertung.
+   * The notice on messages that have not reached their Familie (Issue #110) — calm like the
+   * Datenfrist, but a link: the list for phoning through is in the Auswertung.
    */
-  private Component createNichtErreicht(SprechtagRow sprechtag) {
+  private Component createNotReached(SprechtagRow sprechtag) {
     String text =
         sprechtag.notReached() == 1
-            ? getTranslation("manage-sprechtag.nicht-erreicht.one")
-            : getTranslation("manage-sprechtag.nicht-erreicht.other", sprechtag.notReached());
+            ? getTranslation("manage-sprechtag.not-reached.one")
+            : getTranslation("manage-sprechtag.not-reached.other", sprechtag.notReached());
     RouterLink link = new RouterLink(AuswertungView.class, sprechtag.id().toString());
-    link.addClassName("sprechtag-table__nicht-erreicht");
+    link.addClassName("sprechtag-table__not-reached");
     link.add(VaadinIcon.ENVELOPE_O.create(), new Span(text));
     return link;
   }
 
   /**
-   * Die Vorwarnung vor der Anonymisierung (Issue #128) — bewusst ruhig und ohne Eskalation: Sie
-   * steht einen Monat lang an jeder abgeschlossenen Zeile.
+   * The advance warning before the Anonymisierung (Issue #128) — deliberately calm and without
+   * escalation: it stands at every abgeschlossene row for a month.
    */
   private Component createDatenfrist(Datenfrist datenfrist) {
-    Div hinweis = new Div();
-    hinweis.addClassName("sprechtag-table__datenfrist");
-    String datum = Formats.dateLong(datenfrist.date());
+    Div notice = new Div();
+    notice.addClassName("sprechtag-table__datenfrist");
+    String date = Formats.dateLong(datenfrist.date());
     switch (datenfrist.type()) {
       case AVAILABLE_UNTIL ->
-          hinweis.add(
+          notice.add(
               VaadinIcon.TIMER.create(),
-              new Span(getTranslation("manage-sprechtag.datenfrist.verfuegbar-bis", datum)));
+              new Span(getTranslation("manage-sprechtag.datenfrist.available-until", date)));
       case REMOVED_ON -> {
-        hinweis.addClassName("sprechtag-table__datenfrist--entfernt");
-        hinweis.add(
+        notice.addClassName("sprechtag-table__datenfrist--removed");
+        notice.add(
             VaadinIcon.ERASER.create(),
-            new Span(getTranslation("manage-sprechtag.datenfrist.entfernt-am", datum)));
+            new Span(getTranslation("manage-sprechtag.datenfrist.removed-on", date)));
       }
     }
-    return hinweis;
+    return notice;
   }
 
   private Component createTime(SprechtagRow sprechtag) {
@@ -208,7 +208,7 @@ public class SprechtagTable extends Div {
     if (sprechtag.status() == SprechtagStatus.VEROEFFENTLICHT
         || sprechtag.status() == SprechtagStatus.ABGESCHLOSSEN) {
       contextMenu.addItem(
-          createMenuItemContent(VaadinIcon.CLIPBOARD_TEXT, "manage-sprechtag.menu.evaluate"),
+          createMenuItemContent(VaadinIcon.CLIPBOARD_TEXT, "manage-sprechtag.menu.auswertung"),
           event -> navigateToAuswertung(sprechtag));
     }
     if (sprechtag.status() == SprechtagStatus.VEROEFFENTLICHT) {
@@ -225,12 +225,12 @@ public class SprechtagTable extends Div {
       }
     }
 
-    // Löschen räumt Fehlgriffe auf und steht deshalb nur am Entwurf (#132) — als Vorschlag wie die
-    // Statuswechsel oben; die Entscheidung fällt am Aggregat.
+    // Löschen cleans up mistakes and therefore stands only at the Entwurf (#132) — as a proposal
+    // like the status changes above; the decision is made at the aggregate.
     if (sprechtag.status() == SprechtagStatus.ENTWURF) {
       contextMenu.addItem(
-          createMenuItemContent(VaadinIcon.TRASH, "manage-sprechtag.menu.delete"),
-          event -> onDelete.accept(sprechtag));
+          createMenuItemContent(VaadinIcon.TRASH, "manage-sprechtag.menu.loeschen"),
+          event -> onLoeschen.accept(sprechtag));
     }
 
     return menu;
@@ -241,16 +241,16 @@ public class SprechtagTable extends Div {
       case VEROEFFENTLICHT -> VaadinIcon.PLAY;
       case ABGESAGT -> VaadinIcon.BAN;
       case ENTWURF -> VaadinIcon.PENCIL;
-      case ABGESCHLOSSEN -> throw new IllegalArgumentException("Kein Menüziel: " + target);
+      case ABGESCHLOSSEN -> throw new IllegalArgumentException("No menu target: " + target);
     };
   }
 
   private String labelKeyFor(SprechtagStatus target) {
     return switch (target) {
-      case VEROEFFENTLICHT -> "manage-sprechtag.menu.activate";
-      case ABGESAGT -> "manage-sprechtag.menu.cancel";
-      case ENTWURF -> "manage-sprechtag.menu.draft";
-      case ABGESCHLOSSEN -> throw new IllegalArgumentException("Kein Menüziel: " + target);
+      case VEROEFFENTLICHT -> "manage-sprechtag.menu.veroeffentlichen";
+      case ABGESAGT -> "manage-sprechtag.menu.absagen";
+      case ENTWURF -> "manage-sprechtag.menu.entwurf";
+      case ABGESCHLOSSEN -> throw new IllegalArgumentException("No menu target: " + target);
     };
   }
 

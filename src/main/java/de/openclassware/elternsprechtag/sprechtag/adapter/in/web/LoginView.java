@@ -8,10 +8,10 @@ import com.vaadin.flow.router.BeforeEnterEvent;
 import com.vaadin.flow.router.BeforeEnterObserver;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.server.auth.AnonymousAllowed;
-import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.layouts.SeitenLayout;
+import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.layouts.PageLayout;
 
 @AnonymousAllowed
-@Route(value = "login", layout = SeitenLayout.class)
+@Route(value = "login", layout = PageLayout.class)
 @CssImport("./styles/login-view.css")
 public class LoginView extends Div implements BeforeEnterObserver {
 
@@ -37,9 +37,9 @@ public class LoginView extends Div implements BeforeEnterObserver {
     login.setAction("login");
     login.setForgotPasswordButtonVisible(false);
 
-    // Der Markentext ist Geschwister von Bild und Formular, nicht Kind des Bildes: unter
-    // 1024 px steht er im normalen Fluss unter der Karte, sonst würde eine wachsende Karte
-    // (Fehlermeldung) ihn überdecken.
+    // The brand text is a sibling of image and form, not a child of the image: below 1024 px it
+    // stands in normal flow below the card, otherwise a growing card (error message) would cover
+    // it.
     add(media(), panel(), brand());
 
     addClassName("login-view");

@@ -34,14 +34,13 @@
     color: var(--aura-accent-color);
 }
 
-/* Mobil: Die fünf Tabs passen nicht mehr nebeneinander, also scrollt die Leiste
-   horizontal statt aus dem Bildschirm zu laufen. Der angeschnittene nächste Tab am
-   rechten Rand signalisiert, dass weitere Filter folgen; Zähler, Aktiv-Zustand und
-   `white-space: nowrap` bleiben unverändert.
+/* Mobile: the five tabs no longer fit next to each other, so the bar scrolls horizontally
+   instead of running out of the screen. The cut-off next tab at the right edge signals that
+   further filters follow; counter, active state and `white-space: nowrap` stay unchanged.
 
-   Die Scrollbar wird nur optisch unterdrückt — es bleibt ein echter Scroll-Container und
-   damit per Wisch wie per Pfeiltasten bedienbar: Chrome nimmt überlaufende Scroll-Container
-   von sich aus in die Tab-Reihenfolge auf. Ein JS-Karussell verlöre genau das. */
+   The scrollbar is only suppressed visually — it stays a real scroll container and thus operable
+   by swipe as well as by arrow keys: Chrome takes overflowing scroll containers into the tab
+   order by itself. A JS carousel would lose exactly that. */
 @media (max-width: 640px) {
     .sprechtag-filter {
         display: flex;
@@ -55,8 +54,8 @@
     }
 
     .sprechtag-filter__tab {
-        /* Nicht schrumpfen: sonst quetscht der Flex-Container die Tabs auf die
-           Containerbreite statt sie überlaufen zu lassen. */
+        /* Do not shrink: otherwise the flex container squeezes the tabs to the container width
+           instead of letting them overflow. */
         flex: 0 0 auto;
         scroll-snap-align: start;
     }

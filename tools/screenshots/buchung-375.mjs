@@ -62,7 +62,7 @@ await shot("3-lehrkraft");
 
 // Schritt 3: erster freier Termin
 const slots = page.locator(
-  ".elternsprechtag-view__slot:not(.elternsprechtag-view__slot--belegt):not(.elternsprechtag-view__slot--konflikt)",
+  ".elternsprechtag-view__slot:not(.elternsprechtag-view__slot--not-buchbar):not(.elternsprechtag-view__slot--zeitkonflikt)",
 );
 console.log("      freie Slots:", await slots.count());
 await slots.first().click();

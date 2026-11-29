@@ -3,7 +3,7 @@ package de.openclassware.elternsprechtag.sprechtag.adapter.in.web;
 
 import de.openclassware.elternsprechtag.sprechtag.adapter.Elternlink;
 import de.openclassware.elternsprechtag.sprechtag.adapter.Formats;
-import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.EmailWiederholung.Abgleich;
+import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.EmailRepetition.Match;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
@@ -25,7 +25,7 @@ import com.vaadin.flow.router.HasUrlParameter;
 import com.vaadin.flow.router.OptionalParameter;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.server.auth.AnonymousAllowed;
-import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.layouts.SeitenLayout;
+import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.layouts.PageLayout;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.SelectKlassen.KlasseOption;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.OpenZugangsLink.PublicSprechtag;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchen.BuchungRequest;
@@ -33,15 +33,15 @@ import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewBuchun
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewBuchungOptions.SlotOption;
 import de.openclassware.elternsprechtag.sprechtag.domain.ElternBuchungClosedException;
 import de.openclassware.elternsprechtag.sprechtag.domain.TerminVergebenException;
-import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.AuswahlZeile;
-import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.LehrkraftKarte;
-import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.SlotLegende;
+import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.SelectionRow;
+import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.LehrkraftCard;
+import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.SlotLegend;
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.StepHeader;
-import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.TerminRaster;
+import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.TerminGrid;
 import java.util.List;
 import java.util.UUID;
 
-@Route(value = ElternsprechtagView.ROUTE, layout = SeitenLayout.class)
+@Route(value = ElternsprechtagView.ROUTE, layout = PageLayout.class)
 @AnonymousAllowed
 @CssImport("./styles/elternsprechtag-view.css")
 public class ElternsprechtagView extends Div implements HasUrlParameter<String> {
@@ -52,26 +52,29 @@ public class ElternsprechtagView extends Div implements HasUrlParameter<String> 
 
   private PublicSprechtag sprechtag;
 
-  /** Das Token aus dem Link — um den Zugang nach einer Abweisung neu zu prüfen. */
+  /** The token from the link — to check the Zugang anew after a rejection. */
   private String accessToken;
 
   private TextField elternName;
   private TextField schuelerName;
   private EmailField elternEmail;
-  private EmailField emailWiederholung;
+  private EmailField emailRepetition;
 
-  /** Erst nach dem ersten Verlassen meldet das Wiederholungsfeld eine Abweichung am Feld. */
-  private boolean wiederholungBeruehrt;
+  /**
+   * Only after it has been left for the first time does the repetition field report a mismatch at
+   * the field.
+   */
+  private boolean repetitionTouched;
 
   private Select<KlasseOption> klasse;
 
   private Div footerStatus;
-  private Button bookButton;
+  private Button buchenButton;
 
-  /** Buchungs-„Warenkorb" + Entscheidungslogik; Vaadin-frei und unit-getestet. */
-  private final BookingSession session = new BookingSession();
+  /** "Cart" + decision logic; Vaadin-free and unit-tested. */
+  private final BuchungsvorgangSession session = new BuchungsvorgangSession();
 
-  private Div lehrkraftListe;
+  private Div lehrkraftList;
   private Div summaryContainer;
 
   ElternsprechtagView(ElternsprechtagPresenter presenter) {
@@ -82,20 +85,21 @@ public class ElternsprechtagView extends Div implements HasUrlParameter<String> 
   @Override
   public void setParameter(BeforeEvent event, @OptionalParameter String token) {
     accessToken = token;
-    zeigeZugang();
+    showZugang();
   }
 
-  private void zeigeZugang() {
+  private void showZugang() {
     removeAll();
-    ElternsprechtagPresenter.ZugangsErgebnis ergebnis = presenter.pruefeZugang(accessToken);
-    switch (ergebnis.zugang()) {
-      case BUCHBAR -> add(createHeader(), createBookingCard(ergebnis.sprechtag()));
+    ElternsprechtagPresenter.ZugangResult result = presenter.checkZugang(accessToken);
+    switch (result.zugang()) {
+      case BUCHBAR -> add(createHeader(), createBuchungCard(result.sprechtag()));
       case HINWEISSEITE ->
-          add(createHeader(), createHinweisseite(ergebnis.sprechtag(), ergebnis.hinweisseite()));
+          add(createHeader(), createHinweisseite(result.sprechtag(), result.hinweisseite()));
       case NICHT_VERFUEGBAR ->
           add(
               createMessage(
-                  "elternsprechtag.unavailable.title", "elternsprechtag.unavailable.description"));
+                  "elternsprechtag.nicht-verfuegbar.title",
+                  "elternsprechtag.nicht-verfuegbar.description"));
     }
   }
 
@@ -111,7 +115,7 @@ public class ElternsprechtagView extends Div implements HasUrlParameter<String> 
   }
 
   /** Single card holding the Sprechtag head plus all booking steps and the footer. */
-  private Component createBookingCard(PublicSprechtag sprechtag) {
+  private Component createBuchungCard(PublicSprechtag sprechtag) {
     this.sprechtag = sprechtag;
     session.reset(List.of());
 
@@ -120,7 +124,7 @@ public class ElternsprechtagView extends Div implements HasUrlParameter<String> 
 
     Div body = new Div();
     body.addClassName("elternsprechtag-view__body");
-    body.add(createAngaben(sprechtag), createBuchung(sprechtag), createAuswahl());
+    body.add(createAngaben(sprechtag), createBuchung(sprechtag), createSelection());
 
     card.add(createInfo(sprechtag), body, createFooter());
 
@@ -131,54 +135,54 @@ public class ElternsprechtagView extends Div implements HasUrlParameter<String> 
   }
 
   /**
-   * Nach dem Anmeldeschluss (#123), nach dem Sprechtag und nach der Absage (#131): welcher Sprechtag
-   * gemeint ist und als Hauptaussage der Schulkontakt. Kein Ort, keine Klassen, keine Lehrkräfte,
-   * keine Buchungsauskunft. Die Texte wählt der Presenter.
+   * After the Anmeldeschluss (#123), after the Sprechtag and after the Absage (#131): which
+   * Sprechtag is meant and, as the main statement, the Schulkontakt. No location, no Klassen, no
+   * Lehrkräfte, no information on Buchungen. The texts are chosen by the presenter.
    */
   private Component createHinweisseite(
-      PublicSprechtag sprechtag, ElternsprechtagPresenter.Hinweisseite texte) {
+      PublicSprechtag sprechtag, ElternsprechtagPresenter.Hinweisseite texts) {
     Div card = new Div();
     card.addClassName("elternsprechtag-view__card");
 
-    H1 title = new H1(getTranslation(texte.titelKey()));
+    H1 title = new H1(getTranslation(texts.titleKey()));
     title.addClassName("elternsprechtag-view__hinweisseite-title");
 
     Div body = new Div();
     body.addClassName("elternsprechtag-view__body");
     body.addClassName("elternsprechtag-view__body--hinweisseite");
 
-    Paragraph hinweis = new Paragraph(getTranslation(texte.hinweisKey()));
-    hinweis.addClassName("elternsprechtag-view__hinweisseite-text");
-    Paragraph kontaktIntro = new Paragraph(getTranslation(texte.kontaktKey()));
-    kontaktIntro.addClassName("elternsprechtag-view__hinweisseite-text");
+    Paragraph notice = new Paragraph(getTranslation(texts.noticeKey()));
+    notice.addClassName("elternsprechtag-view__hinweisseite-text");
+    Paragraph contactIntro = new Paragraph(getTranslation(texts.contactKey()));
+    contactIntro.addClassName("elternsprechtag-view__hinweisseite-text");
 
-    // Zeilenumbrüche des gepflegten Kontakts bleiben erhalten — per CSS (pre-line), nicht per <br>.
-    Div kontakt = new Div();
-    kontakt.addClassName("elternsprechtag-view__schulkontakt");
-    kontakt.setText(sprechtag.schulkontakt());
+    // Line breaks of the maintained contact are kept — through CSS (pre-line), not through <br>.
+    Div contact = new Div();
+    contact.addClassName("elternsprechtag-view__schulkontakt");
+    contact.setText(sprechtag.schulkontakt());
 
-    body.add(hinweis, kontaktIntro, kontakt);
-    card.add(title, createKopf(sprechtag, false, false), body);
+    body.add(notice, contactIntro, contact);
+    card.add(title, createHead(sprechtag, false, false), body);
     return card;
   }
 
   private Component createInfo(PublicSprechtag sprechtag) {
-    return createKopf(sprechtag, true, true);
+    return createHead(sprechtag, true, true);
   }
 
   /**
-   * Sprechtag-Kopf (Titel + Meta), geteilt von Buchungs-, Bestätigungs- und Hinweisseite. Nur beim
-   * Buchen kommen der Anmeldeschluss (#177), die Intro-Zeile und die Beschreibung dazu. Den Ort braucht nur, wer noch hingeht —
-   * die Hinweisseite lässt ihn weg (#131).
+   * Sprechtag head (title + meta), shared by Buchung, confirmation and Hinweisseite. Only for the
+   * Buchen are the Anmeldeschluss (#177), the intro line and the description added. The location is
+   * only needed by those who still go there — the Hinweisseite leaves it out (#131).
    */
-  private Div createKopf(
-      PublicSprechtag sprechtag, boolean withBookingText, boolean mitOrt) {
-    Div kopf = new Div();
-    kopf.addClassName("elternsprechtag-view__kopf");
+  private Div createHead(
+      PublicSprechtag sprechtag, boolean withBuchungText, boolean withLocation) {
+    Div head = new Div();
+    head.addClassName("elternsprechtag-view__head");
 
     H1 title = new H1(sprechtag.title());
     title.addClassName("elternsprechtag-view__title");
-    kopf.add(title);
+    head.add(title);
 
     Div meta = new Div();
     meta.addClassName("elternsprechtag-view__meta");
@@ -187,30 +191,31 @@ public class ElternsprechtagView extends Div implements HasUrlParameter<String> 
         metaItem(
             VaadinIcon.CLOCK,
             Formats.time(sprechtag.start()) + "–" + Formats.time(sprechtag.end())));
-    if (mitOrt && sprechtag.location() != null && !sprechtag.location().isBlank()) {
+    if (withLocation && sprechtag.location() != null && !sprechtag.location().isBlank()) {
       meta.add(metaItem(VaadinIcon.MAP_MARKER, sprechtag.location()));
     }
-    if (withBookingText) {
-      ElternsprechtagPresenter.Text schluss = presenter.anmeldeschluss(sprechtag);
+    if (withBuchungText) {
+      ElternsprechtagPresenter.Text anmeldeschluss = presenter.anmeldeschluss(sprechtag);
       meta.add(
           metaItem(
-              VaadinIcon.HOURGLASS, getTranslation(schluss.schluessel(), schluss.parameter())));
+              VaadinIcon.HOURGLASS,
+              getTranslation(anmeldeschluss.key(), anmeldeschluss.parameters())));
     }
-    kopf.add(meta);
+    head.add(meta);
 
-    if (withBookingText) {
+    if (withBuchungText) {
       Paragraph intro = new Paragraph(getTranslation("elternsprechtag.intro"));
       intro.addClassName("elternsprechtag-view__intro");
-      kopf.add(intro);
+      head.add(intro);
 
       if (sprechtag.description() != null && !sprechtag.description().isBlank()) {
         Paragraph description = new Paragraph(sprechtag.description());
         description.addClassName("elternsprechtag-view__description");
-        kopf.add(description);
+        head.add(description);
       }
     }
 
-    return kopf;
+    return head;
   }
 
   private Component createAngaben(PublicSprechtag sprechtag) {
@@ -224,8 +229,8 @@ public class ElternsprechtagView extends Div implements HasUrlParameter<String> 
     elternName.setValueChangeMode(ValueChangeMode.EAGER);
     elternName.addValueChangeListener(event -> refreshFooter());
 
-    schuelerName = new TextField(getTranslation("elternsprechtag.angaben.kind.label"));
-    schuelerName.setPlaceholder(getTranslation("elternsprechtag.angaben.kind.placeholder"));
+    schuelerName = new TextField(getTranslation("elternsprechtag.angaben.schueler.label"));
+    schuelerName.setPlaceholder(getTranslation("elternsprechtag.angaben.schueler.placeholder"));
     schuelerName.setRequiredIndicatorVisible(true);
     schuelerName.setValueChangeMode(ValueChangeMode.EAGER);
     schuelerName.addValueChangeListener(event -> refreshFooter());
@@ -239,19 +244,19 @@ public class ElternsprechtagView extends Div implements HasUrlParameter<String> 
     elternEmail.setValueChangeMode(ValueChangeMode.EAGER);
     elternEmail.addValueChangeListener(event -> onEmailChanged());
 
-    wiederholungBeruehrt = false;
-    emailWiederholung =
-        new EmailField(getTranslation("elternsprechtag.angaben.email-wiederholung.label"));
-    emailWiederholung.setRequiredIndicatorVisible(true);
-    emailWiederholung.setErrorMessage(
-        getTranslation("elternsprechtag.angaben.email-wiederholung.error"));
-    emailWiederholung.setClearButtonVisible(true);
-    emailWiederholung.setManualValidation(true);
-    emailWiederholung.setValueChangeMode(ValueChangeMode.EAGER);
-    emailWiederholung.addValueChangeListener(event -> onEmailChanged());
-    emailWiederholung.addBlurListener(
+    repetitionTouched = false;
+    emailRepetition =
+        new EmailField(getTranslation("elternsprechtag.angaben.email-repetition.label"));
+    emailRepetition.setRequiredIndicatorVisible(true);
+    emailRepetition.setErrorMessage(
+        getTranslation("elternsprechtag.angaben.email-repetition.error"));
+    emailRepetition.setClearButtonVisible(true);
+    emailRepetition.setManualValidation(true);
+    emailRepetition.setValueChangeMode(ValueChangeMode.EAGER);
+    emailRepetition.addValueChangeListener(event -> onEmailChanged());
+    emailRepetition.addBlurListener(
         event -> {
-          wiederholungBeruehrt = true;
+          repetitionTouched = true;
           onEmailChanged();
         });
 
@@ -267,26 +272,26 @@ public class ElternsprechtagView extends Div implements HasUrlParameter<String> 
     form.addClassName("elternsprechtag-view__form");
     form.setResponsiveSteps(
         new FormLayout.ResponsiveStep("0", 1), new FormLayout.ResponsiveStep("640px", 2));
-    form.add(elternName, schuelerName, elternEmail, emailWiederholung, klasse);
+    form.add(elternName, schuelerName, elternEmail, emailRepetition, klasse);
 
     section.add(form);
     return section;
   }
 
-  /** Eine Änderung an einem der beiden Felder prüft die Wiederholung neu. */
+  /** A change at one of the two fields checks the repetition anew. */
   private void onEmailChanged() {
-    emailWiederholung.setInvalid(wiederholungBeruehrt && abgleich() == Abgleich.ABWEICHEND);
+    emailRepetition.setInvalid(repetitionTouched && match() == Match.DIFFERENT);
     refreshFooter();
   }
 
-  private Abgleich abgleich() {
-    return EmailWiederholung.vergleiche(elternEmail.getValue(), emailWiederholung.getValue());
+  private Match match() {
+    return EmailRepetition.compare(elternEmail.getValue(), emailRepetition.getValue());
   }
 
   /**
-   * Schritt 2: die Lehrkräfte der Klasse als einspaltige Liste. Das Terminraster der aufgeklappten
-   * Lehrkraft wird beim Rendern direkt hinter ihre Karte gesetzt, sodass Auswahl und Termine als ein
-   * Block gelesen werden.
+   * Step 2: the Lehrkräfte of the Klasse as a single-column list. The Termin grid of the opened
+   * Lehrkraft is placed directly behind its card on rendering, so that selection and Termine are
+   * read as one block.
    */
   private Component createBuchung(PublicSprechtag sprechtag) {
     Div section = new Div();
@@ -296,25 +301,25 @@ public class ElternsprechtagView extends Div implements HasUrlParameter<String> 
     stepHead.addClassName("elternsprechtag-view__step-head");
     stepHead.add(
         new StepHeader(2, getTranslation("elternsprechtag.lehrkraft.step-title")),
-        new SlotLegende());
+        new SlotLegend());
     section.add(stepHead);
 
-    // Über der Liste, nicht darunter: Der Satz trägt die Mehrfachbuchungs-Botschaft und bliebe
-    // unter einer langen Liste mit aufgeklapptem Raster ungelesen.
+    // Above the list, not below: the sentence carries the message that several Buchungen are
+    // possible and would stay unread below a long list with an opened grid.
     Paragraph hint =
         new Paragraph(getTranslation("elternsprechtag.termin.hint", sprechtag.slotInMinutes()));
     hint.addClassName("elternsprechtag-view__slot-hint");
     section.add(hint);
 
-    lehrkraftListe = new Div();
-    lehrkraftListe.addClassName("elternsprechtag-view__lehrkraft-liste");
-    section.add(lehrkraftListe);
+    lehrkraftList = new Div();
+    lehrkraftList.addClassName("elternsprechtag-view__lehrkraft-list");
+    section.add(lehrkraftList);
 
     return section;
   }
 
-  /** Schritt 3: die gewählten Termine als Kontrolle vor dem Absenden. */
-  private Component createAuswahl() {
+  /** Step 3: the selected Termine as a check before submitting. */
+  private Component createSelection() {
     Div section = new Div();
     section.addClassName("elternsprechtag-view__section");
     section.add(new StepHeader(3, getTranslation("elternsprechtag.summary.step-title")));
@@ -326,20 +331,23 @@ public class ElternsprechtagView extends Div implements HasUrlParameter<String> 
     return section;
   }
 
-  /** Reagiert auf die Klassenwahl: lädt die echten Lehrkräfte/Termine und verwirft die Auswahl. */
+  /**
+   * Reacts to the choice of the Klasse: loads the real Lehrkräfte/Termine and discards the
+   * selection.
+   */
   private void onKlasseChanged() {
-    session.reset(loadOptionen());
+    session.reset(loadOptions());
     refreshAfterSelectionChange();
   }
 
-  private List<LehrkraftOption> loadOptionen() {
+  private List<LehrkraftOption> loadOptions() {
     KlasseOption selected = klasse.getValue();
     return selected == null
         ? List.of()
-        : presenter.ladeLehrkraftOptionen(sprechtag.id(), selected.id());
+        : presenter.loadLehrkraftOptions(sprechtag.id(), selected.id());
   }
 
-  /** Gestrichelter Hinweiskasten für einen leeren Bereich. */
+  /** Dashed notice box for an empty area. */
   private Component placeholder(String translationKey) {
     Div placeholder = new Div();
     placeholder.addClassName("elternsprechtag-view__placeholder");
@@ -348,38 +356,38 @@ public class ElternsprechtagView extends Div implements HasUrlParameter<String> 
   }
 
   /**
-   * Rendert die Lehrkraft-Liste samt dem Terminraster der aufgeklappten Lehrkraft und gibt deren
-   * Eintrag zurück — oder {@code null}, wenn keine aufgeklappt ist.
+   * Renders the Lehrkraft list together with the Termin grid of the opened Lehrkraft and returns
+   * its entry — or {@code null} if none is opened.
    */
   private Component refreshLehrkraefte() {
-    lehrkraftListe.removeAll();
-    if (!session.hatOptionen()) {
-      lehrkraftListe.add(placeholder("elternsprechtag.lehrkraft.placeholder"));
+    lehrkraftList.removeAll();
+    if (!session.hasOptions()) {
+      lehrkraftList.add(placeholder("elternsprechtag.lehrkraft.placeholder"));
       return null;
     }
-    Component offenes = null;
-    for (LehrkraftOption lehrkraft : session.optionen()) {
+    Component opened = null;
+    for (LehrkraftOption lehrkraft : session.options()) {
       Div item = new Div();
       item.addClassName("elternsprechtag-view__lehrkraft-item");
       item.add(createLehrkraftCard(lehrkraft));
       if (session.isActive(lehrkraft)) {
-        item.addClassName("elternsprechtag-view__lehrkraft-item--offen");
+        item.addClassName("elternsprechtag-view__lehrkraft-item--open");
         item.add(createSlotPanel(lehrkraft));
-        offenes = item;
+        opened = item;
       }
-      lehrkraftListe.add(item);
+      lehrkraftList.add(item);
     }
-    return offenes;
+    return opened;
   }
 
   private Component createLehrkraftCard(LehrkraftOption lehrkraft) {
     boolean selected =
-        session.isActive(lehrkraft) || session.istGewaehlt(lehrkraft.lehrauftragId());
-    SlotOption chosen = session.gewaehlterSlot(lehrkraft.lehrauftragId());
-    return new LehrkraftKarte(
+        session.isActive(lehrkraft) || session.isSelected(lehrkraft.lehrauftragId());
+    SlotOption chosen = session.selectedSlot(lehrkraft.lehrauftragId());
+    return new LehrkraftCard(
         lehrkraft,
         selected,
-        session.verfuegbarkeit(lehrkraft) != BookingSession.Verfuegbarkeit.FREI,
+        session.availability(lehrkraft) != BuchungsvorgangSession.Availability.BUCHBAR,
         chosen,
         () -> {
           session.setActive(lehrkraft);
@@ -387,47 +395,47 @@ public class ElternsprechtagView extends Div implements HasUrlParameter<String> 
         });
   }
 
-  /** Terminraster der aufgeklappten Lehrkraft; sitzt in der Liste direkt hinter ihrer Karte. */
+  /** Termin grid of the opened Lehrkraft; sits in the list directly behind its card. */
   private Component createSlotPanel(LehrkraftOption lehrkraft) {
     UUID lehrauftragId = lehrkraft.lehrauftragId();
-    return new TerminRaster(
+    return new TerminGrid(
         lehrkraft.slots(),
-        verfuegbarkeitVon(lehrkraft),
-        this::zustandVon,
+        availabilityOf(lehrkraft),
+        this::stateOf,
         this::selectSlot,
         this::deselectSlot,
         session.notiz(lehrauftragId),
-        session.istGewaehlt(lehrauftragId),
+        session.isSelected(lehrauftragId),
         notizText -> {
           session.setNotiz(lehrauftragId, notizText);
           refreshSummary();
         });
   }
 
-  private TerminRaster.Verfuegbarkeit verfuegbarkeitVon(LehrkraftOption lehrkraft) {
-    return switch (session.verfuegbarkeit(lehrkraft)) {
-      case FREI -> TerminRaster.Verfuegbarkeit.FREI;
-      case NICHTS_FREI -> TerminRaster.Verfuegbarkeit.NICHTS_FREI;
-      case KEINE_TERMINE -> TerminRaster.Verfuegbarkeit.KEINE_TERMINE;
+  private TerminGrid.Availability availabilityOf(LehrkraftOption lehrkraft) {
+    return switch (session.availability(lehrkraft)) {
+      case BUCHBAR -> TerminGrid.Availability.BUCHBAR;
+      case NONE_BUCHBAR -> TerminGrid.Availability.NONE_BUCHBAR;
+      case NO_TERMINE -> TerminGrid.Availability.NO_TERMINE;
     };
   }
 
-  private TerminRaster.SlotZustand zustandVon(SlotOption slot) {
+  private TerminGrid.SlotState stateOf(SlotOption slot) {
     return switch (session.slotState(slot)) {
-      case FREI -> TerminRaster.SlotZustand.FREI;
-      case BELEGT -> TerminRaster.SlotZustand.BELEGT;
-      case GEWAEHLT -> TerminRaster.SlotZustand.GEWAEHLT;
-      case KONFLIKT -> TerminRaster.SlotZustand.KONFLIKT;
+      case BUCHBAR -> TerminGrid.SlotState.BUCHBAR;
+      case NOT_BUCHBAR -> TerminGrid.SlotState.NOT_BUCHBAR;
+      case SELECTED -> TerminGrid.SlotState.SELECTED;
+      case ZEITKONFLIKT -> TerminGrid.SlotState.ZEITKONFLIKT;
     };
   }
 
   private void selectSlot(SlotOption slot) {
-    session.waehle(slot);
+    session.select(slot);
     refreshAfterSelectionChange();
   }
 
   private void deselectSlot() {
-    session.abwaehlen();
+    session.deselect();
     refreshAfterSelectionChange();
   }
 
@@ -437,18 +445,18 @@ public class ElternsprechtagView extends Div implements HasUrlParameter<String> 
     refreshFooter();
   }
 
-  /** Springt zur Lehrkraft einer Auswahl-Zeile: klappt sie auf und scrollt ihre Karte ins Bild. */
-  private void springeZu(LehrkraftOption lehrkraft) {
+  /** Jumps to the Lehrkraft of a selection row: opens it and scrolls its card into view. */
+  private void jumpTo(LehrkraftOption lehrkraft) {
     session.setActive(lehrkraft);
-    Component offenes = refreshLehrkraefte();
-    if (offenes != null) {
-      offenes.getElement().scrollIntoView();
+    Component opened = refreshLehrkraefte();
+    if (opened != null) {
+      opened.getElement().scrollIntoView();
     }
   }
 
   private void refreshSummary() {
     summaryContainer.removeAll();
-    if (!session.hatAuswahl()) {
+    if (!session.hasSelection()) {
       Div placeholder = new Div();
       placeholder.addClassName("elternsprechtag-view__placeholder");
       placeholder.setText(getTranslation("elternsprechtag.summary.placeholder"));
@@ -456,13 +464,13 @@ public class ElternsprechtagView extends Div implements HasUrlParameter<String> 
       return;
     }
 
-    // Ohne eigenen Kopf: Der Schritt trägt bereits den Titel, die Anzahl steht im Footer.
+    // Without a head of its own: the step already carries the title, the number is in the footer.
     Div panel = new Div();
     panel.addClassName("elternsprechtag-view__summary");
 
-    // In Lehrkraft-Reihenfolge rendern, nicht in Auswahl-Reihenfolge.
-    for (LehrkraftOption lehrkraft : session.optionen()) {
-      SlotOption slot = session.gewaehlterSlot(lehrkraft.lehrauftragId());
+    // Render in Lehrkraft order, not in selection order.
+    for (LehrkraftOption lehrkraft : session.options()) {
+      SlotOption slot = session.selectedSlot(lehrkraft.lehrauftragId());
       if (slot != null) {
         panel.add(createSummaryRow(lehrkraft, slot));
       }
@@ -477,13 +485,13 @@ public class ElternsprechtagView extends Div implements HasUrlParameter<String> 
   }
 
   private Component createSummaryRow(LehrkraftOption lehrkraft, SlotOption slot) {
-    return new AuswahlZeile(
+    return new SelectionRow(
         lehrkraft,
         slot,
         session.notiz(lehrkraft.lehrauftragId()),
-        () -> springeZu(lehrkraft),
+        () -> jumpTo(lehrkraft),
         () -> {
-          session.entferne(lehrkraft.lehrauftragId());
+          session.remove(lehrkraft.lehrauftragId());
           refreshAfterSelectionChange();
         });
   }
@@ -495,67 +503,73 @@ public class ElternsprechtagView extends Div implements HasUrlParameter<String> 
     footerStatus = new Div();
     footerStatus.addClassName("elternsprechtag-view__footer-status");
 
-    bookButton = new Button();
-    bookButton.setIcon(VaadinIcon.ARROW_RIGHT.create());
-    bookButton.setIconAfterText(true);
-    bookButton.addThemeVariants(ButtonVariant.PRIMARY);
-    bookButton.addClickListener(event -> submit());
+    buchenButton = new Button();
+    buchenButton.setIcon(VaadinIcon.ARROW_RIGHT.create());
+    buchenButton.setIconAfterText(true);
+    buchenButton.addThemeVariants(ButtonVariant.PRIMARY);
+    buchenButton.addClickListener(event -> submit());
 
-    footer.add(footerStatus, bookButton);
+    footer.add(footerStatus, buchenButton);
     return footer;
   }
 
   private void submit() {
-    if (!bookingValid()) {
+    if (!buchungValid()) {
       return;
     }
-    // Snapshot vor removeAll(): Die Bestätigungskarte rendert aus diesen Werten, nicht aus dem
-    // dann bereits geleerten Formular.
+    // Snapshot before removeAll(): the confirmation card renders from these values, not from the
+    // form that is already emptied by then.
     Angaben angaben =
         new Angaben(
             schuelerName.getValue().trim(),
             klasse.getValue().name(),
             elternName.getValue().trim(),
             elternEmail.getValue().trim());
-    BuchungRequest anfrage =
+    BuchungRequest request =
         new BuchungRequest(
-            angaben.eltern(), angaben.kind(), angaben.email(), session.toWuensche());
+            angaben.eltern(), angaben.schueler(), angaben.email(), session.toWuensche());
 
     try {
-      int gebucht = presenter.buchen(anfrage);
-      showConfirmation(gebucht, angaben);
+      int count = presenter.buchen(request);
+      showConfirmation(count, angaben);
     } catch (TerminVergebenException conflict) {
       Notification notification =
           Notification.show(getTranslation("elternsprechtag.footer.conflict"));
       notification.addThemeVariants(NotificationVariant.LUMO_ERROR);
       handleConflict();
-    } catch (ElternBuchungClosedException geschlossen) {
-      // Zwischen Öffnen und Abschicken ist der Anmeldeschluss verstrichen oder der Sprechtag
-      // abgesagt worden. Die Seite zeigt danach, was der Link jetzt noch hergibt.
+    } catch (ElternBuchungClosedException closed) {
+      // Between opening and submitting, the Anmeldeschluss has passed or the Sprechtag has been
+      // abgesagt. Afterwards the page shows what the link still yields now.
       Notification notification =
           Notification.show(getTranslation("elternsprechtag.footer.anmeldung-beendet"));
       notification.addThemeVariants(NotificationVariant.LUMO_ERROR);
-      zeigeZugang();
+      showZugang();
     }
   }
 
-  /** Nach einem Konflikt: Optionen neu laden und ungültig gewordene Slots aus der Auswahl werfen. */
+  /**
+   * After a conflict: reload the options and throw Slots that have become invalid out of the
+   * selection.
+   */
   private void handleConflict() {
-    session.reload(loadOptionen());
+    session.reload(loadOptions());
     refreshAfterSelectionChange();
   }
 
-  /** Die abgeschickten Formularwerte; überdauert das Leeren des Formulars. */
-  private record Angaben(String kind, String klasseName, String eltern, String email) {}
+  /** The submitted form values; outlasts the emptying of the form. */
+  private record Angaben(String schueler, String klasseName, String eltern, String email) {}
 
-  /** Bestätigungskarte im Stil der Buchungsseite: Erfolgs-Banner, Sprechtag-Kopf, Empfänger, Termine. */
+  /**
+   * Confirmation card in the style of the Buchung page: success banner, Sprechtag head, recipient,
+   * Termine.
+   */
   private void showConfirmation(int count, Angaben angaben) {
     removeAll();
     Div card = new Div();
     card.addClassName("elternsprechtag-view__card");
     card.add(
         createSuccessBanner(count),
-        createKopf(sprechtag, false, true),
+        createHead(sprechtag, false, true),
         createConfirmBody(angaben, count));
     add(createHeader(), card);
   }
@@ -583,7 +597,7 @@ public class ElternsprechtagView extends Div implements HasUrlParameter<String> 
   private Component createConfirmBody(Angaben angaben, int count) {
     Div body = new Div();
     body.addClassName("elternsprechtag-view__body");
-    body.add(createRecipient(angaben), createBookedTermine(count));
+    body.add(createRecipient(angaben), createGebuchteTermine(count));
     return body;
   }
 
@@ -591,25 +605,26 @@ public class ElternsprechtagView extends Div implements HasUrlParameter<String> 
     Div recipient = new Div();
     recipient.addClassName("elternsprechtag-view__confirm-recipient");
 
-    Div fuer = new Div();
-    fuer.addClassName("elternsprechtag-view__confirm-for");
-    fuer.setText(
-        getTranslation("elternsprechtag.confirm.fuer", angaben.kind(), angaben.klasseName()));
+    Div forLine = new Div();
+    forLine.addClassName("elternsprechtag-view__confirm-for");
+    forLine.setText(
+        getTranslation("elternsprechtag.confirm.for", angaben.schueler(), angaben.klasseName()));
 
     Div elternLine = new Div();
     elternLine.addClassName("elternsprechtag-view__confirm-eltern");
     elternLine.setText(getTranslation("elternsprechtag.confirm.eltern", angaben.eltern()));
 
-    // Zukunftsform: Die Mail geht asynchron nach Commit raus, ist beim Rendern also unterwegs.
+    // Future tense: the mail goes out asynchronously after the commit, so it is on its way on
+    // rendering.
     Div mailLine = new Div();
     mailLine.addClassName("elternsprechtag-view__confirm-mail");
     mailLine.setText(getTranslation("elternsprechtag.confirm.mail", angaben.email()));
 
-    recipient.add(fuer, elternLine, mailLine);
+    recipient.add(forLine, elternLine, mailLine);
     return recipient;
   }
 
-  private Component createBookedTermine(int count) {
+  private Component createGebuchteTermine(int count) {
     Div panel = new Div();
     panel.addClassName("elternsprechtag-view__summary");
 
@@ -622,9 +637,9 @@ public class ElternsprechtagView extends Div implements HasUrlParameter<String> 
     head.add(title, countLabel);
     panel.add(head);
 
-    // In Lehrkraft-Reihenfolge, wie die Auswahl-Zusammenfassung — nur statisch (ohne Entfernen).
-    for (LehrkraftOption lehrkraft : session.optionen()) {
-      SlotOption slot = session.gewaehlterSlot(lehrkraft.lehrauftragId());
+    // In Lehrkraft order, like the selection summary — only static (without removing).
+    for (LehrkraftOption lehrkraft : session.options()) {
+      SlotOption slot = session.selectedSlot(lehrkraft.lehrauftragId());
       if (slot != null) {
         panel.add(createConfirmRow(lehrkraft, slot));
       }
@@ -633,16 +648,16 @@ public class ElternsprechtagView extends Div implements HasUrlParameter<String> 
   }
 
   private Component createConfirmRow(LehrkraftOption lehrkraft, SlotOption slot) {
-    return new AuswahlZeile(lehrkraft, slot, session.notiz(lehrkraft.lehrauftragId()), null, null);
+    return new SelectionRow(lehrkraft, slot, session.notiz(lehrkraft.lehrauftragId()), null, null);
   }
 
   private void refreshFooter() {
     if (footerStatus == null) {
       return;
     }
-    int count = session.auswahlAnzahl();
-    bookButton.setEnabled(bookingValid());
-    bookButton.setText(
+    int count = session.selectionCount();
+    buchenButton.setEnabled(buchungValid());
+    buchenButton.setText(
         count == 0
             ? getTranslation("elternsprechtag.footer.button.empty")
             : getTranslation("elternsprechtag.footer.button", countLabel(count)));
@@ -660,11 +675,11 @@ public class ElternsprechtagView extends Div implements HasUrlParameter<String> 
     if (!emailValid()) {
       return selected + " — " + getTranslation("elternsprechtag.footer.blocker.email");
     }
-    if (abgleich() == Abgleich.LEER) {
-      return selected + " — " + getTranslation("elternsprechtag.footer.blocker.email-wiederholung");
+    if (match() == Match.EMPTY) {
+      return selected + " — " + getTranslation("elternsprechtag.footer.blocker.email-repetition");
     }
-    if (abgleich() == Abgleich.ABWEICHEND) {
-      return selected + " — " + getTranslation("elternsprechtag.footer.blocker.email-abweichung");
+    if (match() == Match.DIFFERENT) {
+      return selected + " — " + getTranslation("elternsprechtag.footer.blocker.email-mismatch");
     }
     if (klasse.getValue() == null) {
       return selected + " — " + getTranslation("elternsprechtag.footer.blocker.klasse");
@@ -672,11 +687,11 @@ public class ElternsprechtagView extends Div implements HasUrlParameter<String> 
     return selected;
   }
 
-  private boolean bookingValid() {
-    return session.hatAuswahl()
+  private boolean buchungValid() {
+    return session.hasSelection()
         && namesFilled()
         && emailValid()
-        && abgleich() == Abgleich.GLEICH
+        && match() == Match.EQUAL
         && klasse.getValue() != null;
   }
 
@@ -684,7 +699,9 @@ public class ElternsprechtagView extends Div implements HasUrlParameter<String> 
     return !elternName.getValue().isBlank() && !schuelerName.getValue().isBlank();
   }
 
-  /** E-Mail ist Pflicht und muss dem Format genügen; {@link EmailField} prüft das Muster selbst. */
+  /**
+   * E-mail is required and must satisfy the format; {@link EmailField} checks the pattern itself.
+   */
   private boolean emailValid() {
     return !elternEmail.getValue().isBlank() && !elternEmail.isInvalid();
   }

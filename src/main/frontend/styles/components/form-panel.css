@@ -9,21 +9,19 @@
     flex: 0 0 240px;
 }
 
-/* Mobil: Beschriftung und Formular stapeln untereinander.
+/* Mobile: label and form stack below each other.
 
-   Dazu bekommen mehrzeilige Auswahlgruppen (die Klassen) Luft: dort stand am Telefon
-   Zeile an Zeile. Eine `vaadin-checkbox` ist 20 px hoch, der Zeilenabstand betrug 4 px —
-   die unsichtbare Trefferfläche (das native `input`) ist aber 26 px hoch und ragte damit
-   2 px in die nächste Zeile. Gemessen bei 375 px wählte ein Tipp 2 px unter "5a"
-   verlässlich "8a" aus. Der Zeilenabstand trennt die Trefferflächen (jetzt 10 px
-   auseinander), die Mindesthöhe hebt die Checkbox selbst auf die von WCAG 2.5.8
-   verlangten 24 px. Waagerecht war nichts zu tun: dort liegen 33 px zwischen den
-   Trefferflächen.
+   In addition, multi-line choice groups (the Klassen) get air: on the phone line stood on line
+   there. A `vaadin-checkbox` is 20 px high, the line spacing was 4 px — the invisible touch area
+   (the native `input`) however is 26 px high and thus reached 2 px into the next line. Measured
+   at 375 px, a tap 2 px below "5a" reliably selected "8a". The line spacing separates the touch
+   areas (now 10 px apart), the minimum height raises the checkbox itself to the 24 px demanded
+   by WCAG 2.5.8. Horizontally there was nothing to do: there 33 px lie between the touch areas.
 
-   Beide Regeln sprechen Vaadins Elemente direkt an statt über BEM-Klassen — eigene
-   `__klasse`-Wrapper würden das DOM und damit EditSprechtagView.java ändern, und die
-   Korrektur bleibt bewusst rein in CSS. Der Nachfahren-Selektor hält den Zugriff auf das
-   Formular des Panels beschränkt. */
+   Both rules address Vaadin's elements directly instead of through BEM classes — `__klasse`
+   wrappers of their own would change the DOM and thus EditSprechtagView.java, and the correction
+   deliberately stays purely in CSS. The descendant selector keeps the access limited to the form
+   of the panel. */
 @media (max-width: 640px) {
     .form-panel {
         flex-direction: column;

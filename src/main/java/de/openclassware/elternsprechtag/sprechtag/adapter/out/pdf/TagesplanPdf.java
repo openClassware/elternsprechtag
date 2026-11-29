@@ -106,16 +106,16 @@ final class TagesplanPdf {
     sprechtag.add(kopf.title());
     sprechtag.add(Formats.dateLong(kopf.date()));
     if (kopf.location() != null && !kopf.location().isBlank()) {
-      sprechtag.add(uebersetze("druck.kopf.ort", kopf.location()));
+      sprechtag.add(uebersetze("print.header.location", kopf.location()));
     }
     kopfzeilen.add(new Phrase(String.join(" · ", sprechtag), fett));
     kopfzeilen.add(Chunk.NEWLINE);
-    kopfzeilen.add(new Phrase(uebersetze("druck.kopf.stand", stand), text));
+    kopfzeilen.add(new Phrase(uebersetze("print.header.as-of", stand), text));
     if (kopf.anonymisiertAm() != null) {
       kopfzeilen.add(Chunk.NEWLINE);
       kopfzeilen.add(
           new Phrase(
-              uebersetze("druck.kopf.anonymisiert", Formats.dateLong(kopf.anonymisiertAm())),
+              uebersetze("print.header.anonymisiert", Formats.dateLong(kopf.anonymisiertAm())),
               vermerk));
     }
     kopfzeilen.setSpacingAfter(12f);
@@ -129,19 +129,19 @@ final class TagesplanPdf {
     tabelle.setHeaderRows(1);
     for (String schluessel :
         List.of(
-            "auswertung.table.zeit",
+            "auswertung.table.time",
             "auswertung.table.schueler",
             "auswertung.table.klasse",
             "auswertung.table.fach",
             "auswertung.table.eltern",
             "auswertung.table.notiz",
-            "druck.table.handschrift")) {
+            "print.table.handwriting")) {
       PdfPCell zelle = zelle(new Phrase(uebersetze(schluessel), fett));
       zelle.setBackgroundColor(KOPFGRUND);
       tabelle.addCell(zelle);
     }
     if (blatt.rows().isEmpty()) {
-      PdfPCell leer = zelle(new Phrase(uebersetze("druck.leer"), vermerk));
+      PdfPCell leer = zelle(new Phrase(uebersetze("print.empty"), vermerk));
       leer.setColspan(SPALTEN.length);
       leer.setMinimumHeight(MINDESTZEILENHOEHE);
       tabelle.addCell(leer);
@@ -158,7 +158,7 @@ final class TagesplanPdf {
       // Ein freier Slot ist Platz für den Nachtrag am Tag selbst: Uhrzeit und Vermerk, die übrigen
       // Zellen bleiben leer — das Raster führt die Hand.
       tabelle.addCell(inhaltszelle(new Phrase(Formats.time(zeile.startTime()), text)));
-      tabelle.addCell(inhaltszelle(new Phrase(uebersetze("druck.zeile.frei"), vermerk)));
+      tabelle.addCell(inhaltszelle(new Phrase(uebersetze("print.row.buchbar"), vermerk)));
       for (int spalte = 2; spalte < SPALTEN.length; spalte++) {
         tabelle.addCell(inhaltszelle(new Phrase("")));
       }
@@ -174,7 +174,7 @@ final class TagesplanPdf {
     Phrase notiz =
         zeile.anonymisiertAm() != null
             ? new Phrase(
-                uebersetze("auswertung.zeile.entfernt", Formats.dateLong(zeile.anonymisiertAm())),
+                uebersetze("auswertung.row.angaben-entfernt", Formats.dateLong(zeile.anonymisiertAm())),
                 vermerk)
             : new Phrase(leerWennNull(zeile.notiz()), text);
     tabelle.addCell(inhaltszelle(notiz));
@@ -212,14 +212,14 @@ final class TagesplanPdf {
         ColumnText.showTextAligned(
             ueber,
             Element.ALIGN_LEFT,
-            new Phrase(uebersetze("druck.fuss.links", blatt.displayName(), stand), klein),
+            new Phrase(uebersetze("print.footer.left", blatt.displayName(), stand), klein),
             RAND,
             RAND - 4f,
             0f);
         ColumnText.showTextAligned(
             ueber,
             Element.ALIGN_RIGHT,
-            new Phrase(uebersetze("druck.fuss.seite", seite, seiten), klein),
+            new Phrase(uebersetze("print.footer.page", seite, seiten), klein),
             format.getWidth() - RAND,
             RAND - 4f,
             0f);

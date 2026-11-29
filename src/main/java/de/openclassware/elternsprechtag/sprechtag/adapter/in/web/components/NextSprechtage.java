@@ -6,11 +6,11 @@ import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewSprech
 import java.util.Comparator;
 import java.util.List;
 
-@CssImport("./styles/components/next-elternsprechtag.css")
-public class NextElternsprechtage extends Div {
+@CssImport("./styles/components/next-sprechtage.css")
+public class NextSprechtage extends Div {
 
-  public NextElternsprechtage(List<SprechtagRow> sprechtage) {
-    addClassName("next-elternsprechtag");
+  public NextSprechtage(List<SprechtagRow> sprechtage) {
+    addClassName("next-sprechtage");
     sprechtage.stream()
         .sorted(Comparator.comparing(SprechtagRow::date).reversed())
         .map(SprechtagCard::new)

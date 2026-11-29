@@ -10,8 +10,8 @@ import com.vaadin.flow.router.Route;
 import de.openclassware.elternsprechtag.security.Roles;
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.OrganizerPresenter.OrganizerModel;
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.Card;
-import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.NextElternsprechtage;
-import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.NoNextElternsprechtage;
+import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.NextSprechtage;
+import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.NoNextSprechtage;
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.layouts.MainLayout;
 import jakarta.annotation.security.RolesAllowed;
 
@@ -29,20 +29,20 @@ public class OrganizerView extends Div {
         createGreeting(model.username()),
         createIntro(),
         createCards(),
-        createNextElternsprechtageHeading(),
+        createNextSprechtageHeading(),
         createUpcoming(model));
   }
 
   private Component createUpcoming(OrganizerModel model) {
     return model.hasUpcoming()
-        ? new NextElternsprechtage(model.upcoming())
-        : new NoNextElternsprechtage();
+        ? new NextSprechtage(model.upcoming())
+        : new NoNextSprechtage();
   }
 
-  private Component createNextElternsprechtageHeading() {
-    H2 ihreElternsprechtage = new H2(getTranslation("organizer.next-heading"));
-    ihreElternsprechtage.addClassName("organizer-view__next-elternsprechtage-heading");
-    return ihreElternsprechtage;
+  private Component createNextSprechtageHeading() {
+    H2 heading = new H2(getTranslation("organizer.next-heading"));
+    heading.addClassName("organizer-view__next-sprechtage-heading");
+    return heading;
   }
 
   private Component createCards() {

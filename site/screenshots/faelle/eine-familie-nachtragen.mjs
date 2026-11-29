@@ -19,6 +19,6 @@ export default async function ({ page, basis, foto, bereit }) {
 	await page.waitForURL(/\/nachtragen\//);
 	await bereit(page);
 
-	const angaben = page.locator('.elternsprechtag-view__section').filter({ has: page.locator('.nachtragen-view__stellvertreter-schalter') });
+	const angaben = page.locator('.elternsprechtag-view__section').filter({ has: page.locator('.nachtragen-view__stellvertreteradresse-toggle') });
 	await foto(angaben, 'angaben');
 }

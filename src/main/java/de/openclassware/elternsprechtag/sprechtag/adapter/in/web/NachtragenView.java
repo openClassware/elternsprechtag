@@ -23,14 +23,14 @@ import com.vaadin.flow.router.NotFoundException;
 import com.vaadin.flow.router.Route;
 import de.openclassware.elternsprechtag.security.Roles;
 import de.openclassware.elternsprechtag.sprechtag.adapter.Formats;
-import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.EmailWiederholung.Abgleich;
-import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.NachtragenPresenter.SprechtagKopf;
-import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.AuswahlZeile;
+import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.EmailRepetition.Match;
+import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.NachtragenPresenter.SprechtagHeader;
+import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.SelectionRow;
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.Breadcrumb;
-import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.LehrkraftKarte;
-import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.SlotLegende;
+import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.LehrkraftCard;
+import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.SlotLegend;
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.StepHeader;
-import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.TerminRaster;
+import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.TerminGrid;
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.layouts.MainLayout;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Nachtragen.NachtragenRequest;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Nachtragen.NachtragenWunsch;
@@ -46,14 +46,13 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Organizer-Nachtrag: der Organizer bucht im Namen einer Familie, die noch keine Buchung hat —
- * derselbe Ablauf wie die Eltern-Strecke ({@link ElternsprechtagView}), nur hinter der Anmeldung
- * und im Anwendungs-Layout. Eine eigene Ansicht statt eines Modus an der Eltern-Ansicht: Die
- * beiden Zugangsniveaus (anonym per Token vs. angemeldeter Organizer) heißen in Vaadin zwei
- * Ansichtsklassen.
+ * Organizer Nachtragen: the Organizer books on behalf of a Familie that has no Buchung yet — the
+ * same sequence as the Eltern route ({@link ElternsprechtagView}), only behind the login and in the
+ * application layout. A view of its own instead of a mode at the Eltern view: the two access levels
+ * (anonymous by token vs. logged-in Organizer) mean two view classes in Vaadin.
  *
- * <p>Baut aus denselben Komponenten wie die Eltern-Ansicht ({@code components}-Paket) und nutzt
- * denselben {@link BookingSession}-Warenkorb unverändert mit.
+ * <p>Built from the same components as the Eltern view ({@code components} package) and uses the
+ * same {@link BuchungsvorgangSession} cart unchanged.
  */
 @Route(value = NachtragenView.ROUTE, layout = MainLayout.class)
 @RolesAllowed(Roles.ORGANIZER)
@@ -66,26 +65,32 @@ public class NachtragenView extends Div implements HasUrlParameter<String> {
   private final NachtragenPresenter presenter;
 
   private UUID sprechtagId;
-  private SprechtagKopf sprechtag;
+  private SprechtagHeader sprechtag;
 
   private TextField elternName;
   private TextField schuelerName;
   private EmailField elternEmail;
-  private EmailField emailWiederholung;
+  private EmailField emailRepetition;
 
-  /** Erst nach dem ersten Verlassen meldet das Wiederholungsfeld eine Abweichung am Feld. */
-  private boolean wiederholungBeruehrt;
+  /**
+   * Only after it has been left for the first time does the repetition field report a mismatch at
+   * the field.
+   */
+  private boolean repetitionTouched;
 
-  private Checkbox stellvertreterSchalter;
+  private Checkbox stellvertreteradresseToggle;
   private Select<KlasseOption> klasse;
 
   private Div footerStatus;
-  private Button bookButton;
+  private Button buchenButton;
 
-  /** Buchungs-„Warenkorb" + Entscheidungslogik; Vaadin-frei und unit-getestet — unverändert wie in {@link ElternsprechtagView}. */
-  private final BookingSession session = new BookingSession();
+  /**
+   * "Cart" + decision logic; Vaadin-free and unit-tested — unchanged as in {@link
+   * ElternsprechtagView}.
+   */
+  private final BuchungsvorgangSession session = new BuchungsvorgangSession();
 
-  private Div lehrkraftListe;
+  private Div lehrkraftList;
   private Div summaryContainer;
 
   NachtragenView(NachtragenPresenter presenter) {
@@ -97,16 +102,16 @@ public class NachtragenView extends Div implements HasUrlParameter<String> {
   public void setParameter(BeforeEvent event, String sprechtagId) {
     removeAll();
     Optional<UUID> id = parseId(sprechtagId);
-    Optional<SprechtagKopf> geladen = id.flatMap(presenter::ladeSprechtag);
-    if (geladen.isEmpty()) {
+    Optional<SprechtagHeader> loaded = id.flatMap(presenter::loadSprechtag);
+    if (loaded.isEmpty()) {
       event.rerouteToError(NotFoundException.class, "Sprechtag not found: " + sprechtagId);
       return;
     }
     this.sprechtagId = id.get();
-    add(createBreadcrumb(), createBookingCard(geladen.get()));
+    add(createBreadcrumb(), createBuchungCard(loaded.get()));
   }
 
-  private Component createBookingCard(SprechtagKopf sprechtag) {
+  private Component createBuchungCard(SprechtagHeader sprechtag) {
     this.sprechtag = sprechtag;
     session.reset(List.of());
 
@@ -115,9 +120,9 @@ public class NachtragenView extends Div implements HasUrlParameter<String> {
 
     Div body = new Div();
     body.addClassName("elternsprechtag-view__body");
-    body.add(createAngaben(sprechtag), createBuchung(sprechtag), createAuswahl());
+    body.add(createAngaben(sprechtag), createBuchung(sprechtag), createSelection());
 
-    card.add(createKopf(sprechtag), body, createFooter());
+    card.add(createHead(sprechtag), body, createFooter());
 
     refreshLehrkraefte();
     refreshSummary();
@@ -125,34 +130,34 @@ public class NachtragenView extends Div implements HasUrlParameter<String> {
     return card;
   }
 
-  private Div createKopf(SprechtagKopf sprechtag) {
-    Div kopf = new Div();
-    kopf.addClassName("elternsprechtag-view__kopf");
+  private Div createHead(SprechtagHeader sprechtag) {
+    Div head = new Div();
+    head.addClassName("elternsprechtag-view__head");
 
-    H1 title = new H1(sprechtag.titel());
+    H1 title = new H1(sprechtag.title());
     title.addClassName("elternsprechtag-view__title");
-    kopf.add(title);
+    head.add(title);
 
     Div meta = new Div();
     meta.addClassName("elternsprechtag-view__meta");
     meta.add(
-        metaItem(VaadinIcon.CALENDAR, Formats.dateLong(sprechtag.datum())),
+        metaItem(VaadinIcon.CALENDAR, Formats.dateLong(sprechtag.date())),
         metaItem(
             VaadinIcon.CLOCK,
             Formats.time(sprechtag.beginn()) + "–" + Formats.time(sprechtag.ende())));
-    if (sprechtag.ort() != null && !sprechtag.ort().isBlank()) {
-      meta.add(metaItem(VaadinIcon.MAP_MARKER, sprechtag.ort()));
+    if (sprechtag.location() != null && !sprechtag.location().isBlank()) {
+      meta.add(metaItem(VaadinIcon.MAP_MARKER, sprechtag.location()));
     }
-    kopf.add(meta);
+    head.add(meta);
 
     Paragraph intro = new Paragraph(getTranslation("nachtragen.intro"));
     intro.addClassName("elternsprechtag-view__intro");
-    kopf.add(intro);
+    head.add(intro);
 
-    return kopf;
+    return head;
   }
 
-  private Component createAngaben(SprechtagKopf sprechtag) {
+  private Component createAngaben(SprechtagHeader sprechtag) {
     Div section = new Div();
     section.addClassName("elternsprechtag-view__section");
     section.add(new StepHeader(1, getTranslation("elternsprechtag.angaben.step-title")));
@@ -163,8 +168,8 @@ public class NachtragenView extends Div implements HasUrlParameter<String> {
     elternName.setValueChangeMode(ValueChangeMode.EAGER);
     elternName.addValueChangeListener(event -> refreshFooter());
 
-    schuelerName = new TextField(getTranslation("elternsprechtag.angaben.kind.label"));
-    schuelerName.setPlaceholder(getTranslation("elternsprechtag.angaben.kind.placeholder"));
+    schuelerName = new TextField(getTranslation("elternsprechtag.angaben.schueler.label"));
+    schuelerName.setPlaceholder(getTranslation("elternsprechtag.angaben.schueler.placeholder"));
     schuelerName.setRequiredIndicatorVisible(true);
     schuelerName.setValueChangeMode(ValueChangeMode.EAGER);
     schuelerName.addValueChangeListener(event -> refreshFooter());
@@ -177,19 +182,19 @@ public class NachtragenView extends Div implements HasUrlParameter<String> {
     elternEmail.setValueChangeMode(ValueChangeMode.EAGER);
     elternEmail.addValueChangeListener(event -> onEmailChanged());
 
-    wiederholungBeruehrt = false;
-    emailWiederholung =
-        new EmailField(getTranslation("elternsprechtag.angaben.email-wiederholung.label"));
-    emailWiederholung.setRequiredIndicatorVisible(true);
-    emailWiederholung.setErrorMessage(
-        getTranslation("elternsprechtag.angaben.email-wiederholung.error"));
-    emailWiederholung.setClearButtonVisible(true);
-    emailWiederholung.setManualValidation(true);
-    emailWiederholung.setValueChangeMode(ValueChangeMode.EAGER);
-    emailWiederholung.addValueChangeListener(event -> onEmailChanged());
-    emailWiederholung.addBlurListener(
+    repetitionTouched = false;
+    emailRepetition =
+        new EmailField(getTranslation("elternsprechtag.angaben.email-repetition.label"));
+    emailRepetition.setRequiredIndicatorVisible(true);
+    emailRepetition.setErrorMessage(
+        getTranslation("elternsprechtag.angaben.email-repetition.error"));
+    emailRepetition.setClearButtonVisible(true);
+    emailRepetition.setManualValidation(true);
+    emailRepetition.setValueChangeMode(ValueChangeMode.EAGER);
+    emailRepetition.addValueChangeListener(event -> onEmailChanged());
+    emailRepetition.addBlurListener(
         event -> {
-          wiederholungBeruehrt = true;
+          repetitionTouched = true;
           onEmailChanged();
         });
 
@@ -205,35 +210,38 @@ public class NachtragenView extends Div implements HasUrlParameter<String> {
     form.addClassName("elternsprechtag-view__form");
     form.setResponsiveSteps(
         new FormLayout.ResponsiveStep("0", 1), new FormLayout.ResponsiveStep("640px", 2));
-    form.add(elternName, schuelerName, elternEmail, emailWiederholung, klasse);
+    form.add(elternName, schuelerName, elternEmail, emailRepetition, klasse);
 
     section.add(form);
-    if (presenter.stellvertreteradresseVerfuegbar()) {
-      section.add(createStellvertreterSchalter());
+    if (presenter.isStellvertreteradresseAvailable()) {
+      section.add(createStellvertreteradresseToggle());
     }
     return section;
   }
 
   /**
-   * Schalter für Familien ohne eigene E-Mail-Adresse: setzt die konfigurierte Stellvertreteradresse
-   * ein und sperrt das Feld, solange er aktiv ist; die Wiederholung entfällt dann, denn eine
-   * konfigurierte Adresse kann sich nicht vertippen. Ob er überhaupt erscheint, hat der Presenter
-   * bereits entschieden — die Ansicht fragt nur noch danach.
+   * Toggle for Familien without an e-mail address of their own: inserts the configured
+   * Stellvertreteradresse and locks the field as long as it is active; the repetition is then left
+   * out, because a configured address cannot be mistyped. Whether it appears at all has already
+   * been decided by the presenter — the view only asks for it.
    */
-  private Component createStellvertreterSchalter() {
-    stellvertreterSchalter = new Checkbox(getTranslation("nachtragen.stellvertreter.label"));
-    stellvertreterSchalter.addClassName("nachtragen-view__stellvertreter-schalter");
-    stellvertreterSchalter.getElement().getThemeList().add("switch");
-    stellvertreterSchalter.setHelperText(getTranslation("nachtragen.stellvertreter.helper"));
-    stellvertreterSchalter.addValueChangeListener(event -> onStellvertreterChanged(event.getValue()));
-    return stellvertreterSchalter;
+  private Component createStellvertreteradresseToggle() {
+    stellvertreteradresseToggle =
+        new Checkbox(getTranslation("nachtragen.stellvertreteradresse.label"));
+    stellvertreteradresseToggle.addClassName("nachtragen-view__stellvertreteradresse-toggle");
+    stellvertreteradresseToggle.getElement().getThemeList().add("switch");
+    stellvertreteradresseToggle.setHelperText(
+        getTranslation("nachtragen.stellvertreteradresse.helper"));
+    stellvertreteradresseToggle.addValueChangeListener(
+        event -> onStellvertreteradresseChanged(event.getValue()));
+    return stellvertreteradresseToggle;
   }
 
-  private void onStellvertreterChanged(boolean aktiv) {
-    wiederholungBeruehrt = false;
-    emailWiederholung.clear();
-    emailWiederholung.setVisible(!aktiv);
-    if (aktiv) {
+  private void onStellvertreteradresseChanged(boolean active) {
+    repetitionTouched = false;
+    emailRepetition.clear();
+    emailRepetition.setVisible(!active);
+    if (active) {
       elternEmail.setValue(presenter.stellvertreteradresse());
       elternEmail.setReadOnly(true);
     } else {
@@ -243,21 +251,23 @@ public class NachtragenView extends Div implements HasUrlParameter<String> {
     onEmailChanged();
   }
 
-  /** Eine Änderung an einem der beiden Felder prüft die Wiederholung neu. */
+  /** A change at one of the two fields checks the repetition anew. */
   private void onEmailChanged() {
-    emailWiederholung.setInvalid(wiederholungBeruehrt && abgleich() == Abgleich.ABWEICHEND);
+    emailRepetition.setInvalid(repetitionTouched && match() == Match.DIFFERENT);
     refreshFooter();
   }
 
-  /** Bei aktivem Stellvertreter-Schalter gibt es keine Wiederholung — sie gilt als erfüllt. */
-  private Abgleich abgleich() {
-    if (stellvertreterSchalter != null && stellvertreterSchalter.getValue()) {
-      return Abgleich.GLEICH;
+  /**
+   * With an active Stellvertreteradresse toggle there is no repetition — it counts as fulfilled.
+   */
+  private Match match() {
+    if (stellvertreteradresseToggle != null && stellvertreteradresseToggle.getValue()) {
+      return Match.EQUAL;
     }
-    return EmailWiederholung.vergleiche(elternEmail.getValue(), emailWiederholung.getValue());
+    return EmailRepetition.compare(elternEmail.getValue(), emailRepetition.getValue());
   }
 
-  private Component createBuchung(SprechtagKopf sprechtag) {
+  private Component createBuchung(SprechtagHeader sprechtag) {
     Div section = new Div();
     section.addClassName("elternsprechtag-view__section");
 
@@ -265,22 +275,22 @@ public class NachtragenView extends Div implements HasUrlParameter<String> {
     stepHead.addClassName("elternsprechtag-view__step-head");
     stepHead.add(
         new StepHeader(2, getTranslation("elternsprechtag.lehrkraft.step-title")),
-        new SlotLegende());
+        new SlotLegend());
     section.add(stepHead);
 
     Paragraph hint =
-        new Paragraph(getTranslation("elternsprechtag.termin.hint", sprechtag.slotInMinuten()));
+        new Paragraph(getTranslation("elternsprechtag.termin.hint", sprechtag.slotInMinutes()));
     hint.addClassName("elternsprechtag-view__slot-hint");
     section.add(hint);
 
-    lehrkraftListe = new Div();
-    lehrkraftListe.addClassName("elternsprechtag-view__lehrkraft-liste");
-    section.add(lehrkraftListe);
+    lehrkraftList = new Div();
+    lehrkraftList.addClassName("elternsprechtag-view__lehrkraft-list");
+    section.add(lehrkraftList);
 
     return section;
   }
 
-  private Component createAuswahl() {
+  private Component createSelection() {
     Div section = new Div();
     section.addClassName("elternsprechtag-view__section");
     section.add(new StepHeader(3, getTranslation("elternsprechtag.summary.step-title")));
@@ -293,15 +303,15 @@ public class NachtragenView extends Div implements HasUrlParameter<String> {
   }
 
   private void onKlasseChanged() {
-    session.reset(loadOptionen());
+    session.reset(loadOptions());
     refreshAfterSelectionChange();
   }
 
-  private List<LehrkraftOption> loadOptionen() {
+  private List<LehrkraftOption> loadOptions() {
     KlasseOption selected = klasse.getValue();
     return selected == null
         ? List.of()
-        : presenter.ladeLehrkraftOptionen(sprechtagId, selected.id());
+        : presenter.loadLehrkraftOptions(sprechtagId, selected.id());
   }
 
   private Component placeholder(String translationKey) {
@@ -312,34 +322,34 @@ public class NachtragenView extends Div implements HasUrlParameter<String> {
   }
 
   private Component refreshLehrkraefte() {
-    lehrkraftListe.removeAll();
-    if (!session.hatOptionen()) {
-      lehrkraftListe.add(placeholder("elternsprechtag.lehrkraft.placeholder"));
+    lehrkraftList.removeAll();
+    if (!session.hasOptions()) {
+      lehrkraftList.add(placeholder("elternsprechtag.lehrkraft.placeholder"));
       return null;
     }
-    Component offenes = null;
-    for (LehrkraftOption lehrkraft : session.optionen()) {
+    Component opened = null;
+    for (LehrkraftOption lehrkraft : session.options()) {
       Div item = new Div();
       item.addClassName("elternsprechtag-view__lehrkraft-item");
       item.add(createLehrkraftCard(lehrkraft));
       if (session.isActive(lehrkraft)) {
-        item.addClassName("elternsprechtag-view__lehrkraft-item--offen");
+        item.addClassName("elternsprechtag-view__lehrkraft-item--open");
         item.add(createSlotPanel(lehrkraft));
-        offenes = item;
+        opened = item;
       }
-      lehrkraftListe.add(item);
+      lehrkraftList.add(item);
     }
-    return offenes;
+    return opened;
   }
 
   private Component createLehrkraftCard(LehrkraftOption lehrkraft) {
     boolean selected =
-        session.isActive(lehrkraft) || session.istGewaehlt(lehrkraft.lehrauftragId());
-    SlotOption chosen = session.gewaehlterSlot(lehrkraft.lehrauftragId());
-    return new LehrkraftKarte(
+        session.isActive(lehrkraft) || session.isSelected(lehrkraft.lehrauftragId());
+    SlotOption chosen = session.selectedSlot(lehrkraft.lehrauftragId());
+    return new LehrkraftCard(
         lehrkraft,
         selected,
-        session.verfuegbarkeit(lehrkraft) != BookingSession.Verfuegbarkeit.FREI,
+        session.availability(lehrkraft) != BuchungsvorgangSession.Availability.BUCHBAR,
         chosen,
         () -> {
           session.setActive(lehrkraft);
@@ -349,44 +359,44 @@ public class NachtragenView extends Div implements HasUrlParameter<String> {
 
   private Component createSlotPanel(LehrkraftOption lehrkraft) {
     UUID lehrauftragId = lehrkraft.lehrauftragId();
-    return new TerminRaster(
+    return new TerminGrid(
         lehrkraft.slots(),
-        verfuegbarkeitVon(lehrkraft),
-        this::zustandVon,
+        availabilityOf(lehrkraft),
+        this::stateOf,
         this::selectSlot,
         this::deselectSlot,
         session.notiz(lehrauftragId),
-        session.istGewaehlt(lehrauftragId),
+        session.isSelected(lehrauftragId),
         notizText -> {
           session.setNotiz(lehrauftragId, notizText);
           refreshSummary();
         });
   }
 
-  private TerminRaster.Verfuegbarkeit verfuegbarkeitVon(LehrkraftOption lehrkraft) {
-    return switch (session.verfuegbarkeit(lehrkraft)) {
-      case FREI -> TerminRaster.Verfuegbarkeit.FREI;
-      case NICHTS_FREI -> TerminRaster.Verfuegbarkeit.NICHTS_FREI;
-      case KEINE_TERMINE -> TerminRaster.Verfuegbarkeit.KEINE_TERMINE;
+  private TerminGrid.Availability availabilityOf(LehrkraftOption lehrkraft) {
+    return switch (session.availability(lehrkraft)) {
+      case BUCHBAR -> TerminGrid.Availability.BUCHBAR;
+      case NONE_BUCHBAR -> TerminGrid.Availability.NONE_BUCHBAR;
+      case NO_TERMINE -> TerminGrid.Availability.NO_TERMINE;
     };
   }
 
-  private TerminRaster.SlotZustand zustandVon(SlotOption slot) {
+  private TerminGrid.SlotState stateOf(SlotOption slot) {
     return switch (session.slotState(slot)) {
-      case FREI -> TerminRaster.SlotZustand.FREI;
-      case BELEGT -> TerminRaster.SlotZustand.BELEGT;
-      case GEWAEHLT -> TerminRaster.SlotZustand.GEWAEHLT;
-      case KONFLIKT -> TerminRaster.SlotZustand.KONFLIKT;
+      case BUCHBAR -> TerminGrid.SlotState.BUCHBAR;
+      case NOT_BUCHBAR -> TerminGrid.SlotState.NOT_BUCHBAR;
+      case SELECTED -> TerminGrid.SlotState.SELECTED;
+      case ZEITKONFLIKT -> TerminGrid.SlotState.ZEITKONFLIKT;
     };
   }
 
   private void selectSlot(SlotOption slot) {
-    session.waehle(slot);
+    session.select(slot);
     refreshAfterSelectionChange();
   }
 
   private void deselectSlot() {
-    session.abwaehlen();
+    session.deselect();
     refreshAfterSelectionChange();
   }
 
@@ -396,17 +406,17 @@ public class NachtragenView extends Div implements HasUrlParameter<String> {
     refreshFooter();
   }
 
-  private void springeZu(LehrkraftOption lehrkraft) {
+  private void jumpTo(LehrkraftOption lehrkraft) {
     session.setActive(lehrkraft);
-    Component offenes = refreshLehrkraefte();
-    if (offenes != null) {
-      offenes.getElement().scrollIntoView();
+    Component opened = refreshLehrkraefte();
+    if (opened != null) {
+      opened.getElement().scrollIntoView();
     }
   }
 
   private void refreshSummary() {
     summaryContainer.removeAll();
-    if (!session.hatAuswahl()) {
+    if (!session.hasSelection()) {
       Div placeholder = new Div();
       placeholder.addClassName("elternsprechtag-view__placeholder");
       placeholder.setText(getTranslation("elternsprechtag.summary.placeholder"));
@@ -416,8 +426,8 @@ public class NachtragenView extends Div implements HasUrlParameter<String> {
 
     Div panel = new Div();
     panel.addClassName("elternsprechtag-view__summary");
-    for (LehrkraftOption lehrkraft : session.optionen()) {
-      SlotOption slot = session.gewaehlterSlot(lehrkraft.lehrauftragId());
+    for (LehrkraftOption lehrkraft : session.options()) {
+      SlotOption slot = session.selectedSlot(lehrkraft.lehrauftragId());
       if (slot != null) {
         panel.add(createSummaryRow(lehrkraft, slot));
       }
@@ -432,13 +442,13 @@ public class NachtragenView extends Div implements HasUrlParameter<String> {
   }
 
   private Component createSummaryRow(LehrkraftOption lehrkraft, SlotOption slot) {
-    return new AuswahlZeile(
+    return new SelectionRow(
         lehrkraft,
         slot,
         session.notiz(lehrkraft.lehrauftragId()),
-        () -> springeZu(lehrkraft),
+        () -> jumpTo(lehrkraft),
         () -> {
-          session.entferne(lehrkraft.lehrauftragId());
+          session.remove(lehrkraft.lehrauftragId());
           refreshAfterSelectionChange();
         });
   }
@@ -450,18 +460,18 @@ public class NachtragenView extends Div implements HasUrlParameter<String> {
     footerStatus = new Div();
     footerStatus.addClassName("elternsprechtag-view__footer-status");
 
-    bookButton = new Button();
-    bookButton.setIcon(VaadinIcon.ARROW_RIGHT.create());
-    bookButton.setIconAfterText(true);
-    bookButton.addThemeVariants(ButtonVariant.PRIMARY);
-    bookButton.addClickListener(event -> submit());
+    buchenButton = new Button();
+    buchenButton.setIcon(VaadinIcon.ARROW_RIGHT.create());
+    buchenButton.setIconAfterText(true);
+    buchenButton.addThemeVariants(ButtonVariant.PRIMARY);
+    buchenButton.addClickListener(event -> submit());
 
-    footer.add(footerStatus, bookButton);
+    footer.add(footerStatus, buchenButton);
     return footer;
   }
 
   private void submit() {
-    if (!bookingValid()) {
+    if (!buchungValid()) {
       return;
     }
     Angaben angaben =
@@ -470,24 +480,24 @@ public class NachtragenView extends Div implements HasUrlParameter<String> {
             klasse.getValue().name(),
             elternName.getValue().trim(),
             elternEmail.getValue().trim());
-    NachtragenRequest anfrage =
-        new NachtragenRequest(angaben.eltern(), angaben.kind(), angaben.email(), zuWuenschen());
+    NachtragenRequest request =
+        new NachtragenRequest(angaben.eltern(), angaben.schueler(), angaben.email(), toWuensche());
 
     try {
-      int gebucht = presenter.trageNach(anfrage);
-      showConfirmation(gebucht, angaben);
+      int count = presenter.nachtragen(request);
+      showConfirmation(count, angaben);
     } catch (TerminVergebenException conflict) {
-      zeigeFehler("nachtragen.footer.conflict");
+      showError("nachtragen.footer.conflict");
       handleConflict();
     } catch (ZeitkonfliktException zeitkonflikt) {
-      zeigeFehler("nachtragen.footer.zeitkonflikt");
+      showError("nachtragen.footer.zeitkonflikt");
       handleConflict();
-    } catch (SprechtagNotVeroeffentlichtException nichtVeroeffentlicht) {
-      zeigeFehler("nachtragen.footer.nicht-veroeffentlicht");
+    } catch (SprechtagNotVeroeffentlichtException notVeroeffentlicht) {
+      showError("nachtragen.footer.not-veroeffentlicht");
     }
   }
 
-  private List<NachtragenWunsch> zuWuenschen() {
+  private List<NachtragenWunsch> toWuensche() {
     return session.toWuensche().stream()
         .map(
             wunsch ->
@@ -495,38 +505,38 @@ public class NachtragenView extends Div implements HasUrlParameter<String> {
         .toList();
   }
 
-  private void zeigeFehler(String translationKey) {
+  private void showError(String translationKey) {
     Notification notification = Notification.show(getTranslation(translationKey));
     notification.addThemeVariants(NotificationVariant.LUMO_ERROR);
   }
 
   private void handleConflict() {
-    session.reload(loadOptionen());
+    session.reload(loadOptions());
     refreshAfterSelectionChange();
   }
 
-  private record Angaben(String kind, String klasseName, String eltern, String email) {}
+  private record Angaben(String schueler, String klasseName, String eltern, String email) {}
 
   private void showConfirmation(int count, Angaben angaben) {
     removeAll();
     Div card = new Div();
     card.addClassName("elternsprechtag-view__card");
-    card.add(createSuccessBanner(count), createConfirmKopf(), createConfirmBody(angaben, count));
+    card.add(createSuccessBanner(count), createConfirmHead(), createConfirmBody(angaben, count));
     add(createBreadcrumb(), card);
   }
 
-  private Div createConfirmKopf() {
-    Div kopf = new Div();
-    kopf.addClassName("elternsprechtag-view__kopf");
-    H1 title = new H1(sprechtag.titel());
+  private Div createConfirmHead() {
+    Div head = new Div();
+    head.addClassName("elternsprechtag-view__head");
+    H1 title = new H1(sprechtag.title());
     title.addClassName("elternsprechtag-view__title");
-    kopf.add(title);
+    head.add(title);
 
     Div meta = new Div();
     meta.addClassName("elternsprechtag-view__meta");
-    meta.add(metaItem(VaadinIcon.CALENDAR, Formats.dateLong(sprechtag.datum())));
-    kopf.add(meta);
-    return kopf;
+    meta.add(metaItem(VaadinIcon.CALENDAR, Formats.dateLong(sprechtag.date())));
+    head.add(meta);
+    return head;
   }
 
   private Component createSuccessBanner(int count) {
@@ -552,7 +562,7 @@ public class NachtragenView extends Div implements HasUrlParameter<String> {
   private Component createConfirmBody(Angaben angaben, int count) {
     Div body = new Div();
     body.addClassName("elternsprechtag-view__body");
-    body.add(createRecipient(angaben), createBookedTermine(count), createZurueckButton());
+    body.add(createRecipient(angaben), createGebuchteTermine(count), createBackButton());
     return body;
   }
 
@@ -560,10 +570,10 @@ public class NachtragenView extends Div implements HasUrlParameter<String> {
     Div recipient = new Div();
     recipient.addClassName("elternsprechtag-view__confirm-recipient");
 
-    Div fuer = new Div();
-    fuer.addClassName("elternsprechtag-view__confirm-for");
-    fuer.setText(
-        getTranslation("elternsprechtag.confirm.fuer", angaben.kind(), angaben.klasseName()));
+    Div forLine = new Div();
+    forLine.addClassName("elternsprechtag-view__confirm-for");
+    forLine.setText(
+        getTranslation("elternsprechtag.confirm.for", angaben.schueler(), angaben.klasseName()));
 
     Div elternLine = new Div();
     elternLine.addClassName("elternsprechtag-view__confirm-eltern");
@@ -573,11 +583,11 @@ public class NachtragenView extends Div implements HasUrlParameter<String> {
     mailLine.addClassName("elternsprechtag-view__confirm-mail");
     mailLine.setText(getTranslation("elternsprechtag.confirm.mail", angaben.email()));
 
-    recipient.add(fuer, elternLine, mailLine);
+    recipient.add(forLine, elternLine, mailLine);
     return recipient;
   }
 
-  private Component createBookedTermine(int count) {
+  private Component createGebuchteTermine(int count) {
     Div panel = new Div();
     panel.addClassName("elternsprechtag-view__summary");
 
@@ -590,8 +600,8 @@ public class NachtragenView extends Div implements HasUrlParameter<String> {
     head.add(title, countLabel);
     panel.add(head);
 
-    for (LehrkraftOption lehrkraft : session.optionen()) {
-      SlotOption slot = session.gewaehlterSlot(lehrkraft.lehrauftragId());
+    for (LehrkraftOption lehrkraft : session.options()) {
+      SlotOption slot = session.selectedSlot(lehrkraft.lehrauftragId());
       if (slot != null) {
         panel.add(createConfirmRow(lehrkraft, slot));
       }
@@ -600,25 +610,25 @@ public class NachtragenView extends Div implements HasUrlParameter<String> {
   }
 
   private Component createConfirmRow(LehrkraftOption lehrkraft, SlotOption slot) {
-    return new AuswahlZeile(lehrkraft, slot, session.notiz(lehrkraft.lehrauftragId()), null, null);
+    return new SelectionRow(lehrkraft, slot, session.notiz(lehrkraft.lehrauftragId()), null, null);
   }
 
-  private Component createZurueckButton() {
+  private Component createBackButton() {
     Div wrapper = new Div();
-    wrapper.addClassName("nachtragen-view__zurueck");
-    Button zurueck = new Button(getTranslation("nachtragen.confirm.zurueck"));
-    zurueck.addThemeVariants(ButtonVariant.TERTIARY);
-    zurueck.addClickListener(
+    wrapper.addClassName("nachtragen-view__back");
+    Button back = new Button(getTranslation("nachtragen.confirm.back"));
+    back.addThemeVariants(ButtonVariant.TERTIARY);
+    back.addClickListener(
         event ->
             getUI().ifPresent(ui -> ui.navigate(AuswertungView.ROUTE + "/" + sprechtagId)));
-    wrapper.add(zurueck);
+    wrapper.add(back);
     return wrapper;
   }
 
   private Breadcrumb createBreadcrumb() {
     Breadcrumb breadcrumb = new Breadcrumb();
     breadcrumb.addClassName("nachtragen-view__breadcrumb");
-    breadcrumb.addLink(getTranslation("breadcrumb.uebersicht"), OrganizerView.class);
+    breadcrumb.addLink(getTranslation("breadcrumb.overview"), OrganizerView.class);
     breadcrumb.addLink(
         getTranslation("manage-sprechtag.header.title"), ManageSprechtagView.class);
     breadcrumb.addCurrent(getTranslation("nachtragen.breadcrumb.title"));
@@ -629,9 +639,9 @@ public class NachtragenView extends Div implements HasUrlParameter<String> {
     if (footerStatus == null) {
       return;
     }
-    int count = session.auswahlAnzahl();
-    bookButton.setEnabled(bookingValid());
-    bookButton.setText(
+    int count = session.selectionCount();
+    buchenButton.setEnabled(buchungValid());
+    buchenButton.setText(
         count == 0
             ? getTranslation("nachtragen.footer.button.empty")
             : getTranslation("nachtragen.footer.button", countLabel(count)));
@@ -649,11 +659,11 @@ public class NachtragenView extends Div implements HasUrlParameter<String> {
     if (!emailValid()) {
       return selected + " — " + getTranslation("elternsprechtag.footer.blocker.email");
     }
-    if (abgleich() == Abgleich.LEER) {
-      return selected + " — " + getTranslation("elternsprechtag.footer.blocker.email-wiederholung");
+    if (match() == Match.EMPTY) {
+      return selected + " — " + getTranslation("elternsprechtag.footer.blocker.email-repetition");
     }
-    if (abgleich() == Abgleich.ABWEICHEND) {
-      return selected + " — " + getTranslation("elternsprechtag.footer.blocker.email-abweichung");
+    if (match() == Match.DIFFERENT) {
+      return selected + " — " + getTranslation("elternsprechtag.footer.blocker.email-mismatch");
     }
     if (klasse.getValue() == null) {
       return selected + " — " + getTranslation("elternsprechtag.footer.blocker.klasse");
@@ -661,11 +671,11 @@ public class NachtragenView extends Div implements HasUrlParameter<String> {
     return selected;
   }
 
-  private boolean bookingValid() {
-    return session.hatAuswahl()
+  private boolean buchungValid() {
+    return session.hasSelection()
         && namesFilled()
         && emailValid()
-        && abgleich() == Abgleich.GLEICH
+        && match() == Match.EQUAL
         && klasse.getValue() != null;
   }
 

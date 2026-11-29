@@ -15,7 +15,7 @@ export default async function (werkzeug) {
 
 	// Die Buchungsseite: Kopf mit Datum und Anmeldeschluss, dann die gewählten Termine.
 	await elternlink('demo-aktiv');
-	await foto(page.locator('.elternsprechtag-view__kopf'), 'kopf');
+	await foto(page.locator('.elternsprechtag-view__head'), 'kopf');
 	await fuelleAus(page, werkzeug, {
 		...FAMILIE,
 		klasse: '5a',

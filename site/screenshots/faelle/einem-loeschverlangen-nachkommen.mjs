@@ -23,10 +23,10 @@ export default async function ({ page, basis, foto, bereit }) {
 	await bereit(page);
 
 	const buchung = page.locator('.auswertung__row').filter({ hasText: KIND }).first();
-	await buchung.locator('.auswertung__entfernen').click();
+	await buchung.locator('.auswertung__angaben-entfernen').click();
 
 	const dialog = page.locator('vaadin-dialog.angaben-entfernen-dialog');
-	await dialog.locator('.angaben-entfernen-dialog__weitere').waitFor();
+	await dialog.locator('.angaben-entfernen-dialog__further').waitFor();
 	await foto(dialog.locator('[part="overlay"]'), 'dialog');
 	await dialog.getByRole('button', { name: 'Abbrechen' }).click();
 	await dialog.waitFor({ state: 'hidden' });
