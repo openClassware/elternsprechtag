@@ -16,22 +16,22 @@ selben PR.
 - Jede Seite trägt unter dem Titel den Hinweis, dass sie den aktuellen Stand beschreibt
   (`src/components/PageTitle.astro`).
 - **Fallseiten** liegen als `anwendungsfaelle/<slug>.mdx`, eine Datei je Fall. Der Katalog auf
-  der Seite *Anwendungsfälle* nimmt sie von selbst auf (`src/components/Katalog.astro`): je Phase
+  der Seite *Anwendungsfälle* nimmt sie von selbst auf (`src/components/Catalog.astro`): je Phase
   ein Block mit Anker (`/anwendungsfaelle/#<phase>`), darin eine Karte je Fall. Phasen ohne
   Fallseite entfallen.
-- Die Vorlage der Fallseiten steht als Code in `src/vorlage/` und wird beim Build geprüft:
+- Die Vorlage der Fallseiten steht als Code in `src/template/` und wird beim Build geprüft:
   - `schema.mjs` prüft das [Frontmatter](#frontmatter). Daraus entstehen Katalogkarte und
-    Steckbrief unter dem Titel (`src/components/Steckbrief.astro`).
-  - `pruefung.mjs` prüft die [Abschnitte](#abschnitte) und auf der ganzen Site die Alt-Texte.
+    Steckbrief unter dem Titel (`src/components/FactSheet.astro`).
+  - `check.mjs` prüft die [Abschnitte](#abschnitte) und auf der ganzen Site die Alt-Texte.
 
-  Wer die Vorlage ändert, ändert Code, Beispiele unter `test/beispiele/` und diese Datei zusammen.
+  Wer die Vorlage ändert, ändert Code, Beispiele unter `test/examples/` und diese Datei zusammen.
 - Vorbild ist `anwendungsfaelle/einen-sprechtag-absagen.mdx`, samt Screenshot-Modul.
 - Die übrigen Bereiche haben keine Vorlage. Ihre Seiten ordnet `sidebar.order` im Frontmatter.
 - Eine Ausnahme mit Prüfung: *Einstieg › Was die Anwendung kann – und was nicht* führt jedes „bewusst
   nein“ aus [`docs/arc/ABDECKUNG.md`](../docs/arc/ABDECKUNG.md) als eigene `###` unter `## Was sie
   bewusst nicht kann`, in Anwendersprache und mit Begründung. `npm test` zählt beide gegeneinander
-  (`test/einstieg.test.mjs`): Kommt in `ABDECKUNG.md` ein „bewusst nein“ hinzu, bleibt der Test rot,
-  bis die Seite es nennt.
+  (`test/getting-started.test.mjs`): Kommt in `ABDECKUNG.md` ein „bewusst nein“ hinzu, bleibt der
+  Test rot, bis die Seite es nennt.
 
 ## Eine Fallseite anlegen
 
@@ -59,10 +59,10 @@ selben PR.
    description: Eine einzelne Buchung stornieren; der Termin wird wieder frei.
    phase: buchungsphase
    order: 4
-   wer: organisator
-   wann: Buchungsphase — eine Familie kann nicht kommen
-   voraussetzung: Der Sprechtag ist veröffentlicht (Status Aktiv)
-   dauer: unter einer Minute
+   actor: organizer
+   when: Buchungsphase — eine Familie kann nicht kommen
+   prerequisite: Der Sprechtag ist veröffentlicht (Status Aktiv)
+   duration: unter einer Minute
    ---
 
    import { Steps } from '@astrojs/starlight/components';
@@ -121,7 +121,7 @@ selben PR.
 
 ### Frontmatter
 
-Geprüft durch `src/vorlage/schema.mjs`. Ein fehlendes oder falsches Feld lässt den Build scheitern.
+Geprüft durch `src/template/schema.mjs`. Ein fehlendes oder falsches Feld lässt den Build scheitern.
 
 | Feld | | Inhalt |
 |---|---|---|
@@ -129,10 +129,10 @@ Geprüft durch `src/vorlage/schema.mjs`. Ein fehlendes oder falsches Feld lässt
 | `description` | Pflicht | Ein Satz: Ziel und wichtigste Folge. Er ist zugleich der Text der Katalogkarte, die einzige Quelle |
 | `phase` | Pflicht | Eine der fünf Phasen, siehe unten |
 | `order` | Pflicht | Ganze Zahl, Reihenfolge innerhalb der Phase |
-| `wer` | Pflicht | `organisator` oder `lehrkraft`, genau ein Akteur. Bei `lehrkraft` setzt der Katalog „(Lehrkraft)“ hinter den Titel |
-| `wann` | Pflicht | Phase und Anlass |
-| `voraussetzung` | Pflicht | Was gegeben sein muss, meist ein Status |
-| `dauer` | optional | Etwa „unter einer Minute“ |
+| `actor` | Pflicht | `organizer` oder `lehrkraft`, genau ein Akteur. Bei `lehrkraft` setzt der Katalog „(Lehrkraft)“ hinter den Titel |
+| `when` | Pflicht | Phase und Anlass |
+| `prerequisite` | Pflicht | Was gegeben sein muss, meist ein Status |
+| `duration` | optional | Etwa „unter einer Minute“ |
 
 Wer, Wann, Voraussetzung und Dauer setzt der Steckbrief als Tabelle unter den Titel — von Hand
 schreiben Sie ihn nicht.
@@ -150,7 +150,7 @@ verlinkt. Wer einen umbenennt, zieht dort mit — die Links sind absolut, der Bu
 
 ### Abschnitte
 
-Nur diese H2, **wörtlich und in dieser Reihenfolge**. Geprüft durch `src/vorlage/pruefung.mjs`.
+Nur diese H2, **wörtlich und in dieser Reihenfolge**. Geprüft durch `src/template/check.mjs`.
 Optionale Abschnitte entfallen ganz, leere gibt es nicht.
 
 | Abschnitt | | Inhalt |
@@ -249,27 +249,27 @@ die Mailtexte der Seite *Welche E-Mails Eltern bekommen*. CI erzeugt alles bei j
 **Ein Modul je Seite**, und nur, wenn die Seite Bilder oder Mailtexte hat:
 `screenshots/faelle/<slug>.mjs` für eine Fallseite, `screenshots/referenz/<slug>.mjs` für eine
 Seite der Referenz. Ein Modul ohne passende Seite im zugehörigen Bereich lässt den Runner abbrechen.
-Das Modul exportiert eine Funktion, die `{ page, basis, foto, ablegen, rahmen, bereit, mails }`
+Das Modul exportiert eine Funktion, die `{ page, baseUrl, photo, storeFile, highlight, settle, mails }`
 bekommt, schon angemeldet, in einem eigenen Browser-Kontext:
 
-- **Ausschnitte statt ganzer Seiten:** `foto(locator, name)` nimmt genau ein Element auf, etwa
+- **Ausschnitte statt ganzer Seiten:** `photo(locator, name)` nimmt genau ein Element auf, etwa
   einen Dialog, einen Formularblock oder eine Tabellenzeile. Greift der Selektor nicht, scheitert
   der Lauf — in CI wird der PR damit rot.
-- **Hervorheben** nur mit `rahmen(locator)`, einem schlichten Rahmen. Pfeile und Nummern gibt es nicht.
+- **Hervorheben** nur mit `highlight(locator)`, einem schlichten Rahmen. Pfeile und Nummern gibt es nicht.
 - **Zerstörerisches** nur bis zum offenen Dialog fotografieren, dann abbrechen. Endzustände kommen
   aus Seed-Sprechtagen, die schon so sind. So bleibt der Seed unverändert und die Reihenfolge
   der Module beliebig.
 - **Was wirklich geschehen muss** — eine Buchung, damit die Bestätigung erscheint, eine Absage,
   damit ihre Mail hinausgeht —, geschieht an einem **eigenen Sprechtag**
-  (`screenshots/eigener-sprechtag.mjs`): `legeSprechtagAn` dupliziert den abgesagten
-  Seed-Sprechtag und veröffentlicht die Kopie, `bucheAlsFamilie` bucht über ihren Zugangs-Link,
-  `sageAb` sagt sie am Ende ab. Was ein abgebrochener Lauf unter dem Titel hinterlässt, räumt der
+  (`screenshots/own-sprechtag.mjs`): `createSprechtag` dupliziert den abgesagten
+  Seed-Sprechtag und veröffentlicht die Kopie, `buchenAsFamilie` bucht über ihren Zugangs-Link,
+  `absagen` sagt sie am Ende ab. Was ein abgebrochener Lauf unter dem Titel hinterlässt, räumt der
   nächste vorher auf.
-- **Mailtexte** liefert `mails`, das Postfach der App: `mails.stand()` vor dem Auslösen,
-  `mails.warte(stand, /Betreff/)` danach. Die Seite bindet den abgelegten Text per Import mit
+- **Mailtexte** liefert `mails`, das Postfach der App: `mails.snapshot()` vor dem Auslösen,
+  `mails.waitFor(snapshot, /Betreff/)` danach. Die Seite bindet den abgelegten Text per Import mit
   `?raw` in eine `<Code>`-Komponente ein; fehlt die Datei, bricht der Build ab.
-- Fenster 1280 × 800 bei `deviceScaleFactor: 2` (`screenshots/werkzeug.mjs`).
-- **Erzeugte Dateien**, die keine Ausschnitte sind, legt `ablegen(name, inhalt)` neben die Bilder,
+- Fenster 1280 × 800 bei `deviceScaleFactor: 2` (`screenshots/toolkit.mjs`).
+- **Erzeugte Dateien**, die keine Ausschnitte sind, legt `storeFile(name, content)` neben die Bilder,
   etwa das Beispiel-PDF des Tagesplans. Das Blatt selbst zeigt die Seite als Bild: Das Modul lädt
   das ZIP aus der Auswertung und zeichnet die erste PDF-Seite mit pdf.js im Browser
   (`screenshots/tagesplan.mjs`).
@@ -279,9 +279,9 @@ Die Fallseite bindet das Bild mit Markdown-Syntax und beschreibendem Alt-Text ei
 Build ab. Eine abgelegte Datei zum Herunterladen kommt per Import mit `?url` auf die Seite:
 
 ```mdx
-import beispielBlatt from '../../../assets/screenshots/<slug>/<datei>.pdf?url';
+import sampleSheet from '../../../assets/screenshots/<slug>/<datei>.pdf?url';
 
-<a href={beispielBlatt} download="<datei>.pdf">… herunterladen (PDF)</a>
+<a href={sampleSheet} download="<datei>.pdf">… herunterladen (PDF)</a>
 ```
 
 `tools/screenshots/` bleibt das Werkzeug für die Responsive-Arbeit an der App.

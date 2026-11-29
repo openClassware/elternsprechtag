@@ -1,34 +1,34 @@
-// Ein Auskunftsverlangen beantworten: die Suche nach Familie Wolf am abgeschlossenen Sprechtag. Sie
-// hat dort drei geltende Termine und eine stornierte Buchung; der Hinweis unter der Suche nennt die
-// stornierte, ein Klick holt sie in den Plan.
+// Ein Auskunftsverlangen beantworten: the search for Familie Wolf at the abgeschlossener Sprechtag.
+// They have three Termine that hold and one stornierte Buchung there; the notice below the search
+// names the stornierte one, a click brings it into the plan.
 
-/** Der abgeschlossene Sprechtag aus dem Demo-Seed. */
+/** The abgeschlossener Sprechtag from the demo seed. */
 const SPRECHTAG = 'Elternsprechtag Herbst';
 
 const NAME = 'Wolf';
 
-export default async function ({ page, basis, foto, bereit }) {
-	await page.goto(`${basis}/sprechtage`, { waitUntil: 'networkidle' });
-	await bereit(page);
+export default async function ({ page, baseUrl, photo, settle }) {
+	await page.goto(`${baseUrl}/sprechtage`, { waitUntil: 'networkidle' });
+	await settle(page);
 
-	const zeile = page.locator('.sprechtag-table__row').filter({ hasText: SPRECHTAG });
-	await zeile.locator('.sprechtag-table__menu').click();
+	const row = page.locator('.sprechtag-table__row').filter({ hasText: SPRECHTAG });
+	await row.locator('.sprechtag-table__menu').click();
 	await page.locator('vaadin-context-menu-item').filter({ hasText: 'Auswerten' }).click();
 	await page.waitForURL(/\/auswertung\//);
-	await bereit(page);
+	await settle(page);
 
-	const eingabe = page.locator('.auswertung__search input');
-	await eingabe.fill(NAME);
-	// Gefiltert wird beim Tippen; fertig ist es, wenn der Hinweis auf die stornierte Buchung steht.
-	const hinweis = page.locator('.auswertung__search-notice');
-	await hinweis.waitFor({ state: 'visible' });
-	// Kein Fokusrahmen im Bild; die Suche gilt weiter.
-	await eingabe.blur();
-	await bereit(page);
-	await foto(hinweis, 'hinweis');
+	const input = page.locator('.auswertung__search input');
+	await input.fill(NAME);
+	// Filtering happens while typing; it is done when the notice on the stornierte Buchung stands.
+	const notice = page.locator('.auswertung__search-notice');
+	await notice.waitFor({ state: 'visible' });
+	// No focus frame in the image; the search stays in effect.
+	await input.blur();
+	await settle(page);
+	await photo(notice, 'hinweis');
 
-	await hinweis.locator('.auswertung__search-notice-button').click();
+	await notice.locator('.auswertung__search-notice-button').click();
 	await page.locator('.auswertung__row--storniert').first().waitFor({ state: 'visible' });
-	await bereit(page);
-	await foto(page.locator('.auswertung__sections'), 'treffer');
+	await settle(page);
+	await photo(page.locator('.auswertung__sections'), 'treffer');
 }

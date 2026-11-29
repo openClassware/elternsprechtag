@@ -1,22 +1,22 @@
 ---
-// Starlight-Override: Unter jedem Seitentitel steht, dass die Seite den aktuellen Stand
-// beschreibt. Es gibt nur eine Fassung der Doku — die von `main`. Fallseiten bekommen darunter
-// ihren Steckbrief.
+// Starlight override: below every page title it says that the page describes the current state.
+// There is only one version of the docs — that of `main`. Use case pages get their fact sheet below
+// it.
 import { getEntry } from 'astro:content';
 import Default from '@astrojs/starlight/components/PageTitle.astro';
-import Steckbrief from './Steckbrief.astro';
+import FactSheet from './FactSheet.astro';
 
-const FALLSEITEN = 'anwendungsfaelle/';
+const USE_CASE_PAGES = 'anwendungsfaelle/';
 const { id } = Astro.locals.starlightRoute;
-const fall = id.startsWith(FALLSEITEN) ? await getEntry('anwendungsfaelle', id.slice(FALLSEITEN.length)) : undefined;
+const useCase = id.startsWith(USE_CASE_PAGES) ? await getEntry('anwendungsfaelle', id.slice(USE_CASE_PAGES.length)) : undefined;
 ---
 
 <Default />
-<p class="stand-hinweis">Diese Seite beschreibt den aktuellen Stand der Anwendung.</p>
-{fall && <Steckbrief fall={fall.data} />}
+<p class="as-of-notice">Diese Seite beschreibt den aktuellen Stand der Anwendung.</p>
+{useCase && <FactSheet useCase={useCase.data} />}
 
 <style>
-	.stand-hinweis {
+	.as-of-notice {
 		margin-top: 0.5rem;
 		font-size: var(--sl-text-sm);
 		color: var(--sl-color-gray-3);

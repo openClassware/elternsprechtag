@@ -1,22 +1,22 @@
-// Nicht erreichte Familien nachfassen: der Hinweis in der Liste und der Block „Nicht erreicht“ oben
-// in der Auswertung. Beides gibt es nur, weil der Demo-Seed am Sprechtag mit beendeter Anmeldung
-// eine gescheiterte Ausfall-Mail hat (Issue #207). Der Lauf ändert nichts.
+// Nicht erreichte Familien nachfassen: the notice in the list and the block "Nicht erreicht" at the
+// top of the Auswertung. Both exist only because the demo seed has a failed Ausfall mail at the
+// Sprechtag whose Anmeldung is beendet (Issue #207). The run changes nothing.
 
-/** Der Sprechtag aus dem Demo-Seed mit der gescheiterten Ausfall-Mail. */
+/** The Sprechtag from the demo seed with the failed Ausfall mail. */
 const SPRECHTAG = 'Elternsprechtag Klassen 7 und 8';
 
-export default async function ({ page, basis, foto, rahmen, bereit }) {
-	await page.goto(`${basis}/sprechtage`, { waitUntil: 'networkidle' });
-	await bereit(page);
+export default async function ({ page, baseUrl, photo, highlight, settle }) {
+	await page.goto(`${baseUrl}/sprechtage`, { waitUntil: 'networkidle' });
+	await settle(page);
 
-	const zeile = page.locator('.sprechtag-table__row').filter({ hasText: SPRECHTAG });
-	const hinweis = zeile.locator('.sprechtag-table__not-reached');
-	await rahmen(hinweis);
-	await foto(zeile, 'hinweis-in-der-liste');
+	const row = page.locator('.sprechtag-table__row').filter({ hasText: SPRECHTAG });
+	const notice = row.locator('.sprechtag-table__not-reached');
+	await highlight(notice);
+	await photo(row, 'hinweis-in-der-liste');
 
-	await hinweis.click();
+	await notice.click();
 	await page.waitForURL(/\/auswertung\//);
-	await bereit(page);
+	await settle(page);
 
-	await foto(page.locator('.auswertung__not-reached'), 'block-nicht-erreicht');
+	await photo(page.locator('.auswertung__not-reached'), 'block-nicht-erreicht');
 }
