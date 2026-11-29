@@ -3,26 +3,25 @@ package de.openclassware.elternsprechtag.sprechtag.adapter.in.web;
 import java.util.Locale;
 
 /**
- * Die zweite Eingabe „E-Mail-Adresse wiederholen" der beiden Buchungsstrecken (Issue #111) — Stufe
- * eins der Adressprüfung: Sie fängt den Buchstabendreher, den das Formatmuster durchlässt.
+ * The second input "E-Mail-Adresse wiederholen" of the two Buchung routes (Issue #111) — stage one
+ * of the address check: it catches the transposed letters the format pattern lets through.
  *
- * <p>Beide Eingaben gelten als gleich, wenn sie nach Entfernen der Randleerzeichen ohne Unterschied
- * zwischen Groß- und Kleinschreibung übereinstimmen — ein Leerzeichen am Ende oder ein von der
- * Autokorrektur großgeschriebener Anfang ist kein Tippfehler. Gespeichert wird weiterhin die erste
- * Eingabe; der Server erfährt von der Wiederholung nichts.
+ * <p>Both inputs count as equal if they match after removing the surrounding spaces, ignoring upper
+ * and lower case — a space at the end or a beginning capitalized by the autocorrection is no typing
+ * error. The first input is still the one stored; the server learns nothing of the repetition.
  *
- * <p>Bewusst <b>Vaadin-frei</b> und ohne Zustand, damit die Regel ohne UI unit-testbar ist und
- * beide Ansichten dieselbe teilen.
+ * <p>Deliberately <b>Vaadin-free</b> and without state, so that the rule can be unit-tested without
+ * UI and both views share the same one.
  */
 final class EmailRepetition {
 
-  /** Wie die Wiederholung zur ersten Eingabe steht. */
+  /** How the repetition relates to the first input. */
   enum Match {
-    /** Die Wiederholung ist noch leer. */
+    /** The repetition is still empty. */
     EMPTY,
-    /** Die Wiederholung ist ausgefüllt, weicht aber ab. */
+    /** The repetition is filled in but differs. */
     DIFFERENT,
-    /** Beide Eingaben stimmen überein. */
+    /** Both inputs match. */
     EQUAL
   }
 

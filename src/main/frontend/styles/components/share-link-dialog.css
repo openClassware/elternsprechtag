@@ -1,34 +1,34 @@
-/* Der Zugangs-Link stand in einem schreibgeschützten `vaadin-text-field`. Ein `input`
-   bricht nicht um: gemessen bei 375 px war das Feld 190 px breit, der Link brauchte
-   526 px. Sichtbar war "http://localhost:8080/elternsp…" — nicht einmal der Anfang des
-   Tokens. Bei 1024 px stand exakt dasselbe 190-px-Feld im Dialog; der Defekt hing nie an
-   der Bildschirmbreite, deshalb wird er hier für alle Breiten behoben und nicht nur
-   mobil. Der Link ist jetzt Text in einem Div und bricht um.
+/* The Zugangs-Link used to be in a read-only `vaadin-text-field`. An `input` does not wrap:
+   measured at 375 px the field was 190 px wide, the link needed 526 px. Visible was
+   "http://localhost:8080/elternsp…" — not even the beginning of the token. At 1024 px exactly
+   the same 190 px field stood in the dialog; the defect never hung on the screen width,
+   therefore it is fixed here for all widths and not only mobile. The link is now text in a Div
+   and wraps.
 
-   `overflow-wrap: anywhere` statt `break-word`, weil der Link eine einzige Zeichenkette
-   ohne Umbruchpunkte ist: nur `anywhere` senkt auch die Mindestbreite (min-content) des
-   Elements, und nur darüber hört der Dialog auf, sich auf die vollen 526 px aufzuziehen.
+   `overflow-wrap: anywhere` instead of `break-word`, because the link is a single string without
+   break points: only `anywhere` also lowers the minimum width (min-content) of the element, and
+   only through that does the dialog stop stretching itself to the full 526 px.
 
-   Die Breite ist absolut angegeben, nicht in Prozent: der Vaadin-Dialog richtet seine
-   Breite nach dem Inhalt, ein `max-width: 100%` wäre also zirkulär und bliebe wirkungslos.
-   `100vw` ist der Bezug, den es hier wirklich gibt. Die 3 rem sind der gemessene Rahmen
-   des Overlays bei 375 px (2 × 8 px Abstand zum Bildschirmrand, 2 × 16 px Innenabstand);
-   der Dialog füllt damit den Bildschirm ohne ihn zu sprengen. Ab rund 464 px greift
-   stattdessen die Obergrenze von 26 rem, damit der Dialog auf dem Desktop nicht ausufert.
-   `box-sizing` steht ausdrücklich dabei, weil die Rechnung sonst am Innenabstand des
-   Kastens vorbeigeht und der Dialog doch wieder über 375 px hinausliefe.
+   The width is given absolutely, not in percent: the Vaadin dialog adjusts its width to the
+   content, a `max-width: 100%` would thus be circular and stay without effect. `100vw` is the
+   reference that really exists here. The 3 rem are the measured frame of the overlay at 375 px
+   (2 × 8 px distance to the screen edge, 2 × 16 px padding); the dialog thereby fills the screen
+   without bursting it. From about 464 px on, the upper limit of 26 rem applies instead, so that
+   the dialog does not get out of hand on the desktop. `box-sizing` is stated explicitly, because
+   the calculation would otherwise miss the padding of the box and the dialog would run beyond
+   375 px again after all.
 
-   Rahmen, Füllung und Polster bilden das frühere schreibgeschützte Textfeld nach, damit
-   der Link weiterhin als abgesetzter, markierbarer Wert erkennbar ist und nicht als
-   Fließtext. Die Werte stehen wörtlich da statt als `var(--lumo-…)`: dieses Projekt bindet
-   Lumo nicht ein, die Lumo-Variablen sind nirgends definiert und fallen ersatzlos aus
-   (nachgemessen: `getComputedStyle(document.documentElement)` liefert für alle
-   `--lumo-*` den leeren String). Die Farben sind die des restlichen Themes.
+   Border, fill and padding imitate the former read-only text field, so that the link is still
+   recognizable as a set-off, selectable value and not as running text. The values are literal
+   instead of `var(--lumo-…)`: this project does not include Lumo, the Lumo variables are defined
+   nowhere and drop out without replacement (measured:
+   `getComputedStyle(document.documentElement)` yields the empty string for all `--lumo-*`). The
+   colors are those of the rest of the theme.
 
-   `user-select: all` ersetzt eine Fähigkeit des früheren Textfelds: dort ließ sich der
-   Link antippen und mit "Alles auswählen" von Hand kopieren. Ein Div kennt das nicht, ein
-   Zug über 74 Zeichen auf einem Telefon ist mühsam — mit `all` markiert ein einziger Tipp
-   den ganzen Link. Der Kopieren-Button bleibt der Hauptweg. */
+   `user-select: all` replaces an ability of the former text field: there the link could be
+   tapped and copied by hand with "Alles auswählen". A Div does not know that, a drag across 74
+   characters on a phone is tedious — with `all` a single tap selects the whole link. The copy
+   button stays the main way. */
 .share-link-dialog__link {
     user-select: all;
     box-sizing: border-box;

@@ -12,13 +12,13 @@ import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.layouts.LegalLi
 import java.util.List;
 
 /**
- * Äußerster Rahmen jeder Web-View (Issue #230): Inhalt oben, darunter der Footer mit den Links
- * auf Impressum und Datenschutzerklärung. {@link MainLayout} hängt sich als Kind ein, Login und
- * Eltern-Buchung direkt — so trägt jede View denselben Footer. Ohne konfigurierte Adresse
- * entfällt der Footer ganz.
+ * Outermost frame of every web view (Issue #230): content on top, below it the footer with the
+ * links to imprint and privacy policy. {@link MainLayout} hooks itself in as a child, login and
+ * Eltern Buchung directly — so every view carries the same footer. Without a configured address the
+ * footer is left out altogether.
  *
- * <p>{@code @AnonymousAllowed}, weil Vaadin den Zugriff auch an jedem Eltern-Layout prüft: Die
- * Eltern erreichen ihre Seite anonym.
+ * <p>{@code @AnonymousAllowed}, because Vaadin checks the access at every parent layout, too: the
+ * Eltern reach their page anonymously.
  */
 @AnonymousAllowed
 @CssImport("./styles/layouts/page-layout.css")

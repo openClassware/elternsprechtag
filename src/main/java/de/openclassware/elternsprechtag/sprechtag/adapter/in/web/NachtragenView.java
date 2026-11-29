@@ -46,14 +46,13 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Organizer-Nachtrag: der Organizer bucht im Namen einer Familie, die noch keine Buchung hat —
- * derselbe Ablauf wie die Eltern-Strecke ({@link ElternsprechtagView}), nur hinter der Anmeldung
- * und im Anwendungs-Layout. Eine eigene Ansicht statt eines Modus an der Eltern-Ansicht: Die
- * beiden Zugangsniveaus (anonym per Token vs. angemeldeter Organizer) heißen in Vaadin zwei
- * Ansichtsklassen.
+ * Organizer Nachtragen: the Organizer books on behalf of a Familie that has no Buchung yet — the
+ * same sequence as the Eltern route ({@link ElternsprechtagView}), only behind the login and in the
+ * application layout. A view of its own instead of a mode at the Eltern view: the two access levels
+ * (anonymous by token vs. logged-in Organizer) mean two view classes in Vaadin.
  *
- * <p>Baut aus denselben Komponenten wie die Eltern-Ansicht ({@code components}-Paket) und nutzt
- * denselben {@link BuchungsvorgangSession}-Warenkorb unverändert mit.
+ * <p>Built from the same components as the Eltern view ({@code components} package) and uses the
+ * same {@link BuchungsvorgangSession} cart unchanged.
  */
 @Route(value = NachtragenView.ROUTE, layout = MainLayout.class)
 @RolesAllowed(Roles.ORGANIZER)
@@ -73,7 +72,10 @@ public class NachtragenView extends Div implements HasUrlParameter<String> {
   private EmailField elternEmail;
   private EmailField emailRepetition;
 
-  /** Erst nach dem ersten Verlassen meldet das Wiederholungsfeld eine Abweichung am Feld. */
+  /**
+   * Only after it has been left for the first time does the repetition field report a mismatch at
+   * the field.
+   */
   private boolean repetitionTouched;
 
   private Checkbox stellvertreteradresseToggle;
@@ -82,7 +84,10 @@ public class NachtragenView extends Div implements HasUrlParameter<String> {
   private Div footerStatus;
   private Button buchenButton;
 
-  /** Buchungs-„Warenkorb" + Entscheidungslogik; Vaadin-frei und unit-getestet — unverändert wie in {@link ElternsprechtagView}. */
+  /**
+   * "Cart" + decision logic; Vaadin-free and unit-tested — unchanged as in {@link
+   * ElternsprechtagView}.
+   */
   private final BuchungsvorgangSession session = new BuchungsvorgangSession();
 
   private Div lehrkraftList;
@@ -215,10 +220,10 @@ public class NachtragenView extends Div implements HasUrlParameter<String> {
   }
 
   /**
-   * Schalter für Familien ohne eigene E-Mail-Adresse: setzt die konfigurierte Stellvertreteradresse
-   * ein und sperrt das Feld, solange er aktiv ist; die Wiederholung entfällt dann, denn eine
-   * konfigurierte Adresse kann sich nicht vertippen. Ob er überhaupt erscheint, hat der Presenter
-   * bereits entschieden — die Ansicht fragt nur noch danach.
+   * Toggle for Familien without an e-mail address of their own: inserts the configured
+   * Stellvertreteradresse and locks the field as long as it is active; the repetition is then left
+   * out, because a configured address cannot be mistyped. Whether it appears at all has already
+   * been decided by the presenter — the view only asks for it.
    */
   private Component createStellvertreteradresseToggle() {
     stellvertreteradresseToggle =
@@ -246,13 +251,15 @@ public class NachtragenView extends Div implements HasUrlParameter<String> {
     onEmailChanged();
   }
 
-  /** Eine Änderung an einem der beiden Felder prüft die Wiederholung neu. */
+  /** A change at one of the two fields checks the repetition anew. */
   private void onEmailChanged() {
     emailRepetition.setInvalid(repetitionTouched && match() == Match.DIFFERENT);
     refreshFooter();
   }
 
-  /** Bei aktivem Stellvertreter-Schalter gibt es keine Wiederholung — sie gilt als erfüllt. */
+  /**
+   * With an active Stellvertreteradresse toggle there is no repetition — it counts as fulfilled.
+   */
   private Match match() {
     if (stellvertreteradresseToggle != null && stellvertreteradresseToggle.getValue()) {
       return Match.EQUAL;

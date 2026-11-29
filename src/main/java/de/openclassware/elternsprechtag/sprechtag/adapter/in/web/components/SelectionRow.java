@@ -11,13 +11,13 @@ import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewBuchun
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewBuchungOptions.SlotOption;
 
 /**
- * Eine Zeile der Auswahl-Zusammenfassung: Lehrkraft mit Uhrzeit, ihre Fächer und, sofern
- * geschrieben, die Notiz schreibgeschützt und im vollen Wortlaut.
+ * A row of the selection summary: Lehrkraft with time, their Fächer and, if written, the Notiz
+ * read-only and in full wording.
  *
- * <p>{@code onSelect} und {@code onRemove} sind optional ({@code null} lässt sie weg) — die
- * Bestätigungsseite zeigt dieselbe Zeile nur an, ohne Sprung zur Lehrkraft oder Entfernen-Button.
- * Der Entfernen-Button liegt bewusst außerhalb der klickbaren Fläche, damit sein Klick nicht
- * zugleich das Panel aufklappt.
+ * <p>{@code onSelect} and {@code onRemove} are optional ({@code null} leaves them out) — the
+ * confirmation page only displays the same row, without a jump to the Lehrkraft or a remove button.
+ * The remove button deliberately lies outside the clickable area, so that its click does not open
+ * the panel at the same time.
  */
 public class SelectionRow extends Div {
 

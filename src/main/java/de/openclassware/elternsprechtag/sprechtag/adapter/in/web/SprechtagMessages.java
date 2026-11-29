@@ -17,24 +17,24 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Übersetzt die fachlichen Weigerungen des Kontexts in i18n-Schlüssel — die des Sprechtag-Aggregats
- * ebenso wie die Vorbedingungen des Stornos.
+ * Translates the domain refusals of the context into i18n keys — those of the Sprechtag aggregate
+ * as well as the preconditions of the Storno.
  *
- * <p>„Gesperrt" allein genügt nicht — `ABDECKUNG.md` verlangt bei jedem dieser Fälle eine
- * <em>Begründung</em>. Die Domäne trägt ihren Grund in der Exception-Meldung, aber die ist für Log
- * und Test geschrieben und geht nicht durch die Übersetzungsdatei; deshalb steht hier die Zuordnung
- * zu dem Text, den der Organizer zu sehen bekommt.
+ * <p>"Locked" alone is not enough — `ABDECKUNG.md` demands a <em>reason</em> in each of these
+ * cases. The domain carries its reason in the exception message, but that one is written for log
+ * and test and does not go through the translation file; therefore the mapping to the text the
+ * Organizer gets to see is here.
  *
- * <p>Was nicht zugeordnet ist, wird nicht geschluckt: Ein unerwarteter Fehler soll als Fehler
- * sichtbar werden und nicht als freundlicher Hinweis.
+ * <p>What is not mapped is not swallowed: an unexpected error is to become visible as an error and
+ * not as a friendly notice.
  */
 final class SprechtagMessages {
 
   private SprechtagMessages() {}
 
   /**
-   * Was die Oberfläche nach einer Aktion anzeigt: der i18n-Schlüssel und ob es eine Weigerung war
-   * ({@code error}) oder nur ein Hinweis.
+   * What the user interface displays after an action: the i18n key and whether it was a refusal
+   * ({@code error}) or only a notice.
    */
   record Message(String key, boolean error) {
 
@@ -47,19 +47,19 @@ final class SprechtagMessages {
     }
   }
 
-  /** Ein veröffentlichter Sprechtag ohne einen einzigen Termin (`ABDECKUNG.md` Z. 94). */
+  /** A veröffentlichter Sprechtag without a single Termin (`ABDECKUNG.md` Z. 94). */
   static Message withoutTermine() {
     return Message.notice("sprechtag.notice.no-termine");
   }
 
-  /** Veröffentlicht, aber der Anmeldeschluss ist schon vorbei — der Elternlink bucht nicht. */
+  /** Veröffentlicht, but the Anmeldeschluss is already past — the Zugangs-Link does not book. */
   static Message anmeldungAlreadyBeendet() {
     return Message.notice("sprechtag.notice.anmeldung-beendet");
   }
 
   /**
-   * Die Hinweise, die ein gelungenes Veröffentlichen verdient — keine Weigerungen: veröffentlicht
-   * ist in beiden Fällen, der Organizer soll nur sehen, was daraus folgt.
+   * The notices a successful Veröffentlichen deserves — no refusals: in both cases it is
+   * veröffentlicht, the Organizer is only to see what follows from it.
    */
   static List<Message> noticesFor(Veroeffentlichen.Result result) {
     List<Message> messages = new ArrayList<>();
@@ -73,8 +73,8 @@ final class SprechtagMessages {
   }
 
   /**
-   * Zeigt die Meldung an. Die Übersetzung holt sie sich am aufrufenden View — {@code getTranslation}
-   * hängt an der Komponente, nicht an dieser Klasse.
+   * Displays the message. The translation is fetched at the calling view — {@code getTranslation}
+   * hangs on the component, not on this class.
    */
   static void show(Component source, Message message) {
     Notification notification = Notification.show(source.getTranslation(message.key()));
@@ -83,8 +83,8 @@ final class SprechtagMessages {
   }
 
   /**
-   * @return die Begründung zur fachlichen Weigerung
-   * @throws RuntimeException die übergebene Ausnahme, wenn sie keine fachliche Weigerung ist
+   * @return the reason for the domain refusal
+   * @throws RuntimeException the given exception if it is no domain refusal
    */
   static Message messageFor(RuntimeException error) {
     if (error instanceof RahmenFrozenException) {

@@ -30,14 +30,14 @@ class EditSprechtagPresenter {
   private final Elternlink zugangsLink;
 
   /**
-   * Was die Klassen-Auswahl anbieten darf: die aktiven Klassen plus die, die dieser Sprechtag schon
-   * gewählt hat. Beim Anlegen ist {@code alreadySelected} leer.
+   * What the Klassen selection may offer: the active Klassen plus those this Sprechtag has already
+   * selected. When creating, {@code alreadySelected} is empty.
    */
   List<KlasseOption> selectableKlassen(Collection<UUID> alreadySelected) {
     return selectKlassen.selectableKlassen(alreadySelected);
   }
 
-  /** Der Elternlink zum Weitergeben — derselbe, den die Ausfall-Mail verschickt (Issue #109). */
+  /** The Zugangs-Link for passing on — the same one the Ausfall mail sends (Issue #109). */
   String zugangsLink(String accessToken) {
     return zugangsLink.zu(accessToken);
   }
@@ -47,9 +47,8 @@ class EditSprechtagPresenter {
   }
 
   /**
-   * Legt an ({@code id == null}) oder schreibt zurück. Der Status bleibt unberührt — Speichern ist
-   * kein Statuswechsel; dass es früher einer war, war der Weg, auf dem sich ein abgesagter
-   * Sprechtag wiederbeleben ließ.
+   * Creates ({@code id == null}) or writes back. The status stays untouched — saving is no status
+   * change; that it once was one was the way by which an abgesagter Sprechtag could be revived.
    */
   UUID save(UUID id, SprechtagForm form) {
     if (id == null) {
@@ -60,25 +59,25 @@ class EditSprechtagPresenter {
   }
 
   /**
-   * Legt einen neuen Sprechtag an und veröffentlicht ihn in einem Zug — der Anlege-Knopf.
+   * Creates a new Sprechtag and veröffentlicht it in one go — the create button.
    *
-   * @return die Hinweise, die der View danach zeigt; leer, wenn es nichts zu sagen gibt
+   * @return the notices the view shows afterwards; empty if there is nothing to say
    */
   List<Message> createAndVeroeffentlichen(SprechtagForm form) {
     return SprechtagMessages.noticesFor(createSprechtag.createAndVeroeffentlichen(form));
   }
 
-  /** Ein Hilfetext als i18n-Schlüssel samt Parametern — übersetzt wird am View. */
+  /** A help text as i18n key with parameters — it is translated at the view. */
   record HelpText(String key, Object... parameters) {}
 
   /**
-   * Der Hilfetext unter der Anmeldefrist: der errechnete Anmeldeschluss, sobald ein Datum gewählt
-   * ist; ohne Datum eine Erklärung der Frist; bei einer Frist außerhalb ihres Bereichs nichts — dort
-   * spricht die Validierung. Gerechnet wird mit derselben {@link Anmeldefrist}, die das Aggregat
-   * hält: Hilfetext und Elternlink sollen nie verschiedene Zeitpunkte nennen.
+   * The help text below the Anmeldefrist: the calculated Anmeldeschluss as soon as a date is
+   * selected; without a date an explanation of the Anmeldefrist; nothing at an Anmeldefrist outside
+   * its range — there the validation speaks. The calculation uses the same {@link Anmeldefrist} the
+   * aggregate holds: help text and Zugangs-Link are never to name different points in time.
    *
-   * <p>Bei Frist 0 schließt die Anmeldung mit dem Beginn (Issue #118), der Text nennt dann die
-   * Uhrzeit — solange noch kein Beginn gewählt ist, steht dort die Erklärung.
+   * <p>At Anmeldefrist 0 the Anmeldung closes with the start (Issue #118), the text then names the
+   * time — as long as no start is selected yet, the explanation is there.
    */
   Optional<HelpText> anmeldefristHelpText(
       LocalDate date, LocalTime start, Integer anmeldefristDays) {
@@ -107,9 +106,9 @@ class EditSprechtagPresenter {
   }
 
   /**
-   * Der Hilfetext unter der Erinnerung — nach demselben Muster wie bei der Anmeldefrist: der Tag
-   * des Versands, sobald ein Datum gewählt ist; bei 0 der Hinweis, dass keine Erinnerung läuft;
-   * außerhalb der festen Optionen nichts, dort spricht die Validierung.
+   * The help text below the Erinnerung — on the same model as for the Anmeldefrist: the day of the
+   * dispatch as soon as a date is selected; at 0 the notice that no Erinnerung runs; nothing
+   * outside the fixed options, there the validation speaks.
    */
   Optional<HelpText> erinnerungHelpText(LocalDate date, Integer erinnerungDays) {
     if (erinnerungDays == null || !ErinnerungLeadTime.isAllowed(erinnerungDays)) {

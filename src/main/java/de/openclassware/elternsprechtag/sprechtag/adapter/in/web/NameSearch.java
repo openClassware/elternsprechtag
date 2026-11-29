@@ -8,17 +8,16 @@ import java.util.Locale;
 import java.util.Objects;
 
 /**
- * Die Namenssuche der Auswertung (Issue #121) — der Weg drumherum für die bewusst fehlende
- * Elternsicht: Ruft eine Familie an und fragt nach ihrem Termin, findet der Organizer sie über den
- * Namen.
+ * The name search of the Auswertung (Issue #121) — the way around the deliberately missing Eltern
+ * view: if a Familie calls and asks for its Termin, the Organizer finds it by the name.
  *
- * <p>Der Begriff zerfällt in Wörter; eine Zeile passt, wenn <em>jedes</em> Wort als Teilstring im
- * Schüler- oder Elternnamen vorkommt, ohne Unterschied zwischen Groß- und Kleinschreibung. So findet
- * „Lena Müller" auch „Müller, Lena" — das Namensfeld schreibt keine Reihenfolge vor. Umlaute werden
- * bewusst nicht angeglichen.
+ * <p>The term breaks down into words; a row matches if <em>every</em> word occurs as a substring in
+ * the Schüler or Eltern name, ignoring upper and lower case. This way "Lena Müller" also finds
+ * "Müller, Lena" — the name field prescribes no order. Umlauts are deliberately not folded.
  *
- * <p>Bewusst <b>Vaadin-frei</b> und ohne Zustand, damit die Regel ohne UI unit-testbar ist. Den
- * Begriff hält die View, die Entscheidungen für die Anzeige trifft der {@link AuswertungPresenter}.
+ * <p>Deliberately <b>Vaadin-free</b> and without state, so that the rule can be unit-tested without
+ * UI. The term is held by the view, the decisions for the display are made by the {@link
+ * AuswertungPresenter}.
  */
 final class NameSearch {
 
@@ -32,7 +31,7 @@ final class NameSearch {
     this.words = words;
   }
 
-  /** Die Suche zu einem eingegebenen Begriff; {@code null} oder nur Leerzeichen heißt: keine. */
+  /** The search for an entered term; {@code null} or only spaces means: none. */
   static NameSearch of(String input) {
     String term = input == null ? "" : input.strip();
     if (term.isEmpty()) {
@@ -42,19 +41,20 @@ final class NameSearch {
         term, Arrays.stream(term.split("\\s+")).map(NameSearch::normalized).toList());
   }
 
-  /** Ob überhaupt gesucht wird — ohne Begriff bleibt jede Liste, wie sie ist. */
+  /** Whether there is a search at all — without a term every list stays as it is. */
   boolean isActive() {
     return !words.isEmpty();
   }
 
-  /** Der Begriff, wie er im Hinweis „Keine Buchung passt zu …" steht — ohne Randleerzeichen. */
+  /**
+   * The term as it stands in the notice "Keine Buchung passt zu …" — without surrounding spaces.
+   */
   String term() {
     return term;
   }
 
   boolean matches(BuchungRow row) {
-    // Ein Wort enthält kein Leerzeichen und kann deshalb nicht über die Fuge zwischen beiden Namen
-    // hinweg treffen.
+    // A word contains no space and therefore cannot match across the joint between the two names.
     String names =
         normalized(Objects.toString(row.schuelerName(), "")
             + " "
@@ -63,10 +63,10 @@ final class NameSearch {
   }
 
   /**
-   * Die Pläne mit nur noch den passenden Zeilen — geltende wie stornierte. Ein Plan bleibt stehen,
-   * solange er eine <em>sichtbare</em> passende Zeile hat; stornierte zählen dafür nur, wenn sie
-   * angezeigt werden. Die Kopfzahlen ({@code count}, {@code entfallenCount}) bleiben unverändert:
-   * Sie beschreiben die Auslastung der Lehrkraft, nicht die Trefferliste.
+   * The plans with only the matching rows left — valid as well as stornierte ones. A plan stays as
+   * long as it has a <em>visible</em> matching row; stornierte ones count for that only if they are
+   * displayed. The head numbers ({@code count}, {@code entfallenCount}) stay unchanged: they
+   * describe the utilization of the Lehrkraft, not the list of matches.
    */
   List<LehrkraftPlan> filter(List<LehrkraftPlan> plans, boolean stornierteVisible) {
     if (!isActive()) {
@@ -80,7 +80,7 @@ final class NameSearch {
         .toList();
   }
 
-  /** Wie viele stornierte Buchungen in diesen Plänen passen — für den Hinweis bei ausgeblendeten. */
+  /** How many stornierte Buchungen in these plans match — for the notice on hidden ones. */
   int stornierteMatches(List<LehrkraftPlan> plans) {
     if (!isActive()) {
       return 0;

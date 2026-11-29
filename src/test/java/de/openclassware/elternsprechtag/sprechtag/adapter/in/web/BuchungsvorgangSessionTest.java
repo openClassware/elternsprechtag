@@ -13,9 +13,9 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 /**
- * Unit-Tests des Vaadin-freien Buchungs-„Warenkorbs". Deckt die aus dem View gezogene
- * Entscheidungslogik ab: Slot-Zustand inkl. Zeitkonflikt, Verfügbarkeit je Lehrkraft, Aufräumen
- * nach Konflikt, Anfrage-Bau.
+ * Unit tests of the Vaadin-free "cart". Cover the decision logic pulled out of the view: Slot state
+ * incl. Zeitkonflikt, availability per Lehrkraft, cleaning up after a conflict, building the
+ * request.
  */
 class BuchungsvorgangSessionTest {
 
@@ -59,18 +59,18 @@ class BuchungsvorgangSessionTest {
   @Test
   void slotState_sameTimeAtOtherLehrkraft_isZeitkonflikt() {
     SlotOption aSlot = slot(LocalTime.of(14, 0), true);
-    SlotOption bSlot = slot(LocalTime.of(14, 0), true); // andere Lehrkraft, gleiche Zeit
+    SlotOption bSlot = slot(LocalTime.of(14, 0), true); // other Lehrkraft, same time
     SlotOption bSlotLater = slot(LocalTime.of(14, 15), true);
     LehrkraftOption a = lehrkraft("A", aSlot);
     LehrkraftOption b = lehrkraft("B", bSlot, bSlotLater);
     BuchungsvorgangSession session = new BuchungsvorgangSession();
     session.reset(List.of(a, b));
 
-    // Bei A den 14:00-Slot wählen ...
+    // Select the 14:00 Slot at A ...
     session.setActive(a);
     session.select(aSlot);
 
-    // ... dann bei B: 14:00 kollidiert, 14:15 ist frei.
+    // ... then at B: 14:00 collides, 14:15 is buchbar.
     session.setActive(b);
     assertThat(session.slotState(bSlot)).isEqualTo(SlotState.ZEITKONFLIKT);
     assertThat(session.slotState(bSlotLater)).isEqualTo(SlotState.BUCHBAR);
@@ -86,7 +86,7 @@ class BuchungsvorgangSessionTest {
     session.select(buchbar);
     assertThat(session.hasSelection()).isTrue();
 
-    // Derselbe Termin ist jetzt belegt -> Auswahl muss verworfen werden.
+    // The same Termin is now vergeben -> the selection must be discarded.
     SlotOption notBuchbar = new SlotOption(buchbar.terminId(), buchbar.time(), false);
     session.reload(List.of(lehrkraftWithId(a, notBuchbar)));
 
@@ -103,7 +103,7 @@ class BuchungsvorgangSessionTest {
     session.setActive(a);
     session.select(buchbar);
 
-    // A fehlt in den neuen Optionen -> ihre Auswahl fällt raus, active wird null.
+    // A is missing in the new options -> its selection drops out, active becomes null.
     session.reload(List.of(b));
 
     assertThat(session.hasSelection()).isFalse();
@@ -125,7 +125,7 @@ class BuchungsvorgangSessionTest {
     session.select(bSlot);
 
     assertThat(session.selectionCount()).isEqualTo(2);
-    // Jede Notiz hängt an ihrer Lehrkraft; wer keine geschrieben hat, bucht ohne.
+    // Every Notiz hangs on its Lehrkraft; whoever has written none books without.
     assertThat(session.toWuensche())
         .containsExactly(
             new BuchungsWunsch(a.lehrauftragId(), aSlot.terminId(), "Anliegen A"),
@@ -156,11 +156,11 @@ class BuchungsvorgangSessionTest {
     session.setActive(a);
     session.select(buchbar);
 
-    // Während des Tippens bleibt der Text unangetastet, sonst liefen Feld und Modell auseinander.
+    // While typing the text stays untouched, otherwise field and model would drift apart.
     session.setNotiz(a.lehrauftragId(), "  Anliegen A  ");
     assertThat(session.notiz(a.lehrauftragId())).isEqualTo("  Anliegen A  ");
 
-    // Beschnitten wird erst an der Grenze zum Service.
+    // It is trimmed only at the border to the service.
     assertThat(session.toWuensche())
         .containsExactly(new BuchungsWunsch(a.lehrauftragId(), buchbar.terminId(), "Anliegen A"));
   }
@@ -255,7 +255,7 @@ class BuchungsvorgangSessionTest {
     session.select(bSlot);
     session.setNotiz(b.lehrauftragId(), "Anliegen B");
 
-    // A ist zwischenzeitlich vergeben, B bleibt frei.
+    // A is meanwhile vergeben, B stays buchbar.
     session.reload(
         List.of(
             lehrkraftWithId(a, new SlotOption(aSlot.terminId(), aSlot.time(), false)),
@@ -291,7 +291,7 @@ class BuchungsvorgangSessionTest {
 
   @Test
   void availability_noSlotBuchbar_isNoneBuchbar() {
-    // Ob vergeben oder entfallen, sagt der Port nicht — beides ist „nicht buchbar".
+    // Whether vergeben or entfallen is not said by the port — both are "not buchbar".
     LehrkraftOption a =
         lehrkraft("A", slot(LocalTime.of(14, 0), false), slot(LocalTime.of(14, 15), false));
 
@@ -307,7 +307,7 @@ class BuchungsvorgangSessionTest {
 
   @Test
   void availability_zeitkonfliktWithOwnSelection_staysBuchbar() {
-    // Die Aussage gilt der Lehrkraft, nicht dem Warenkorb: B ist frei, nur nicht um 14:00.
+    // The statement applies to the Lehrkraft, not to the cart: B is buchbar, only not at 14:00.
     SlotOption aSlot = slot(LocalTime.of(14, 0), true);
     LehrkraftOption a = lehrkraft("A", aSlot);
     LehrkraftOption b = lehrkraft("B", slot(LocalTime.of(14, 0), true));
@@ -320,7 +320,7 @@ class BuchungsvorgangSessionTest {
     assertThat(session.availability(b)).isEqualTo(Availability.BUCHBAR);
   }
 
-  /** Erzeugt eine Lehrkraft mit derselben lehrauftragId wie {@code template}, aber neuen Slots. */
+  /** Creates a Lehrkraft with the same lehrauftragId as {@code template} but new Slots. */
   private static LehrkraftOption lehrkraftWithId(LehrkraftOption template, SlotOption... slots) {
     return new LehrkraftOption(
         template.lehrauftragId(),

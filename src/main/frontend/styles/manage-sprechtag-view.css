@@ -23,9 +23,9 @@
     max-width: 100%;
 }
 
-/* Mobil: Ansichts-Kopf und Filterzeile werden zur Spalte. Filterleiste und Suchfeld
-   streiten sich damit nicht mehr um denselben Platz, und die Primäraktion
-   "Neuer Sprechtag" bleibt über die volle Breite unter der Überschrift auffindbar. */
+/* Mobile: view head and filter row become a column. Filter bar and search field thereby no
+   longer fight for the same space, and the primary action "Neuer Sprechtag" stays findable
+   across the full width below the heading. */
 @media (max-width: 640px) {
     .manage-sprechtag-view__header,
     .manage-sprechtag-view__filter-row {
@@ -33,8 +33,8 @@
         align-items: stretch;
     }
 
-    /* Explizit statt nur über `align-items: stretch`: das Suchfeld muss seine feste
-       Breite von 320px überschreiben, der Button seine Inhaltsbreite. */
+    /* Explicit instead of only through `align-items: stretch`: the search field has to override
+       its fixed width of 320px, the button its content width. */
     .manage-sprechtag-view__new-button,
     .manage-sprechtag-view__search {
         width: 100%;

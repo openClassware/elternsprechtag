@@ -26,17 +26,16 @@
     margin-left: auto;
 }
 
-/* Mobil: Die Leiste stapelt zur Spalte. Die Primäraktion steht oben, damit der Daumen
-   zuerst auf sie trifft, "Abbrechen" ganz unten. Die DOM-Reihenfolge (Abbrechen,
-   Entwurf, Primäraktion) bleibt für die Tab-Reihenfolge unverändert; gedreht wird
-   allein über `order`. */
+/* Mobile: the bar stacks into a column. The primary action is on top, so that the thumb hits it
+   first, "Abbrechen" at the very bottom. The DOM order (Abbrechen, Entwurf, primary action)
+   stays unchanged for the tab order; it is turned through `order` alone. */
 @media (max-width: 640px) {
     .edit-sprechtag-view__bottom-button-bar {
         flex-direction: column;
         align-items: stretch;
     }
 
-    /* Primäraktion ("Sprechtag anlegen" bzw. "Speichern") */
+    /* Primary action ("Sprechtag anlegen" or "Speichern") */
     .edit-sprechtag-view__bottom-button-bar > :last-child {
         order: 1;
     }
@@ -57,7 +56,7 @@
     color: #6b7280;
 }
 
-/* Der Link öffnet die Elternansicht, der Knopf darin ist nur seine Gestalt. */
+/* The link opens the Eltern view, the button inside is only its shape. */
 .edit-sprechtag-view__zugangs-link {
     text-decoration: none;
 }

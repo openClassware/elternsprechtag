@@ -7,20 +7,20 @@ import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.html.Div;
 
 /**
- * Rückfrage vor „Angaben entfernen" (Issue #129) — dem Löschverlangen einer Familie. Wie der
- * {@link BuchungStornierenDialog} identifiziert sie die Zeile, hier zusätzlich mit den Eltern: An ihnen
- * erkennt der Organizer, wer die Löschung verlangt hat.
+ * Confirmation before "Angaben entfernen" (Issue #129) — the demand for deletion of a Familie. Like
+ * the {@link BuchungStornierenDialog} it identifies the row, here additionally with the Eltern: by
+ * them the Organizer recognizes who has demanded the deletion.
  *
- * <p>Der Hinweis auf weitere Termine ist fest, ohne Zählung: Die Aktion betrifft genau eine Buchung,
- * eine Familien-Identität kennt das Modell bewusst nicht.
+ * <p>The notice on further Termine is fixed, without counting: the action concerns exactly one
+ * Buchung, the model deliberately knows no identity of a Familie.
  *
- * <p>Reine Anzeige-Komponente: fertige Werte herein, {@link Runnable} bei Bestätigung.
+ * <p>Pure display component: finished values in, {@link Runnable} on confirmation.
  */
 @CssImport("./styles/components/angaben-entfernen-dialog.css")
 public class AngabenEntfernenDialog extends Dialog {
 
   /**
-   * @param time bereits formatiert — die Uhrzeit kommt über die zentrale Formatter-Stelle herein
+   * @param time already formatted — the time comes in through the central formatter place
    */
   public AngabenEntfernenDialog(
       String schuelerName, String elternName, String time, String lehrkraft, Runnable onConfirm) {

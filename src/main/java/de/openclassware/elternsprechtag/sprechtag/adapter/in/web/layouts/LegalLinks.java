@@ -4,21 +4,21 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Welche Links der Footer jeder Web-View zeigt (Issue #230): Impressum und Datenschutzerklärung,
- * jeweils nur, wenn ihre Adresse konfiguriert ist. Vaadin-frei, damit die Entscheidung ohne
- * Spring und ohne Oberfläche testbar bleibt.
+ * Which links the footer of every web view shows (Issue #230): imprint and privacy policy, each
+ * only if its address is configured. Vaadin-free, so that the decision stays testable without
+ * Spring and without user interface.
  */
 final class LegalLinks {
 
   static final String IMPRESSUM = "footer.imprint";
   static final String DATENSCHUTZERKLAERUNG = "footer.privacy-policy";
 
-  /** Ein Footer-Link: Übersetzungsschlüssel des Linktexts und Zieladresse. */
+  /** A footer link: translation key of the link text and target address. */
   record LegalLink(String textKey, String url) {}
 
   private LegalLinks() {}
 
-  /** Die Links in fester Reihenfolge; fehlt eine Adresse oder ist sie leer, entfällt ihr Link. */
+  /** The links in fixed order; if an address is missing or empty, its link is left out. */
   static List<LegalLink> of(String impressumUrl, String datenschutzerklaerungUrl) {
     List<LegalLink> links = new ArrayList<>(2);
     add(links, IMPRESSUM, impressumUrl);

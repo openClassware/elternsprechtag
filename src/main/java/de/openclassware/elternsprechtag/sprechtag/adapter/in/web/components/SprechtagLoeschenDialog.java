@@ -7,9 +7,9 @@ import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.html.Div;
 
 /**
- * Bestätigungsdialog vor dem Löschen eines Entwurfs (#132). Löschen ist der einzige Menüeintrag,
- * der sich nicht umkehren lässt — ein Fehlklick direkt neben „Duplizieren" soll ihn nicht auslösen.
- * Reine Anzeige: Ob der Sprechtag noch ein Entwurf ist, entscheidet das Aggregat nach dem Klick.
+ * Confirmation dialog before the Löschen of an Entwurf (#132). Löschen is the only menu entry that
+ * cannot be reversed — a misclick right next to "Duplizieren" should not trigger it. Pure display:
+ * whether the Sprechtag is still an Entwurf is decided by the aggregate after the click.
  */
 @CssImport("./styles/components/sprechtag-loeschen-dialog.css")
 public class SprechtagLoeschenDialog extends Dialog {

@@ -44,7 +44,7 @@
     flex-shrink: 0;
 }
 
-/* Der Link trägt den Download, der Knopf darin nur die Gestalt. */
+/* The link carries the download, the button inside only the shape. */
 .auswertung__print-link {
     text-decoration: none;
 }
@@ -78,9 +78,9 @@
     font-size: 14px;
 }
 
-/* Hinweis nach Ablauf der Aufbewahrungsfrist (#127): Information, keine Warnung — daher dezentes
-   Blau statt des Bernsteins von __section-entfallen. Der Außenabstand setzt die Seitenränder von
-   Kopf und Filter fort, damit der Block bündig zwischen beiden steht. */
+/* Notice after the Aufbewahrungsfrist has expired (#127): information, no warning — hence
+   subdued blue instead of the amber of __section-entfallen. The outer margin continues the side
+   margins of head and filter, so that the block stands flush between the two. */
 .auswertung__anonymisiert {
     display: flex;
     align-items: flex-start;
@@ -92,7 +92,8 @@
     background: #f5f8fc;
 }
 
-/* setVisible(false) setzt nur das hidden-Attribut — das display: flex oben schlüge es sonst. */
+/* setVisible(false) only sets the hidden attribute — the display: flex above would otherwise
+   beat it. */
 .auswertung__anonymisiert[hidden] {
     display: none;
 }
@@ -126,9 +127,9 @@
     color: #5a6069;
 }
 
-/* Nicht erreichte Familien (#110): eine Arbeitsliste, also Warnung — das Bernstein von
-   __section-entfallen, nicht das Blau des Anonymisierungs-Hinweises. Gleiche Außenmaße wie dieser,
-   damit beide bündig übereinander stehen, wenn sie zugleich erscheinen. */
+/* Familien not reached (#110): a work list, hence a warning — the amber of __section-entfallen,
+   not the blue of the Anonymisierung notice. Same outer dimensions as that one, so that both
+   stand flush above each other when they appear at the same time. */
 .auswertung__not-reached {
     display: flex;
     align-items: flex-start;
@@ -181,8 +182,8 @@
     border-top: 1px solid #f3d9a4;
 }
 
-/* Drei Spalten: wer, welche Adresse, welche Nachricht. Die Adresse darf umbrechen — eine lange
-   Adresse ist genau die, in der ein Tippfehler steckt, und muss ganz lesbar bleiben. */
+/* Three columns: who, which address, which message. The address may wrap — a long address is
+   exactly the one with a typing error in it and must stay fully readable. */
 .auswertung__not-reached-entry {
     display: grid;
     grid-template-columns: 1.2fr 1.2fr 1fr;
@@ -218,7 +219,7 @@
     padding: 1rem 1.5rem;
 }
 
-/* Wie beim Hinweis oben: setVisible(false) setzt nur das hidden-Attribut. */
+/* As with the notice above: setVisible(false) only sets the hidden attribute. */
 .auswertung__stornierte-toggle[hidden] {
     display: none;
 }
@@ -229,8 +230,8 @@
     max-width: 100%;
 }
 
-/* Hinweis auf ausgeblendete stornierte Treffer der Namenssuche (#121): eine eigene Zeile direkt
-   unter der Filterzeile, der Button schaltet „Stornierte anzeigen" ein. */
+/* Notice on hidden stornierte matches of the name search (#121): a line of its own directly
+   below the filter row, the button switches "Stornierte anzeigen" on. */
 .auswertung__search-notice {
     display: flex;
     flex-wrap: wrap;
@@ -242,12 +243,12 @@
     color: #5a6069;
 }
 
-/* Wie beim Hinweis oben: setVisible(false) setzt nur das hidden-Attribut. */
+/* As with the notice above: setVisible(false) only sets the hidden attribute. */
 .auswertung__search-notice[hidden] {
     display: none;
 }
 
-/* Die Suche findet nichts: steht an der Stelle der Abschnitte. */
+/* The search finds nothing: stands in place of the sections. */
 .auswertung__empty {
     padding: 16px 20px;
     border: 1px dashed #e5e7eb;
@@ -310,9 +311,9 @@
     color: #8a909a;
 }
 
-/* Die Aktionsspalte gibt es nur, wenn die Auswertung eine Aktion anbietet — an einem
-   abgeschlossenen Sprechtag stünde sonst eine leere Spalte im Plan. Der Modifier hängt an der
-   Tabelle, weil er für Kopfzeile und Zeilen gemeinsam gelten muss. */
+/* The action column exists only if the Auswertung offers an action — at an abgeschlossener
+   Sprechtag there would otherwise be an empty column in the plan. The modifier hangs on the
+   table because it has to apply to head row and rows together. */
 .auswertung__table {
     --auswertung-row-columns: var(--auswertung-columns);
 }
@@ -361,8 +362,8 @@
     color: #1f2933;
 }
 
-/* Stornierte Zeilen (Issue #129) stehen nur auf Wunsch im Plan und zählen nicht mit — gedämpft,
-   damit der Blick weiter an den geltenden Terminen hängt. */
+/* Stornierte rows (Issue #129) stand in the plan only on demand and do not count — dimmed, so
+   that the eye stays on the valid Termine. */
 .auswertung__row--storniert {
     background: #fafafa;
 }
@@ -371,8 +372,8 @@
     color: #8a909a;
 }
 
-/* „storniert" oder „entfallen" unter der Uhrzeit. Klein geschrieben statt in Versalien: Das Wort
-   bräche sonst in der 64 px schmalen Zeitspalte der Telefon-Karte um. */
+/* "storniert" or "entfallen" below the time. In lower case instead of capitals: the word would
+   otherwise break in the 64 px narrow time column of the phone card. */
 .auswertung__row-state {
     font-size: 12px;
     font-weight: 600;
@@ -401,21 +402,21 @@
 .auswertung__storno,
 .auswertung__umbuchen,
 .auswertung__angaben-entfernen {
-    /* Mindestens 44 px Trefferfläche — dieselbe Untergrenze wie am Telefon (375 × 667 px). */
+    /* At least 44 px of touch area — the same lower limit as on the phone (375 × 667 px). */
     min-width: 44px;
     height: 44px;
     margin: -10px 0;
     cursor: pointer;
 }
 
-/* Tablet: schmalere Spalten, Notiz umbricht früher. */
+/* Tablet: narrower columns, Notiz wraps earlier. */
 @media (max-width: 1024px) {
     .auswertung {
         --auswertung-columns: 68px 1.2fr 64px 0.9fr 1.2fr 1.6fr;
     }
 }
 
-/* Mobil: Tabellenzeile wird zur gestapelten Karte. */
+/* Mobile: the table row becomes a stacked card. */
 @media (max-width: 640px) {
     .auswertung__breadcrumb,
     .auswertung__header,
@@ -426,7 +427,7 @@
         padding-right: 1rem;
     }
 
-    /* Suchfeld und Lehrkraft-Filter stehen am Telefon in voller Breite untereinander. */
+    /* On the phone, search field and Lehrkraft filter stand below each other in full width. */
     .auswertung__search,
     .auswertung__filter-select {
         width: 100%;
@@ -438,7 +439,7 @@
         margin-right: 1rem;
     }
 
-    /* Am Telefon stapelt der Eintrag: Namen, darunter Adresse und Nachricht. */
+    /* On the phone the entry stacks: names, below them address and message. */
     .auswertung__not-reached-entry {
         grid-template-columns: 1fr;
     }
@@ -470,17 +471,17 @@
         font-size: 13px;
     }
 
-    /* Die Aktion rückt unter den Zeit-Anker — über beide Spalten, weil zwei Buttons in der
-       schmalen ersten Spalte (64px) keinen Platz hätten. Die Karte wird dadurch nicht breiter —
-       bei 375 px scrollt die Seite nicht seitwärts. */
+    /* The action moves below the time anchor — across both columns, because two buttons would
+       have no room in the narrow first column (64px). The card does not become wider by that —
+       at 375 px the page does not scroll sideways. */
     .auswertung__cell--action {
         grid-column: 1 / span 2;
         grid-row: 3;
         justify-content: flex-start;
     }
 
-    /* Eine Zeile ohne Aktion — etwa mit schon entfernten Angaben — soll keine leere dritte Reihe
-       in die Karte ziehen. */
+    /* A row without an action — for example with Angaben already removed — should not pull an
+       empty third line into the card. */
     .auswertung__cell--action:empty {
         display: none;
     }

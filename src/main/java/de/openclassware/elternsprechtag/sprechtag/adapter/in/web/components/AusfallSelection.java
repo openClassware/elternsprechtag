@@ -8,14 +8,14 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Auswahl-Modell des {@link AusfallDialog} (Sammelaktion „Lehrkraft fällt aus", Issue #156): hält
- * die Slot-Liste einer Lehrkraft und die aktuelle Auswahl, leitet daraus „N Termine, etwa M
- * Kinder" lokal ab — keine Query je Checkbox-Klick.
+ * Selection model of the {@link AusfallDialog} (bulk action "Lehrkraft fällt aus", Issue #156):
+ * holds the Slot list of a Lehrkraft and the current selection, derives "N Termine, about M
+ * Schüler" from it locally — no query per checkbox click.
  *
- * <p>Bewusst <b>Vaadin-frei</b>, damit die Auswahl-Logik ohne UI unit-testbar ist. Der Dialog hält
- * eine Instanz, ruft die Methoden und rendert nur das Ergebnis. Die Vorschauzahl der Kinder ist
- * eine Schätzung auf dem Read-Modell, mit dem der Dialog geöffnet wurde; verbindlich entschieden
- * wird beim Bestätigen erneut am Aggregat.
+ * <p>Deliberately <b>Vaadin-free</b>, so that the selection logic can be unit-tested without UI.
+ * The dialog holds an instance, calls the methods and only renders the result. The preview number
+ * of Schüler is an estimate on the read model the dialog was opened with; the binding decision is
+ * made again at the aggregate on confirmation.
  */
 class AusfallSelection {
 
@@ -30,7 +30,7 @@ class AusfallSelection {
     return slots;
   }
 
-  /** Bereits entfallene Slots sind sichtbar, aber nicht wählbar. */
+  /** Already entfallene Slots are visible but not selectable. */
   boolean isSelectable(SlotRow slot) {
     return slot.state() != SlotState.ENTFALLEN;
   }
@@ -48,7 +48,7 @@ class AusfallSelection {
     }
   }
 
-  /** Wählt alle wählbaren Slots — der häufige Ganztags-Ausfall kostet damit einen Klick. */
+  /** Selects all selectable Slots — the frequent all-day Ausfall thereby costs one click. */
   void selectAll() {
     for (SlotRow slot : slots) {
       if (isSelectable(slot)) {
@@ -70,8 +70,8 @@ class AusfallSelection {
   }
 
   /**
-   * Geschätzte Anzahl betroffener Kinder — je Adresse und Kind, wie der Versand (ADR 0007): ein Kind
-   * mit zwei ausgewählten Slots zählt einmal. Freie Slots ohne Empfänger-Schlüssel zählen nicht mit.
+   * Estimated number of affected Schüler — per address and Schüler, like the dispatch (ADR 0007): a
+   * Schüler with two selected Slots counts once. Buchbare Slots without Empfänger key do not count.
    */
   int empfaengerCount() {
     Set<String> empfaenger = new LinkedHashSet<>();

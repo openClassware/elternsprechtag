@@ -8,12 +8,11 @@ import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewBuchun
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewBuchungOptions.SlotOption;
 
 /**
- * Karte einer Lehrkraft in der Buchungsliste: Kürzel, Name, Fächer und, sofern schon gewählt, ihr
- * Termin als Pille. Ein Klick auf die Karte klappt sie auf ({@code onClick}); ob sie aufgeklappt
- * oder bereits gewählt ist, entscheidet der Aufrufer über {@code selected}. Hat die Lehrkraft
- * keinen freien Termin ({@code noneBuchbar}), tritt die Karte zurück und sagt es als Pille in
- * Worten — die Dämpfung allein wäre nur Farbe. Klickbar bleibt sie, damit der Hinweis im Raster
- * erreichbar ist.
+ * Card of a Lehrkraft in the Buchung list: Kürzel, name, Fächer and, if already selected, its
+ * Termin as a pill. A click on the card opens it ({@code onClick}); whether it is opened or already
+ * selected is decided by the caller through {@code selected}. If the Lehrkraft has no buchbarer
+ * Termin ({@code noneBuchbar}), the card steps back and says so as a pill in words — the dimming
+ * alone would only be color. It stays clickable, so that the notice in the grid is reachable.
  */
 public class LehrkraftCard extends Div {
 

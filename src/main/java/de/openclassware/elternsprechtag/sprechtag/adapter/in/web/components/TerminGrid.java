@@ -11,14 +11,15 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 
 /**
- * Terminraster der aufgeklappten Lehrkraft samt Notizfeld; sitzt in der Liste direkt hinter ihrer
- * Karte. Der Zustand je Slot (frei/belegt/gewählt/Konflikt) und die Verfügbarkeit der Lehrkraft
- * kommen vom Aufrufer — der Warenkorb, der sie kennt, bleibt Vaadin-frei und darf hier nicht
- * importiert werden. Ohne freien Termin steht statt Raster und Notizfeld nur ein Hinweis.
+ * Termin grid of the opened Lehrkraft together with the Notiz field; sits in the list directly
+ * behind its card. The state per Slot (buchbar/not buchbar/selected/Zeitkonflikt) and the
+ * availability of the Lehrkraft come from the caller — the cart that knows them stays Vaadin-free
+ * and must not be imported here. Without a buchbarer Termin there is only a notice instead of grid
+ * and Notiz field.
  */
 public class TerminGrid extends Div {
 
-  /** Zustand eines Slots aus Sicht der aktuellen Auswahl. */
+  /** State of a Slot from the point of view of the current selection. */
   public enum SlotState {
     BUCHBAR,
     NOT_BUCHBAR,
@@ -26,7 +27,7 @@ public class TerminGrid extends Div {
     ZEITKONFLIKT
   }
 
-  /** Was die Lehrkraft überhaupt noch anbietet, unabhängig von der Auswahl. */
+  /** What the Lehrkraft still offers at all, independent of the selection. */
   public enum Availability {
     BUCHBAR,
     NONE_BUCHBAR,

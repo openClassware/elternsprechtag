@@ -52,7 +52,7 @@ public class ElternsprechtagView extends Div implements HasUrlParameter<String> 
 
   private PublicSprechtag sprechtag;
 
-  /** Das Token aus dem Link — um den Zugang nach einer Abweisung neu zu prüfen. */
+  /** The token from the link — to check the Zugang anew after a rejection. */
   private String accessToken;
 
   private TextField elternName;
@@ -60,7 +60,10 @@ public class ElternsprechtagView extends Div implements HasUrlParameter<String> 
   private EmailField elternEmail;
   private EmailField emailRepetition;
 
-  /** Erst nach dem ersten Verlassen meldet das Wiederholungsfeld eine Abweichung am Feld. */
+  /**
+   * Only after it has been left for the first time does the repetition field report a mismatch at
+   * the field.
+   */
   private boolean repetitionTouched;
 
   private Select<KlasseOption> klasse;
@@ -68,7 +71,7 @@ public class ElternsprechtagView extends Div implements HasUrlParameter<String> 
   private Div footerStatus;
   private Button buchenButton;
 
-  /** Buchungs-„Warenkorb" + Entscheidungslogik; Vaadin-frei und unit-getestet. */
+  /** "Cart" + decision logic; Vaadin-free and unit-tested. */
   private final BuchungsvorgangSession session = new BuchungsvorgangSession();
 
   private Div lehrkraftList;
@@ -132,9 +135,9 @@ public class ElternsprechtagView extends Div implements HasUrlParameter<String> 
   }
 
   /**
-   * Nach dem Anmeldeschluss (#123), nach dem Sprechtag und nach der Absage (#131): welcher Sprechtag
-   * gemeint ist und als Hauptaussage der Schulkontakt. Kein Ort, keine Klassen, keine Lehrkräfte,
-   * keine Buchungsauskunft. Die Texte wählt der Presenter.
+   * After the Anmeldeschluss (#123), after the Sprechtag and after the Absage (#131): which
+   * Sprechtag is meant and, as the main statement, the Schulkontakt. No location, no Klassen, no
+   * Lehrkräfte, no information on Buchungen. The texts are chosen by the presenter.
    */
   private Component createHinweisseite(
       PublicSprechtag sprechtag, ElternsprechtagPresenter.Hinweisseite texts) {
@@ -153,7 +156,7 @@ public class ElternsprechtagView extends Div implements HasUrlParameter<String> 
     Paragraph contactIntro = new Paragraph(getTranslation(texts.contactKey()));
     contactIntro.addClassName("elternsprechtag-view__hinweisseite-text");
 
-    // Zeilenumbrüche des gepflegten Kontakts bleiben erhalten — per CSS (pre-line), nicht per <br>.
+    // Line breaks of the maintained contact are kept — through CSS (pre-line), not through <br>.
     Div contact = new Div();
     contact.addClassName("elternsprechtag-view__schulkontakt");
     contact.setText(sprechtag.schulkontakt());
@@ -168,9 +171,9 @@ public class ElternsprechtagView extends Div implements HasUrlParameter<String> 
   }
 
   /**
-   * Sprechtag-Kopf (Titel + Meta), geteilt von Buchungs-, Bestätigungs- und Hinweisseite. Nur beim
-   * Buchen kommen der Anmeldeschluss (#177), die Intro-Zeile und die Beschreibung dazu. Den Ort braucht nur, wer noch hingeht —
-   * die Hinweisseite lässt ihn weg (#131).
+   * Sprechtag head (title + meta), shared by Buchung, confirmation and Hinweisseite. Only for the
+   * Buchen are the Anmeldeschluss (#177), the intro line and the description added. The location is
+   * only needed by those who still go there — the Hinweisseite leaves it out (#131).
    */
   private Div createHead(
       PublicSprechtag sprechtag, boolean withBuchungText, boolean withLocation) {
@@ -275,7 +278,7 @@ public class ElternsprechtagView extends Div implements HasUrlParameter<String> 
     return section;
   }
 
-  /** Eine Änderung an einem der beiden Felder prüft die Wiederholung neu. */
+  /** A change at one of the two fields checks the repetition anew. */
   private void onEmailChanged() {
     emailRepetition.setInvalid(repetitionTouched && match() == Match.DIFFERENT);
     refreshFooter();
@@ -286,9 +289,9 @@ public class ElternsprechtagView extends Div implements HasUrlParameter<String> 
   }
 
   /**
-   * Schritt 2: die Lehrkräfte der Klasse als einspaltige Liste. Das Terminraster der aufgeklappten
-   * Lehrkraft wird beim Rendern direkt hinter ihre Karte gesetzt, sodass Auswahl und Termine als ein
-   * Block gelesen werden.
+   * Step 2: the Lehrkräfte of the Klasse as a single-column list. The Termin grid of the opened
+   * Lehrkraft is placed directly behind its card on rendering, so that selection and Termine are
+   * read as one block.
    */
   private Component createBuchung(PublicSprechtag sprechtag) {
     Div section = new Div();
@@ -301,8 +304,8 @@ public class ElternsprechtagView extends Div implements HasUrlParameter<String> 
         new SlotLegend());
     section.add(stepHead);
 
-    // Über der Liste, nicht darunter: Der Satz trägt die Mehrfachbuchungs-Botschaft und bliebe
-    // unter einer langen Liste mit aufgeklapptem Raster ungelesen.
+    // Above the list, not below: the sentence carries the message that several Buchungen are
+    // possible and would stay unread below a long list with an opened grid.
     Paragraph hint =
         new Paragraph(getTranslation("elternsprechtag.termin.hint", sprechtag.slotInMinutes()));
     hint.addClassName("elternsprechtag-view__slot-hint");
@@ -315,7 +318,7 @@ public class ElternsprechtagView extends Div implements HasUrlParameter<String> 
     return section;
   }
 
-  /** Schritt 3: die gewählten Termine als Kontrolle vor dem Absenden. */
+  /** Step 3: the selected Termine as a check before submitting. */
   private Component createSelection() {
     Div section = new Div();
     section.addClassName("elternsprechtag-view__section");
@@ -328,7 +331,10 @@ public class ElternsprechtagView extends Div implements HasUrlParameter<String> 
     return section;
   }
 
-  /** Reagiert auf die Klassenwahl: lädt die echten Lehrkräfte/Termine und verwirft die Auswahl. */
+  /**
+   * Reacts to the choice of the Klasse: loads the real Lehrkräfte/Termine and discards the
+   * selection.
+   */
   private void onKlasseChanged() {
     session.reset(loadOptions());
     refreshAfterSelectionChange();
@@ -341,7 +347,7 @@ public class ElternsprechtagView extends Div implements HasUrlParameter<String> 
         : presenter.loadLehrkraftOptions(sprechtag.id(), selected.id());
   }
 
-  /** Gestrichelter Hinweiskasten für einen leeren Bereich. */
+  /** Dashed notice box for an empty area. */
   private Component placeholder(String translationKey) {
     Div placeholder = new Div();
     placeholder.addClassName("elternsprechtag-view__placeholder");
@@ -350,8 +356,8 @@ public class ElternsprechtagView extends Div implements HasUrlParameter<String> 
   }
 
   /**
-   * Rendert die Lehrkraft-Liste samt dem Terminraster der aufgeklappten Lehrkraft und gibt deren
-   * Eintrag zurück — oder {@code null}, wenn keine aufgeklappt ist.
+   * Renders the Lehrkraft list together with the Termin grid of the opened Lehrkraft and returns
+   * its entry — or {@code null} if none is opened.
    */
   private Component refreshLehrkraefte() {
     lehrkraftList.removeAll();
@@ -389,7 +395,7 @@ public class ElternsprechtagView extends Div implements HasUrlParameter<String> 
         });
   }
 
-  /** Terminraster der aufgeklappten Lehrkraft; sitzt in der Liste direkt hinter ihrer Karte. */
+  /** Termin grid of the opened Lehrkraft; sits in the list directly behind its card. */
   private Component createSlotPanel(LehrkraftOption lehrkraft) {
     UUID lehrauftragId = lehrkraft.lehrauftragId();
     return new TerminGrid(
@@ -439,7 +445,7 @@ public class ElternsprechtagView extends Div implements HasUrlParameter<String> 
     refreshFooter();
   }
 
-  /** Springt zur Lehrkraft einer Auswahl-Zeile: klappt sie auf und scrollt ihre Karte ins Bild. */
+  /** Jumps to the Lehrkraft of a selection row: opens it and scrolls its card into view. */
   private void jumpTo(LehrkraftOption lehrkraft) {
     session.setActive(lehrkraft);
     Component opened = refreshLehrkraefte();
@@ -458,11 +464,11 @@ public class ElternsprechtagView extends Div implements HasUrlParameter<String> 
       return;
     }
 
-    // Ohne eigenen Kopf: Der Schritt trägt bereits den Titel, die Anzahl steht im Footer.
+    // Without a head of its own: the step already carries the title, the number is in the footer.
     Div panel = new Div();
     panel.addClassName("elternsprechtag-view__summary");
 
-    // In Lehrkraft-Reihenfolge rendern, nicht in Auswahl-Reihenfolge.
+    // Render in Lehrkraft order, not in selection order.
     for (LehrkraftOption lehrkraft : session.options()) {
       SlotOption slot = session.selectedSlot(lehrkraft.lehrauftragId());
       if (slot != null) {
@@ -511,8 +517,8 @@ public class ElternsprechtagView extends Div implements HasUrlParameter<String> 
     if (!buchungValid()) {
       return;
     }
-    // Snapshot vor removeAll(): Die Bestätigungskarte rendert aus diesen Werten, nicht aus dem
-    // dann bereits geleerten Formular.
+    // Snapshot before removeAll(): the confirmation card renders from these values, not from the
+    // form that is already emptied by then.
     Angaben angaben =
         new Angaben(
             schuelerName.getValue().trim(),
@@ -532,8 +538,8 @@ public class ElternsprechtagView extends Div implements HasUrlParameter<String> 
       notification.addThemeVariants(NotificationVariant.LUMO_ERROR);
       handleConflict();
     } catch (ElternBuchungClosedException closed) {
-      // Zwischen Öffnen und Abschicken ist der Anmeldeschluss verstrichen oder der Sprechtag
-      // abgesagt worden. Die Seite zeigt danach, was der Link jetzt noch hergibt.
+      // Between opening and submitting, the Anmeldeschluss has passed or the Sprechtag has been
+      // abgesagt. Afterwards the page shows what the link still yields now.
       Notification notification =
           Notification.show(getTranslation("elternsprechtag.footer.anmeldung-beendet"));
       notification.addThemeVariants(NotificationVariant.LUMO_ERROR);
@@ -541,16 +547,22 @@ public class ElternsprechtagView extends Div implements HasUrlParameter<String> 
     }
   }
 
-  /** Nach einem Konflikt: Optionen neu laden und ungültig gewordene Slots aus der Auswahl werfen. */
+  /**
+   * After a conflict: reload the options and throw Slots that have become invalid out of the
+   * selection.
+   */
   private void handleConflict() {
     session.reload(loadOptions());
     refreshAfterSelectionChange();
   }
 
-  /** Die abgeschickten Formularwerte; überdauert das Leeren des Formulars. */
+  /** The submitted form values; outlasts the emptying of the form. */
   private record Angaben(String schueler, String klasseName, String eltern, String email) {}
 
-  /** Bestätigungskarte im Stil der Buchungsseite: Erfolgs-Banner, Sprechtag-Kopf, Empfänger, Termine. */
+  /**
+   * Confirmation card in the style of the Buchung page: success banner, Sprechtag head, recipient,
+   * Termine.
+   */
   private void showConfirmation(int count, Angaben angaben) {
     removeAll();
     Div card = new Div();
@@ -602,7 +614,8 @@ public class ElternsprechtagView extends Div implements HasUrlParameter<String> 
     elternLine.addClassName("elternsprechtag-view__confirm-eltern");
     elternLine.setText(getTranslation("elternsprechtag.confirm.eltern", angaben.eltern()));
 
-    // Zukunftsform: Die Mail geht asynchron nach Commit raus, ist beim Rendern also unterwegs.
+    // Future tense: the mail goes out asynchronously after the commit, so it is on its way on
+    // rendering.
     Div mailLine = new Div();
     mailLine.addClassName("elternsprechtag-view__confirm-mail");
     mailLine.setText(getTranslation("elternsprechtag.confirm.mail", angaben.email()));
@@ -624,7 +637,7 @@ public class ElternsprechtagView extends Div implements HasUrlParameter<String> 
     head.add(title, countLabel);
     panel.add(head);
 
-    // In Lehrkraft-Reihenfolge, wie die Auswahl-Zusammenfassung — nur statisch (ohne Entfernen).
+    // In Lehrkraft order, like the selection summary — only static (without removing).
     for (LehrkraftOption lehrkraft : session.options()) {
       SlotOption slot = session.selectedSlot(lehrkraft.lehrauftragId());
       if (slot != null) {
@@ -686,7 +699,9 @@ public class ElternsprechtagView extends Div implements HasUrlParameter<String> 
     return !elternName.getValue().isBlank() && !schuelerName.getValue().isBlank();
   }
 
-  /** E-Mail ist Pflicht und muss dem Format genügen; {@link EmailField} prüft das Muster selbst. */
+  /**
+   * E-mail is required and must satisfy the format; {@link EmailField} checks the pattern itself.
+   */
   private boolean emailValid() {
     return !elternEmail.getValue().isBlank() && !elternEmail.isInvalid();
   }

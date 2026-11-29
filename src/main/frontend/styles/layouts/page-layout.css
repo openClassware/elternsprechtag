@@ -1,7 +1,7 @@
 /*
- * Äußerster Rahmen jeder View (Issue #230): Inhalt füllt mindestens die Fensterhöhe abzüglich
- * Footer, der Footer steht darunter im Fluss — nie fixiert, damit er auf keinem Schirm Inhalt
- * oder die Absende-Leiste der Buchung überdeckt.
+ * Outermost frame of every view (Issue #230): content fills at least the window height minus the
+ * footer, the footer stands below it in the flow — never fixed, so that on no screen it covers
+ * content or the submit bar of the Buchung.
  */
 .page-layout {
   display: flex;
@@ -9,7 +9,7 @@
   min-height: 100%;
 }
 
-/* Hält die geroutete View (MainLayout, Login, Eltern-Buchung). */
+/* Holds the routed view (MainLayout, login, Eltern Buchung). */
 .page-layout__content {
   display: flex;
   flex-direction: column;
@@ -17,7 +17,7 @@
   min-width: 0;
 }
 
-/* Footer mit den Links auf Impressum und Datenschutzerklärung; umbricht statt zu scrollen. */
+/* Footer with the links to imprint and privacy policy; wraps instead of scrolling. */
 .page-layout__footer {
   display: flex;
   flex-wrap: wrap;

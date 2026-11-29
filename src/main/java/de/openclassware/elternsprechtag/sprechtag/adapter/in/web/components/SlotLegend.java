@@ -3,7 +3,7 @@ package de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Span;
 
-/** Legende der Slot-Farben (frei/belegt) neben der Schrittüberschrift des Terminschritts. */
+/** Legend of the Slot colors (buchbar/not buchbar) next to the step heading of the Termin step. */
 public class SlotLegend extends Div {
 
   public SlotLegend() {

@@ -22,10 +22,10 @@ import java.util.function.Consumer;
 public class SprechtagTable extends Div {
 
   /**
-   * Display order of the status actions offered in the row menu. Angeboten wird nur, was
-   * {@link SprechtagStatus#selectableTransitions()} hergibt — und selbst das nur als Vorschlag: Ob
-   * der Weg wirklich gangbar ist, entscheidet das Aggregat beim Klick. Den Abschluss gibt es hier
-   * nicht; ihn stellt der Tagesjob fest (#166).
+   * Display order of the status actions offered in the row menu. Only what {@link
+   * SprechtagStatus#selectableTransitions()} yields is offered — and even that only as a proposal:
+   * whether the way can really be taken is decided by the aggregate at the click. The Abschluss
+   * does not exist here; it is established by the daily job (#166).
    */
   private static final List<SprechtagStatus> TRANSITION_ORDER =
       List.of(
@@ -139,8 +139,8 @@ public class SprechtagTable extends Div {
   }
 
   /**
-   * Der Hinweis auf Nachrichten, die ihre Familie nicht erreicht haben (Issue #110) — ruhig wie die
-   * Datenfrist, aber ein Link: Die Liste zum Abtelefonieren steht in der Auswertung.
+   * The notice on messages that have not reached their Familie (Issue #110) — calm like the
+   * Datenfrist, but a link: the list for phoning through is in the Auswertung.
    */
   private Component createNotReached(SprechtagRow sprechtag) {
     String text =
@@ -154,8 +154,8 @@ public class SprechtagTable extends Div {
   }
 
   /**
-   * Die Vorwarnung vor der Anonymisierung (Issue #128) — bewusst ruhig und ohne Eskalation: Sie
-   * steht einen Monat lang an jeder abgeschlossenen Zeile.
+   * The advance warning before the Anonymisierung (Issue #128) — deliberately calm and without
+   * escalation: it stands at every abgeschlossene row for a month.
    */
   private Component createDatenfrist(Datenfrist datenfrist) {
     Div notice = new Div();
@@ -225,8 +225,8 @@ public class SprechtagTable extends Div {
       }
     }
 
-    // Löschen räumt Fehlgriffe auf und steht deshalb nur am Entwurf (#132) — als Vorschlag wie die
-    // Statuswechsel oben; die Entscheidung fällt am Aggregat.
+    // Löschen cleans up mistakes and therefore stands only at the Entwurf (#132) — as a proposal
+    // like the status changes above; the decision is made at the aggregate.
     if (sprechtag.status() == SprechtagStatus.ENTWURF) {
       contextMenu.addItem(
           createMenuItemContent(VaadinIcon.TRASH, "manage-sprechtag.menu.loeschen"),

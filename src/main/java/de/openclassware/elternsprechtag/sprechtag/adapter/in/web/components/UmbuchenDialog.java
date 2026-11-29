@@ -13,10 +13,10 @@ import java.util.UUID;
 import java.util.function.Consumer;
 
 /**
- * Dialog vor dem Umbuchen einer Buchung: benennt Schüler/in und Lehrkraft und bietet die freien
- * Slots derselben Lehrkraft zur Wahl — nach dem Muster von {@link BuchungStornierenDialog}. Reine
- * Anzeige-Komponente: fertige Werte herein, die gewählte Termin-Id bei Bestätigung heraus, keine
- * Entscheidung liegt hier.
+ * Dialog before the Umbuchen of a Buchung: names Schüler and Lehrkraft and offers the buchbare
+ * Slots of the same Lehrkraft for selection — on the model of {@link BuchungStornierenDialog}. Pure
+ * display component: finished values in, the selected Termin id out on confirmation, no decision
+ * lies here.
  */
 @CssImport("./styles/components/umbuchen-dialog.css")
 public class UmbuchenDialog extends Dialog {

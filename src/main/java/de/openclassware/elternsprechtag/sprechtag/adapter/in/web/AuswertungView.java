@@ -48,9 +48,9 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
- * Organizer-Auswertung eines Sprechtags: Terminplan je Lehrkraft. Bewusst dumm — Lade- und
- * Filter-Entscheidungen liegen im {@link AuswertungPresenter}; die View hält nur die aktuelle
- * Filterauswahl und den Suchbegriff (Per-View-Zustand) und rendert das gelieferte Read-Model.
+ * Organizer Auswertung of a Sprechtag: schedule per Lehrkraft. Deliberately dumb — loading and
+ * filter decisions lie in the {@link AuswertungPresenter}; the view only holds the current filter
+ * selection and the search term (per-view state) and renders the delivered read model.
  */
 @Route(value = AuswertungView.ROUTE, layout = MainLayout.class)
 @RolesAllowed(Roles.ORGANIZER)
@@ -82,8 +82,8 @@ public class AuswertungView extends Div implements HasUrlParameter<String> {
   private List<LehrkraftPlan> allPlans = List.of();
   private UUID sprechtagId;
   private UUID filterLehrkraft;
-  // Bewusst nicht in der URL: Ein Name als Query-Parameter landete in Browser-Historie und
-  // Server-Logs — genau die Datenspur, die die Anonymisierung vermeiden soll.
+  // Deliberately not in the URL: a name as query parameter would end up in browser history and
+  // server logs — exactly the data trace the Anonymisierung is meant to avoid.
   private String searchTerm = "";
   private boolean stornierteVisible;
   private boolean actionColumn;
@@ -114,11 +114,11 @@ public class AuswertungView extends Div implements HasUrlParameter<String> {
       event.rerouteToError(NotFoundException.class, "Sprechtag not found: " + sprechtagId);
       return;
     }
-    // Vaadin benutzt dieselbe View-Instanz wieder, wenn nur der URL-Parameter wechselt. Die
-    // Filterauswahl soll ein Storno überleben, aber nicht den Sprechtag — sonst stünde die
-    // Auswertung des nächsten Sprechtags stillschweigend gefiltert da.
-    // Verglichen wird mit dem Feld, nicht mit dem gleichnamigen String-Parameter — eine UUID ist
-    // nie gleich einem String, die Auswahl fiele sonst bei jeder Navigation.
+    // Vaadin reuses the same view instance when only the URL parameter changes. The filter
+    // selection is to survive a Storno, but not the Sprechtag — otherwise the Auswertung of the
+    // next Sprechtag would silently be filtered. The comparison is made with the field, not with
+    // the String parameter of the same name — a UUID is never equal to a String, the selection
+    // would otherwise fall at every navigation.
     if (!id.get().equals(this.sprechtagId)) {
       filterLehrkraft = null;
       stornierteVisible = false;
@@ -153,15 +153,15 @@ public class AuswertungView extends Div implements HasUrlParameter<String> {
             },
             () -> anonymisiertNotice.setVisible(false));
     renderNotReached(presenter.notReached(auswertung));
-    // Die Filterauswahl ist Per-View-Zustand und soll ein Storno überleben: gemerkt, die Items
-    // getauscht, dieselbe Lehrkraft wieder gesetzt. Steht sie nicht mehr im Plan, bleibt „alle".
+    // The filter selection is per-view state and is to survive a Storno: remembered, the items
+    // swapped, the same Lehrkraft set again. If it is no longer in the plan, it stays "all".
     UUID selected = filterLehrkraft;
     lehrkraftFilter.setItems(allPlans);
     lehrkraftFilter.setValue(planWith(selected));
     renderSections();
   }
 
-  /** Lädt die Auswertung neu — nach einem Storno ist der bisherige Stand überholt. */
+  /** Reloads the Auswertung — after a Storno the previous state is outdated. */
   private void reload() {
     presenter.viewAuswertung(sprechtagId).ifPresent(this::render);
   }
@@ -191,7 +191,7 @@ public class AuswertungView extends Div implements HasUrlParameter<String> {
     renderSections();
   }
 
-  /** Der Hinweis auf ausgeblendete stornierte Treffer schaltet „Stornierte anzeigen" ein. */
+  /** The notice on hidden stornierte matches switches "Stornierte anzeigen" on. */
   private void showStornierte() {
     stornierteToggle.setValue(true);
     onStornierteChange(true);
@@ -251,17 +251,17 @@ public class AuswertungView extends Div implements HasUrlParameter<String> {
   }
 
   /**
-   * Download der Tagespläne (Issue #120): immer ein ZIP mit allen Lehrkräften, unabhängig von
-   * Filter und Suche. Die Datei entsteht erst beim Klick, frisch aus der Datenbank. Sichtbar setzt
-   * {@link #render(SprechtagAuswertung)}.
+   * Download of the Tagespläne (Issue #120): always a ZIP with all Lehrkräfte, independent of
+   * filter and search. The file comes into being only at the click, fresh from the database. Its
+   * visibility is set by {@link #render(SprechtagAuswertung)}.
    */
   private Anchor createPrintLink() {
     printLink.addClassName("auswertung__print-link");
     printLink.setHref(
         DownloadHandler.fromInputStream(
             event -> {
-              // Der Download läuft außerhalb der Sitzungssperre; die Id gehört der UI und wird
-              // unter ihrer Sperre gelesen, gedruckt wird danach ohne sie.
+              // The download runs outside the session lock; the id belongs to the UI and is read
+              // under its lock, printing happens afterwards without it.
               AtomicReference<UUID> id = new AtomicReference<>();
               event.getUI().accessSynchronously(() -> id.set(sprechtagId));
               Optional<PrintedFile> printed = presenter.print(id.get());
@@ -278,14 +278,14 @@ public class AuswertungView extends Div implements HasUrlParameter<String> {
         AttachmentType.DOWNLOAD);
     printButton.setText(getTranslation("auswertung.print.tagesplaene"));
     printButton.setIcon(VaadinIcon.DOWNLOAD_ALT.create());
-    // Der Link trägt Fokus und Klick; der Knopf darin ist nur seine Gestalt.
+    // The link carries focus and click; the button inside is only its shape.
     printButton.setTabIndex(-1);
     printLink.add(printButton);
     printLink.setVisible(false);
     return printLink;
   }
 
-  /** Einstieg ins Nachtragen — nur an einem veröffentlichten Sprechtag sichtbar. */
+  /** Entry into the Nachtragen — only visible at a veröffentlichter Sprechtag. */
   private Button createNachtragenButton() {
     headerNachtragenButton.setText(getTranslation("auswertung.nachtragen.button"));
     headerNachtragenButton.addClassName("auswertung__nachtragen-button");
@@ -299,9 +299,9 @@ public class AuswertungView extends Div implements HasUrlParameter<String> {
   }
 
   /**
-   * Erklärt die Pseudonyme nach Ablauf der Aufbewahrungsfrist (Issue #127). Bewusst als Information
-   * gestaltet, nicht als Warnung — es ist der geplante Normalfall. Sichtbar nur, wenn der Presenter
-   * ein Datum liefert.
+   * Explains the Pseudonyme after the Aufbewahrungsfrist has expired (Issue #127). Deliberately
+   * designed as information, not as a warning — it is the planned normal case. Only visible if the
+   * presenter delivers a date.
    */
   private Component createAnonymisiertNotice() {
     anonymisiertNotice.addClassName("auswertung__anonymisiert");
@@ -323,8 +323,8 @@ public class AuswertungView extends Div implements HasUrlParameter<String> {
   }
 
   /**
-   * Die Arbeitsliste fürs Telefon (Issue #110): je Nachricht, die ihre Familie nicht erreicht hat,
-   * ein Eintrag — unabhängig von Filter, Suche und „Stornierte anzeigen". Sichtbar setzt
+   * The work list for the telephone (Issue #110): one entry per message that has not reached its
+   * Familie — independent of filter, search and "Stornierte anzeigen". Its visibility is set by
    * {@link #renderNotReached(List)}.
    */
   private Component createNotReached() {
@@ -388,8 +388,9 @@ public class AuswertungView extends Div implements HasUrlParameter<String> {
   private Component createFilter() {
     Div filterRow = new Div();
     filterRow.addClassName("auswertung__filter");
-    // Die Namenssuche (Issue #121) ist der Einstieg der Telefonauskunft und steht deshalb vorn.
-    // Gefiltert wird schon beim Tippen, kurz verzögert — der Name wird oft buchstabiert.
+    // The name search (Issue #121) is the entry for information by telephone and therefore stands
+    // in front. Filtering happens already while typing, with a short delay — the name is often
+    // spelled out.
     searchField.addClassName("auswertung__search");
     searchField.setLabel(getTranslation("auswertung.search.label"));
     searchField.setPlaceholder(getTranslation("auswertung.search.placeholder"));
@@ -408,8 +409,8 @@ public class AuswertungView extends Div implements HasUrlParameter<String> {
     lehrkraftFilter.setClearButtonVisible(true);
     lehrkraftFilter.setItemLabelGenerator(LehrkraftPlan::displayName);
     lehrkraftFilter.addValueChangeListener(event -> onFilterChange(event.getValue()));
-    // Stornierte Buchungen stehen nur auf Wunsch im Plan — dort, um ihre Angaben auf Verlangen der
-    // Familie zu entfernen (Issue #129). Ohne Stornierte gibt es den Schalter nicht.
+    // Stornierte Buchungen stand in the plan only on demand — there, to remove their Angaben when
+    // the Familie demands it (Issue #129). Without stornierte ones the toggle does not exist.
     stornierteToggle.setLabel(getTranslation("auswertung.stornierte.label"));
     stornierteToggle.addClassName("auswertung__stornierte-toggle");
     stornierteToggle.setVisible(false);
@@ -424,9 +425,9 @@ public class AuswertungView extends Div implements HasUrlParameter<String> {
   }
 
   /**
-   * Hinweis unter der Filterzeile, wenn die Suche stornierte Buchungen trifft, die der Schalter
-   * gerade ausblendet — beim Auskunftsverlangen gehören sie dazu. Sichtbar nur, wenn der Presenter
-   * eine Zahl liefert.
+   * Notice below the filter row if the search matches stornierte Buchungen the toggle is hiding
+   * right now — at a demand for information they are part of it. Only visible if the presenter
+   * delivers a number.
    */
   private Component createSearchNotice() {
     searchNotice.addClassName("auswertung__search-notice");
@@ -492,8 +493,8 @@ public class AuswertungView extends Div implements HasUrlParameter<String> {
   }
 
   private void openAusfallDialog(LehrkraftPlan plan) {
-    // Die Auswertung ist ein Read-Modell und darf veraltet sein — dieselbe Begründung wie beim
-    // Umbuchen-Dialog. Der Dialog zeigt, was der Query-Port gerade liefert.
+    // The Auswertung is a read model and may be outdated — the same reasoning as for the Umbuchen
+    // dialog. The dialog shows what the query port delivers right now.
     Offer offer = presenter.ausfallOffer(sprechtagId, plan.lehrkraftId());
     new AusfallDialog(plan.displayName(), offer, this::recordAusfall).open();
   }
@@ -582,7 +583,7 @@ public class AuswertungView extends Div implements HasUrlParameter<String> {
     return row;
   }
 
-  /** Die Uhrzeit bleibt Scan-Anker; eine stornierte Zeile trägt darunter ihren Zustand. */
+  /** The time stays the scan anchor; a stornierte row carries its state below it. */
   private Component createTimeCell(BuchungRow buchungRow) {
     Div cell = new Div();
     cell.addClassName("auswertung__cell");
@@ -600,8 +601,8 @@ public class AuswertungView extends Div implements HasUrlParameter<String> {
   }
 
   /**
-   * Die Notiz — oder, sind die Angaben entfernt, der Vermerk dazu. Die Notiz ist dann ohnehin leer,
-   * und der Vermerk erklärt die Platzhalter in derselben Zeile.
+   * The Notiz — or, if the Angaben are removed, the note on it. The Notiz is empty then anyway, and
+   * the note explains the placeholders in the same row.
    */
   private Component createNotizCell(BuchungRow buchungRow) {
     Optional<String> note =
@@ -702,9 +703,9 @@ public class AuswertungView extends Div implements HasUrlParameter<String> {
   }
 
   private void openUmbuchenDialog(LehrkraftPlan plan, BuchungRow buchungRow) {
-    // Die Auswertung ist ein Read-Modell und darf veraltet sein: Zwischen dem Rendern der Zeile
-    // und dem Klick kann die Buchung anderswo storniert oder umgebucht worden sein. Derselbe Fang
-    // wie bei storniere()/umbuche() — sonst crashte der Klick statt einer Meldung.
+    // The Auswertung is a read model and may be outdated: between rendering the row and the click
+    // the Buchung can have been storniert or umgebucht elsewhere. The same catch as in
+    // stornieren()/umbuchen() — otherwise the click would crash instead of showing a message.
     List<SlotOption> options;
     try {
       options = presenter.buchbareSlots(buchungRow.buchungId());

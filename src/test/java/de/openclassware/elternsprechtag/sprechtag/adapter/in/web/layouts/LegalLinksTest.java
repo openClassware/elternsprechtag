@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.layouts.LegalLinks.LegalLink;
 import org.junit.jupiter.api.Test;
 
-/** Welche Footer-Links erscheinen — ohne Spring, ohne Vaadin (Issue #230). */
+/** Which footer links appear — without Spring, without Vaadin (Issue #230). */
 class LegalLinksTest {
 
   private static final String IMPRINT = "https://schule.example/impressum";

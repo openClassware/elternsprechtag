@@ -6,8 +6,8 @@ import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.EmailRepetition
 import org.junit.jupiter.api.Test;
 
 /**
- * Unit-Tests der Vaadin-freien Regel für die zweite E-Mail-Eingabe (Issue #111): Randleerzeichen
- * und Groß-/Kleinschreibung zählen nicht, ein echter Dreher schon.
+ * Unit tests of the Vaadin-free rule for the second e-mail input (Issue #111): surrounding spaces
+ * and upper/lower case do not count, real transposed letters do.
  */
 class EmailRepetitionTest {
 

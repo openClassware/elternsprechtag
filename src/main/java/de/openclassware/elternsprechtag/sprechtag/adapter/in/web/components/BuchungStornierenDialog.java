@@ -9,22 +9,23 @@ import com.vaadin.flow.component.html.Div;
 import java.util.function.Consumer;
 
 /**
- * Bestätigungsdialog vor dem Storno einer Buchung. Er <em>identifiziert</em> die Zeile, statt nur zu
- * warnen: Schülername, Uhrzeit und Lehrkraft sind genau die Felder, an denen der Organizer die
- * Buchung am Telefon wiedererkennt.
+ * Confirmation dialog before the Storno of a Buchung. It <em>identifies</em> the row instead of
+ * only warning: Schüler name, time and Lehrkraft are exactly the fields by which the Organizer
+ * recognizes the Buchung on the telephone.
  *
- * <p>Die Checkbox „Angaben der Familie entfernen" ist das Löschverlangen vor dem Sprechtag (Issue
- * #129) — bewusst nicht vorab angehakt: Entfernt wird auf Verlangen, nicht bei jedem Storno.
+ * <p>The checkbox "Angaben der Familie entfernen" is the demand for deletion before the Sprechtag
+ * (Issue #129) — deliberately not ticked in advance: they are removed on demand, not at every
+ * Storno.
  *
- * <p>Reine Anzeige-Komponente nach dem Vorbild von {@link SprechtagAbsagenDialog}: fertige Werte
- * herein, die Wahl der Checkbox bei Bestätigung hinaus — keine Entscheidung liegt hier.
+ * <p>Pure display component on the model of {@link SprechtagAbsagenDialog}: finished values in, the
+ * choice of the checkbox out on confirmation — no decision lies here.
  */
 @CssImport("./styles/components/buchung-stornieren-dialog.css")
 public class BuchungStornierenDialog extends Dialog {
 
   /**
-   * @param time bereits formatiert — die Uhrzeit kommt über die zentrale Formatter-Stelle herein
-   * @param onConfirm bekommt, ob die Angaben der Familie mit entfernt werden sollen
+   * @param time already formatted — the time comes in through the central formatter place
+   * @param onConfirm gets whether the Angaben of the Familie are to be removed along with it
    */
   public BuchungStornierenDialog(
       String schuelerName, String time, String lehrkraft, Consumer<Boolean> onConfirm) {

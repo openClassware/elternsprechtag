@@ -80,7 +80,7 @@ public class EditSprechtagView extends Div implements HasUrlParameter<String> {
   private TextField shareLink;
   private Anchor openLink;
 
-  /** Namen zu Ids — das, was der Konverter zwischen Auswahl und Formular braucht. */
+  /** Names for ids — what the converter between selection and form needs. */
   private final Map<UUID, KlasseOption> klassenById = new LinkedHashMap<>();
 
   EditSprechtagView(EditSprechtagPresenter presenter) {
@@ -94,7 +94,7 @@ public class EditSprechtagView extends Div implements HasUrlParameter<String> {
         createAccessTokenPanel(),
         createBottomButtonBar());
     configureBinder();
-    // Erst hier: Frist und Datum liegen in verschiedenen Panels, beide müssen schon stehen.
+    // Only here: Anmeldefrist and date lie in different panels, both have to exist already.
     showHelpTexts();
   }
 
@@ -124,15 +124,15 @@ public class EditSprechtagView extends Div implements HasUrlParameter<String> {
         .asRequired(getTranslation("edit-sprechtag.validation.end-time-required"))
         .bind(SprechtagForm::getEnd, SprechtagForm::setEnd);
 
-    // Pflichtfeld: Ohne Slot-Dauer lassen sich keine Termine bilden (`ABDECKUNG.md` Z. 95). Die
-    // Auswahl lässt sich leeren, und ohne diese Zeile lief das Veröffentlichen in eine
+    // Required field: without a Slotdauer no Termine can be formed (`ABDECKUNG.md` Z. 95). The
+    // selection can be emptied, and without this line the Veröffentlichen ran into a
     // NullPointerException.
     binder
         .forField(slotInMinutes)
         .asRequired(getTranslation("edit-sprechtag.validation.slot-required"))
         .bind(SprechtagForm::getSlotInMinutes, SprechtagForm::setSlotInMinutes);
 
-    // Als Zahl angeboten wie die Anmeldefrist, gespeichert bleibt eine der festen Optionen (#106).
+    // Offered as a number like the Anmeldefrist, stored is still one of the fixed options (#106).
     binder
         .forField(erinnerungLeadTime)
         .asRequired(getTranslation("edit-sprechtag.validation.erinnerung-required"))
@@ -144,8 +144,8 @@ public class EditSprechtagView extends Div implements HasUrlParameter<String> {
         .bind(
             SprechtagForm::getErinnerungLeadTime, SprechtagForm::setErinnerungLeadTime);
 
-    // Pflichtfeld mit Bereich: Ein Tippfehler (40 statt 4) soll hier auffallen und nicht erst an der
-    // Weigerung der Domäne.
+    // Required field with range: a typing error (40 instead of 4) is to be noticed here and not
+    // only at the refusal of the domain.
     binder
         .forField(anmeldefrist)
         .asRequired(getTranslation("edit-sprechtag.validation.anmeldefrist-required"))
@@ -155,8 +155,8 @@ public class EditSprechtagView extends Div implements HasUrlParameter<String> {
                 "edit-sprechtag.validation.anmeldefrist-range", Anmeldefrist.MAX_DAYS))
         .bind(SprechtagForm::getAnmeldefristDays, SprechtagForm::setAnmeldefristDays);
 
-    // Die Oberfläche wählt Klassen als Optionen, das Formular trägt ihre Ids: Die Namen gehören der
-    // Schulorganisation und haben im Sprechtag nichts zu suchen.
+    // The user interface selects Klassen as options, the form carries their ids: the names belong
+    // to the Schulorganisation and have no business in the Sprechtag.
     binder
         .forField(klassen)
         .withValidator(
@@ -178,8 +178,8 @@ public class EditSprechtagView extends Div implements HasUrlParameter<String> {
   }
 
   /**
-   * Füllt die Klassen-Auswahl. Welche Klassen darin stehen, entscheidet der Use Case — er nimmt die
-   * bereits gewählten mit auf, auch stillgelegte.
+   * Fills the Klassen selection. Which Klassen are in it is decided by the use case — it includes
+   * the already selected ones, also stillgelegte.
    */
   private void showKlassen(Set<UUID> alreadySelected) {
     List<KlasseOption> options =
@@ -190,9 +190,9 @@ public class EditSprechtagView extends Div implements HasUrlParameter<String> {
   }
 
   /**
-   * Eine Klasse, die es gar nicht mehr gibt, fällt aus der Auswahl. Das bleibt der einzige Fall:
-   * Stillgelegte Klassen bietet {@link #showKlassen(Set)} weiterhin an, sonst nähme das Formular
-   * sie dem Sprechtag beim nächsten Speichern kommentarlos weg.
+   * A Klasse that does not exist at all any more falls out of the selection. That stays the only
+   * case: stillgelegte Klassen are still offered by {@link #showKlassen(Set)}, otherwise the form
+   * would take them away from the Sprechtag at the next save without comment.
    */
   private Set<KlasseOption> toOptions(Set<UUID> ids) {
     return ids.stream()
@@ -204,7 +204,7 @@ public class EditSprechtagView extends Div implements HasUrlParameter<String> {
   @Override
   public void setParameter(BeforeEvent event, @OptionalParameter String sprechtagId) {
     if (sprechtagId == null) {
-      return; // Anlege-Modus
+      return; // create mode
     }
     Optional<UUID> id = parseId(sprechtagId);
     Optional<SprechtagForm> form = id.flatMap(presenter::loadForm);
@@ -213,8 +213,8 @@ public class EditSprechtagView extends Div implements HasUrlParameter<String> {
       return;
     }
     editingId = id.get();
-    // Vor dem Lesen, nicht danach: Der Konverter unten schlägt die Ids in `klassenById` nach, und
-    // was dort fehlt, fiele beim nächsten Speichern still aus dem Sprechtag.
+    // Before reading, not after: the converter below looks the ids up in `klassenById`, and what is
+    // missing there would silently fall out of the Sprechtag at the next save.
     showKlassen(form.get().getKlasseIds());
     binder.readBean(form.get());
     showLink(form.get().getAccessToken());
@@ -223,18 +223,18 @@ public class EditSprechtagView extends Div implements HasUrlParameter<String> {
     }
     breadcrumb.setCurrentText(getTranslation("edit-sprechtag.breadcrumb.title-edit"));
     headerTitle.setText(getTranslation("edit-sprechtag.header.title-edit"));
-    // Im Bearbeiten-Modus speichert der Hauptknopf nur — ein Statuswechsel läuft über die Verwaltung
-    // und ihre eigenen Wege. Dass „Speichern" früher zugleich veröffentlichte, war der Weg, auf dem
-    // sich ein abgesagter Sprechtag wiederbeleben ließ (`ABDECKUNG.md` Z. 93).
+    // In edit mode the main button only saves — a status change runs through the management and its
+    // own ways. That "Speichern" once veröffentlichte at the same time was the way by which an
+    // abgesagter Sprechtag could be revived (`ABDECKUNG.md` Z. 93).
     createButton.setText(getTranslation("edit-sprechtag.button.save"));
     entwurfButton.setVisible(false);
   }
 
   /**
-   * Nimmt Datum, Zeitfenster, Slot-Dauer und Klassen aus der Eingabe und schreibt den Grund daneben
-   * (`ABDECKUNG.md` Z. 87–89). Die Weigerung des Aggregats beim Speichern bleibt trotzdem bestehen —
-   * sie ist die Wahrheit, das hier ist die Höflichkeit: Der Organizer soll gar nicht erst tippen,
-   * was ohnehin abgewiesen würde.
+   * Takes date, Zeitfenster, Slotdauer and Klassen out of the input and writes the reason next to
+   * it (`ABDECKUNG.md` Z. 87–89). The refusal of the aggregate on saving remains nevertheless — it
+   * is the truth, this here is the courtesy: the Organizer should not even type what would be
+   * rejected anyway.
    */
   private void freezeRahmen() {
     datePicker.setReadOnly(true);
@@ -254,7 +254,7 @@ public class EditSprechtagView extends Div implements HasUrlParameter<String> {
     }
   }
 
-  /** Speichert, ohne den Status anzurühren: anlegen als Entwurf oder zurückschreiben. */
+  /** Saves without touching the status: create as Entwurf or write back. */
   private void save() {
     SprechtagForm form = new SprechtagForm();
     if (!binder.writeBeanIfValid(form)) {
@@ -268,7 +268,7 @@ public class EditSprechtagView extends Div implements HasUrlParameter<String> {
     }
   }
 
-  /** Legt an und veröffentlicht in einem Zug — nur im Anlege-Modus erreichbar. */
+  /** Creates and veröffentlicht in one go — only reachable in create mode. */
   private void createAndVeroeffentlichen() {
     SprechtagForm form = new SprechtagForm();
     if (!binder.writeBeanIfValid(form)) {
@@ -285,8 +285,9 @@ public class EditSprechtagView extends Div implements HasUrlParameter<String> {
   }
 
   /**
-   * Der Link für Eltern. Das Token entsteht erst mit dem Entwurf und ändert sich danach nie (#117) —
-   * ein neuer Sprechtag hat deshalb noch keinen Link, sondern nur den Hinweis, wo er erscheint.
+   * The link for Eltern. The token comes into being only with the Entwurf and never changes
+   * afterwards (#117) — a new Sprechtag therefore has no link yet, only the notice where it will
+   * appear.
    */
   private Component createAccessTokenPanel() {
     FormPanel panel = new FormPanel();
@@ -315,8 +316,9 @@ public class EditSprechtagView extends Div implements HasUrlParameter<String> {
                         ui.getPage()
                             .executeJs("navigator.clipboard.writeText($0)", shareLink.getValue())));
 
-    // Der Link trägt Fokus und Klick; der Knopf darin ist nur seine Gestalt — wie beim Druck in
-    // der Auswertung. Ein echter Link statt `window.open`, damit kein Popup-Blocker dazwischengeht.
+    // The link carries focus and click; the button inside is only its shape — as with the printing
+    // in the Auswertung. A real link instead of `window.open`, so that no popup blocker gets in
+    // between.
     Button openLinkButton = new Button();
     openLinkButton.setIcon(VaadinIcon.EXTERNAL_LINK.create());
     openLinkButton.setText(getTranslation("edit-sprechtag.button.open-link"));
@@ -327,8 +329,8 @@ public class EditSprechtagView extends Div implements HasUrlParameter<String> {
     openLink.addClassName("edit-sprechtag-view__zugangs-link");
     openLink.add(openLinkButton);
 
-    // Eine Spalte für beide Knöpfe: Je nach Breite hat das Formular drei oder vier Spalten, und
-    // einzeln umbräche der zweite Knopf allein in die nächste Zeile.
+    // One column for both buttons: depending on the width the form has three or four columns, and
+    // individually the second button would wrap alone into the next line.
     Div linkActions = new Div(copyLinkButton, openLink);
     linkActions.addClassName("edit-sprechtag-view__link-actions");
     linkRow.add(linkActions, 1);
@@ -339,9 +341,9 @@ public class EditSprechtagView extends Div implements HasUrlParameter<String> {
   }
 
   /**
-   * Der Teilen-Link kommt aus der konfigurierten öffentlichen Adresse, nicht aus der Adresszeile des
-   * Organizers — die kann eine interne sein (Issue #109). „Öffnen" bleibt relativ: Es ist der Blick
-   * des Organizers aus seinem eigenen Netz.
+   * The share link comes from the configured public address, not from the address bar of the
+   * Organizer — that one can be an internal one (Issue #109). "Öffnen" stays relative: it is the
+   * look of the Organizer from their own network.
    */
   private void showLink(String token) {
     linkNotice.setVisible(token == null);
@@ -415,8 +417,8 @@ public class EditSprechtagView extends Div implements HasUrlParameter<String> {
   }
 
   /**
-   * Erinnerung und Anmeldefrist — beide in Tagen vor dem Sprechtag, deshalb im Zeiten-Panel nach
-   * dem Datum, aus dem sich ihre Hilfetexte errechnen.
+   * Erinnerung and Anmeldefrist — both in days before the Sprechtag, therefore in the timing panel
+   * after the date their help texts are calculated from.
    */
   private FormRow createDaysBeforeRow() {
     erinnerungLeadTime = new IntegerField();
@@ -441,16 +443,16 @@ public class EditSprechtagView extends Div implements HasUrlParameter<String> {
   }
 
   /**
-   * Schreibt unter Erinnerung und Anmeldefrist den errechneten Tag — sobald ein Datum gewählt ist,
-   * und bei jeder Änderung von Datum, Beginn, Erinnerung oder Frist neu. Die Rechnung liefert der
-   * Presenter.
+   * Writes the calculated day below Erinnerung and Anmeldefrist — as soon as a date is selected,
+   * and anew at every change of date, start, Erinnerung or Anmeldefrist. The calculation is
+   * delivered by the presenter.
    */
   private void showHelpTexts() {
     if (erinnerungLeadTime == null
         || anmeldefrist == null
         || datePicker == null
         || startTime == null) {
-      return; // noch im Aufbau
+      return; // still under construction
     }
     LocalDate date = datePicker.getValue();
     erinnerungLeadTime.setHelperText(
@@ -529,8 +531,8 @@ public class EditSprechtagView extends Div implements HasUrlParameter<String> {
     createButton.setText(getTranslation("edit-sprechtag.button.create"));
     createButton.setIcon(VaadinIcon.CHECK.create());
     createButton.setThemeVariants(ButtonVariant.PRIMARY);
-    // Im Anlege-Modus veröffentlicht dieser Knopf; im Bearbeiten-Modus speichert er nur (siehe
-    // setParameter). Beide Fälle stehen hier zusammen, weil es derselbe Knopf ist.
+    // In create mode this button veröffentlicht; in edit mode it only saves (see setParameter).
+    // Both cases stand together here because it is the same button.
     createButton.addClickListener(
         _ -> {
           if (editingId == null) {

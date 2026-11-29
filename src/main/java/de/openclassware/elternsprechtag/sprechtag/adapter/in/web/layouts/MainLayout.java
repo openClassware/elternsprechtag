@@ -24,7 +24,7 @@ import jakarta.annotation.security.RolesAllowed;
 @CssImport("./styles/layouts/main-layout.css")
 public class MainLayout extends VerticalLayout implements RouterLayout {
 
-  /** Startseite der Anwender-Doku. Fest verdrahtet: Hilfe je Ansicht gibt es nicht. */
+  /** Start page of the user documentation. Hard-wired: there is no help per view. */
   private static final String HELP_URL = "https://docs.openclassware.de";
 
   private final Main content = new Main();
@@ -92,7 +92,8 @@ public class MainLayout extends VerticalLayout implements RouterLayout {
       Span logoutLabel = new Span(getTranslation("main.logout"));
       logoutLabel.addClassName("main-header__logout-label");
       logout.getElement().appendChild(logoutLabel.getElement());
-      // Auf schmalen Schirmen nur das Icon sichtbar (Label per CSS ausgeblendet) — daher aria-label.
+      // On narrow screens only the icon is visible (label hidden through CSS) — hence the
+      // aria-label.
       logout.getElement().setAttribute("aria-label", getTranslation("main.logout"));
       logout.addClickListener(event -> presenter.logout());
 
@@ -108,7 +109,7 @@ public class MainLayout extends VerticalLayout implements RouterLayout {
       Span helpLabel = new Span(getTranslation("main.help"));
       helpLabel.addClassName("main-header__help-label");
       help.add(VaadinIcon.QUESTION_CIRCLE_O.create(), helpLabel);
-      // Wie beim Abmelden bleibt auf schmalen Schirmen nur das Icon — daher aria-label.
+      // As with logging out, only the icon remains on narrow screens — hence the aria-label.
       help.getElement().setAttribute("aria-label", getTranslation("main.help.aria-label"));
       return help;
     }

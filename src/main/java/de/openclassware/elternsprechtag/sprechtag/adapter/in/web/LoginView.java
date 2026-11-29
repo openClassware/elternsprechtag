@@ -37,9 +37,9 @@ public class LoginView extends Div implements BeforeEnterObserver {
     login.setAction("login");
     login.setForgotPasswordButtonVisible(false);
 
-    // Der Markentext ist Geschwister von Bild und Formular, nicht Kind des Bildes: unter
-    // 1024 px steht er im normalen Fluss unter der Karte, sonst würde eine wachsende Karte
-    // (Fehlermeldung) ihn überdecken.
+    // The brand text is a sibling of image and form, not a child of the image: below 1024 px it
+    // stands in normal flow below the card, otherwise a growing card (error message) would cover
+    // it.
     add(media(), panel(), brand());
 
     addClassName("login-view");

@@ -1,5 +1,5 @@
-/* Wörtliche Werte, keine `--lumo-*`-Variablen: Das Projekt bindet Lumo nicht ein, eine
-   Deklaration mit unbekannter Variable fiele ersatzlos aus (siehe sprechtag-absagen-dialog.css). */
+/* Literal values, no `--lumo-*` variables: the project does not include Lumo, a declaration with
+   an unknown variable would drop out without replacement (see sprechtag-absagen-dialog.css). */
 .ausfall-dialog__message {
   margin-bottom: 1rem;
   max-width: 28rem;

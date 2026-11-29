@@ -10,9 +10,9 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 /**
- * Unit-Tests des Vaadin-freien Auswahl-Modells des Ausfall-Dialogs (Issue #156): Auswählen und
- * Abwählen, „alle auswählen", bereits entfallene Slots sind nicht wählbar, und eine Familie mit
- * zwei betroffenen Slots zählt als eine Familie.
+ * Unit tests of the Vaadin-free selection model of the Ausfall dialog (Issue #156): selecting and
+ * deselecting, "alle auswählen", already entfallene Slots are not selectable, and a Familie with
+ * two affected Slots counts as one Familie.
  */
 class AusfallSelectionTest {
 

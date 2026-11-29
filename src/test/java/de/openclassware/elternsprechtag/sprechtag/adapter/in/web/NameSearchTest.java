@@ -10,8 +10,9 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 /**
- * Unit-Tests der Vaadin-freien Namenssuche der Auswertung (Issue #121): Wortzerlegung, Treffer in
- * Schüler- oder Elternname, ausgeblendete Pläne ohne Treffer und die Zählung stornierter Treffer.
+ * Unit tests of the Vaadin-free name search of the Auswertung (Issue #121): splitting into words,
+ * matches in Schüler or Eltern name, hidden plans without a match and the counting of stornierte
+ * matches.
  */
 class NameSearchTest {
 
@@ -84,7 +85,7 @@ class NameSearchTest {
     assertThat(result).singleElement().satisfies(plan -> {
       assertThat(plan.displayName()).isEqualTo("Frau A");
       assertThat(plan.rows()).containsExactly(lena);
-      // Die Kopfzahlen beschreiben die Lehrkraft, nicht die Treffer.
+      // The head numbers describe the Lehrkraft, not the matches.
       assertThat(plan.count()).isEqualTo(2);
       assertThat(plan.entfallenCount()).isEqualTo(1);
     });

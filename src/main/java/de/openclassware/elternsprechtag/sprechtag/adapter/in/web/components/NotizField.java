@@ -5,16 +5,16 @@ import com.vaadin.flow.data.value.ValueChangeMode;
 import java.util.function.Consumer;
 
 /**
- * Notizfeld der aufgeklappten Lehrkraft. Es steht von Anfang an da, bleibt aber ausgegraut, bis
- * ein Termin gewählt ist — ohne Termin gibt es keine Buchung, an der die Notiz hängen könnte, und
- * ausgegraut zeigt das an, statt das Feld erst später aus dem Nichts auftauchen zu lassen.
+ * Notiz field of the opened Lehrkraft. It is there from the start but stays greyed out until a
+ * Termin is selected — without a Termin there is no Buchung the Notiz could hang on, and greyed out
+ * shows that instead of letting the field appear out of nowhere only later.
  *
- * <p>Es schreibt bei jedem Tastendruck über {@code onChange} zurück ins Warenkorb-Modell, damit
- * beim Panel-Wechsel nichts verloren geht.
+ * <p>It writes back into the cart model through {@code onChange} at every keystroke, so that
+ * nothing gets lost when switching panels.
  */
 public class NotizField extends TextArea {
 
-  /** Zeichengrenze einer Notiz; deckt sich mit der Spaltenlänge in der Buchung. */
+  /** Character limit of a Notiz; matches the column length in the Buchung. */
   private static final int MAX_LENGTH = 500;
 
   public NotizField(String value, boolean enabled, Consumer<String> onChange) {

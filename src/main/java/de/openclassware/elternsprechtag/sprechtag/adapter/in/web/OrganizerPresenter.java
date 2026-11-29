@@ -20,7 +20,10 @@ class OrganizerPresenter {
   private final AuthenticationContext authenticationContext;
   private final ViewSprechtagOverview viewSprechtagOverview;
 
-  /** View-Model der Organizer-Übersicht: alles, was der View zum Rendern braucht — ohne Logik im View. */
+  /**
+   * View model of the Organizer overview: everything the view needs for rendering — without logic
+   * in the view.
+   */
   record OrganizerModel(String username, List<SprechtagRow> upcoming) {
     boolean hasUpcoming() {
       return !upcoming.isEmpty();

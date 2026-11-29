@@ -55,10 +55,10 @@
     height: 14px;
 }
 
-/* Vorwarnung vor der Anonymisierung (#128): ruhig wie der Ort, keine Warnfarbe —
-   sie steht einen Monat lang an jeder abgeschlossenen Zeile. Anders als der Ort bricht sie
-   auf schmalen Breiten um; das Icon bleibt dann neben der ersten Zeile statt mittig zwischen
-   beiden, der Versatz gleicht Icon- und Zeilenhöhe aus. */
+/* Advance warning before the Anonymisierung (#128): calm like the location, no warning color —
+   it stands at every abgeschlossene row for a month. Unlike the location it wraps at narrow
+   widths; the icon then stays next to the first line instead of centered between the two, the
+   offset evens out icon and line height. */
 .sprechtag-table__datenfrist {
     display: flex;
     align-items: flex-start;
@@ -79,8 +79,8 @@
     color: #8a909a;
 }
 
-/* Nicht zugestellte Nachrichten (#110): gebaut wie die Datenfrist, aber in Bernstein und als Link
-   in die Auswertung, wo die Liste zum Abtelefonieren steht. */
+/* Messages not delivered (#110): built like the Datenfrist, but in amber and as a link into the
+   Auswertung, where the list for phoning through is. */
 .sprechtag-table__not-reached {
     display: flex;
     align-items: flex-start;
@@ -159,14 +159,14 @@
     color: #8a909a;
 }
 
-/* Mobil: Tabellenzeile wird zur gestapelten Karte. Der Datums-Badge belegt links
-   eine durchgehende Spalte und bleibt über alle Karten der gleiche Scan-Anker.
+/* Mobile: the table row becomes a stacked card. The date badge occupies a continuous column on
+   the left and stays the same scan anchor across all cards.
 
-   DateBadge und StatusBadge werden hier über ihre eigene Block-Wurzelklasse
-   positioniert (`.sprechtag-table__row > .date-badge`). BEM-konformer wären eigene
-   `__date-cell`/`__status-cell`-Wrapper, die aber das DOM und damit SprechtagTable.java
-   ändern würden — die Umformung bleibt bewusst rein in CSS auf unverändertem DOM.
-   Der Kindselektor hält den Zugriff auf die Zeile beschränkt. */
+   DateBadge and StatusBadge are positioned here through their own block root class
+   (`.sprechtag-table__row > .date-badge`). More BEM-conformant would be
+   `__date-cell`/`__status-cell` wrappers of their own, which however would change the DOM and
+   thus SprechtagTable.java — the reshaping deliberately stays purely in CSS on an unchanged DOM.
+   The child selector keeps the access limited to the row. */
 @media (max-width: 640px) {
     .sprechtag-table__head {
         display: none;
@@ -174,9 +174,8 @@
 
     .sprechtag-table__row {
         grid-template-columns: 52px minmax(0, 1fr) 44px;
-        /* Der Status bekommt eine eigene Zeile über beide rechten Spalten: als eigene
-           44px-Zelle wäre der Badge breiter als seine Spalte und liefe in die
-           Klassenliste hinein. */
+        /* The status gets a line of its own across both right columns: as a 44px cell of its own
+           the badge would be wider than its column and would run into the list of Klassen. */
         grid-template-areas:
             "date title   menu"
             "date time    ."

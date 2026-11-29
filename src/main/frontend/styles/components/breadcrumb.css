@@ -1,7 +1,7 @@
 /*
- * Umbruch auf Zeilenebene, nicht innerhalb eines Glieds: ohne flex-wrap staucht die Zeile
- * bei 375 px das längste Glied unter seine Eigenbreite, sodass "Elternsprechtage verwalten"
- * mitten im Begriff bricht und der Pfad nicht mehr als eine Folge lesbar ist.
+ * Wrapping at line level, not within a link: without flex-wrap the line squeezes the longest link
+ * below its own width at 375 px, so that "Elternsprechtage verwalten" breaks in the middle of the
+ * term and the path is no longer readable as one sequence.
  */
 .breadcrumb {
     display: flex;
@@ -11,7 +11,7 @@
     font-size: 14px;
 }
 
-/* Die Glieder sind Routennamen und bleiben ganz; sie rutschen lieber in die nächste Zeile. */
+/* The links are route names and stay whole; they rather slip into the next line. */
 .breadcrumb__link {
     white-space: nowrap;
     color: #8a909a;
@@ -27,8 +27,8 @@
 }
 
 /*
- * Das letzte Glied darf als einziges umbrechen: es trägt den Namen der aktuellen Ansicht und
- * kann länger sein als der Bildschirm. Da nichts mehr folgt, kostet der Umbruch hier nichts.
+ * The last link is the only one allowed to wrap: it carries the name of the current view and can
+ * be longer than the screen. As nothing follows, the wrapping costs nothing here.
  */
 .breadcrumb__current {
     color: #374151;

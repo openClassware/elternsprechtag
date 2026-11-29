@@ -16,14 +16,14 @@ import java.util.UUID;
 import java.util.function.Consumer;
 
 /**
- * Dialog der Sammelaktion „Lehrkraft fällt aus" (Issue #156): zeigt alle Slots der Lehrkraft an
- * diesem Sprechtag — frei, gebucht oder bereits entfallen —, lässt eine Teilmenge oder per
- * „alle auswählen" den Ganztagsfall wählen und zeigt vor dem Bestätigen, wie viele Termine und
- * (geschätzt) wie viele Kinder betroffen sind.
+ * Dialog of the bulk action "Lehrkraft fällt aus" (Issue #156): shows all Slots of the Lehrkraft at
+ * this Sprechtag — buchbar, vergeben or already entfallen —, lets the user select a subset or,
+ * through "alle auswählen", the all-day case, and shows before confirming how many Termine and
+ * (estimated) how many Schüler are affected.
  *
- * <p>Die Auswahl-Entscheidung selbst liegt im Vaadin-freien {@link AusfallSelection}-Modell, das
- * dieser Dialog hält; er rendert nur, was es liefert. Fertige Slots herein, die gewählten
- * Termin-Ids bei Bestätigung heraus.
+ * <p>The selection decision itself lies in the Vaadin-free {@link AusfallSelection} model this
+ * dialog holds; it only renders what that delivers. Finished Slots in, the selected Termin ids out
+ * on confirmation.
  */
 @CssImport("./styles/components/ausfall-dialog.css")
 public class AusfallDialog extends Dialog {
@@ -77,8 +77,8 @@ public class AusfallDialog extends Dialog {
     summary.addClassName("ausfall-dialog__summary");
     add(summary);
 
-    // Was die Familien mit der Mail bekommen, bevor das Sekretariat bestätigt (Issue #109): Nach dem
-    // Anmeldeschluss können sie nicht selbst neu buchen, und die Anrufe kommen in der Schule an.
+    // What the Familien get with the mail before the school office confirms (Issue #109): after the
+    // Anmeldeschluss they cannot make a new Buchung themselves, and the calls arrive at the school.
     Div nachbuchen = new Div();
     nachbuchen.addClassName("ausfall-dialog__nachbuchen");
     nachbuchen.setText(

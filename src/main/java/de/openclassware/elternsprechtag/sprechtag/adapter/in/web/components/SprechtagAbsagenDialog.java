@@ -7,10 +7,10 @@ import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.html.Div;
 
 /**
- * Bestätigungsdialog vor der Absage eines Sprechtags. Nennt den Titel des Sprechtags und die Anzahl
- * der betroffenen Kinder (aktive Buchungen, je Adresse und Kind einmal) und ruft bei Bestätigung den
- * übergebenen Callback auf. Bleibt eine reine Anzeige-Komponente: Zähl-/Entscheidungslogik liegt im
- * Presenter/Service, hier kommen nur die fertigen Werte an.
+ * Confirmation dialog before the Absage of a Sprechtag. Names the title of the Sprechtag and the
+ * number of affected Schüler (active Buchungen, per address and Schüler once) and calls the given
+ * callback on confirmation. Stays a pure display component: counting and decision logic lies in
+ * presenter/service, only the finished values arrive here.
  */
 @CssImport("./styles/components/sprechtag-absagen-dialog.css")
 public class SprechtagAbsagenDialog extends Dialog {

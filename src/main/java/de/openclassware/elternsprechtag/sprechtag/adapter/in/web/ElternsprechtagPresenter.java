@@ -25,30 +25,31 @@ class ElternsprechtagPresenter {
   private final Buchen buchenUseCase;
   private final ElternsprechtagProperties properties;
 
-  /** Welcher Screen der Eltern-View aus dem Zugriff folgt. */
+  /** Which screen of the Eltern view follows from the access. */
   enum Zugang {
     BUCHBAR,
-    /** Nicht mehr buchbar, aber der Sprechtag ist bekannt: Kopf und Schulkontakt. */
+    /** No longer buchbar, but the Sprechtag is known: head and Schulkontakt. */
     HINWEISSEITE,
     NICHT_VERFUEGBAR
   }
 
   /**
-   * Die Texte einer Hinweisseite als Übersetzungs-Keys. Anmeldung beendet (#123), vorbei und
-   * abgesagt (#131) teilen den Aufbau und unterscheiden sich nur hier.
+   * The texts of a Hinweisseite as translation keys. Anmeldung beendet (#123), vorbei and abgesagt
+   * (#131) share the structure and differ only here.
    */
   record Hinweisseite(String titleKey, String noticeKey, String contactKey) {}
 
   /**
-   * Ergebnis der Zugriffsprüfung; {@code sprechtag} ist bei {@link Zugang#BUCHBAR} und {@link
-   * Zugang#HINWEISSEITE} gesetzt, {@code hinweisseite} nur bei {@link Zugang#HINWEISSEITE}.
+   * Result of the access check; {@code sprechtag} is set at {@link Zugang#BUCHBAR} and {@link
+   * Zugang#HINWEISSEITE}, {@code hinweisseite} only at {@link Zugang#HINWEISSEITE}.
    */
   record ZugangResult(
       Zugang zugang, PublicSprechtag sprechtag, Hinweisseite hinweisseite) {}
 
   /**
-   * Spiegelt den Zugangsstand des Use Case; ein unbekanntes Token ist nicht verfügbar. Keine der
-   * Hinweisseiten gibt Buchungsauskunft — das Token hängt am Sprechtag, nicht an der Familie.
+   * Mirrors the Zugangsstand of the use case; an unknown token is nicht verfügbar. None of the
+   * Hinweisseiten gives information on Buchungen — the token hangs on the Sprechtag, not on the
+   * Familie.
    */
   ZugangResult checkZugang(String accessToken) {
     Optional<PublicSprechtag> found = openZugangsLink.open(accessToken);
@@ -72,14 +73,14 @@ class ElternsprechtagPresenter {
         new Hinweisseite(prefix + ".title", prefix + ".notice", prefix + ".contact"));
   }
 
-  /** Ein Text als i18n-Schlüssel samt Parametern — übersetzt wird am View. */
+  /** A text as i18n key with parameters — it is translated at the view. */
   record Text(String key, Object... parameters) {}
 
   /**
-   * Der Anmeldeschluss im Kopf der Buchungsseite (Issue #177). Ab einem Tag Frist zählt der letzte
-   * Buchungstag ganz — „bis einschließlich" nimmt Eltern die Frage, ob er noch gilt. Bei Frist 0
-   * schließt die Anmeldung mit dem Beginn (#118), der Text nennt dann die Uhrzeit, damit niemand
-   * „bis zum Sprechtag" als „den ganzen Tag" liest.
+   * The Anmeldeschluss in the head of the Buchung page (Issue #177). From an Anmeldefrist of one
+   * day on, the last Buchung day counts completely — "bis einschließlich" spares Eltern the
+   * question whether it still counts. At Anmeldefrist 0 the Anmeldung closes with the start (#118),
+   * the text then names the time, so that nobody reads "bis zum Sprechtag" as "the whole day".
    */
   Text anmeldeschluss(PublicSprechtag sprechtag) {
     String day = Formats.dateLong(sprechtag.lastBuchungDay());
@@ -95,8 +96,8 @@ class ElternsprechtagPresenter {
   }
 
   /**
-   * Schreibt den Eltern-Submit atomar fest und gibt die Anzahl gebuchter Termine zurück. Wirft
-   * {@link TerminVergebenException} und {@link ElternBuchungClosedException}.
+   * Commits the Eltern submit atomically and returns the number of gebuchte Termine. Throws {@link
+   * TerminVergebenException} and {@link ElternBuchungClosedException}.
    */
   int buchen(BuchungRequest request) {
     return buchenUseCase.buchen(request);
