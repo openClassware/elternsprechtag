@@ -41,7 +41,7 @@ class StornierenService implements Stornieren {
 
   private final Termine termine;
   private final Sprechtage sprechtage;
-  private final Pseudonymgeber pseudonymgeber;
+  private final PseudonymProvider pseudonymProvider;
 
   @Override
   @Transactional
@@ -71,8 +71,8 @@ class StornierenService implements Stornieren {
     // beschweren. Hier gibt es einen: Nach dem Storno kann eine andere Familie den Slot gebucht
     // haben, und ein zweiter Klick aus einem alten Browser-Tab soll das nicht stillschweigend
     // übergehen. Storniert wird deshalb nur, was gerade die aktive Buchung ist.
-    Optional<Buchung> aktive = termin.activeBuchung();
-    if (aktive.isEmpty() || !aktive.get().id().equals(id)) {
+    Optional<Buchung> active = termin.activeBuchung();
+    if (active.isEmpty() || !active.get().id().equals(id)) {
       throw new BuchungAlreadyStorniertException(
           "Buchung ist nicht die aktive Buchung ihres Termins: " + buchungId);
     }
@@ -81,13 +81,13 @@ class StornierenService implements Stornieren {
     if (angabenEntfernen) {
       // Dasselbe Aggregat, dieselbe Transaktion: storniert ohne entfernte Angaben gibt es nicht als
       // Zwischenstand, wenn die Familie die Löschung verlangt hat (Issue #129).
-      termin.angabenEntfernen(id, pseudonymgeber.neuerLauf(), LocalDateTime.now(), true);
+      termin.angabenEntfernen(id, pseudonymProvider.newRun(), LocalDateTime.now(), true);
     }
     try {
       // Sofort speichern, nach dem Muster aus dem Buchen: Ein Versionskonflikt soll hier auftreten
       // und nicht erst beim Commit, wo ihn kein catch mehr übersetzen könnte.
       termine.save(termin);
-    } catch (OptimisticLockingFailureException konflikt) {
+    } catch (OptimisticLockingFailureException conflict) {
       // Zwei Organizer-Tabs haben dieselbe Zeile gleichzeitig storniert — fachlich derselbe Fall
       // wie der zweite Klick oben, nur eine Spur später bemerkt. Ohne diese Übersetzung stünde der
       // Organizer vor Vaadins Fehlerseite statt vor einer Begründung.

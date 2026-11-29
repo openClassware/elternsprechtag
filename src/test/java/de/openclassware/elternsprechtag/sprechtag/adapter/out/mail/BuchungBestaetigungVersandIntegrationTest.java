@@ -93,7 +93,7 @@ class BuchungBestaetigungVersandIntegrationTest extends AbstractServiceTest {
   @Test
   void singleBooking_afterCommit_sendsOneConfirmation() {
     Fixture f = publishedSprechtag("Aula");
-    book(f.lehrauftrag(), "eltern@example.com", "Bitte pünktlich", alleTermine().get(0));
+    book(f.lehrauftrag(), "eltern@example.com", "Bitte pünktlich", allTermine().get(0));
 
     assertThat(sender.empfangen).hasSize(1);
     Nachricht nachricht = sender.empfangen.get(0);
@@ -108,7 +108,7 @@ class BuchungBestaetigungVersandIntegrationTest extends AbstractServiceTest {
   @Test
   void multipleSlots_inOneSubmit_sendOneChronologicalConfirmation() {
     Fixture f = publishedSprechtag("Aula");
-    List<Termin> slots = alleTermine();
+    List<Termin> slots = allTermine();
     // Bewusst in umgekehrter Reihenfolge gewünscht — die Mail muss trotzdem chronologisch listen.
     book(f.lehrauftrag(), "eltern@example.com", null, slots.get(2), slots.get(0));
 
@@ -121,7 +121,7 @@ class BuchungBestaetigungVersandIntegrationTest extends AbstractServiceTest {
   @Test
   void vierTermineInEinemSubmit_ergebenGenauEineBestaetigung() {
     Fixture f = publishedSprechtag("Aula");
-    List<Termin> slots = alleTermine();
+    List<Termin> slots = allTermine();
 
     book(
         f.lehrauftrag(),
@@ -141,7 +141,7 @@ class BuchungBestaetigungVersandIntegrationTest extends AbstractServiceTest {
   @Test
   void twoSubmits_sameAddress_sendTwoConfirmationsEachWithOwnSlots() {
     Fixture f = publishedSprechtag("Aula");
-    List<Termin> slots = alleTermine();
+    List<Termin> slots = allTermine();
     book(f.lehrauftrag(), "eltern@example.com", null, slots.get(0));
     book(f.lehrauftrag(), "eltern@example.com", null, slots.get(3));
 
@@ -153,7 +153,7 @@ class BuchungBestaetigungVersandIntegrationTest extends AbstractServiceTest {
   @Test
   void withoutLocation_noEmptyLocationLine() {
     Fixture f = publishedSprechtag(null);
-    book(f.lehrauftrag(), "eltern@example.com", null, alleTermine().get(0));
+    book(f.lehrauftrag(), "eltern@example.com", null, allTermine().get(0));
 
     assertThat(sender.empfangen).hasSize(1);
     assertThat(sender.empfangen.get(0).text()).doesNotContain("Ort:");
@@ -162,7 +162,7 @@ class BuchungBestaetigungVersandIntegrationTest extends AbstractServiceTest {
   @Test
   void withSchulkontakt_appearsAsOwnParagraph() {
     Fixture f = publishedSprechtag("Aula");
-    book(f.lehrauftrag(), "eltern@example.com", null, alleTermine().get(0));
+    book(f.lehrauftrag(), "eltern@example.com", null, allTermine().get(0));
 
     String text = sender.empfangen.get(0).text();
     // Eigener, beschrifteter Absatz zwischen Hinweis und Grußformel.
@@ -172,7 +172,7 @@ class BuchungBestaetigungVersandIntegrationTest extends AbstractServiceTest {
   @Test
   void withoutNote_noNoteLineAtAll() {
     Fixture f = publishedSprechtag("Aula");
-    book(f.lehrauftrag(), "eltern@example.com", "   ", alleTermine().get(0));
+    book(f.lehrauftrag(), "eltern@example.com", "   ", allTermine().get(0));
 
     assertThat(sender.empfangen).hasSize(1);
     assertThat(sender.empfangen.get(0).text()).doesNotContain("Notiz");
@@ -181,7 +181,7 @@ class BuchungBestaetigungVersandIntegrationTest extends AbstractServiceTest {
   @Test
   void noteBelongsToItsAppointment_indentedUnderIt() {
     Fixture f = publishedSprechtag("Aula");
-    List<Termin> slots = alleTermine();
+    List<Termin> slots = allTermine();
     // Zwei Termine, nur der zweite trägt eine Notiz.
     buchen.buchen(
         new BuchungRequest(
@@ -208,18 +208,18 @@ class BuchungBestaetigungVersandIntegrationTest extends AbstractServiceTest {
     Fixture f = publishedSprechtag("Aula");
     sender.scheitertFuer.add("eltern@example.com");
 
-    book(f.lehrauftrag(), "eltern@example.com", null, alleTermine().get(0));
+    book(f.lehrauftrag(), "eltern@example.com", null, allTermine().get(0));
 
     // Versendet wurde versucht, die Zustellung scheiterte — die Buchung steht trotzdem.
     assertThat(sender.versucht).hasSize(1);
     assertThat(sender.empfangen).isEmpty();
-    assertThat(alleBuchungen()).hasSize(1);
+    assertThat(allBuchungen()).hasSize(1);
   }
 
   @Test
   void failedBooking_onTakenSlot_triggersNoSend() {
     Fixture f = publishedSprechtag("Aula");
-    Termin slot = alleTermine().get(0);
+    Termin slot = allTermine().get(0);
     book(f.lehrauftrag(), "erste@example.com", null, slot);
     sender.reset();
 
@@ -242,7 +242,7 @@ class BuchungBestaetigungVersandIntegrationTest extends AbstractServiceTest {
   @Test
   void umbuchen_afterCommit_sendsOneConfirmationWithChangedIntroAndOnlyTheNewAppointment() {
     Fixture f = publishedSprechtag("Aula");
-    List<Termin> slots = alleTermine();
+    List<Termin> slots = allTermine();
     book(f.lehrauftrag(), "eltern@example.com", null, slots.get(0));
     UUID alte =
         termine.load(slots.get(0).id()).orElseThrow().activeBuchung().orElseThrow().id().value();
@@ -262,7 +262,7 @@ class BuchungBestaetigungVersandIntegrationTest extends AbstractServiceTest {
   @Test
   void umbuchen_onTakenSlot_triggersNoSend() {
     Fixture f = publishedSprechtag("Aula");
-    List<Termin> slots = alleTermine();
+    List<Termin> slots = allTermine();
     book(f.lehrauftrag(), "erste@example.com", null, slots.get(0));
     book(f.lehrauftrag(), "zweite@example.com", null, slots.get(1));
     UUID alte =

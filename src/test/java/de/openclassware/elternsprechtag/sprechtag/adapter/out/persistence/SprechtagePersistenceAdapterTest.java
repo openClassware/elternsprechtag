@@ -55,8 +55,8 @@ import org.springframework.test.context.ActiveProfiles;
 @Import(SprechtagePersistenceAdapter.class)
 class SprechtagePersistenceAdapterTest {
 
-  private static final LocalDate DATUM = LocalDate.of(2026, 7, 20);
-  private static final Zeitfenster NACHMITTAG =
+  private static final LocalDate DATE = LocalDate.of(2026, 7, 20);
+  private static final Zeitfenster AFTERNOON =
       new Zeitfenster(LocalTime.of(14, 0), LocalTime.of(15, 0));
 
   @Autowired private SprechtagePersistenceAdapter sprechtage;
@@ -91,8 +91,8 @@ class SprechtagePersistenceAdapterTest {
         "Aula",
         "Bitte pünktlich",
         Schulkontakt.of("Sekretariat, Tel. 0123 456789"),
-        DATUM,
-        NACHMITTAG,
+        DATE,
+        AFTERNOON,
         Slotdauer.ofMinutes(15),
         List.of(klassen),
         ErinnerungLeadTime.KEINE,
@@ -100,37 +100,37 @@ class SprechtagePersistenceAdapterTest {
   }
 
   @Test
-  void speichertUndLaedtDasGanzeAggregat() {
+  void savesAndLoadsTheWholeAggregate() {
     Sprechtag sprechtag = entwurf(klasse5a, klasse7b);
 
     sprechtage.save(sprechtag);
 
-    Sprechtag geladen = sprechtage.load(sprechtag.id()).orElseThrow();
-    assertThat(geladen.title()).isEqualTo("Frühling");
-    assertThat(geladen.location()).isEqualTo("Aula");
-    assertThat(geladen.description()).isEqualTo("Bitte pünktlich");
-    assertThat(geladen.schulkontakt()).isEqualTo(sprechtag.schulkontakt());
-    assertThat(geladen.accessToken()).isEqualTo(sprechtag.accessToken());
-    assertThat(geladen.date()).isEqualTo(DATUM);
-    assertThat(geladen.zeitfenster()).isEqualTo(NACHMITTAG);
-    assertThat(geladen.slotdauer()).isEqualTo(Slotdauer.ofMinutes(15));
-    assertThat(geladen.status()).isEqualTo(SprechtagStatus.ENTWURF);
-    assertThat(geladen.klassen()).containsExactlyInAnyOrder(klasse5a, klasse7b);
-    assertThat(geladen.anonymisiertAm()).isEmpty();
+    Sprechtag loaded = sprechtage.load(sprechtag.id()).orElseThrow();
+    assertThat(loaded.title()).isEqualTo("Frühling");
+    assertThat(loaded.location()).isEqualTo("Aula");
+    assertThat(loaded.description()).isEqualTo("Bitte pünktlich");
+    assertThat(loaded.schulkontakt()).isEqualTo(sprechtag.schulkontakt());
+    assertThat(loaded.accessToken()).isEqualTo(sprechtag.accessToken());
+    assertThat(loaded.date()).isEqualTo(DATE);
+    assertThat(loaded.zeitfenster()).isEqualTo(AFTERNOON);
+    assertThat(loaded.slotdauer()).isEqualTo(Slotdauer.ofMinutes(15));
+    assertThat(loaded.status()).isEqualTo(SprechtagStatus.ENTWURF);
+    assertThat(loaded.klassen()).containsExactlyInAnyOrder(klasse5a, klasse7b);
+    assertThat(loaded.anonymisiertAm()).isEmpty();
   }
 
   /** Issue #126: Der Vermerk der Anonymisierung übersteht Speichern und Laden. */
   @Test
-  void anonymisiertAm_uebersteht_speichernUndLaden() {
+  void anonymisiertAm_survivesSavingAndLoading() {
     Sprechtag sprechtag = entwurf(klasse5a);
     sprechtag.veroeffentlichen();
     sprechtag.absagen();
-    LocalDateTime jetzt = DATUM.plusDays(31).atTime(3, 0);
-    sprechtag.recordAnonymisierung(Aufbewahrungsfrist.ofDays(30), jetzt);
+    LocalDateTime now = DATE.plusDays(31).atTime(3, 0);
+    sprechtag.recordAnonymisierung(Aufbewahrungsfrist.ofDays(30), now);
 
     sprechtage.save(sprechtag);
 
-    assertThat(sprechtage.load(sprechtag.id()).orElseThrow().anonymisiertAm()).contains(jetzt);
+    assertThat(sprechtage.load(sprechtag.id()).orElseThrow().anonymisiertAm()).contains(now);
   }
 
   /**
@@ -139,31 +139,31 @@ class SprechtagePersistenceAdapterTest {
    * Enum-Konvertierung oder einen zu engen Check-Constraint nicht aufdecken.
    */
   @Test
-  void erinnerungsVorlaufWirdMitgespeichert() {
+  void erinnerungLeadTimeIsSavedToo() {
     Sprechtag sprechtag = entwurf(klasse5a);
     sprechtag.changeErinnerungLeadTime(ErinnerungLeadTime.ZWEI_TAGE);
 
     sprechtage.save(sprechtag);
 
-    Sprechtag geladen = sprechtage.load(sprechtag.id()).orElseThrow();
-    assertThat(geladen.erinnerungLeadTime()).isEqualTo(ErinnerungLeadTime.ZWEI_TAGE);
+    Sprechtag loaded = sprechtage.load(sprechtag.id()).orElseThrow();
+    assertThat(loaded.erinnerungLeadTime()).isEqualTo(ErinnerungLeadTime.ZWEI_TAGE);
   }
 
   /** Eigener Test aus demselben Grund: Der Standardwert 1 deckte einen Mapping-Fehler nicht auf. */
   @Test
-  void anmeldefristWirdMitgespeichert() {
+  void anmeldefristIsSavedToo() {
     Sprechtag sprechtag = entwurf(klasse5a);
     sprechtag.changeAnmeldefrist(Anmeldefrist.ofDays(28));
 
     sprechtage.save(sprechtag);
 
-    Sprechtag geladen = sprechtage.load(sprechtag.id()).orElseThrow();
-    assertThat(geladen.anmeldefrist()).isEqualTo(Anmeldefrist.ofDays(28));
+    Sprechtag loaded = sprechtage.load(sprechtag.id()).orElseThrow();
+    assertThat(loaded.anmeldefrist()).isEqualTo(Anmeldefrist.ofDays(28));
   }
 
   /** Der Bereich 0–28 gilt auch am Aggregat vorbei — für ein Skript oder einen Datenbank-Client. */
   @Test
-  void eineFristAusserhalbDesBereichsWeistDieDatenbankAb() {
+  void databaseRejectsAnAnmeldefristOutsideTheRange() {
     Sprechtag sprechtag = entwurf(klasse5a);
     sprechtage.save(sprechtag);
 
@@ -177,15 +177,15 @@ class SprechtagePersistenceAdapterTest {
   }
 
   @Test
-  void ortUndBeschreibungDuerfenFehlen() {
+  void locationAndDescriptionMayBeMissing() {
     Sprechtag sprechtag =
         Sprechtag.createEntwurf(
             "Ohne Angaben",
             null,
             null,
             Schulkontakt.of("Sekretariat"),
-            DATUM,
-            NACHMITTAG,
+            DATE,
+            AFTERNOON,
             Slotdauer.ofMinutes(15),
             List.of(klasse5a),
             ErinnerungLeadTime.KEINE,
@@ -193,21 +193,21 @@ class SprechtagePersistenceAdapterTest {
 
     sprechtage.save(sprechtag);
 
-    Sprechtag geladen = sprechtage.load(sprechtag.id()).orElseThrow();
-    assertThat(geladen.location()).isNull();
-    assertThat(geladen.description()).isNull();
+    Sprechtag loaded = sprechtage.load(sprechtag.id()).orElseThrow();
+    assertThat(loaded.location()).isNull();
+    assertThat(loaded.description()).isNull();
   }
 
   /** Die Teilnehmerliste wird beim Speichern neu geschrieben — es bleibt genau die neue Auswahl. */
   @Test
-  void geaenderteKlassenlisteErsetztDieAlte() {
+  void changedListOfKlassenReplacesTheOldOne() {
     Sprechtag sprechtag = entwurf(klasse5a, klasse7b);
     sprechtage.save(sprechtag);
 
-    Sprechtag neuGeladen = sprechtage.load(sprechtag.id()).orElseThrow();
-    neuGeladen.defineRahmen(
-        DATUM, NACHMITTAG, Slotdauer.ofMinutes(15), List.of(klasse7b));
-    sprechtage.save(neuGeladen);
+    Sprechtag reloadedSprechtag = sprechtage.load(sprechtag.id()).orElseThrow();
+    reloadedSprechtag.defineRahmen(
+        DATE, AFTERNOON, Slotdauer.ofMinutes(15), List.of(klasse7b));
+    sprechtage.save(reloadedSprechtag);
 
     assertThat(sprechtage.load(sprechtag.id()).orElseThrow().klassen()).containsExactly(klasse7b);
     assertThat(jdbc.queryForObject("select count(*) from sprechtage_klassen", Long.class))
@@ -216,23 +216,23 @@ class SprechtagePersistenceAdapterTest {
   }
 
   @Test
-  void findetDenSprechtagUeberSeinZugangsToken() {
+  void findsTheSprechtagByItsAccessToken() {
     Sprechtag sprechtag = entwurf(klasse5a);
     sprechtage.save(sprechtag);
 
-    Sprechtag geladen = sprechtage.loadByAccessToken(sprechtag.accessToken()).orElseThrow();
+    Sprechtag loaded = sprechtage.loadByAccessToken(sprechtag.accessToken()).orElseThrow();
 
-    assertThat(geladen.id()).isEqualTo(sprechtag.id());
-    assertThat(geladen.klassen()).as("auch über diesen Weg ein ganzes Aggregat").hasSize(1);
+    assertThat(loaded.id()).isEqualTo(sprechtag.id());
+    assertThat(loaded.klassen()).as("auch über diesen Weg ein ganzes Aggregat").hasSize(1);
   }
 
   @Test
-  void unbekanntesTokenLiefertNichts() {
+  void unknownTokenReturnsNothing() {
     assertThat(sprechtage.loadByAccessToken(AccessToken.generate())).isEmpty();
   }
 
   @Test
-  void unbekannteIdLiefertNichts() {
+  void unknownIdReturnsNothing() {
     assertThat(sprechtage.load(SprechtagId.generate())).isEmpty();
   }
 
@@ -241,7 +241,7 @@ class SprechtagePersistenceAdapterTest {
    * aufsetzt, wenn sie Bestandszeilen auf 1 statt auf 0 stellt.
    */
   @Test
-  void dieVersionBeginntNachDemSpeichernBeiEins() {
+  void versionStartsAtOneAfterSaving() {
     Sprechtag sprechtag = entwurf(klasse5a);
     assertThat(sprechtag.version()).isZero();
 
@@ -262,7 +262,7 @@ class SprechtagePersistenceAdapterTest {
    * Aggregat.
    */
   @Test
-  void zweimalSpeichernDerselbenInstanzMeldetEinenKonflikt() {
+  void savingTheSameInstanceTwiceReportsAConflict() {
     Sprechtag sprechtag = entwurf(klasse5a);
     sprechtage.save(sprechtag);
 
@@ -272,22 +272,22 @@ class SprechtagePersistenceAdapterTest {
   }
 
   @Test
-  void zweiFensterAufDemselbenSprechtag_dasZweiteSchreibenScheitert() {
+  void twoWindowsOnTheSameSprechtag_theSecondWriteFails() {
     Sprechtag sprechtag = entwurf(klasse5a);
     sprechtage.save(sprechtag);
 
-    Sprechtag fensterA = sprechtage.load(sprechtag.id()).orElseThrow();
-    Sprechtag fensterB = sprechtage.load(sprechtag.id()).orElseThrow();
+    Sprechtag windowA = sprechtage.load(sprechtag.id()).orElseThrow();
+    Sprechtag windowB = sprechtage.load(sprechtag.id()).orElseThrow();
 
-    fensterA.veroeffentlichen();
-    sprechtage.save(fensterA);
+    windowA.veroeffentlichen();
+    sprechtage.save(windowA);
 
-    fensterB.changeDetails(
+    windowB.changeDetails(
         "Anderer Titel",
         null,
         null,
         Schulkontakt.of("Sekretariat"));
-    assertThatThrownBy(() -> sprechtage.save(fensterB))
+    assertThatThrownBy(() -> sprechtage.save(windowB))
         .isInstanceOf(OptimisticLockingFailureException.class);
 
     assertThat(sprechtage.load(sprechtag.id()).orElseThrow().status())
@@ -296,7 +296,7 @@ class SprechtagePersistenceAdapterTest {
 
   /** Issue #132: Entfernen nimmt die Teilnehmerliste mit — sie gehört zum Aggregat. */
   @Test
-  void entferntDasGanzeAggregatSamtKlassen() {
+  void deletesTheWholeAggregateIncludingKlassen() {
     Sprechtag sprechtag = entwurf(klasse5a, klasse7b);
     sprechtage.save(sprechtag);
 
@@ -312,17 +312,17 @@ class SprechtagePersistenceAdapterTest {
    * bleibt stehen. Mit {@code deleteById} statt {@code delete(entity)} fiele dieser Test durch.
    */
   @Test
-  void zweiFensterAufDemselbenSprechtag_dasEntfernenNachDemVeroeffentlichenScheitert() {
+  void twoWindowsOnTheSameSprechtag_deletingAfterVeroeffentlichenFails() {
     Sprechtag sprechtag = entwurf(klasse5a);
     sprechtage.save(sprechtag);
 
-    Sprechtag fensterA = sprechtage.load(sprechtag.id()).orElseThrow();
-    Sprechtag fensterB = sprechtage.load(sprechtag.id()).orElseThrow();
+    Sprechtag windowA = sprechtage.load(sprechtag.id()).orElseThrow();
+    Sprechtag windowB = sprechtage.load(sprechtag.id()).orElseThrow();
 
-    fensterA.veroeffentlichen();
-    sprechtage.save(fensterA);
+    windowA.veroeffentlichen();
+    sprechtage.save(windowA);
 
-    assertThatThrownBy(() -> sprechtage.delete(fensterB))
+    assertThatThrownBy(() -> sprechtage.delete(windowB))
         .isInstanceOf(OptimisticLockingFailureException.class);
 
     assertThat(sprechtage.load(sprechtag.id()).orElseThrow().status())

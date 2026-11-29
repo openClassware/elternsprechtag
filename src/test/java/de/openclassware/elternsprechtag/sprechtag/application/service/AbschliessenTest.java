@@ -21,38 +21,38 @@ import org.springframework.context.annotation.Import;
 @Import(SprechtagKontextTestConfig.class)
 class AbschliessenTest extends AbstractServiceTest {
 
-  private Sprechtag sprechtag(LocalDate datum, SprechtagStatus status) {
+  private Sprechtag sprechtag(LocalDate date, SprechtagStatus status) {
     return persistSprechtag(
         "Frühling",
-        datum,
+        date,
         LocalTime.of(14, 0),
         LocalTime.of(15, 0),
         15,
         status,
-        persistKlasse("5a-" + datum + "-" + status));
+        persistKlasse("5a-" + date + "-" + status));
   }
 
   @Test
-  void schliesseVorbeiAb_schliesstDenVergangenenSprechtagAbUndZaehltIhn() {
-    Sprechtag gestern = sprechtag(LocalDate.now().minusDays(1), SprechtagStatus.VEROEFFENTLICHT);
+  void abschliessenAllPast_setsThePastSprechtagAbgeschlossenAndCountsIt() {
+    Sprechtag yesterday = sprechtag(LocalDate.now().minusDays(1), SprechtagStatus.VEROEFFENTLICHT);
 
-    int anzahl = abschliessen.abschliessenAllPast();
+    int count = abschliessen.abschliessenAllPast();
 
-    assertThat(anzahl).isEqualTo(1);
-    assertThat(ladeSprechtag(gestern.id().value()).status())
+    assertThat(count).isEqualTo(1);
+    assertThat(loadSprechtag(yesterday.id().value()).status())
         .isEqualTo(SprechtagStatus.ABGESCHLOSSEN);
   }
 
   @Test
-  void schliesseVorbeiAb_laesstKuenftigeUndAbgesagteSprechtageStehen() {
-    Sprechtag morgen = sprechtag(LocalDate.now().plusDays(1), SprechtagStatus.VEROEFFENTLICHT);
+  void abschliessenAllPast_leavesFutureAndAbgesagteSprechtageUntouched() {
+    Sprechtag tomorrow = sprechtag(LocalDate.now().plusDays(1), SprechtagStatus.VEROEFFENTLICHT);
     Sprechtag abgesagt = sprechtag(LocalDate.now().minusDays(1), SprechtagStatus.ABGESAGT);
 
-    int anzahl = abschliessen.abschliessenAllPast();
+    int count = abschliessen.abschliessenAllPast();
 
-    assertThat(anzahl).isZero();
-    assertThat(ladeSprechtag(morgen.id().value()).status())
+    assertThat(count).isZero();
+    assertThat(loadSprechtag(tomorrow.id().value()).status())
         .isEqualTo(SprechtagStatus.VEROEFFENTLICHT);
-    assertThat(ladeSprechtag(abgesagt.id().value()).status()).isEqualTo(SprechtagStatus.ABGESAGT);
+    assertThat(loadSprechtag(abgesagt.id().value()).status()).isEqualTo(SprechtagStatus.ABGESAGT);
   }
 }

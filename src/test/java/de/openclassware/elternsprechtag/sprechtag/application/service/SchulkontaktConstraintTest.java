@@ -38,17 +38,17 @@ class SchulkontaktConstraintTest extends AbstractServiceTest {
   private static final LocalDate DATE = LocalDate.of(2026, 7, 20);
 
   @Test
-  void insert_draftWithoutSchulkontakt_isRejected() {
+  void insert_entwurfWithoutSchulkontakt_isRejected() {
     assertThatThrownBy(() -> insertSprechtag("ENTWURF", null)).isInstanceOf(SQLException.class);
   }
 
   @Test
-  void insert_draftWithBlankSchulkontakt_isRejected() {
+  void insert_entwurfWithBlankSchulkontakt_isRejected() {
     assertThatThrownBy(() -> insertSprechtag("ENTWURF", "   ")).isInstanceOf(SQLException.class);
   }
 
   @Test
-  void insert_publishedWithoutSchulkontakt_isRejected() {
+  void insert_veroeffentlichtWithoutSchulkontakt_isRejected() {
     assertThatThrownBy(() -> insertSprechtag("VEROEFFENTLICHT", null))
         .isInstanceOf(SQLException.class);
   }

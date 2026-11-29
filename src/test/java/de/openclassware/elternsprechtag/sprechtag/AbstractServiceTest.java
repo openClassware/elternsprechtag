@@ -81,26 +81,26 @@ public abstract class AbstractServiceTest {
 
   @Autowired protected Termine termine;
 
-  @Autowired protected CreateSprechtag anlegen;
-  @Autowired protected EditSprechtag bearbeiten;
-  @Autowired protected DuplicateSprechtag duplizieren;
+  @Autowired protected CreateSprechtag createSprechtag;
+  @Autowired protected EditSprechtag editSprechtag;
+  @Autowired protected DuplicateSprechtag duplicateSprechtag;
   @Autowired protected Loeschen loeschen;
   @Autowired protected Veroeffentlichen veroeffentlichen;
   @Autowired protected Absagen absagen;
   @Autowired protected Abschliessen abschliessen;
-  @Autowired protected RevertToEntwurf zurueckAufEntwurf;
-  @Autowired protected SelectKlassen klassenauswahl;
-  @Autowired protected ViewSprechtagOverview sprechtagsuebersicht;
-  @Autowired protected OpenZugangsLink sprechtagszugang;
+  @Autowired protected RevertToEntwurf revertToEntwurf;
+  @Autowired protected SelectKlassen selectKlassen;
+  @Autowired protected ViewSprechtagOverview viewSprechtagOverview;
+  @Autowired protected OpenZugangsLink openZugangsLink;
 
   @Autowired protected Buchen buchen;
   @Autowired protected Nachtragen nachtragen;
   @Autowired protected Stornieren stornieren;
   @Autowired protected Umbuchen umbuchen;
-  @Autowired protected ViewAuswertung auswerten;
-  @Autowired protected ViewBuchungOptions buchungsoptionen;
-  @Autowired protected SendErinnerungen erinnern;
-  @Autowired protected RecordAusfall entfallenLassen;
+  @Autowired protected ViewAuswertung viewAuswertung;
+  @Autowired protected ViewBuchungOptions viewBuchungOptions;
+  @Autowired protected SendErinnerungen sendErinnerungen;
+  @Autowired protected RecordAusfall recordAusfall;
   @Autowired protected AngabenEntfernen angabenEntfernen;
 
   /** Nur zum Aufräumen und um Aggregate der Reihe nach einzusammeln — nie für Zusicherungen. */
@@ -132,26 +132,26 @@ public abstract class AbstractServiceTest {
   }
 
   /** Alle Termin-Aggregate der Datenbank, chronologisch. */
-  protected List<Termin> alleTermine() {
+  protected List<Termin> allTermine() {
     return jdbc.queryForList("select id from termin order by startzeit", UUID.class).stream()
         .map(id -> termine.load(TerminId.of(id)).orElseThrow())
         .toList();
   }
 
   /** Die Termine genau dieser Lehrkraft, chronologisch. */
-  protected List<Termin> termineVon(UUID lehrkraftId) {
+  protected List<Termin> termineOf(UUID lehrkraftId) {
     LehrkraftId lehrkraft = LehrkraftId.of(lehrkraftId);
-    return alleTermine().stream().filter(termin -> termin.lehrkraft().equals(lehrkraft)).toList();
+    return allTermine().stream().filter(termin -> termin.lehrkraft().equals(lehrkraft)).toList();
   }
 
   /**
    * Storniert die erste aktive Buchung, auf die {@code treffer} zutrifft — über das Aggregat, nicht
    * per UPDATE, damit die Tests denselben Weg gehen wie die Anwendung.
    */
-  protected void storniere(Predicate<Buchung> treffer) {
-    for (Termin termin : alleTermine()) {
+  protected void stornieren(Predicate<Buchung> match) {
+    for (Termin termin : allTermine()) {
       for (Buchung buchung : termin.buchungen()) {
-        if (buchung.isActive() && treffer.test(buchung)) {
+        if (buchung.isActive() && match.test(buchung)) {
           termin.stornieren(buchung.id());
           termine.save(termin);
           return;
@@ -162,8 +162,8 @@ public abstract class AbstractServiceTest {
   }
 
   /** Alle Buchungen aller Termine, chronologisch nach Termin. */
-  protected List<Buchung> alleBuchungen() {
-    return alleTermine().stream().flatMap(termin -> termin.buchungen().stream()).toList();
+  protected List<Buchung> allBuchungen() {
+    return allTermine().stream().flatMap(termin -> termin.buchungen().stream()).toList();
   }
 
   // Die Stammdaten-Fixtures geben Ids zurück, keine Aggregate: Die Aggregate der Schulorganisation
@@ -174,8 +174,8 @@ public abstract class AbstractServiceTest {
     return maintainStammdaten.createFach(name, kuerzel);
   }
 
-  protected UUID persistLehrkraft(String vorname, String nachname, String kuerzel) {
-    return maintainStammdaten.createLehrkraft(vorname, nachname, kuerzel);
+  protected UUID persistLehrkraft(String firstName, String lastName, String kuerzel) {
+    return maintainStammdaten.createLehrkraft(firstName, lastName, kuerzel);
   }
 
   protected UUID persistKlasse(String name) {
@@ -192,52 +192,52 @@ public abstract class AbstractServiceTest {
    * als Fixture wäre er nur Umweg und brächte Termine mit, die der Test nicht bestellt hat.
    */
   protected Sprechtag persistSprechtag(
-      String titel,
-      LocalDate datum,
-      LocalTime beginn,
-      LocalTime ende,
-      int slotMinuten,
+      String title,
+      LocalDate date,
+      LocalTime start,
+      LocalTime end,
+      int slotMinutes,
       SprechtagStatus status,
       UUID... klassen) {
-    return persistSprechtag(titel, null, datum, beginn, ende, slotMinuten, status, klassen);
+    return persistSprechtag(title, null, date, start, end, slotMinutes, status, klassen);
   }
 
   /** Wie oben, mit Ort — den braucht nur der Bestätigungsversand. */
   protected Sprechtag persistSprechtag(
-      String titel,
-      String ort,
-      LocalDate datum,
-      LocalTime beginn,
-      LocalTime ende,
-      int slotMinuten,
+      String title,
+      String location,
+      LocalDate date,
+      LocalTime start,
+      LocalTime end,
+      int slotMinutes,
       SprechtagStatus status,
       UUID... klassen) {
     return persistSprechtag(
-        titel, ort, datum, beginn, ende, slotMinuten, status, ErinnerungLeadTime.KEINE, klassen);
+        title, location, date, start, end, slotMinutes, status, ErinnerungLeadTime.KEINE, klassen);
   }
 
   /** Wie oben, mit Erinnerungsvorlauf — den braucht nur der Erinnerungs-Scheduler. */
   protected Sprechtag persistSprechtag(
-      String titel,
-      String ort,
-      LocalDate datum,
-      LocalTime beginn,
-      LocalTime ende,
-      int slotMinuten,
+      String title,
+      String location,
+      LocalDate date,
+      LocalTime start,
+      LocalTime end,
+      int slotMinutes,
       SprechtagStatus status,
-      ErinnerungLeadTime erinnerungsVorlauf,
+      ErinnerungLeadTime erinnerungLeadTime,
       UUID... klassen) {
     Sprechtag sprechtag =
         Sprechtag.createEntwurf(
-            titel,
-            ort,
+            title,
+            location,
             null,
             Schulkontakt.of(SCHULKONTAKT),
-            datum,
-            new Zeitfenster(beginn, ende),
-            Slotdauer.ofMinutes(slotMinuten),
+            date,
+            new Zeitfenster(start, end),
+            Slotdauer.ofMinutes(slotMinutes),
             Arrays.stream(klassen).map(KlasseId::of).toList(),
-            erinnerungsVorlauf,
+            erinnerungLeadTime,
             Anmeldefrist.DEFAULT);
     switch (status) {
       case ENTWURF -> {}
@@ -258,7 +258,7 @@ public abstract class AbstractServiceTest {
   }
 
   /** Der gespeicherte Stand eines Sprechtags — nach jedem Schreiben neu zu laden. */
-  protected Sprechtag ladeSprechtag(UUID id) {
+  protected Sprechtag loadSprechtag(UUID id) {
     return sprechtage
         .load(SprechtagId.of(id))
         .orElseThrow();
@@ -268,8 +268,8 @@ public abstract class AbstractServiceTest {
    * Schließt einen gespeicherten, veröffentlichten Sprechtag ab, als wäre seine Endzeit verstrichen —
    * der einzige Weg dorthin ist der des Tagesjobs (#166).
    */
-  protected void schliesseAb(UUID id) {
-    Sprechtag sprechtag = ladeSprechtag(id);
+  protected void abschliessen(UUID id) {
+    Sprechtag sprechtag = loadSprechtag(id);
     if (!sprechtag.abschliessenIfPast(sprechtag.endTime().plusMinutes(1))) {
       throw new IllegalStateException("Nicht abschließbar im Status " + sprechtag.status());
     }

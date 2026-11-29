@@ -35,7 +35,7 @@ class ZustellungenJdbcAdapter implements Zustellungen {
     if (zustellungen.isEmpty()) {
       return;
     }
-    SqlParameterSource[] zeilen =
+    SqlParameterSource[] rows =
         zustellungen.stream()
             .map(
                 zustellung ->
@@ -45,6 +45,6 @@ class ZustellungenJdbcAdapter implements Zustellungen {
                         .addValue("ergebnis", zustellung.result().name())
                         .addValue("zeitpunkt", Timestamp.valueOf(zustellung.timestamp())))
             .toArray(SqlParameterSource[]::new);
-    jdbc.batchUpdate(UPSERT, zeilen);
+    jdbc.batchUpdate(UPSERT, rows);
   }
 }

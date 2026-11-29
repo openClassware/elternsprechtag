@@ -34,7 +34,7 @@ import org.springframework.context.annotation.Import;
 @Import(SprechtagKontextTestConfig.class)
 class AngabenEntfernenTest extends AbstractServiceTest {
 
-  private static final LocalDate DATUM = LocalDate.of(2099, 7, 20);
+  private static final LocalDate DATE = LocalDate.of(2099, 7, 20);
 
   private record Fixture(Sprechtag sprechtag, UUID lehrauftrag) {}
 
@@ -45,7 +45,7 @@ class AngabenEntfernenTest extends AbstractServiceTest {
     Sprechtag sprechtag =
         persistSprechtag(
             "Frühling",
-            DATUM,
+            DATE,
             LocalTime.of(14, 0),
             LocalTime.of(15, 0),
             15,
@@ -55,7 +55,7 @@ class AngabenEntfernenTest extends AbstractServiceTest {
     return new Fixture(sprechtag, lehrauftrag);
   }
 
-  private UUID buche(UUID lehrauftrag, Termin termin) {
+  private UUID buchen(UUID lehrauftrag, Termin termin) {
     buchen.buchen(
         new BuchungRequest(
             "Eltern Müller",
@@ -65,68 +65,68 @@ class AngabenEntfernenTest extends AbstractServiceTest {
     return termine.load(termin.id()).orElseThrow().activeBuchung().orElseThrow().id().value();
   }
 
-  private Buchung geladen(Termin termin) {
+  private Buchung loaded(Termin termin) {
     return termine.load(termin.id()).orElseThrow().buchungen().getFirst();
   }
 
   @Test
-  void entferne_stornierteBuchung_ersetztDieFamilie() {
+  void angabenEntfernen_stornierteBuchung_replacesTheFamilie() {
     Fixture f = veroeffentlichterSprechtag();
-    Termin termin = alleTermine().get(0);
-    UUID buchung = buche(f.lehrauftrag(), termin);
+    Termin termin = allTermine().get(0);
+    UUID buchung = buchen(f.lehrauftrag(), termin);
     stornieren.stornieren(buchung, false);
 
     angabenEntfernen.angabenEntfernen(buchung);
 
-    Buchung entfernt = geladen(termin);
-    assertThat(entfernt.familie().elternName()).isNotEqualTo("Eltern Müller");
-    assertThat(entfernt.familie().email()).isNotEqualTo("eltern@example.com");
-    assertThat(entfernt.notiz()).isEmpty();
-    assertThat(entfernt.status()).isEqualTo(BuchungStatus.STORNIERT);
-    assertThat(entfernt.anonymisiertAm()).isPresent();
+    Buchung afterwards = loaded(termin);
+    assertThat(afterwards.familie().elternName()).isNotEqualTo("Eltern Müller");
+    assertThat(afterwards.familie().email()).isNotEqualTo("eltern@example.com");
+    assertThat(afterwards.notiz()).isEmpty();
+    assertThat(afterwards.status()).isEqualTo(BuchungStatus.STORNIERT);
+    assertThat(afterwards.anonymisiertAm()).isPresent();
   }
 
   @Test
-  void entferne_geltendeZusageAmVeroeffentlichtenSprechtag_wirdAbgewiesen() {
+  void angabenEntfernen_zusageThatHoldsAtVeroeffentlichterSprechtag_isRejected() {
     Fixture f = veroeffentlichterSprechtag();
-    Termin termin = alleTermine().get(0);
-    UUID buchung = buche(f.lehrauftrag(), termin);
+    Termin termin = allTermine().get(0);
+    UUID buchung = buchen(f.lehrauftrag(), termin);
 
     // Am Presenter vorbei: Die Auswertungs-Route ist per URL in jedem Status erreichbar.
     assertThatThrownBy(() -> angabenEntfernen.angabenEntfernen(buchung))
         .isInstanceOf(BuchungStillActiveException.class);
 
-    assertThat(geladen(termin).familie().elternName()).isEqualTo("Eltern Müller");
+    assertThat(loaded(termin).familie().elternName()).isEqualTo("Eltern Müller");
   }
 
   @Test
-  void entferne_geltendeZusageNachDemSprechtag_laesstDenTerminBelegt() {
+  void angabenEntfernen_zusageThatHoldsAfterTheSprechtag_leavesTheTerminVergeben() {
     Fixture f = veroeffentlichterSprechtag();
-    Termin termin = alleTermine().get(0);
-    UUID buchung = buche(f.lehrauftrag(), termin);
-    schliesseAb(f.sprechtag().id().value());
+    Termin termin = allTermine().get(0);
+    UUID buchung = buchen(f.lehrauftrag(), termin);
+    abschliessen(f.sprechtag().id().value());
 
     angabenEntfernen.angabenEntfernen(buchung);
 
-    Termin neu = termine.load(termin.id()).orElseThrow();
-    assertThat(neu.isBuchbar()).isFalse();
-    Buchung entfernt = neu.activeBuchung().orElseThrow();
-    assertThat(entfernt.familie().elternName()).isNotEqualTo("Eltern Müller");
-    assertThat(entfernt.anonymisiertAm()).isPresent();
+    Termin reloaded = termine.load(termin.id()).orElseThrow();
+    assertThat(reloaded.isBuchbar()).isFalse();
+    Buchung afterwards = reloaded.activeBuchung().orElseThrow();
+    assertThat(afterwards.familie().elternName()).isNotEqualTo("Eltern Müller");
+    assertThat(afterwards.anonymisiertAm()).isPresent();
   }
 
   @Test
-  void entferne_zweitesMal_istKeinFehlerUndBehaeltDenErstenZeitpunkt() {
+  void angabenEntfernen_secondTime_isNoErrorAndKeepsTheFirstTimestamp() {
     Fixture f = veroeffentlichterSprechtag();
-    Termin termin = alleTermine().get(0);
-    UUID buchung = buche(f.lehrauftrag(), termin);
-    schliesseAb(f.sprechtag().id().value());
+    Termin termin = allTermine().get(0);
+    UUID buchung = buchen(f.lehrauftrag(), termin);
+    abschliessen(f.sprechtag().id().value());
     angabenEntfernen.angabenEntfernen(buchung);
-    LocalDateTime erster = geladen(termin).anonymisiertAm().orElseThrow();
+    LocalDateTime first = loaded(termin).anonymisiertAm().orElseThrow();
 
     angabenEntfernen.angabenEntfernen(buchung);
 
-    assertThat(geladen(termin).anonymisiertAm()).contains(erster);
+    assertThat(loaded(termin).anonymisiertAm()).contains(first);
   }
 
   /**
@@ -134,31 +134,31 @@ class AngabenEntfernenTest extends AbstractServiceTest {
    * Zähler und Terminplan weiter nur die geltenden Zusagen zeigen.
    */
   @Test
-  void auswertung_fuehrtStornierteGesondertUndTraegtDenVermerk() {
+  void auswertung_listsStornierteSeparatelyAndCarriesTheNote() {
     Fixture f = veroeffentlichterSprechtag();
-    List<Termin> slots = alleTermine();
-    UUID storniert = buche(f.lehrauftrag(), slots.get(0));
-    UUID aktiv = buche(f.lehrauftrag(), slots.get(1));
+    List<Termin> slots = allTermine();
+    UUID storniert = buchen(f.lehrauftrag(), slots.get(0));
+    UUID active = buchen(f.lehrauftrag(), slots.get(1));
     stornieren.stornieren(storniert, true);
 
     LehrkraftPlan plan =
-        auswerten.viewAuswertung(f.sprechtag().id().value()).orElseThrow().plans().get(0);
+        viewAuswertung.viewAuswertung(f.sprechtag().id().value()).orElseThrow().plans().get(0);
 
     assertThat(plan.count()).isEqualTo(1);
-    assertThat(plan.rows()).singleElement().satisfies(zeile -> {
-      assertThat(zeile.buchungId()).isEqualTo(aktiv);
-      assertThat(zeile.storniert()).isFalse();
-      assertThat(zeile.anonymisiertAm()).isNull();
+    assertThat(plan.rows()).singleElement().satisfies(row -> {
+      assertThat(row.buchungId()).isEqualTo(active);
+      assertThat(row.storniert()).isFalse();
+      assertThat(row.anonymisiertAm()).isNull();
     });
-    assertThat(plan.stornierte()).singleElement().satisfies(zeile -> {
-      assertThat(zeile.buchungId()).isEqualTo(storniert);
-      assertThat(zeile.storniert()).isTrue();
-      assertThat(zeile.anonymisiertAm()).isEqualTo(LocalDate.now());
+    assertThat(plan.stornierte()).singleElement().satisfies(row -> {
+      assertThat(row.buchungId()).isEqualTo(storniert);
+      assertThat(row.storniert()).isTrue();
+      assertThat(row.anonymisiertAm()).isEqualTo(LocalDate.now());
     });
   }
 
   @Test
-  void entferne_unbekannteBuchung_wirdAbgewiesen() {
+  void angabenEntfernen_unknownBuchung_isRejected() {
     veroeffentlichterSprechtag();
 
     assertThatThrownBy(() -> angabenEntfernen.angabenEntfernen(UUID.randomUUID()))

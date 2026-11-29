@@ -100,10 +100,10 @@ class ErinnerungVersandIntegrationTest extends AbstractServiceTest {
   void faelligeBuchung_afterCommit_sendetEineErinnerung() {
     Fixture f =
         veroeffentlichterSprechtag("Aula", LocalDate.now().plusDays(1), ErinnerungLeadTime.EIN_TAG);
-    buche(f.lehrauftrag(), "eltern@example.com", alleTermine().get(0));
+    buche(f.lehrauftrag(), "eltern@example.com", allTermine().get(0));
     sender.reset();
 
-    erinnern.sendErinnerungen();
+    sendErinnerungen.sendErinnerungen();
 
     assertThat(sender.empfangen).hasSize(1);
     Nachricht nachricht = sender.empfangen.get(0);
@@ -117,11 +117,11 @@ class ErinnerungVersandIntegrationTest extends AbstractServiceTest {
   void zweiTermineDerselbenFamilie_ergebenGenauEineErinnerung() {
     Fixture f =
         veroeffentlichterSprechtag("Aula", LocalDate.now().plusDays(1), ErinnerungLeadTime.EIN_TAG);
-    List<Termin> slots = alleTermine();
+    List<Termin> slots = allTermine();
     buche(f.lehrauftrag(), "eltern@example.com", slots.get(0), slots.get(1));
     sender.reset();
 
-    erinnern.sendErinnerungen();
+    sendErinnerungen.sendErinnerungen();
 
     assertThat(sender.empfangen).hasSize(1);
     assertThat(sender.empfangen.get(0).text()).contains("14:00", "14:15");
@@ -132,12 +132,12 @@ class ErinnerungVersandIntegrationTest extends AbstractServiceTest {
   void zweiKinderAnEinerAdresse_ergebenJeKindEineErinnerung() {
     Fixture f =
         veroeffentlichterSprechtag("Aula", LocalDate.now().plusDays(1), ErinnerungLeadTime.EIN_TAG);
-    List<Termin> slots = alleTermine();
+    List<Termin> slots = allTermine();
     buche(f.lehrauftrag(), "Lena Müller", "sekretariat@schule.example", slots.get(0));
     buche(f.lehrauftrag(), "Ben Yilmaz", "sekretariat@schule.example", slots.get(1));
     sender.reset();
 
-    erinnern.sendErinnerungen();
+    sendErinnerungen.sendErinnerungen();
 
     assertThat(sender.empfangen).hasSize(2);
     assertThat(sender.empfangen.get(0).text())
@@ -152,10 +152,10 @@ class ErinnerungVersandIntegrationTest extends AbstractServiceTest {
   void nochNichtFaelligeBuchung_sendetNichts() {
     Fixture f =
         veroeffentlichterSprechtag("Aula", LocalDate.now().plusDays(2), ErinnerungLeadTime.DREI_TAGE);
-    buche(f.lehrauftrag(), "eltern@example.com", alleTermine().get(0));
+    buche(f.lehrauftrag(), "eltern@example.com", allTermine().get(0));
     sender.reset();
 
-    erinnern.sendErinnerungen();
+    sendErinnerungen.sendErinnerungen();
 
     assertThat(sender.versucht).isEmpty();
   }
@@ -164,11 +164,11 @@ class ErinnerungVersandIntegrationTest extends AbstractServiceTest {
   void zweiterLauf_erinnertDieselbeBuchungNichtNochEinmal() {
     Fixture f =
         veroeffentlichterSprechtag("Aula", LocalDate.now().plusDays(1), ErinnerungLeadTime.EIN_TAG);
-    buche(f.lehrauftrag(), "eltern@example.com", alleTermine().get(0));
-    erinnern.sendErinnerungen();
+    buche(f.lehrauftrag(), "eltern@example.com", allTermine().get(0));
+    sendErinnerungen.sendErinnerungen();
     sender.reset();
 
-    erinnern.sendErinnerungen();
+    sendErinnerungen.sendErinnerungen();
 
     assertThat(sender.versucht).isEmpty();
   }

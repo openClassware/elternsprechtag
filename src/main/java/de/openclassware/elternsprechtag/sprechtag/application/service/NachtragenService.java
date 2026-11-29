@@ -15,7 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
  * Schreibt einen Organizer-Nachtrag fest — fachlich derselbe Vorgang wie der Eltern-Submit ({@link
  * de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchen}), nur von jemand anderem
  * angestoßen. Die geteilte Mechanik (Aggregate laden, Zeitkonflikt prüfen, sofort speichern,
- * Ereignisse bündeln) liegt in {@link BuchungsVorgangService}; dieser Service trägt nur die eigene
+ * Ereignisse bündeln) liegt in {@link BuchungsvorgangService}; dieser Service trägt nur die eigene
  * Vorbedingung des Nachtragens: Der Sprechtag muss veröffentlicht sein.
  *
  * <p>Die Prüfung sitzt hier und nicht bloß in der Oberfläche, weil die Route per URL für jeden
@@ -28,23 +28,23 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 class NachtragenService implements Nachtragen {
 
-  private final BuchungsVorgangService vorgang;
+  private final BuchungsvorgangService buchungsvorgang;
 
   @Override
   @Transactional
-  public int nachtragen(NachtragenRequest anfrage) {
+  public int nachtragen(NachtragenRequest request) {
     Familie familie =
-        new Familie(anfrage.elternName(), anfrage.schuelerName(), anfrage.elternEmail());
-    List<BuchungsVorgangService.Wunsch> wuensche = wuensche(anfrage.wuensche());
+        new Familie(request.elternName(), request.schuelerName(), request.elternEmail());
+    List<BuchungsvorgangService.Wunsch> wuensche = wuensche(request.wuensche());
     // Vor jedem Schreiben geprüft — die Ablehnung darf keine halbe Buchung, kein Ereignis und
     // keine Mail hinterlassen.
-    pruefeVeroeffentlicht(wuensche);
-    List<Termin> geladen = vorgang.ladeUndPruefeZeitkonflikt(wuensche);
-    return vorgang.schreibeFest(familie, wuensche, geladen);
+    checkVeroeffentlicht(wuensche);
+    List<Termin> loaded = buchungsvorgang.loadAndCheckZeitkonflikt(wuensche);
+    return buchungsvorgang.commit(familie, wuensche, loaded);
   }
 
-  private void pruefeVeroeffentlicht(List<BuchungsVorgangService.Wunsch> wuensche) {
-    for (Sprechtag sprechtag : vorgang.sprechtageDer(wuensche)) {
+  private void checkVeroeffentlicht(List<BuchungsvorgangService.Wunsch> wuensche) {
+    for (Sprechtag sprechtag : buchungsvorgang.sprechtageOf(wuensche)) {
       if (sprechtag.status() != SprechtagStatus.VEROEFFENTLICHT) {
         throw new SprechtagNotVeroeffentlichtException(
             "Nachtrag nur an einem veröffentlichten Sprechtag, nicht bei " + sprechtag.status());
@@ -52,11 +52,11 @@ class NachtragenService implements Nachtragen {
     }
   }
 
-  private static List<BuchungsVorgangService.Wunsch> wuensche(List<NachtragenWunsch> wuensche) {
+  private static List<BuchungsvorgangService.Wunsch> wuensche(List<NachtragenWunsch> wuensche) {
     return wuensche.stream()
         .map(
             wunsch ->
-                new BuchungsVorgangService.Wunsch(
+                new BuchungsvorgangService.Wunsch(
                     wunsch.lehrauftragId(), wunsch.terminId(), wunsch.notiz()))
         .toList();
   }

@@ -27,7 +27,7 @@ class AngabenEntfernenService implements AngabenEntfernen {
 
   private final Termine termine;
   private final Sprechtage sprechtage;
-  private final Pseudonymgeber pseudonymgeber;
+  private final PseudonymProvider pseudonymProvider;
 
   @Override
   @Transactional
@@ -46,7 +46,7 @@ class AngabenEntfernenService implements AngabenEntfernen {
 
     boolean veroeffentlicht = sprechtag.status() == SprechtagStatus.VEROEFFENTLICHT;
     if (termin.angabenEntfernen(
-        id, pseudonymgeber.neuerLauf(), LocalDateTime.now(), veroeffentlicht)) {
+        id, pseudonymProvider.newRun(), LocalDateTime.now(), veroeffentlicht)) {
       termine.save(termin);
     }
   }

@@ -14,7 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Schreibt einen Eltern-Submit fest — alles oder nichts. Die eigentliche Mechanik (Aggregate laden,
  * Zeitkonflikt prüfen, sofort speichern, Ereignisse bündeln) liegt in {@link
- * BuchungsVorgangService} und wird sich mit dem Organizer-Nachtrag geteilt; dieser Service trägt
+ * BuchungsvorgangService} und wird sich mit dem Organizer-Nachtrag geteilt; dieser Service trägt
  * nur die Vorbedingung des Eltern-Submits: Der Elternlink nimmt noch Buchungen an (Issue #122).
  *
  * <p>Die Prüfung sitzt hier und nicht nur beim Öffnen der Seite, weil zwischen Öffnen und Abschicken
@@ -26,25 +26,25 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 class BuchenService implements Buchen {
 
-  private final BuchungsVorgangService vorgang;
+  private final BuchungsvorgangService buchungsvorgang;
 
   @Override
   @Transactional
-  public int buchen(BuchungRequest anfrage) {
+  public int buchen(BuchungRequest request) {
     Familie familie =
-        new Familie(anfrage.elternName(), anfrage.schuelerName(), anfrage.elternEmail());
-    List<BuchungsVorgangService.Wunsch> wuensche = wuensche(anfrage.wuensche());
+        new Familie(request.elternName(), request.schuelerName(), request.elternEmail());
+    List<BuchungsvorgangService.Wunsch> wuensche = wuensche(request.wuensche());
     // Vor jedem Schreiben geprüft — die Ablehnung darf keine halbe Buchung, kein Ereignis und
     // keine Mail hinterlassen.
-    pruefeElternbuchungOffen(wuensche);
-    List<Termin> geladen = vorgang.ladeUndPruefeZeitkonflikt(wuensche);
-    return vorgang.schreibeFest(familie, wuensche, geladen);
+    checkElternBuchungOpen(wuensche);
+    List<Termin> loaded = buchungsvorgang.loadAndCheckZeitkonflikt(wuensche);
+    return buchungsvorgang.commit(familie, wuensche, loaded);
   }
 
-  private void pruefeElternbuchungOffen(List<BuchungsVorgangService.Wunsch> wuensche) {
-    LocalDateTime jetzt = LocalDateTime.now();
-    for (Sprechtag sprechtag : vorgang.sprechtageDer(wuensche)) {
-      if (!sprechtag.acceptsElternBuchungen(jetzt)) {
+  private void checkElternBuchungOpen(List<BuchungsvorgangService.Wunsch> wuensche) {
+    LocalDateTime now = LocalDateTime.now();
+    for (Sprechtag sprechtag : buchungsvorgang.sprechtageOf(wuensche)) {
+      if (!sprechtag.acceptsElternBuchungen(now)) {
         throw new ElternBuchungClosedException(
             "Der Elternlink nimmt keine Buchung mehr an — Status "
                 + sprechtag.status()
@@ -54,11 +54,11 @@ class BuchenService implements Buchen {
     }
   }
 
-  private static List<BuchungsVorgangService.Wunsch> wuensche(List<BuchungsWunsch> wuensche) {
+  private static List<BuchungsvorgangService.Wunsch> wuensche(List<BuchungsWunsch> wuensche) {
     return wuensche.stream()
         .map(
             wunsch ->
-                new BuchungsVorgangService.Wunsch(
+                new BuchungsvorgangService.Wunsch(
                     wunsch.lehrauftragId(), wunsch.terminId(), wunsch.notiz()))
         .toList();
   }

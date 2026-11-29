@@ -53,24 +53,24 @@ class SprechtagUseCaseTest extends AbstractServiceTest {
   @Autowired private ApplicationEvents events;
 
   // In der Zukunft: Der Elternlink bucht nur bis zum Anmeldeschluss (Issue #122).
-  private static final LocalDate DATUM = LocalDate.of(2099, 7, 20);
+  private static final LocalDate DATE = LocalDate.of(2099, 7, 20);
 
-  private SprechtagForm formular(
-      String titel, LocalTime beginn, LocalTime ende, int slot, UUID... klassen) {
-    SprechtagForm formular = new SprechtagForm();
-    formular.setTitle(titel);
-    formular.setDate(DATUM);
-    formular.setStart(beginn);
-    formular.setEnd(ende);
-    formular.setSlotInMinutes(slot);
-    formular.setSchulkontakt(SCHULKONTAKT);
-    formular.setKlasseIds(
+  private SprechtagForm form(
+      String title, LocalTime start, LocalTime end, int slot, UUID... klassen) {
+    SprechtagForm form = new SprechtagForm();
+    form.setTitle(title);
+    form.setDate(DATE);
+    form.setStart(start);
+    form.setEnd(end);
+    form.setSlotInMinutes(slot);
+    form.setSchulkontakt(SCHULKONTAKT);
+    form.setKlasseIds(
         Arrays.stream(klassen).collect(Collectors.toCollection(LinkedHashSet::new)));
-    return formular;
+    return form;
   }
 
   /** Eine Klasse mit einer Lehrkraft — so entstehen beim Veröffentlichen überhaupt Termine. */
-  private UUID klasseMitLehrkraft(String name) {
+  private UUID klasseWithLehrkraft(String name) {
     UUID klasse = persistKlasse(name);
     UUID lehrkraft = persistLehrkraft("Anna", "Berg", "BER");
     UUID fach = persistFach("Deutsch", "D");
@@ -81,62 +81,65 @@ class SprechtagUseCaseTest extends AbstractServiceTest {
   // --- Anlegen und Bearbeiten ---------------------------------------------------------------
 
   @Test
-  void anlegen_erzeugtEinenEntwurfOhneTermine() {
+  void create_createsAnEntwurfWithoutTermine() {
     UUID klasse = persistKlasse("5a");
 
     UUID id =
-        anlegen.create(formular("Frühling", LocalTime.of(14, 0), LocalTime.of(15, 0), 15, klasse));
+        createSprechtag.create(
+            form("Frühling", LocalTime.of(14, 0), LocalTime.of(15, 0), 15, klasse));
 
-    Sprechtag gespeichert = ladeSprechtag(id);
-    assertThat(gespeichert.title()).isEqualTo("Frühling");
-    assertThat(gespeichert.status()).isEqualTo(SprechtagStatus.ENTWURF);
-    assertThat(gespeichert.klassen()).hasSize(1);
-    assertThat(alleTermine()).as("Entwurf materialisiert keine Termine").isEmpty();
+    Sprechtag saved = loadSprechtag(id);
+    assertThat(saved.title()).isEqualTo("Frühling");
+    assertThat(saved.status()).isEqualTo(SprechtagStatus.ENTWURF);
+    assertThat(saved.klassen()).hasSize(1);
+    assertThat(allTermine()).as("Entwurf materialisiert keine Termine").isEmpty();
   }
 
   @Test
-  void bearbeiten_behaeltIdUndStatus() {
+  void edit_keepsIdAndStatus() {
     UUID klasse = persistKlasse("5a");
-    UUID id = anlegen.create(formular("Alt", LocalTime.of(14, 0), LocalTime.of(15, 0), 15, klasse));
+    UUID id =
+        createSprechtag.create(form("Alt", LocalTime.of(14, 0), LocalTime.of(15, 0), 15, klasse));
 
-    bearbeiten.edit(id, formular("Neu", LocalTime.of(14, 0), LocalTime.of(15, 0), 15, klasse));
+    editSprechtag.edit(id, form("Neu", LocalTime.of(14, 0), LocalTime.of(15, 0), 15, klasse));
 
-    assertThat(ladeSprechtag(id).title()).isEqualTo("Neu");
-    assertThat(ladeSprechtag(id).status()).isEqualTo(SprechtagStatus.ENTWURF);
+    assertThat(loadSprechtag(id).title()).isEqualTo("Neu");
+    assertThat(loadSprechtag(id).status()).isEqualTo(SprechtagStatus.ENTWURF);
     assertThat(jdbc.queryForObject("select count(*) from sprechtage", Long.class)).isEqualTo(1);
   }
 
   /** #117 — auch ein Formular mit fremdem Token würfelt den verteilten Link nicht neu. */
   @Test
-  void bearbeiten_behaeltDasZugangsToken() {
+  void edit_keepsTheAccessToken() {
     UUID klasse = persistKlasse("5a");
-    UUID id = anlegen.create(formular("Alt", LocalTime.of(14, 0), LocalTime.of(15, 0), 15, klasse));
-    String token = bearbeiten.loadForm(id).orElseThrow().getAccessToken();
+    UUID id =
+        createSprechtag.create(form("Alt", LocalTime.of(14, 0), LocalTime.of(15, 0), 15, klasse));
+    String token = editSprechtag.loadForm(id).orElseThrow().getAccessToken();
 
-    SprechtagForm geaendert =
-        formular("Neu", LocalTime.of(14, 0), LocalTime.of(15, 0), 15, klasse);
-    geaendert.setAccessToken(UUID.randomUUID().toString());
-    bearbeiten.edit(id, geaendert);
+    SprechtagForm changed =
+        form("Neu", LocalTime.of(14, 0), LocalTime.of(15, 0), 15, klasse);
+    changed.setAccessToken(UUID.randomUUID().toString());
+    editSprechtag.edit(id, changed);
 
     assertThat(token).isNotBlank();
-    assertThat(ladeSprechtag(id).accessToken().value()).isEqualTo(token);
+    assertThat(loadSprechtag(id).accessToken().value()).isEqualTo(token);
   }
 
   @Test
-  void formularTraegtDenSchulkontaktUndDieKlassen() {
+  void formCarriesTheSchulkontaktAndTheKlassen() {
     UUID a = persistKlasse("5a");
     UUID b = persistKlasse("7a");
     Sprechtag sprechtag =
         persistSprechtag(
-            "Frühling", DATUM, LocalTime.of(14, 0), LocalTime.of(15, 0), 15,
+            "Frühling", DATE, LocalTime.of(14, 0), LocalTime.of(15, 0), 15,
             SprechtagStatus.ENTWURF, a, b);
 
-    SprechtagForm geladen = bearbeiten.loadForm(sprechtag.id().value()).orElseThrow();
+    SprechtagForm loaded = editSprechtag.loadForm(sprechtag.id().value()).orElseThrow();
 
-    assertThat(geladen.getTitle()).isEqualTo("Frühling");
-    assertThat(geladen.getSchulkontakt()).isEqualTo(SCHULKONTAKT);
-    assertThat(geladen.getKlasseIds()).containsExactlyInAnyOrder(a, b);
-    assertThat(geladen.isRahmenFrozen()).as("ein Entwurf ist noch offen").isFalse();
+    assertThat(loaded.getTitle()).isEqualTo("Frühling");
+    assertThat(loaded.getSchulkontakt()).isEqualTo(SCHULKONTAKT);
+    assertThat(loaded.getKlasseIds()).containsExactlyInAnyOrder(a, b);
+    assertThat(loaded.isRahmenFrozen()).as("ein Entwurf ist noch offen").isFalse();
   }
 
   /**
@@ -144,24 +147,25 @@ class SprechtagUseCaseTest extends AbstractServiceTest {
    * dass sie diese Felder gar nicht erst zur Eingabe anbieten soll.
    */
   @Test
-  void formularEinesVeroeffentlichten_meldetDieEingefroreneZeitstruktur() {
+  void formOfAVeroeffentlichter_reportsTheFrozenRahmen() {
     Sprechtag sprechtag =
         persistSprechtag(
-            "Frühling", DATUM, LocalTime.of(14, 0), LocalTime.of(15, 0), 15,
+            "Frühling", DATE, LocalTime.of(14, 0), LocalTime.of(15, 0), 15,
             SprechtagStatus.VEROEFFENTLICHT, persistKlasse("5a"));
 
-    assertThat(bearbeiten.loadForm(sprechtag.id().value()).orElseThrow().isRahmenFrozen())
+    assertThat(editSprechtag.loadForm(sprechtag.id().value()).orElseThrow().isRahmenFrozen())
         .isTrue();
   }
 
   @Test
-  void anlegen_ohneSchulkontakt_wirdNichtGespeichert() {
+  void create_withoutSchulkontakt_isNotSaved() {
     UUID klasse = persistKlasse("5a");
-    SprechtagForm formular =
-        formular("Entwurf", LocalTime.of(14, 0), LocalTime.of(15, 0), 15, klasse);
-    formular.setSchulkontakt("   \n  ");
+    SprechtagForm form =
+        form("Entwurf", LocalTime.of(14, 0), LocalTime.of(15, 0), 15, klasse);
+    form.setSchulkontakt("   \n  ");
 
-    assertThatThrownBy(() -> anlegen.create(formular)).isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> createSprechtag.create(form))
+        .isInstanceOf(IllegalArgumentException.class);
 
     assertThat(jdbc.queryForObject("select count(*) from sprechtage", Long.class))
         .as("nichts angelegt")
@@ -169,90 +173,93 @@ class SprechtagUseCaseTest extends AbstractServiceTest {
   }
 
   @Test
-  void anlegen_ohneSlotdauer_wirdNichtGespeichert() {
+  void create_withoutSlotdauer_isNotSaved() {
     UUID klasse = persistKlasse("5a");
-    SprechtagForm formular =
-        formular("Entwurf", LocalTime.of(14, 0), LocalTime.of(15, 0), 15, klasse);
-    formular.setSlotInMinutes(null);
+    SprechtagForm form =
+        form("Entwurf", LocalTime.of(14, 0), LocalTime.of(15, 0), 15, klasse);
+    form.setSlotInMinutes(null);
 
-    assertThatThrownBy(() -> anlegen.create(formular)).isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> createSprechtag.create(form))
+        .isInstanceOf(IllegalArgumentException.class);
   }
 
   /** `ABDECKUNG.md` Z. 87 — die Sperre gilt auch über den Formularweg, nicht nur am Aggregat. */
   @Test
-  void bearbeiten_zeitfensterEinesVeroeffentlichten_wirdAbgelehnt() {
-    UUID klasse = klasseMitLehrkraft("5a");
+  void edit_zeitfensterOfAVeroeffentlichter_isRejected() {
+    UUID klasse = klasseWithLehrkraft("5a");
     UUID id =
-        anlegen.create(formular("Frühling", LocalTime.of(14, 0), LocalTime.of(15, 0), 15, klasse));
+        createSprechtag.create(
+            form("Frühling", LocalTime.of(14, 0), LocalTime.of(15, 0), 15, klasse));
     veroeffentlichen.veroeffentlichen(id);
 
     assertThatThrownBy(
             () ->
-                bearbeiten.edit(
-                    id, formular("Frühling", LocalTime.of(16, 0), LocalTime.of(18, 0), 15, klasse)))
+                editSprechtag.edit(
+                    id, form("Frühling", LocalTime.of(16, 0), LocalTime.of(18, 0), 15, klasse)))
         .isInstanceOf(RahmenFrozenException.class);
 
-    assertThat(ladeSprechtag(id).zeitfenster().start()).isEqualTo(LocalTime.of(14, 0));
+    assertThat(loadSprechtag(id).zeitfenster().start()).isEqualTo(LocalTime.of(14, 0));
   }
 
   /** `ABDECKUNG.md` Z. 90 — Titel und Ort bleiben auch danach änderbar. */
   @Test
-  void bearbeiten_titelEinesVeroeffentlichten_bleibtErlaubt() {
-    UUID klasse = klasseMitLehrkraft("5a");
+  void edit_titleOfAVeroeffentlichter_staysAllowed() {
+    UUID klasse = klasseWithLehrkraft("5a");
     UUID id =
-        anlegen.create(formular("Frühling", LocalTime.of(14, 0), LocalTime.of(15, 0), 15, klasse));
+        createSprechtag.create(
+            form("Frühling", LocalTime.of(14, 0), LocalTime.of(15, 0), 15, klasse));
     veroeffentlichen.veroeffentlichen(id);
 
-    bearbeiten.edit(
-        id, formular("Frühling (Raumänderung)", LocalTime.of(14, 0), LocalTime.of(15, 0), 15, klasse));
+    editSprechtag.edit(
+        id, form("Frühling (Raumänderung)", LocalTime.of(14, 0), LocalTime.of(15, 0), 15, klasse));
 
-    assertThat(ladeSprechtag(id).title()).isEqualTo("Frühling (Raumänderung)");
+    assertThat(loadSprechtag(id).title()).isEqualTo("Frühling (Raumänderung)");
   }
 
   /** `ABDECKUNG.md` Z. 93 — ein abgesagter Sprechtag lässt sich nicht über „Speichern" wiederbeleben. */
   @Test
-  void bearbeiten_einesAbgesagten_wirdAbgelehnt() {
+  void edit_ofAnAbgesagter_isRejected() {
     UUID klasse = persistKlasse("5a");
     Sprechtag sprechtag =
         persistSprechtag(
-            "Frühling", DATUM, LocalTime.of(14, 0), LocalTime.of(15, 0), 15,
+            "Frühling", DATE, LocalTime.of(14, 0), LocalTime.of(15, 0), 15,
             SprechtagStatus.ABGESAGT, klasse);
 
     assertThatThrownBy(
             () ->
-                bearbeiten.edit(
+                editSprechtag.edit(
                     sprechtag.id().value(),
-                    formular("Doch wieder da", LocalTime.of(14, 0), LocalTime.of(15, 0), 15, klasse)))
+                    form("Doch wieder da", LocalTime.of(14, 0), LocalTime.of(15, 0), 15, klasse)))
         .isInstanceOf(StatusTransitionException.class);
 
-    assertThat(ladeSprechtag(sprechtag.id().value()).status()).isEqualTo(SprechtagStatus.ABGESAGT);
+    assertThat(loadSprechtag(sprechtag.id().value()).status()).isEqualTo(SprechtagStatus.ABGESAGT);
   }
 
   // --- Veröffentlichen und Materialisieren ---------------------------------------------------
 
   @Test
-  void veroeffentlichen_erzeugtJeLehrkraftUndSlotEinenTermin() {
-    UUID klasse = klasseMitLehrkraft("5a");
+  void veroeffentlichen_createsOneTerminPerLehrkraftAndSlot() {
+    UUID klasse = klasseWithLehrkraft("5a");
     Sprechtag sprechtag =
         persistSprechtag(
-            "Frühling", DATUM, LocalTime.of(14, 0), LocalTime.of(15, 0), 15,
+            "Frühling", DATE, LocalTime.of(14, 0), LocalTime.of(15, 0), 15,
             SprechtagStatus.ENTWURF, klasse);
 
     // 14:00–15:00 in 15-Minuten-Slots => 4 Slots, eine Lehrkraft => 4 Termine.
     assertThat(veroeffentlichen.veroeffentlichen(sprechtag.id().value()).createdTermine())
         .isEqualTo(4);
-    assertThat(alleTermine()).hasSize(4).allSatisfy(t -> assertThat(t.isBuchbar()).isTrue());
+    assertThat(allTermine()).hasSize(4).allSatisfy(t -> assertThat(t.isBuchbar()).isTrue());
     assertThat(events.stream(SprechtagVeroeffentlicht.class))
         .extracting(SprechtagVeroeffentlicht::sprechtag)
         .containsExactly(sprechtag.id());
   }
 
   @Test
-  void veroeffentlichen_verwirftDenAngebrochenenRestSlot() {
-    UUID klasse = klasseMitLehrkraft("5a");
+  void veroeffentlichen_discardsThePartialLastSlot() {
+    UUID klasse = klasseWithLehrkraft("5a");
     Sprechtag sprechtag =
         persistSprechtag(
-            "Kurz", DATUM, LocalTime.of(14, 0), LocalTime.of(14, 50), 20,
+            "Kurz", DATE, LocalTime.of(14, 0), LocalTime.of(14, 50), 20,
             SprechtagStatus.ENTWURF, klasse);
 
     // 14:00 und 14:20 passen; 14:40 + 20 = 15:00 liegt hinter 14:50.
@@ -262,42 +269,42 @@ class SprechtagUseCaseTest extends AbstractServiceTest {
 
   /** `ABDECKUNG.md` Z. 94 — keine der gewählten Klassen hat einen Lehrauftrag. */
   @Test
-  void veroeffentlichen_ohneLehrauftrag_meldetKeineTermine() {
+  void veroeffentlichen_withoutLehrauftrag_reportsNoTermine() {
     UUID klasse = persistKlasse("5a");
     Sprechtag sprechtag =
         persistSprechtag(
-            "Frühling", DATUM, LocalTime.of(14, 0), LocalTime.of(15, 0), 15,
+            "Frühling", DATE, LocalTime.of(14, 0), LocalTime.of(15, 0), 15,
             SprechtagStatus.ENTWURF, klasse);
 
     assertThat(veroeffentlichen.veroeffentlichen(sprechtag.id().value()).withoutTermine()).isTrue();
-    assertThat(ladeSprechtag(sprechtag.id().value()).status())
+    assertThat(loadSprechtag(sprechtag.id().value()).status())
         .isEqualTo(SprechtagStatus.VEROEFFENTLICHT);
   }
 
   @Test
-  void materialisieren_istIdempotent() {
-    UUID klasse = klasseMitLehrkraft("5a");
+  void createTermine_isIdempotent() {
+    UUID klasse = klasseWithLehrkraft("5a");
     Sprechtag sprechtag =
         persistSprechtag(
-            "Frühling", DATUM, LocalTime.of(14, 0), LocalTime.of(15, 0), 15,
+            "Frühling", DATE, LocalTime.of(14, 0), LocalTime.of(15, 0), 15,
             SprechtagStatus.ENTWURF, klasse);
     veroeffentlichen.veroeffentlichen(sprechtag.id().value());
 
     // Erneutes Speichern eines bereits veröffentlichten Sprechtags erzeugt keine neuen Termine.
-    bearbeiten.edit(
+    editSprechtag.edit(
         sprechtag.id().value(),
-        formular("Frühling", LocalTime.of(14, 0), LocalTime.of(15, 0), 15, klasse));
+        form("Frühling", LocalTime.of(14, 0), LocalTime.of(15, 0), 15, klasse));
 
-    assertThat(alleTermine()).hasSize(4);
+    assertThat(allTermine()).hasSize(4);
   }
 
   // --- Absagen und Abschließen ---------------------------------------------------------------
 
   @Test
-  void absagen_meldetDasEreignis() {
+  void absagen_raisesTheDomainEvent() {
     Sprechtag sprechtag =
         persistSprechtag(
-            "Frühling", DATUM, LocalTime.of(14, 0), LocalTime.of(15, 0), 15,
+            "Frühling", DATE, LocalTime.of(14, 0), LocalTime.of(15, 0), 15,
             SprechtagStatus.VEROEFFENTLICHT, persistKlasse("5a"));
 
     absagen.absagen(sprechtag.id().value());
@@ -311,99 +318,100 @@ class SprechtagUseCaseTest extends AbstractServiceTest {
 
   /** `ABDECKUNG.md` Z. 91 — zu früh veröffentlicht, noch keine Buchung: erlaubt. */
   @Test
-  void zurueckAufEntwurf_ohneBuchung_verwirftDieTermine() {
-    UUID klasse = klasseMitLehrkraft("5a");
+  void revertToEntwurf_withoutBuchung_discardsTheTermine() {
+    UUID klasse = klasseWithLehrkraft("5a");
     Sprechtag sprechtag =
         persistSprechtag(
-            "Frühling", DATUM, LocalTime.of(14, 0), LocalTime.of(15, 0), 15,
+            "Frühling", DATE, LocalTime.of(14, 0), LocalTime.of(15, 0), 15,
             SprechtagStatus.ENTWURF, klasse);
     veroeffentlichen.veroeffentlichen(sprechtag.id().value());
 
-    zurueckAufEntwurf.revertToEntwurf(sprechtag.id().value());
+    revertToEntwurf.revertToEntwurf(sprechtag.id().value());
 
-    assertThat(ladeSprechtag(sprechtag.id().value()).status()).isEqualTo(SprechtagStatus.ENTWURF);
-    assertThat(alleTermine()).as("die Termine haben ihre Grundlage verloren").isEmpty();
+    assertThat(loadSprechtag(sprechtag.id().value()).status()).isEqualTo(SprechtagStatus.ENTWURF);
+    assertThat(allTermine()).as("die Termine haben ihre Grundlage verloren").isEmpty();
   }
 
   @Test
-  void zurueckAufEntwurf_machtDieZeitstrukturWiederAenderbar() {
-    UUID klasse = klasseMitLehrkraft("5a");
+  void revertToEntwurf_makesTheRahmenChangeableAgain() {
+    UUID klasse = klasseWithLehrkraft("5a");
     Sprechtag sprechtag =
         persistSprechtag(
-            "Frühling", DATUM, LocalTime.of(14, 0), LocalTime.of(15, 0), 15,
+            "Frühling", DATE, LocalTime.of(14, 0), LocalTime.of(15, 0), 15,
             SprechtagStatus.ENTWURF, klasse);
     UUID id = sprechtag.id().value();
     veroeffentlichen.veroeffentlichen(id);
-    zurueckAufEntwurf.revertToEntwurf(id);
+    revertToEntwurf.revertToEntwurf(id);
 
-    bearbeiten.edit(id, formular("Frühling", LocalTime.of(16, 0), LocalTime.of(17, 0), 30, klasse));
+    editSprechtag.edit(id, form("Frühling", LocalTime.of(16, 0), LocalTime.of(17, 0), 30, klasse));
     veroeffentlichen.veroeffentlichen(id);
 
     // Neue Zeitstruktur, neu gerechnet: 16:00–17:00 in 30-Minuten-Slots => 2 Termine.
-    assertThat(alleTermine()).hasSize(2);
+    assertThat(allTermine()).hasSize(2);
   }
 
   /** `ABDECKUNG.md` Z. 92 — zurück auf Entwurf, obwohl gebucht wurde: verhindert. */
   @Test
-  void zurueckAufEntwurf_nachEinerBuchung_verweistAufDieAbsage() {
-    UUID klasse = klasseMitLehrkraft("5a");
+  void revertToEntwurf_afterABuchung_pointsToTheAbsage() {
+    UUID klasse = klasseWithLehrkraft("5a");
     Sprechtag sprechtag =
         persistSprechtag(
-            "Frühling", DATUM, LocalTime.of(14, 0), LocalTime.of(15, 0), 15,
+            "Frühling", DATE, LocalTime.of(14, 0), LocalTime.of(15, 0), 15,
             SprechtagStatus.ENTWURF, klasse);
     UUID id = sprechtag.id().value();
     veroeffentlichen.veroeffentlichen(id);
-    bucheErstenTermin();
+    firstTerminBuchen();
 
-    assertThatThrownBy(() -> zurueckAufEntwurf.revertToEntwurf(id))
+    assertThatThrownBy(() -> revertToEntwurf.revertToEntwurf(id))
         .isInstanceOf(SprechtagHasBuchungenException.class);
 
-    assertThat(ladeSprechtag(id).status()).isEqualTo(SprechtagStatus.VEROEFFENTLICHT);
-    assertThat(alleTermine()).as("nichts verworfen").hasSize(4);
+    assertThat(loadSprechtag(id).status()).isEqualTo(SprechtagStatus.VEROEFFENTLICHT);
+    assertThat(allTermine()).as("nichts verworfen").hasSize(4);
   }
 
   /** Auch eine stornierte Buchung zählt: Benachrichtigt wurde trotzdem. */
   @Test
-  void zurueckAufEntwurf_nachEinerStornierung_bleibtVerhindert() {
-    UUID klasse = klasseMitLehrkraft("5a");
+  void revertToEntwurf_afterAStorno_staysPrevented() {
+    UUID klasse = klasseWithLehrkraft("5a");
     Sprechtag sprechtag =
         persistSprechtag(
-            "Frühling", DATUM, LocalTime.of(14, 0), LocalTime.of(15, 0), 15,
+            "Frühling", DATE, LocalTime.of(14, 0), LocalTime.of(15, 0), 15,
             SprechtagStatus.ENTWURF, klasse);
     UUID id = sprechtag.id().value();
     veroeffentlichen.veroeffentlichen(id);
-    bucheErstenTermin();
-    storniere(buchung -> true);
+    firstTerminBuchen();
+    stornieren(buchung -> true);
 
-    assertThatThrownBy(() -> zurueckAufEntwurf.revertToEntwurf(id))
+    assertThatThrownBy(() -> revertToEntwurf.revertToEntwurf(id))
         .isInstanceOf(SprechtagHasBuchungenException.class);
   }
 
   // --- Löschen (#132) -------------------------------------------------------------------------
 
   @Test
-  void loeschen_entferntDenEntwurf() {
+  void loeschen_removesTheEntwurf() {
     UUID klasse = persistKlasse("5a");
     UUID id =
-        anlegen.create(formular("Fehlgriff", LocalTime.of(14, 0), LocalTime.of(15, 0), 15, klasse));
+        createSprechtag.create(
+            form("Fehlgriff", LocalTime.of(14, 0), LocalTime.of(15, 0), 15, klasse));
 
     loeschen.loeschen(id);
 
     assertThat(sprechtage.load(SprechtagId.of(id))).isEmpty();
-    assertThat(sprechtagsuebersicht.all()).isEmpty();
+    assertThat(viewSprechtagOverview.all()).isEmpty();
   }
 
   /** Der Rückweg zum Entwurf hat die Termine schon verworfen — nichts hält das Löschen auf. */
   @Test
-  void loeschen_einesZurueckgenommenenEntwurfs_gelingt() {
-    UUID klasse = klasseMitLehrkraft("5a");
+  void loeschen_ofAnEntwurfRevertedTo_succeeds() {
+    UUID klasse = klasseWithLehrkraft("5a");
     Sprechtag sprechtag =
         persistSprechtag(
-            "Frühling", DATUM, LocalTime.of(14, 0), LocalTime.of(15, 0), 15,
+            "Frühling", DATE, LocalTime.of(14, 0), LocalTime.of(15, 0), 15,
             SprechtagStatus.ENTWURF, klasse);
     UUID id = sprechtag.id().value();
     veroeffentlichen.veroeffentlichen(id);
-    zurueckAufEntwurf.revertToEntwurf(id);
+    revertToEntwurf.revertToEntwurf(id);
 
     loeschen.loeschen(id);
 
@@ -412,11 +420,11 @@ class SprechtagUseCaseTest extends AbstractServiceTest {
 
   /** Ein veröffentlichter Sprechtag wird abgesagt, nicht gelöscht — Termine und Status bleiben. */
   @Test
-  void loeschen_einesVeroeffentlichten_wirdAbgewiesen() {
-    UUID klasse = klasseMitLehrkraft("5a");
+  void loeschen_ofAVeroeffentlichter_isRejected() {
+    UUID klasse = klasseWithLehrkraft("5a");
     Sprechtag sprechtag =
         persistSprechtag(
-            "Frühling", DATUM, LocalTime.of(14, 0), LocalTime.of(15, 0), 15,
+            "Frühling", DATE, LocalTime.of(14, 0), LocalTime.of(15, 0), 15,
             SprechtagStatus.ENTWURF, klasse);
     UUID id = sprechtag.id().value();
     veroeffentlichen.veroeffentlichen(id);
@@ -424,16 +432,17 @@ class SprechtagUseCaseTest extends AbstractServiceTest {
     assertThatThrownBy(() -> loeschen.loeschen(id))
         .isInstanceOf(SprechtagNotLoeschbarException.class);
 
-    assertThat(ladeSprechtag(id).status()).isEqualTo(SprechtagStatus.VEROEFFENTLICHT);
-    assertThat(alleTermine()).as("nichts verworfen").hasSize(4);
+    assertThat(loadSprechtag(id).status()).isEqualTo(SprechtagStatus.VEROEFFENTLICHT);
+    assertThat(allTermine()).as("nichts verworfen").hasSize(4);
   }
 
   /** Doppelklick oder zweiter Tab: Was schon weg ist, ist kein Fehler. */
   @Test
-  void loeschen_einesUnbekanntenSprechtags_istKeinFehler() {
+  void loeschen_ofAnUnknownSprechtag_isNoError() {
     UUID klasse = persistKlasse("5a");
     UUID id =
-        anlegen.create(formular("Fehlgriff", LocalTime.of(14, 0), LocalTime.of(15, 0), 15, klasse));
+        createSprechtag.create(
+            form("Fehlgriff", LocalTime.of(14, 0), LocalTime.of(15, 0), 15, klasse));
     loeschen.loeschen(id);
 
     loeschen.loeschen(id);
@@ -444,23 +453,23 @@ class SprechtagUseCaseTest extends AbstractServiceTest {
   // --- Duplizieren und Read-Modelle -----------------------------------------------------------
 
   @Test
-  void duplizieren_erzeugtEinenEntwurfMitEigenemToken() {
+  void duplicate_createsAnEntwurfWithItsOwnToken() {
     UUID klasse = persistKlasse("5a");
     Sprechtag original =
         persistSprechtag(
-            "Frühling", DATUM, LocalTime.of(14, 0), LocalTime.of(15, 0), 15,
+            "Frühling", DATE, LocalTime.of(14, 0), LocalTime.of(15, 0), 15,
             SprechtagStatus.VEROEFFENTLICHT, klasse);
 
-    Sprechtag kopie = ladeSprechtag(duplizieren.duplicate(original.id().value()));
+    Sprechtag copy = loadSprechtag(duplicateSprechtag.duplicate(original.id().value()));
 
-    assertThat(kopie.status()).isEqualTo(SprechtagStatus.ENTWURF);
-    assertThat(kopie.accessToken()).isNotEqualTo(original.accessToken());
-    assertThat(kopie.schulkontakt()).isEqualTo(original.schulkontakt());
-    assertThat(kopie.klassen()).isEqualTo(original.klassen());
+    assertThat(copy.status()).isEqualTo(SprechtagStatus.ENTWURF);
+    assertThat(copy.accessToken()).isNotEqualTo(original.accessToken());
+    assertThat(copy.schulkontakt()).isEqualTo(original.schulkontakt());
+    assertThat(copy.klassen()).isEqualTo(original.klassen());
   }
 
   @Test
-  void uebersicht_istNachDatumSortiertUndTraegtDieKlassennamen() {
+  void overview_isSortedByDateAndCarriesTheNamesOfTheKlassen() {
     UUID klasse = persistKlasse("5a");
     persistSprechtag(
         "Später", LocalDate.of(2026, 9, 1), LocalTime.of(14, 0), LocalTime.of(15, 0), 15,
@@ -469,45 +478,45 @@ class SprechtagUseCaseTest extends AbstractServiceTest {
         "Früher", LocalDate.of(2026, 3, 1), LocalTime.of(14, 0), LocalTime.of(15, 0), 15,
         SprechtagStatus.ENTWURF, klasse);
 
-    List<SprechtagRow> zeilen = sprechtagsuebersicht.all();
+    List<SprechtagRow> rows = viewSprechtagOverview.all();
 
-    assertThat(zeilen).extracting(SprechtagRow::title).containsExactly("Früher", "Später");
-    assertThat(zeilen.get(0).klassen()).containsExactly("5a");
+    assertThat(rows).extracting(SprechtagRow::title).containsExactly("Früher", "Später");
+    assertThat(rows.get(0).klassen()).containsExactly("5a");
   }
 
   @Test
-  void zugang_ueberDasTokenLiefertDieWaehlbarenKlassen() {
+  void open_byTokenReturnsTheSelectableKlassen() {
     UUID a = persistKlasse("5a");
     UUID b = persistKlasse("7a");
     Sprechtag sprechtag =
         persistSprechtag(
-            "Frühling", DATUM, LocalTime.of(14, 0), LocalTime.of(15, 0), 15,
+            "Frühling", DATE, LocalTime.of(14, 0), LocalTime.of(15, 0), 15,
             SprechtagStatus.VEROEFFENTLICHT, a, b);
 
-    PublicSprechtag geoeffnet =
-        sprechtagszugang.open(sprechtag.accessToken().value()).orElseThrow();
+    PublicSprechtag opened =
+        openZugangsLink.open(sprechtag.accessToken().value()).orElseThrow();
 
-    assertThat(geoeffnet.zugangsstand()).isEqualTo(Zugangsstand.BUCHBAR);
-    assertThat(geoeffnet.klassen()).extracting("name").containsExactly("5a", "7a");
+    assertThat(opened.zugangsstand()).isEqualTo(Zugangsstand.BUCHBAR);
+    assertThat(opened.klassen()).extracting("name").containsExactly("5a", "7a");
   }
 
   @Test
-  void zugang_einesAbgesagtenIstNichtBuchbar() {
+  void open_ofAnAbgesagterIsNotBuchbar() {
     Sprechtag sprechtag =
         persistSprechtag(
-            "Frühling", DATUM, LocalTime.of(14, 0), LocalTime.of(15, 0), 15,
+            "Frühling", DATE, LocalTime.of(14, 0), LocalTime.of(15, 0), 15,
             SprechtagStatus.ABGESAGT, persistKlasse("5a"));
 
-    PublicSprechtag geoeffnet =
-        sprechtagszugang.open(sprechtag.accessToken().value()).orElseThrow();
+    PublicSprechtag opened =
+        openZugangsLink.open(sprechtag.accessToken().value()).orElseThrow();
 
-    assertThat(geoeffnet.zugangsstand()).isEqualTo(Zugangsstand.ABGESAGT);
+    assertThat(opened.zugangsstand()).isEqualTo(Zugangsstand.ABGESAGT);
   }
 
   @Test
-  void zugang_mitUnbekanntemToken_liefertNichts() {
-    assertThat(sprechtagszugang.open(UUID.randomUUID().toString())).isEmpty();
-    assertThat(sprechtagszugang.open("  ")).isEmpty();
+  void open_withUnknownToken_returnsNothing() {
+    assertThat(openZugangsLink.open(UUID.randomUUID().toString())).isEmpty();
+    assertThat(openZugangsLink.open("  ")).isEmpty();
   }
 
   // --- Betroffene vor der Absage ----------------------------------------------------------------
@@ -518,65 +527,65 @@ class SprechtagUseCaseTest extends AbstractServiceTest {
    * und damit ein Betroffener; eine stornierte Buchung ist keiner.
    */
   @Test
-  void betroffeneKinder_werdenJeAdresseUndKindEinmalGezaehlt_ohneStornierte() {
-    UUID sprechtag = veroeffentlichterSprechtagMitVierSlots();
-    List<Termin> slots = alleTermine();
+  void affectedEmpfaenger_areCountedOncePerAddressAndSchueler_withoutStornierte() {
+    UUID sprechtag = veroeffentlichterSprechtagWithFourSlots();
+    List<Termin> slots = allTermine();
     UUID lehrauftrag = jdbc.queryForObject("select id from lehrauftrag limit 1", UUID.class);
-    buche(lehrauftrag, slots.get(0), "a@example.com");
-    buche(lehrauftrag, slots.get(1), "a@example.com");
-    buche(lehrauftrag, slots.get(2), "b@example.com");
-    storniere(buchung -> buchung.familie().email().equals("b@example.com"));
+    buchen(lehrauftrag, slots.get(0), "a@example.com");
+    buchen(lehrauftrag, slots.get(1), "a@example.com");
+    buchen(lehrauftrag, slots.get(2), "b@example.com");
+    stornieren(buchung -> buchung.familie().email().equals("b@example.com"));
 
     assertThat(absagen.countAffectedEmpfaenger(sprechtag)).isEqualTo(1);
   }
 
   /** Geschwister — oder Familien an der Stellvertreteradresse — bekommen je eine eigene Absage. */
   @Test
-  void betroffeneKinder_anEinerAdresse_zaehlenJeKind() {
-    UUID sprechtag = veroeffentlichterSprechtagMitVierSlots();
-    List<Termin> slots = alleTermine();
+  void affectedEmpfaenger_atOneAddress_countPerSchueler() {
+    UUID sprechtag = veroeffentlichterSprechtagWithFourSlots();
+    List<Termin> slots = allTermine();
     UUID lehrauftrag = jdbc.queryForObject("select id from lehrauftrag limit 1", UUID.class);
-    buche(lehrauftrag, slots.get(0), "Lena Müller", "sekretariat@schule.example");
-    buche(lehrauftrag, slots.get(1), "Ben Yilmaz", "sekretariat@schule.example");
+    buchen(lehrauftrag, slots.get(0), "Lena Müller", "sekretariat@schule.example");
+    buchen(lehrauftrag, slots.get(1), "Ben Yilmaz", "sekretariat@schule.example");
 
     assertThat(absagen.countAffectedEmpfaenger(sprechtag)).isEqualTo(2);
   }
 
   @Test
-  void betroffeneKinder_ohneAktiveBuchung_sindKeine() {
-    assertThat(absagen.countAffectedEmpfaenger(veroeffentlichterSprechtagMitVierSlots())).isZero();
+  void affectedEmpfaenger_withoutActiveBuchung_areNone() {
+    assertThat(absagen.countAffectedEmpfaenger(veroeffentlichterSprechtagWithFourSlots())).isZero();
   }
 
   // --- Hilfen ---------------------------------------------------------------------------------
 
   /** Ein veröffentlichter Sprechtag mit einer Lehrkraft — vier Slots à 15 Minuten. */
-  private UUID veroeffentlichterSprechtagMitVierSlots() {
+  private UUID veroeffentlichterSprechtagWithFourSlots() {
     UUID klasse = persistKlasse("5a");
     persistLehrauftrag(
         persistLehrkraft("Anna", "Berg", "BER"), klasse, persistFach("Deutsch", "D"));
     Sprechtag sprechtag =
         persistSprechtag(
-            "Frühling", DATUM, LocalTime.of(14, 0), LocalTime.of(15, 0), 15,
+            "Frühling", DATE, LocalTime.of(14, 0), LocalTime.of(15, 0), 15,
             SprechtagStatus.ENTWURF, klasse);
     veroeffentlichen.veroeffentlichen(sprechtag.id().value());
     return sprechtag.id().value();
   }
 
-  private void buche(UUID lehrauftrag, Termin termin, String email) {
-    buche(lehrauftrag, termin, "Kind " + email, email);
+  private void buchen(UUID lehrauftrag, Termin termin, String email) {
+    buchen(lehrauftrag, termin, "Kind " + email, email);
   }
 
-  private void buche(UUID lehrauftrag, Termin termin, String kind, String email) {
+  private void buchen(UUID lehrauftrag, Termin termin, String schueler, String email) {
     buchen.buchen(
         new BuchungRequest(
             "Eltern " + email,
-            kind,
+            schueler,
             email,
             List.of(new BuchungsWunsch(lehrauftrag, termin.id().value(), null))));
   }
 
-  private void bucheErstenTermin() {
-    Termin termin = alleTermine().get(0);
+  private void firstTerminBuchen() {
+    Termin termin = allTermine().get(0);
     UUID lehrauftragId = jdbc.queryForObject("select id from lehrauftrag limit 1", UUID.class);
     buchen.buchen(
         new BuchungRequest(
@@ -589,14 +598,14 @@ class SprechtagUseCaseTest extends AbstractServiceTest {
   // --- Klassenauswahl -----------------------------------------------------------------------
 
   @Test
-  void klassenauswahl_beimAnlegen_bietetNurAktiveKlassen() {
-    UUID aktiv = persistKlasse("5a");
+  void selectableKlassen_whenCreating_offersOnlyActiveKlassen() {
+    UUID active = persistKlasse("5a");
     UUID stillgelegt = persistKlasse("7b");
     maintainStammdaten.klasseStilllegen(stillgelegt);
 
-    assertThat(klassenauswahl.selectableKlassen(Set.of()))
+    assertThat(selectKlassen.selectableKlassen(Set.of()))
         .extracting(SelectKlassen.KlasseOption::id)
-        .containsExactly(aktiv);
+        .containsExactly(active);
   }
 
   /**
@@ -605,13 +614,13 @@ class SprechtagUseCaseTest extends AbstractServiceTest {
    * Klasse nicht dabei verlieren.
    */
   @Test
-  void klassenauswahl_beimBearbeiten_behaeltDieBereitsGewaehlteStillgelegteKlasse() {
-    UUID aktiv = persistKlasse("5a");
+  void selectableKlassen_whenEditing_keepsTheAlreadySelectedStillgelegteKlasse() {
+    UUID active = persistKlasse("5a");
     UUID stillgelegt = persistKlasse("7b");
     maintainStammdaten.klasseStilllegen(stillgelegt);
 
-    assertThat(klassenauswahl.selectableKlassen(Set.of(stillgelegt)))
+    assertThat(selectKlassen.selectableKlassen(Set.of(stillgelegt)))
         .extracting(SelectKlassen.KlasseOption::id)
-        .containsExactly(aktiv, stillgelegt);
+        .containsExactly(active, stillgelegt);
   }
 }

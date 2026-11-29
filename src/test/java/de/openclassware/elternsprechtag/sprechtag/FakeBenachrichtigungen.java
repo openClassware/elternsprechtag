@@ -25,58 +25,58 @@ import java.util.Set;
  */
 public class FakeBenachrichtigungen implements Benachrichtigungen {
 
-  public final Set<String> scheitertFuer = new HashSet<>();
+  public final Set<String> failsFor = new HashSet<>();
 
-  private final BuchungQueries buchungsAnsichten;
+  private final BuchungQueries buchungQueries;
 
   private record Empfaenger(String elternEmail, String schuelerName, String klasse) {}
 
-  public FakeBenachrichtigungen(BuchungQueries buchungsAnsichten) {
-    this.buchungsAnsichten = buchungsAnsichten;
+  public FakeBenachrichtigungen(BuchungQueries buchungQueries) {
+    this.buchungQueries = buchungQueries;
   }
 
   public void reset() {
-    scheitertFuer.clear();
+    failsFor.clear();
   }
 
   @Override
-  public List<Dispatch> sendBuchungsbestaetigung(List<BuchungId> buchungen, Reason anlass) {
-    return jeEmpfaenger(buchungsAnsichten.receipts(buchungen));
+  public List<Dispatch> sendBuchungsbestaetigung(List<BuchungId> buchungen, Reason reason) {
+    return byEmpfaenger(buchungQueries.receipts(buchungen));
   }
 
   @Override
   public List<Dispatch> sendErinnerung(List<BuchungId> buchungen) {
-    return jeEmpfaenger(buchungsAnsichten.receipts(buchungen));
+    return byEmpfaenger(buchungQueries.receipts(buchungen));
   }
 
   @Override
   public List<Dispatch> sendAbsage(SprechtagId sprechtag) {
-    return jeEmpfaenger(buchungsAnsichten.activeReceipts(sprechtag));
+    return byEmpfaenger(buchungQueries.activeReceipts(sprechtag));
   }
 
   @Override
   public List<Dispatch> sendAusfall(List<BuchungId> buchungen, boolean nachbuchbar) {
-    return jeEmpfaenger(buchungsAnsichten.receipts(buchungen));
+    return byEmpfaenger(buchungQueries.receipts(buchungen));
   }
 
-  private List<Dispatch> jeEmpfaenger(List<ReceiptRow> zeilen) {
-    Map<Empfaenger, List<BuchungId>> gruppen = new LinkedHashMap<>();
-    for (ReceiptRow zeile : zeilen) {
-      gruppen
+  private List<Dispatch> byEmpfaenger(List<ReceiptRow> rows) {
+    Map<Empfaenger, List<BuchungId>> groups = new LinkedHashMap<>();
+    for (ReceiptRow row : rows) {
+      groups
           .computeIfAbsent(
-              new Empfaenger(zeile.elternEmail(), zeile.schuelerName(), zeile.klasse()),
+              new Empfaenger(row.elternEmail(), row.schuelerName(), row.klasse()),
               k -> new ArrayList<>())
-          .add(zeile.buchung());
+          .add(row.buchung());
     }
-    List<Dispatch> versand = new ArrayList<>();
-    gruppen.forEach(
+    List<Dispatch> dispatches = new ArrayList<>();
+    groups.forEach(
         (empfaenger, ids) ->
-            versand.add(
+            dispatches.add(
                 new Dispatch(
                     ids,
-                    scheitertFuer.contains(empfaenger.elternEmail())
+                    failsFor.contains(empfaenger.elternEmail())
                         ? ZustellungResult.FEHLGESCHLAGEN
                         : ZustellungResult.ABGESCHICKT)));
-    return versand;
+    return dispatches;
   }
 }

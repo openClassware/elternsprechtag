@@ -75,7 +75,7 @@ class StornoOhneVersandTest extends AbstractServiceTest {
             SprechtagStatus.ENTWURF,
             klasse);
     veroeffentlichen.veroeffentlichen(sprechtag.id().value());
-    Termin termin = alleTermine().get(0);
+    Termin termin = allTermine().get(0);
     buchen.buchen(
         new BuchungRequest(
             "Eltern Müller",

@@ -22,33 +22,33 @@ final class SprechtagMapper {
 
   private SprechtagMapper() {}
 
-  static Sprechtag zuAggregat(SprechtagZeile zeile) {
+  static Sprechtag toAggregate(SprechtagRow row) {
     List<KlasseId> klassen =
-        zeile.getKlassen().stream().map(k -> KlasseId.of(k.klasseId())).toList();
+        row.getKlassen().stream().map(k -> KlasseId.of(k.klasseId())).toList();
     return Sprechtag.reconstitute(
-        SprechtagId.of(zeile.getId()),
-        zeile.getVersion(),
-        zeile.getTitel(),
-        zeile.getLocation(),
-        zeile.getDescription(),
-        Schulkontakt.of(zeile.getSchulkontakt()),
-        AccessToken.of(zeile.getAccessToken()),
-        zeile.getStartDate(),
-        new Zeitfenster(zeile.getStartTime(), zeile.getEndTime()),
-        Slotdauer.ofMinutes(zeile.getSlotInMinutes()),
+        SprechtagId.of(row.getId()),
+        row.getVersion(),
+        row.getTitle(),
+        row.getLocation(),
+        row.getDescription(),
+        Schulkontakt.of(row.getSchulkontakt()),
+        AccessToken.of(row.getAccessToken()),
+        row.getStartDate(),
+        new Zeitfenster(row.getStartTime(), row.getEndTime()),
+        Slotdauer.ofMinutes(row.getSlotInMinutes()),
         klassen,
-        zeile.getStatus(),
-        zeile.getErinnerungVorlauf(),
-        Anmeldefrist.ofDays(zeile.getAnmeldefristTage()),
-        zeile.getAnonymisiertAm());
+        row.getStatus(),
+        row.getErinnerungLeadTime(),
+        Anmeldefrist.ofDays(row.getAnmeldefristDays()),
+        row.getAnonymisiertAm());
   }
 
-  static SprechtagZeile zuZeile(Sprechtag sprechtag) {
-    Set<SprechtagKlasseZeile> klassen = new LinkedHashSet<>();
+  static SprechtagRow toRow(Sprechtag sprechtag) {
+    Set<SprechtagKlasseRow> klassen = new LinkedHashSet<>();
     for (KlasseId klasse : sprechtag.klassen()) {
-      klassen.add(new SprechtagKlasseZeile(klasse.value()));
+      klassen.add(new SprechtagKlasseRow(klasse.value()));
     }
-    return new SprechtagZeile(
+    return new SprechtagRow(
         sprechtag.id().value(),
         sprechtag.title(),
         sprechtag.location(),

@@ -29,7 +29,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Verschiebt eine Buchung auf einen anderen freien Slot derselben Lehrkraft — Storno und Neubuchung
- * in einem Zug (ADR 0005). Kein Fall für {@link BuchungsVorgangService}: Der dort geteilte
+ * in einem Zug (ADR 0005). Kein Fall für {@link BuchungsvorgangService}: Der dort geteilte
  * Mechanismus bucht nur, hier kommt eine Stornierung am eigenen Aggregat hinzu, und das Buchungsziel
  * wird nicht neu aufgelöst, sondern aus der alten Buchung übernommen.
  *
@@ -45,22 +45,22 @@ class UmbuchenService implements Umbuchen {
 
   private final Termine termine;
   private final Sprechtage sprechtage;
-  private final TerminQueries terminAnsichten;
-  private final DomainEvents ereignisse;
-  private final Pseudonymgeber pseudonymgeber;
+  private final TerminQueries terminQueries;
+  private final DomainEvents domainEvents;
+  private final PseudonymProvider pseudonymProvider;
 
   @Override
   @Transactional(readOnly = true)
   public List<SlotOption> buchbareSlots(UUID buchungId) {
-    Termin alterTermin =
+    Termin oldTermin =
         termine
             .loadByBuchung(BuchungId.of(buchungId))
             .orElseThrow(
                 () -> new BuchungNotFoundException("Buchung nicht gefunden: " + buchungId));
-    UUID lehrkraft = alterTermin.lehrkraft().value();
+    UUID lehrkraft = oldTermin.lehrkraft().value();
     // Die vorhandene Slot-Abfrage der Eltern-Ansicht, hier in Java auf eine Lehrkraft eingeengt —
     // kein neues SQL, kein neuer Query-Port.
-    return terminAnsichten.slots(alterTermin.sprechtag()).stream()
+    return terminQueries.slots(oldTermin.sprechtag()).stream()
         .filter(SlotRow::buchbar)
         .filter(slot -> slot.lehrkraftId().equals(lehrkraft))
         .map(slot -> new SlotOption(slot.terminId(), slot.time()))
@@ -69,23 +69,23 @@ class UmbuchenService implements Umbuchen {
 
   @Override
   @Transactional
-  public UUID umbuchen(UmbuchenRequest anfrage) {
-    BuchungId alteId = BuchungId.of(anfrage.buchungId());
-    Termin alterTermin =
+  public UUID umbuchen(UmbuchenRequest request) {
+    BuchungId oldId = BuchungId.of(request.buchungId());
+    Termin oldTermin =
         termine
-            .loadByBuchung(alteId)
+            .loadByBuchung(oldId)
             .orElseThrow(
                 () ->
-                    new BuchungNotFoundException("Buchung nicht gefunden: " + anfrage.buchungId()));
+                    new BuchungNotFoundException("Buchung nicht gefunden: " + request.buchungId()));
 
     // Dieselbe Vorbedingung wie beim Storno und aus demselben Grund hier geprüft: Die
     // Auswertungs-Route ist per URL für jeden Sprechtag-Status erreichbar.
     Sprechtag sprechtag =
         sprechtage
-            .load(alterTermin.sprechtag())
+            .load(oldTermin.sprechtag())
             .orElseThrow(
                 () ->
-                    new IllegalStateException("Termin ohne Sprechtag: " + alterTermin.id().value()));
+                    new IllegalStateException("Termin ohne Sprechtag: " + oldTermin.id().value()));
     if (sprechtag.status() != SprechtagStatus.VEROEFFENTLICHT) {
       throw new SprechtagNotVeroeffentlichtException(
           "Umbuchen nur an einem veröffentlichten Sprechtag, nicht bei " + sprechtag.status());
@@ -94,54 +94,57 @@ class UmbuchenService implements Umbuchen {
     // Dieselbe Prüfung wie beim Storno: Nur die aktuell aktive Buchung ihres Termins darf umgebucht
     // werden — ein zweiter Klick aus einem alten Browser-Tab soll nicht stillschweigend eine
     // inzwischen andere Buchung verschieben.
-    Optional<Buchung> aktive = alterTermin.activeBuchung();
-    if (aktive.isEmpty() || !aktive.get().id().equals(alteId)) {
+    Optional<Buchung> active = oldTermin.activeBuchung();
+    if (active.isEmpty() || !active.get().id().equals(oldId)) {
       throw new BuchungAlreadyStorniertException(
-          "Buchung ist nicht die aktive Buchung ihres Termins: " + anfrage.buchungId());
+          "Buchung ist nicht die aktive Buchung ihres Termins: " + request.buchungId());
     }
-    Buchung alte = aktive.get();
+    Buchung oldBuchung = active.get();
 
-    Termin neuerTermin =
+    Termin newTermin =
         termine
-            .load(TerminId.of(anfrage.newTerminId()))
+            .load(TerminId.of(request.newTerminId()))
             .orElseThrow(
                 () ->
                     new IllegalArgumentException(
-                        "Termin nicht gefunden: " + anfrage.newTerminId()));
+                        "Termin nicht gefunden: " + request.newTerminId()));
 
-    LocalDateTime jetzt = LocalDateTime.now();
-    BuchungId neueId;
+    LocalDateTime now = LocalDateTime.now();
+    BuchungId newId;
     try {
       // Das Buchungsziel kommt unverändert aus der alten Buchung — nicht neu aus der
       // Schulorganisation geholt. Ein inzwischen stillgelegter Lehrauftrag blockiert das Umbuchen
       // deshalb nicht.
-      neueId =
-          neuerTermin.buchen(alte.familie(), alte.buchungsziel(), alte.notiz().orElse(null), jetzt);
+      newId =
+          newTermin.buchen(
+              oldBuchung.familie(), oldBuchung.buchungsziel(),
+              oldBuchung.notiz().orElse(null),
+              now);
       // Sofort speichern, damit ein Versionskonflikt hier auftritt und die alte Buchung unberührt
-      // bleibt — nach demselben Muster wie in BuchungsVorgangService.
-      termine.save(neuerTermin);
-    } catch (OptimisticLockingFailureException konflikt) {
+      // bleibt — nach demselben Muster wie in BuchungsvorgangService.
+      termine.save(newTermin);
+    } catch (OptimisticLockingFailureException conflict) {
       throw new TerminVergebenException("Der gewählte Termin wurde soeben vergeben.");
     }
 
-    alterTermin.stornieren(alteId);
+    oldTermin.stornieren(oldId);
     // Die Angaben leben in der neuen Buchung weiter; die alte bliebe nur eine Dublette mit Namen,
     // die der Schalter „Stornierte anzeigen" wieder hervorholte (Issue #129).
-    alterTermin.angabenEntfernen(alteId, pseudonymgeber.neuerLauf(), jetzt, true);
+    oldTermin.angabenEntfernen(oldId, pseudonymProvider.newRun(), now, true);
     try {
-      termine.save(alterTermin);
-    } catch (OptimisticLockingFailureException konflikt) {
+      termine.save(oldTermin);
+    } catch (OptimisticLockingFailureException conflict) {
       // Zwischen dem Laden und dem Stornieren kam jemand anders an dieselbe Buchung — fachlich
       // derselbe Fall wie beim Storno. Die Transaktion rollt vollständig zurück, die eben
       // gespeicherte Neubuchung eingeschlossen.
       throw new BuchungAlreadyStorniertException(
-          "Buchung wurde soeben von anderer Stelle verändert: " + anfrage.buchungId());
+          "Buchung wurde soeben von anderer Stelle verändert: " + request.buchungId());
     }
     // Das Storno-Ereignis wird wie beim reinen Storno verworfen — nur die Neubuchung wird bestätigt.
-    alterTermin.pullDomainEvents();
+    oldTermin.pullDomainEvents();
 
-    List<BuchungId> gebucht = BuchungsVorgangService.angelegteBuchungen(neuerTermin);
-    ereignisse.publish(new BuchungenConfirmed(gebucht, Reason.UMBUCHUNG));
-    return neueId.value();
+    List<BuchungId> gebucht = BuchungsvorgangService.createdBuchungen(newTermin);
+    domainEvents.publish(new BuchungenConfirmed(gebucht, Reason.UMBUCHUNG));
+    return newId.value();
   }
 }

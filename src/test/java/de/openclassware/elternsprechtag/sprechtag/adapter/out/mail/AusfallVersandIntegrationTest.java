@@ -96,11 +96,11 @@ class AusfallVersandIntegrationTest extends AbstractServiceTest {
   @Test
   void entfallenerTerminMitBuchung_afterCommit_sendetEineAusfallMail() {
     Fixture f = veroeffentlichterSprechtag();
-    Termin termin = alleTermine().get(0);
+    Termin termin = allTermine().get(0);
     buche(f.lehrauftrag(), "eltern@example.com", termin);
     sender.reset();
 
-    entfallenLassen.recordAusfall(List.of(termin.id().value()));
+    recordAusfall.recordAusfall(List.of(termin.id().value()));
 
     assertThat(sender.empfangen).hasSize(1);
     Nachricht nachricht = sender.empfangen.get(0);
@@ -114,11 +114,11 @@ class AusfallVersandIntegrationTest extends AbstractServiceTest {
   @Test
   void vorDemAnmeldeschluss_traegtDieMailDenElternlink() {
     Fixture f = veroeffentlichterSprechtag();
-    Termin termin = alleTermine().get(0);
+    Termin termin = allTermine().get(0);
     buche(f.lehrauftrag(), "eltern@example.com", termin);
     sender.reset();
 
-    entfallenLassen.recordAusfall(List.of(termin.id().value()));
+    recordAusfall.recordAusfall(List.of(termin.id().value()));
 
     String link =
         "https://elternsprechtag.test/elternsprechtag/" + f.sprechtag().accessToken().value();
@@ -134,14 +134,14 @@ class AusfallVersandIntegrationTest extends AbstractServiceTest {
   @Test
   void nachDemAnmeldeschluss_bleibtDieMailOhneLink() {
     Fixture f = veroeffentlichterSprechtag();
-    Termin termin = alleTermine().get(0);
+    Termin termin = allTermine().get(0);
     buche(f.lehrauftrag(), "eltern@example.com", termin);
-    Sprechtag geladen = ladeSprechtag(f.sprechtag().id().value());
+    Sprechtag geladen = loadSprechtag(f.sprechtag().id().value());
     geladen.changeAnmeldefrist(Anmeldefrist.ofDays(Anmeldefrist.MAX_DAYS));
     sprechtage.save(geladen);
     sender.reset();
 
-    entfallenLassen.recordAusfall(List.of(termin.id().value()));
+    recordAusfall.recordAusfall(List.of(termin.id().value()));
 
     assertThat(sender.empfangen.get(0).text())
         .doesNotContain("https://elternsprechtag.test", "neuen Termin buchen")
@@ -151,11 +151,11 @@ class AusfallVersandIntegrationTest extends AbstractServiceTest {
   @Test
   void zweiTermineDerselbenFamilie_ergebenGenauEineAusfallMail() {
     Fixture f = veroeffentlichterSprechtag();
-    List<Termin> slots = alleTermine();
+    List<Termin> slots = allTermine();
     buche(f.lehrauftrag(), "eltern@example.com", slots.get(0), slots.get(1));
     sender.reset();
 
-    entfallenLassen.recordAusfall(List.of(slots.get(0).id().value(), slots.get(1).id().value()));
+    recordAusfall.recordAusfall(List.of(slots.get(0).id().value(), slots.get(1).id().value()));
 
     assertThat(sender.empfangen).hasSize(1);
     assertThat(sender.empfangen.get(0).text()).contains("14:00", "14:15");
@@ -165,12 +165,12 @@ class AusfallVersandIntegrationTest extends AbstractServiceTest {
   @Test
   void zweiKinderAnEinerAdresse_ergebenJeKindEineAusfallMail() {
     Fixture f = veroeffentlichterSprechtag();
-    List<Termin> slots = alleTermine();
+    List<Termin> slots = allTermine();
     buche(f.lehrauftrag(), "Lena Müller", "sekretariat@schule.example", slots.get(0));
     buche(f.lehrauftrag(), "Ben Yilmaz", "sekretariat@schule.example", slots.get(1));
     sender.reset();
 
-    entfallenLassen.recordAusfall(List.of(slots.get(0).id().value(), slots.get(1).id().value()));
+    recordAusfall.recordAusfall(List.of(slots.get(0).id().value(), slots.get(1).id().value()));
 
     assertThat(sender.empfangen).hasSize(2);
     assertThat(sender.empfangen.get(0).text())
@@ -184,10 +184,10 @@ class AusfallVersandIntegrationTest extends AbstractServiceTest {
   @Test
   void entfallenerTerminOhneBuchung_sendetNichts() {
     veroeffentlichterSprechtag();
-    Termin termin = alleTermine().get(0);
+    Termin termin = allTermine().get(0);
     sender.reset();
 
-    entfallenLassen.recordAusfall(List.of(termin.id().value()));
+    recordAusfall.recordAusfall(List.of(termin.id().value()));
 
     assertThat(sender.versucht).isEmpty();
   }
@@ -195,13 +195,13 @@ class AusfallVersandIntegrationTest extends AbstractServiceTest {
   @Test
   void einAdressfehler_stopptDieUebrigenNicht() {
     Fixture f = veroeffentlichterSprechtag();
-    List<Termin> slots = alleTermine();
+    List<Termin> slots = allTermine();
     buche(f.lehrauftrag(), "boese@example.com", slots.get(0));
     buche(f.lehrauftrag(), "gut@example.com", slots.get(1));
     sender.reset();
     sender.scheitertFuer.add("boese@example.com");
 
-    entfallenLassen.recordAusfall(List.of(slots.get(0).id().value(), slots.get(1).id().value()));
+    recordAusfall.recordAusfall(List.of(slots.get(0).id().value(), slots.get(1).id().value()));
 
     assertThat(sender.versucht).hasSize(2);
     assertThat(sender.empfangen).extracting(Nachricht::empfaenger).containsExactly("gut@example.com");

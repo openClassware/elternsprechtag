@@ -17,7 +17,7 @@ class AufbewahrungsfristConfig {
 
   @Bean
   Aufbewahrungsfrist aufbewahrungsfrist(
-      @Value("${elternsprechtag.aufbewahrungsfrist-tage}") int tage) {
-    return Aufbewahrungsfrist.ofDays(tage);
+      @Value("${elternsprechtag.aufbewahrungsfrist-tage}") int days) {
+    return Aufbewahrungsfrist.ofDays(days);
   }
 }

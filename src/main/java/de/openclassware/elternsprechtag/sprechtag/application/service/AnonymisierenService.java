@@ -24,11 +24,11 @@ import org.springframework.stereotype.Service;
  * <em>danach</em> bekommt er den Vermerk {@code anonymisiertAm}. Scheitert ein Termin, bleibt der
  * Vermerk aus, und der nächste Lauf wiederholt den ganzen Sprechtag — bereits ersetzte Pseudonyme
  * werden dabei nur noch einmal überschrieben. Der Lauf ist damit idempotent, ohne dass eine
- * Transaktion mehr als ein Aggregat umfasst ({@link AnonymisierungsSchrittService}).
+ * Transaktion mehr als ein Aggregat umfasst ({@link AnonymisierungStepService}).
  *
  * <p>Frist und Ersatz-E-Mail sind Betriebseinstellung ({@code elternsprechtag.aufbewahrungsfrist-tage}
  * über {@link AufbewahrungsfristConfig}, die auch die Sprechtag-Liste nutzt;
- * {@code elternsprechtag.anonymisierung-email} über {@link Pseudonymgeber}). Die Frist zählt ab der
+ * {@code elternsprechtag.anonymisierung-email} über {@link PseudonymProvider}). Die Frist zählt ab der
  * Endzeit des Sprechtags, nicht ab dem Abschluss (#124).
  */
 @Service
@@ -36,27 +36,27 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 class AnonymisierenService implements Anonymisieren {
 
-  private final SprechtagQueries sprechtagAnsichten;
-  private final TerminQueries terminAnsichten;
+  private final SprechtagQueries sprechtagQueries;
+  private final TerminQueries terminQueries;
   private final Sprechtage sprechtage;
-  private final AnonymisierungsSchrittService schritte;
-  private final Aufbewahrungsfrist frist;
-  private final Pseudonymgeber pseudonymgeber;
+  private final AnonymisierungStepService steps;
+  private final Aufbewahrungsfrist aufbewahrungsfrist;
+  private final PseudonymProvider pseudonymProvider;
 
   @Override
   public int anonymisieren() {
-    LocalDateTime jetzt = LocalDateTime.now();
-    Pseudonymization pseudonyme = pseudonymgeber.neuerLauf();
+    LocalDateTime now = LocalDateTime.now();
+    Pseudonymization pseudonyme = pseudonymProvider.newRun();
     int anonymisiert = 0;
-    LocalDate spaetestensAm = frist.latestDateExpiredBy(jetzt.toLocalDate());
-    for (SprechtagId id : sprechtagAnsichten.anonymisierungCandidates(spaetestensAm)) {
+    LocalDate latestDate = aufbewahrungsfrist.latestDateExpiredBy(now.toLocalDate());
+    for (SprechtagId id : sprechtagQueries.anonymisierungCandidates(latestDate)) {
       // Ohne Vermerk bleibt der Sprechtag fällig — in beiden Fehlerfällen versucht der nächste Lauf
       // ihn erneut.
       try {
-        if (anonymisiereSprechtag(id, pseudonyme, jetzt)) {
+        if (sprechtagAnonymisieren(id, pseudonyme, now)) {
           anonymisiert++;
         }
-      } catch (OptimisticLockingFailureException konflikt) {
+      } catch (OptimisticLockingFailureException conflict) {
         log.warn("Anonymisierung von Sprechtag {} übersprungen: gleichzeitig geändert", id.value());
       } catch (RuntimeException e) {
         log.error("Anonymisierung von Sprechtag {} fehlgeschlagen", id.value(), e);
@@ -65,16 +65,16 @@ class AnonymisierenService implements Anonymisieren {
     return anonymisiert;
   }
 
-  private boolean anonymisiereSprechtag(
-      SprechtagId id, Pseudonymization pseudonyme, LocalDateTime jetzt) {
-    boolean faellig =
-        sprechtage.load(id).map(s -> s.isAnonymisierungDue(frist, jetzt)).orElse(false);
-    if (!faellig) {
+  private boolean sprechtagAnonymisieren(
+      SprechtagId id, Pseudonymization pseudonyme, LocalDateTime now) {
+    boolean due =
+        sprechtage.load(id).map(s -> s.isAnonymisierungDue(aufbewahrungsfrist, now)).orElse(false);
+    if (!due) {
       return false;
     }
-    for (TerminId termin : terminAnsichten.withBuchungen(id)) {
-      schritte.anonymisiereTermin(termin, pseudonyme, jetzt);
+    for (TerminId termin : terminQueries.withBuchungen(id)) {
+      steps.terminAnonymisieren(termin, pseudonyme, now);
     }
-    return schritte.vermerkeAnonymisierung(id, frist, jetzt);
+    return steps.recordAnonymisierung(id, aufbewahrungsfrist, now);
   }
 }

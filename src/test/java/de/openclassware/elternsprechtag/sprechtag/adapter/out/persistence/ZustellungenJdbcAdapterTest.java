@@ -44,16 +44,16 @@ import org.springframework.test.context.ActiveProfiles;
 @ActiveProfiles("test")
 @Import({
   ZustellungenJdbcAdapter.class,
-  BuchungsAnsichtenJdbcAdapter.class,
+  BuchungQueriesJdbcAdapter.class,
   TerminePersistenceAdapter.class
 })
 class ZustellungenJdbcAdapterTest {
 
-  private static final LocalDateTime BEGINN = LocalDateTime.of(2026, 7, 20, 14, 0);
-  private static final LocalDateTime VERSAND = LocalDateTime.of(2026, 7, 1, 9, 30);
+  private static final LocalDateTime START = LocalDateTime.of(2026, 7, 20, 14, 0);
+  private static final LocalDateTime DISPATCHED_AT = LocalDateTime.of(2026, 7, 1, 9, 30);
 
   @Autowired private ZustellungenJdbcAdapter zustellungen;
-  @Autowired private BuchungsAnsichtenJdbcAdapter ansichten;
+  @Autowired private BuchungQueriesJdbcAdapter buchungQueries;
   @Autowired private TerminePersistenceAdapter termine;
   @Autowired private JdbcTemplate jdbc;
 
@@ -100,17 +100,17 @@ class ZustellungenJdbcAdapterTest {
   }
 
   /** Ein neuer Termin im nächsten freien Slot, gebucht von dieser Familie. */
-  private Termin gebucht(String name) {
-    return gebucht("Eltern " + name, "Kind " + name, name + "@example.com");
+  private Termin gebuchterTermin(String name) {
+    return gebuchterTermin("Eltern " + name, "Kind " + name, name + "@example.com");
   }
 
   /** Wie {@link #gebucht(String)}, mit freier Adresse — für Geschwister an einer Adresse. */
-  private Termin gebucht(String eltern, String kind, String email) {
-    LocalDateTime start = BEGINN.plusMinutes(15L * slot++);
+  private Termin gebuchterTermin(String eltern, String schueler, String email) {
+    LocalDateTime start = START.plusMinutes(15L * slot++);
     Termin termin =
         Termin.create(sprechtag, lehrkraft, new TimeRange(start, start.plusMinutes(15)));
     termin.buchen(
-        new Familie(eltern, kind, email),
+        new Familie(eltern, schueler, email),
         new Buchungsziel(lehrauftrag, lehrkraft, "Anna Berg", "BER", "5a", "Deutsch"),
         null,
         start);
@@ -118,25 +118,25 @@ class ZustellungenJdbcAdapterTest {
     return termin;
   }
 
-  private static BuchungId buchungVon(Termin termin) {
+  private static BuchungId buchungOf(Termin termin) {
     return termin.activeBuchung().orElseThrow().id();
   }
 
-  private void vermerke(BuchungId buchung, MailType art, ZustellungResult ergebnis) {
-    zustellungen.save(List.of(Zustellung.record(buchung, art, ergebnis, VERSAND)));
+  private void record(BuchungId buchung, MailType type, ZustellungResult result) {
+    zustellungen.save(List.of(Zustellung.record(buchung, type, result, DISPATCHED_AT)));
   }
 
   @Test
-  void fehlgeschlageneZustellung_anAktiverBuchung_istNichtErreicht() {
-    BuchungId buchung = buchungVon(gebucht("mueller"));
+  void fehlgeschlageneZustellung_atActiveBuchung_isNotReached() {
+    BuchungId buchung = buchungOf(gebuchterTermin("mueller"));
 
-    vermerke(buchung, MailType.BESTAETIGUNG, ZustellungResult.FEHLGESCHLAGEN);
+    record(buchung, MailType.BESTAETIGUNG, ZustellungResult.FEHLGESCHLAGEN);
 
-    assertThat(ansichten.notReached(sprechtag))
+    assertThat(buchungQueries.notReached(sprechtag))
         .containsExactly(
             new NotReachedRow(
                 MailType.BESTAETIGUNG,
-                VERSAND,
+                DISPATCHED_AT,
                 "mueller@example.com",
                 "Kind mueller",
                 "5a",
@@ -144,127 +144,127 @@ class ZustellungenJdbcAdapterTest {
   }
 
   @Test
-  void abgeschickteZustellung_istNichtNichtErreicht() {
-    BuchungId buchung = buchungVon(gebucht("mueller"));
+  void abgeschickteZustellung_isNotNotReached() {
+    BuchungId buchung = buchungOf(gebuchterTermin("mueller"));
 
-    vermerke(buchung, MailType.BESTAETIGUNG, ZustellungResult.ABGESCHICKT);
+    record(buchung, MailType.BESTAETIGUNG, ZustellungResult.ABGESCHICKT);
 
-    assertThat(ansichten.notReached(sprechtag)).isEmpty();
-    assertThat(ansichten.notReachedBySprechtag()).doesNotContainKey(sprechtag.value());
+    assertThat(buchungQueries.notReached(sprechtag)).isEmpty();
+    assertThat(buchungQueries.notReachedBySprechtag()).doesNotContainKey(sprechtag.value());
   }
 
   @Test
-  void neueNachrichtDerselbenArt_ersetztDieVorige() {
-    BuchungId buchung = buchungVon(gebucht("mueller"));
-    vermerke(buchung, MailType.ERINNERUNG, ZustellungResult.FEHLGESCHLAGEN);
+  void newMessageOfTheSameType_replacesThePreviousOne() {
+    BuchungId buchung = buchungOf(gebuchterTermin("mueller"));
+    record(buchung, MailType.ERINNERUNG, ZustellungResult.FEHLGESCHLAGEN);
 
-    vermerke(buchung, MailType.ERINNERUNG, ZustellungResult.ABGESCHICKT);
+    record(buchung, MailType.ERINNERUNG, ZustellungResult.ABGESCHICKT);
 
-    assertThat(ansichten.notReached(sprechtag)).isEmpty();
+    assertThat(buchungQueries.notReached(sprechtag)).isEmpty();
     assertThat(jdbc.queryForObject("select count(*) from zustellungen", Integer.class))
         .isEqualTo(1);
   }
 
   @Test
-  void verschiedeneArten_stehenNebeneinander() {
-    BuchungId buchung = buchungVon(gebucht("mueller"));
+  void differentTypes_existSideBySide() {
+    BuchungId buchung = buchungOf(gebuchterTermin("mueller"));
 
-    vermerke(buchung, MailType.BESTAETIGUNG, ZustellungResult.FEHLGESCHLAGEN);
-    vermerke(buchung, MailType.ERINNERUNG, ZustellungResult.ABGESCHICKT);
+    record(buchung, MailType.BESTAETIGUNG, ZustellungResult.FEHLGESCHLAGEN);
+    record(buchung, MailType.ERINNERUNG, ZustellungResult.ABGESCHICKT);
 
-    assertThat(ansichten.notReached(sprechtag))
+    assertThat(buchungQueries.notReached(sprechtag))
         .extracting(NotReachedRow::type)
         .containsExactly(MailType.BESTAETIGUNG);
   }
 
   /** Der Grund für „kein Fremdschlüssel" in V12: Spring Data JDBC schreibt Buchungen neu. */
   @Test
-  void zustellung_uebersteht_dasNeuschreibenDerBuchungen() {
-    Termin termin = gebucht("mueller");
-    BuchungId buchung = buchungVon(termin);
-    vermerke(buchung, MailType.BESTAETIGUNG, ZustellungResult.FEHLGESCHLAGEN);
+  void zustellung_survivesTheRewritingOfTheBuchungen() {
+    Termin termin = gebuchterTermin("mueller");
+    BuchungId buchung = buchungOf(termin);
+    record(buchung, MailType.BESTAETIGUNG, ZustellungResult.FEHLGESCHLAGEN);
 
-    Termin geladen = termine.load(termin.id()).orElseThrow();
-    geladen.remindBuchung(buchung, VERSAND.plusDays(1));
-    termine.save(geladen);
+    Termin loaded = termine.load(termin.id()).orElseThrow();
+    loaded.remindBuchung(buchung, DISPATCHED_AT.plusDays(1));
+    termine.save(loaded);
 
-    assertThat(ansichten.notReached(sprechtag)).hasSize(1);
+    assertThat(buchungQueries.notReached(sprechtag)).hasSize(1);
   }
 
   @Test
-  void storno_nimmtDieFehlgeschlageneBestaetigung_ausDerListe() {
-    Termin termin = gebucht("mueller");
-    BuchungId buchung = buchungVon(termin);
-    vermerke(buchung, MailType.BESTAETIGUNG, ZustellungResult.FEHLGESCHLAGEN);
+  void storno_takesTheFehlgeschlageneBuchungsbestaetigung_offTheList() {
+    Termin termin = gebuchterTermin("mueller");
+    BuchungId buchung = buchungOf(termin);
+    record(buchung, MailType.BESTAETIGUNG, ZustellungResult.FEHLGESCHLAGEN);
 
-    Termin geladen = termine.load(termin.id()).orElseThrow();
-    geladen.stornieren(buchung);
-    termine.save(geladen);
+    Termin loaded = termine.load(termin.id()).orElseThrow();
+    loaded.stornieren(buchung);
+    termine.save(loaded);
 
-    assertThat(ansichten.notReached(sprechtag)).isEmpty();
+    assertThat(buchungQueries.notReached(sprechtag)).isEmpty();
   }
 
   @Test
-  void ausfallNachricht_bleibt_anDerEntfallenenBuchungStehen() {
-    Termin termin = gebucht("mueller");
-    BuchungId buchung = buchungVon(termin);
-    Termin geladen = termine.load(termin.id()).orElseThrow();
-    geladen.markEntfallen();
-    termine.save(geladen);
+  void ausfallMessage_staysAtTheEntfallenBuchung() {
+    Termin termin = gebuchterTermin("mueller");
+    BuchungId buchung = buchungOf(termin);
+    Termin loaded = termine.load(termin.id()).orElseThrow();
+    loaded.markEntfallen();
+    termine.save(loaded);
 
-    vermerke(buchung, MailType.AUSFALL, ZustellungResult.FEHLGESCHLAGEN);
+    record(buchung, MailType.AUSFALL, ZustellungResult.FEHLGESCHLAGEN);
 
-    assertThat(ansichten.notReached(sprechtag))
+    assertThat(buchungQueries.notReached(sprechtag))
         .extracting(NotReachedRow::type, NotReachedRow::elternEmail)
         .containsExactly(tuple(MailType.AUSFALL, "mueller@example.com"));
   }
 
   @Test
-  void anonymisierteBuchung_istNichtMehrNichtErreicht() {
-    Termin termin = gebucht("mueller");
-    BuchungId buchung = buchungVon(termin);
-    vermerke(buchung, MailType.ABSAGE, ZustellungResult.FEHLGESCHLAGEN);
+  void anonymisierteBuchung_isNoLongerNotReached() {
+    Termin termin = gebuchterTermin("mueller");
+    BuchungId buchung = buchungOf(termin);
+    record(buchung, MailType.ABSAGE, ZustellungResult.FEHLGESCHLAGEN);
 
-    Termin geladen = termine.load(termin.id()).orElseThrow();
-    geladen.anonymisieren(Pseudonymization.withSeed("ab12", "anonym@schule.example"), VERSAND);
-    termine.save(geladen);
+    Termin loaded = termine.load(termin.id()).orElseThrow();
+    loaded.anonymisieren(Pseudonymization.withSeed("ab12", "anonym@schule.example"), DISPATCHED_AT);
+    termine.save(loaded);
 
-    assertThat(ansichten.notReached(sprechtag)).isEmpty();
+    assertThat(buchungQueries.notReached(sprechtag)).isEmpty();
   }
 
-  private void vermerkeAbsage(Termin... termine) {
-    List<Zustellung> vermerke = new ArrayList<>();
+  private void recordAbsage(Termin... termine) {
+    List<Zustellung> recorded = new ArrayList<>();
     for (Termin termin : termine) {
-      vermerke.add(
+      recorded.add(
           Zustellung.record(
-              buchungVon(termin), MailType.ABSAGE, ZustellungResult.FEHLGESCHLAGEN, VERSAND));
+              buchungOf(termin), MailType.ABSAGE, ZustellungResult.FEHLGESCHLAGEN, DISPATCHED_AT));
     }
-    zustellungen.save(vermerke);
+    zustellungen.save(recorded);
   }
 
   @Test
-  void zweiBuchungenEinesKindes_sindEineNachricht() {
+  void twoBuchungenOfOneSchueler_areOneMessage() {
     // Dasselbe Kind bei zwei Lehrkräften: eine Nachricht, die beide Buchungen trug.
-    Termin erste = gebucht("mueller");
-    Termin zweite = gebucht("mueller");
-    Termin dritte = gebucht("schmidt");
-    vermerkeAbsage(erste, zweite, dritte);
+    Termin first = gebuchterTermin("mueller");
+    Termin second = gebuchterTermin("mueller");
+    Termin third = gebuchterTermin("schmidt");
+    recordAbsage(first, second, third);
 
-    assertThat(ansichten.notReachedBySprechtag()).containsEntry(sprechtag.value(), 2);
-    assertThat(ansichten.notReached(sprechtag))
+    assertThat(buchungQueries.notReachedBySprechtag()).containsEntry(sprechtag.value(), 2);
+    assertThat(buchungQueries.notReached(sprechtag))
         .extracting(NotReachedRow::schuelerName)
         .containsExactly("Kind mueller", "Kind schmidt");
   }
 
   /** ADR 0007: Geschwister und Stellvertreterfamilien an einer Adresse sind je eine Nachricht. */
   @Test
-  void zweiKinderAnEinerAdresse_sindZweiNachrichten() {
-    Termin lena = gebucht("Eltern Müller", "Lena Müller", "sekretariat@schule.example");
-    Termin ben = gebucht("Eltern Yilmaz", "Ben Yilmaz", "sekretariat@schule.example");
-    vermerkeAbsage(lena, ben);
+  void twoSchuelerAtOneAddress_areTwoMessages() {
+    Termin lena = gebuchterTermin("Eltern Müller", "Lena Müller", "sekretariat@schule.example");
+    Termin ben = gebuchterTermin("Eltern Yilmaz", "Ben Yilmaz", "sekretariat@schule.example");
+    recordAbsage(lena, ben);
 
-    assertThat(ansichten.notReachedBySprechtag()).containsEntry(sprechtag.value(), 2);
-    assertThat(ansichten.notReached(sprechtag))
+    assertThat(buchungQueries.notReachedBySprechtag()).containsEntry(sprechtag.value(), 2);
+    assertThat(buchungQueries.notReached(sprechtag))
         .extracting(NotReachedRow::schuelerName, NotReachedRow::elternNames)
         .containsExactly(
             tuple("Ben Yilmaz", List.of("Eltern Yilmaz")),
@@ -272,16 +272,16 @@ class ZustellungenJdbcAdapterTest {
   }
 
   @Test
-  void abweichendeElternnamenDesselbenKindes_bleibenBeideSichtbar() {
-    Termin erste = gebucht("Petra Müller", "Lena Müller", "mueller@example.com");
-    Termin zweite = gebucht("P. Müller", "Lena Müller", "mueller@example.com");
-    vermerkeAbsage(erste, zweite);
+  void differingElternNamesOfTheSameSchueler_bothStayVisible() {
+    Termin first = gebuchterTermin("Petra Müller", "Lena Müller", "mueller@example.com");
+    Termin second = gebuchterTermin("P. Müller", "Lena Müller", "mueller@example.com");
+    recordAbsage(first, second);
 
-    assertThat(ansichten.notReached(sprechtag))
+    assertThat(buchungQueries.notReached(sprechtag))
         .singleElement()
         .satisfies(
-            zeile ->
-                assertThat(zeile.elternNames())
+            row ->
+                assertThat(row.elternNames())
                     .containsExactlyInAnyOrder("P. Müller", "Petra Müller"));
   }
 }

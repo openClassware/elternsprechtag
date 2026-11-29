@@ -86,7 +86,7 @@ class AbsageVersandIntegrationTest extends AbstractServiceTest {
   @Test
   void absage_afterCommit_notifiesActiveBookings() {
     Fixture f = publishedSprechtag();
-    List<Termin> slots = alleTermine();
+    List<Termin> slots = allTermine();
     book(f.lehrauftrag(), slots.get(0), "a@example.com");
     book(f.lehrauftrag(), slots.get(1), "b@example.com");
     // Die Bestätigungsmails der Buchungen sind nicht Gegenstand dieses Tests.
@@ -115,14 +115,14 @@ class AbsageVersandIntegrationTest extends AbstractServiceTest {
     absagen.absagen(f.sprechtag().id().value());
 
     assertThat(sender.empfangen).isEmpty();
-    assertThat(ladeSprechtag(f.sprechtag().id().value()).status())
+    assertThat(loadSprechtag(f.sprechtag().id().value()).status())
         .isEqualTo(SprechtagStatus.ABGESAGT);
   }
 
   @Test
   void absage_stands_evenWhenSendFails() {
     Fixture f = publishedSprechtag();
-    List<Termin> slots = alleTermine();
+    List<Termin> slots = allTermine();
     book(f.lehrauftrag(), slots.get(0), "fehlerhaft@example.com");
     book(f.lehrauftrag(), slots.get(1), "ok@example.com");
     sender.reset();
@@ -131,7 +131,7 @@ class AbsageVersandIntegrationTest extends AbstractServiceTest {
     absagen.absagen(f.sprechtag().id().value());
 
     // Absage ist committet und bleibt, der Fehler bei einer Adresse stoppt die übrigen nicht.
-    assertThat(ladeSprechtag(f.sprechtag().id().value()).status())
+    assertThat(loadSprechtag(f.sprechtag().id().value()).status())
         .isEqualTo(SprechtagStatus.ABGESAGT);
     assertThat(sender.empfangen)
         .extracting(Nachricht::empfaenger)
@@ -141,7 +141,7 @@ class AbsageVersandIntegrationTest extends AbstractServiceTest {
   @Test
   void abschlussDurchDenTageslauf_triggersNoSend() {
     Fixture f = publishedSprechtag();
-    book(f.lehrauftrag(), alleTermine().get(0), "eltern@example.com");
+    book(f.lehrauftrag(), allTermine().get(0), "eltern@example.com");
     sender.reset();
 
     abschliessen.abschliessenAllPast();

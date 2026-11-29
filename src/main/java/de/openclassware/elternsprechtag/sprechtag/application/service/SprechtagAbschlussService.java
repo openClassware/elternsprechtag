@@ -12,7 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Schließt genau einen Sprechtag ab, wenn er vorbei ist — in seiner <b>eigenen</b> Transaktion
  * ({@link Propagation#REQUIRES_NEW}), aufgerufen aus dem Abschluss-Lauf in
- * {@code SprechtagLebenszyklusService}. Derselbe Grund wie bei {@code ErinnerungsMarkierungService}:
+ * {@code SprechtagLifecycleService}. Derselbe Grund wie bei {@code ErinnerungMarkingService}:
  * Ein Konflikt bei einem Sprechtag — etwa weil der Organizer ihn im selben Moment von Hand
  * abschließt — soll die übrigen des Laufs nicht mit zurückrollen.
  */
@@ -23,14 +23,14 @@ class SprechtagAbschlussService {
   private final Sprechtage sprechtage;
 
   @Transactional(propagation = Propagation.REQUIRES_NEW)
-  boolean schliesseAbWennVorbei(SprechtagId id, LocalDateTime jetzt) {
+  boolean abschliessenIfPast(SprechtagId id, LocalDateTime now) {
     Sprechtag sprechtag =
         sprechtage
             .load(id)
             .orElseThrow(
                 () ->
                     new IllegalStateException("Sprechtag nicht gefunden: " + id.value()));
-    if (!sprechtag.abschliessenIfPast(jetzt)) {
+    if (!sprechtag.abschliessenIfPast(now)) {
       // Zwischen Lesen des Read-Modells und Laden des Aggregats abgesagt oder von Hand
       // abgeschlossen, oder die Endzeit steht heute noch aus — kein Fehler.
       return false;
