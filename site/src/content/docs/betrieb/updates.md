@@ -57,8 +57,9 @@ Verzeichnis `/opt/elternsprechtag`.
    eine Zeile mit der laufenden Version, etwa
    `Elternsprechtag version: a1b2c3d (built on 2026-12-05)`.
 
-   Dieselbe Version sehen Sie in der Anwendung: Melden Sie sich als Organizer an, unten im Footer,
-   unter Impressum und Datenschutzerklärung, steht „Version a1b2c3d · erstellt am 05.12.2026“.
+   Dieselbe Version sehen Sie in der Anwendung: Melden Sie sich als Organizer an; ganz unten
+   auf der Seite, im Footer, steht „Version a1b2c3d · erstellt am 05.12.2026“ (bei konfigurierten
+   Rechtslinks unter Impressum und Datenschutzerklärung).
    Eltern und die Anmeldeseite zeigen sie nicht.
 
 Wählen Sie für das Update eine Zeit, zu der niemand bucht, etwa abends. Während des Neustarts ist
