@@ -6,6 +6,7 @@ import com.vaadin.flow.component.dependency.CssImport;
 import com.vaadin.flow.component.html.Anchor;
 import com.vaadin.flow.component.html.AnchorTarget;
 import com.vaadin.flow.component.html.Div;
+import com.vaadin.flow.component.html.Footer;
 import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.component.html.Header;
 import com.vaadin.flow.component.html.Main;
@@ -16,6 +17,7 @@ import com.vaadin.flow.router.Layout;
 import com.vaadin.flow.router.ParentLayout;
 import com.vaadin.flow.router.RouterLayout;
 import de.openclassware.elternsprechtag.security.Roles;
+import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.layouts.MainLayoutPresenter.VersionText;
 import jakarta.annotation.security.RolesAllowed;
 
 @RolesAllowed(Roles.ORGANIZER)
@@ -33,7 +35,16 @@ public class MainLayout extends VerticalLayout implements RouterLayout {
     addClassName("main-layout");
     content.addClassName("main-layout__content");
     setPadding(false);
-    add(new MainLayoutHeader(presenter), content);
+    add(new MainLayoutHeader(presenter), content, createVersion(presenter));
+  }
+
+  private Footer createVersion(MainLayoutPresenter presenter) {
+    VersionText text = presenter.getVersionText();
+    Span version = new Span(getTranslation(text.key(), text.parameters()));
+    version.addClassName("main-layout__version-text");
+    Footer footer = new Footer(version);
+    footer.addClassName("main-layout__version");
+    return footer;
   }
 
   @Override

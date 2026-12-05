@@ -155,6 +155,18 @@
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <goals>
+                            <!-- Build time for the version display; `revision` joins in through the profile below. -->
+                            <goal>build-info</goal>
+                        </goals>
+                        <configuration>
+                            <!-- The parent pins the time to a reproducible 1980 date; the version display needs the real one. -->
+                            <time>${maven.build.timestamp}</time>
+                        </configuration>
+                    </execution>
+                </executions>
                 <configuration>
                     <excludes>
                         <exclude>
@@ -214,6 +226,38 @@
     </build>
 
     <profiles>
+        <!--
+            Version display: with -Drevision=<commit SHA> (passed by the image build) the SHA is written
+            into the build information. Without it the application shows "Entwicklungsstand".
+        -->
+        <profile>
+            <id>revision</id>
+            <activation>
+                <property>
+                    <name>revision</name>
+                </property>
+            </activation>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.springframework.boot</groupId>
+                        <artifactId>spring-boot-maven-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <goals>
+                                    <goal>build-info</goal>
+                                </goals>
+                                <configuration>
+                                    <additionalProperties>
+                                        <revision>${revision}</revision>
+                                    </additionalProperties>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
         <!--
             Production build: generates the optimized Vaadin frontend bundle (production mode).
             The default build deliberately contains NO build-frontend hook — in dev mode Vaadin
