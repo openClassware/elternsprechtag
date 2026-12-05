@@ -32,12 +32,16 @@ class MainLayoutPresenter {
     return elternsprechtagProperties.getSchoolname();
   }
 
-  Version getVersion() {
-    return viewVersion.current();
-  }
+  /** Translation key and parameters of the footer text; the view only translates and shows it. */
+  record VersionText(String key, Object[] params) {}
 
-  String formatBuiltOn(Version version) {
-    return Formats.dateShort(version.builtOn());
+  VersionText getVersionText() {
+    Version version = viewVersion.current();
+    if (version.development()) {
+      return new VersionText("main.version.development", new Object[0]);
+    }
+    return new VersionText(
+        "main.version", new Object[] {version.revision(), Formats.dateShort(version.builtOn())});
   }
 
   void logout() {
