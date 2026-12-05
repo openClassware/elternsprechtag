@@ -1,0 +1,5 @@
+# Maven-Wrapper und Maven Central
+repo.maven.apache.org
+repo1.maven.org
+# npm-Registry, falls Vaadin Frontend-Pakete nachlädt
+registry.npmjs.org
