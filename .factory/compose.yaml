@@ -1,0 +1,14 @@
+# Dienste für die Tests in einem Spec-Lauf der Software Factory. Anders als ../compose.yaml nur
+# die Test-Datenbank: alle Tests laufen mit dem Profil `test` gegen elternsprechtag_test. Keine
+# Ports, keine Volumes, keine Bind-Mounts; die Factory entfernt den Dienst nach dem Lauf samt Daten.
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: elternsprechtag_test
+      POSTGRES_USER: myuser
+      POSTGRES_PASSWORD: mysecret
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U myuser -d elternsprechtag_test"]
+      interval: 2s
+      retries: 30
