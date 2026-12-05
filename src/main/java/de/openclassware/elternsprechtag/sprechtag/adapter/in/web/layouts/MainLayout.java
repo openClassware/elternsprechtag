@@ -17,7 +17,6 @@ import com.vaadin.flow.router.Layout;
 import com.vaadin.flow.router.ParentLayout;
 import com.vaadin.flow.router.RouterLayout;
 import de.openclassware.elternsprechtag.security.Roles;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewVersion.Version;
 import jakarta.annotation.security.RolesAllowed;
 
 @RolesAllowed(Roles.ORGANIZER)
@@ -39,12 +38,8 @@ public class MainLayout extends VerticalLayout implements RouterLayout {
   }
 
   private Footer createFooter(MainLayoutPresenter presenter) {
-    Version version = presenter.getVersion();
-    String text =
-        version.development()
-            ? getTranslation("main.version.development")
-            : getTranslation("main.version", version.revision(), presenter.formatBuiltOn(version));
-    Footer footer = new Footer(new Span(text));
+    MainLayoutPresenter.VersionText text = presenter.getVersionText();
+    Footer footer = new Footer(new Span(getTranslation(text.key(), text.params())));
     footer.addClassName("main-layout__footer");
     return footer;
   }

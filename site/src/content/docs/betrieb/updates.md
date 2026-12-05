@@ -49,9 +49,8 @@ Verzeichnis `/opt/elternsprechtag`.
 
    In der Anwendung steht dieselbe Angabe unten im angemeldeten Bereich („Version a1b2c3d ·
    erstellt am 05.12.2026“). Die Version ist der **Anfang des Commit-SHA** (die ersten sieben
-   Zeichen) und das Build-Datum; der SHA ist zugleich das Image-Tag in GHCR und lässt sich am Image
-   mit `docker inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}'
-   ghcr.io/openclassware/elternsprechtag:latest` ablesen. Steht dort stattdessen
+   Zeichen) und das Build-Datum. Den vollständigen SHA (40 Zeichen) lesen Sie am Image ab, mit `docker inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}'
+   ghcr.io/openclassware/elternsprechtag:latest`. Steht dort stattdessen
    „Entwicklungsstand“ (im Log: `development build`), läuft kein offizielles Image.
 
 Wählen Sie für das Update eine Zeit, zu der niemand bucht, etwa abends. Während des Neustarts ist
@@ -100,8 +99,11 @@ Bis dahin kehren Sie zur vorigen Fassung zurück:
    ```
 
 Statt der gemerkten Fassung können Sie auch gezielt zu einem älteren Stand zurückkehren: Jedes
-Image trägt zusätzlich den vollen Commit-SHA als Tag. Ziehen Sie `ghcr.io/openclassware/elternsprechtag:<sha>`
-und setzen Sie es in `compose.yaml` als Image der Anwendung ein.
+Image trägt zusätzlich den **vollen** Commit-SHA (40 Zeichen) als Tag; die sieben Zeichen aus der
+Anwendung genügen dafür nicht. Den vollen SHA des laufenden Stands lesen Sie mit dem `docker inspect`
+aus Schritt 4 ab, den eines älteren Stands finden Sie in der Tag-Liste des Pakets in GHCR. Ziehen Sie
+`ghcr.io/openclassware/elternsprechtag:<sha>` und setzen Sie es in `compose.yaml` als Image der
+Anwendung ein.
 
 Ziehen Sie danach kein neues Image, bis der Fehler behoben ist.
 
