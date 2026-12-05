@@ -20,6 +20,8 @@ public final class Formats {
   private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
   private static final DateTimeFormatter DATE_LONG =
       DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(LOCALE);
+  private static final DateTimeFormatter DATE_SHORT =
+      DateTimeFormatter.ofPattern("dd.MM.yyyy", LOCALE);
   private static final DateTimeFormatter DATE_TIME_SHORT =
       DateTimeFormatter.ofPattern("dd.MM.yyyy, HH:mm", LOCALE);
   private static final DateTimeFormatter WEEKDAY_DATE_SHORT =
@@ -33,6 +35,11 @@ public final class Formats {
   /** Long date, e.g. "20. Juli 2026". */
   public static String dateLong(LocalDate date) {
     return date.format(DATE_LONG);
+  }
+
+  /** Numeric date, e.g. "05.12.2026". */
+  public static String dateShort(LocalDate date) {
+    return date.format(DATE_SHORT);
   }
 
   /** Date and time, e.g. "02.10.2026, 14:37" — the as-of on a printed sheet. */

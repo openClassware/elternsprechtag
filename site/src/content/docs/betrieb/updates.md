@@ -34,13 +34,25 @@ Verzeichnis `/opt/elternsprechtag`.
    Compose ersetzt den Container der Anwendung, wenn sich das Image geändert hat. Datenbank und
    Caddy laufen weiter.
 
-4. **Prüfen Sie den Start** im Log:
+4. **Prüfen Sie Start und Version** im Log:
 
    ```sh
    docker compose logs -f app
    ```
 
-   Bereit ist die Anwendung, wenn `Started ElternsprechtagApplication` erscheint.
+   Bereit ist die Anwendung, wenn `Started ElternsprechtagApplication` erscheint. Kurz danach
+   schreibt sie ihre Version ins Log, etwa:
+
+   ```
+   Elternsprechtag started: version a1b2c3d, built on 2026-12-05
+   ```
+
+   In der Anwendung steht dieselbe Angabe unten im angemeldeten Bereich („Version a1b2c3d ·
+   erstellt am 05.12.2026“). Die Version ist der **Anfang des Commit-SHA** (die ersten sieben
+   Zeichen) und das Build-Datum; der SHA ist zugleich das Image-Tag in GHCR und lässt sich am Image
+   mit `docker inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}'
+   ghcr.io/openclassware/elternsprechtag:latest` ablesen. Steht dort stattdessen
+   „Entwicklungsstand“ (im Log: `development build`), läuft kein offizielles Image.
 
 Wählen Sie für das Update eine Zeit, zu der niemand bucht, etwa abends. Während des Neustarts ist
 die Anwendung eine knappe Minute nicht erreichbar; wer in diesem Moment eine Seite offen hat, sieht
@@ -86,6 +98,10 @@ Bis dahin kehren Sie zur vorigen Fassung zurück:
    docker tag elternsprechtag:vorher ghcr.io/openclassware/elternsprechtag:latest
    docker compose up -d
    ```
+
+Statt der gemerkten Fassung können Sie auch gezielt zu einem älteren Stand zurückkehren: Jedes
+Image trägt zusätzlich den vollen Commit-SHA als Tag. Ziehen Sie `ghcr.io/openclassware/elternsprechtag:<sha>`
+und setzen Sie es in `compose.yaml` als Image der Anwendung ein.
 
 Ziehen Sie danach kein neues Image, bis der Fehler behoben ist.
 

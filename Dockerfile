@@ -20,7 +20,9 @@ RUN chmod +x mvnw && ./mvnw -B -Pproduction dependency:go-offline || true
 
 # Copy the source code and build the production JAR.
 COPY src/ src/
-RUN ./mvnw -B -Pproduction clean package -DskipTests
+# The commit SHA of an official build (empty without the build argument: development build).
+ARG REVISION=
+RUN ./mvnw -B -Pproduction clean package -DskipTests ${REVISION:+-Drevision="${REVISION}"}
 
 # ---------------------------------------------------------------------------
 # Stage 2: Runtime
@@ -28,6 +30,10 @@ RUN ./mvnw -B -Pproduction clean package -DskipTests
 # ---------------------------------------------------------------------------
 FROM eclipse-temurin:${JAVA_VERSION}-jre AS runtime
 WORKDIR /app
+
+# ARGs do not cross stage boundaries: declare it again for the label.
+ARG REVISION=
+LABEL org.opencontainers.image.revision="${REVISION}"
 
 # Run as non-root (minimize the attack surface).
 RUN useradd --system --user-group --no-create-home app
