@@ -11,7 +11,14 @@ aus dem aktuellen Stand des Quellcodes, nachdem alle automatischen Tests bestand
 Die **Version** ist der kurze Commit-SHA (7 Zeichen) plus Build-Datum. Der SHA ist zugleich das
 Image-Tag: Das Image `ghcr.io/openclassware/elternsprechtag:a1b2c3d…` mit dem vollen SHA enthält
 genau diese Fassung. Am Image lesen Sie ihn mit `docker inspect` ab (Label
-`org.opencontainers.image.revision`). Zeigt die Anwendung „Entwicklungsstand“, wurde sie ohne
+`org.opencontainers.image.revision`):
+
+```sh
+docker inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' \
+  ghcr.io/openclassware/elternsprechtag:latest
+```
+
+Zeigt die Anwendung „Entwicklungsstand“, wurde sie ohne
 SHA gebaut, ist also kein offizielles Image.
 
 Die Befehle unten gehen vom Stack aus der [Installation](/betrieb/installation/) aus und laufen im
