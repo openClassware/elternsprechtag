@@ -18,6 +18,7 @@ import de.openclassware.elternsprechtag.sprechtag.application.port.in.Nachtragen
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewSprechtagOverview;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.OpenZugangsLink;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Stornieren;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.SupplementTermine;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Umbuchen;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Veroeffentlichen;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.RevertToEntwurf;
@@ -86,6 +87,7 @@ public abstract class AbstractServiceTest {
   @Autowired protected DuplicateSprechtag duplicateSprechtag;
   @Autowired protected Loeschen loeschen;
   @Autowired protected Veroeffentlichen veroeffentlichen;
+  @Autowired protected SupplementTermine supplementTermine;
   @Autowired protected Absagen absagen;
   @Autowired protected Abschliessen abschliessen;
   @Autowired protected RevertToEntwurf revertToEntwurf;

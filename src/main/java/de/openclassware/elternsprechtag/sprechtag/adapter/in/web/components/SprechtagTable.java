@@ -17,6 +17,7 @@ import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.EditSprechtagVi
 import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 @CssImport("./styles/components/sprechtag-table.css")
 public class SprechtagTable extends Div {
@@ -38,13 +39,19 @@ public class SprechtagTable extends Div {
   private final Consumer<SprechtagRow> onDuplicate;
   private final Consumer<SprechtagRow> onShare;
   private final Consumer<SprechtagRow> onLoeschen;
+  private final Function<SprechtagRow, List<String>> missingTermine;
+  private final Consumer<SprechtagRow> onTermineErgaenzen;
 
   public SprechtagTable(
       List<SprechtagRow> sprechtage,
       BiConsumer<SprechtagRow, SprechtagStatus> onStatusChange,
       Consumer<SprechtagRow> onDuplicate,
       Consumer<SprechtagRow> onShare,
-      Consumer<SprechtagRow> onLoeschen) {
+      Consumer<SprechtagRow> onLoeschen,
+      Function<SprechtagRow, List<String>> missingTermine,
+      Consumer<SprechtagRow> onTermineErgaenzen) {
+    this.missingTermine = missingTermine;
+    this.onTermineErgaenzen = onTermineErgaenzen;
     this.onStatusChange = onStatusChange;
     this.onDuplicate = onDuplicate;
     this.onShare = onShare;
@@ -215,6 +222,13 @@ public class SprechtagTable extends Div {
       contextMenu.addItem(
           createMenuItemContent(VaadinIcon.LINK, "manage-sprechtag.menu.share"),
           event -> onShare.accept(sprechtag));
+      // Only offered while someone is missing Termine — a proposal from a read model, decided again
+      // by the use case at the click.
+      if (!missingTermine.apply(sprechtag).isEmpty()) {
+        contextMenu.addItem(
+            createMenuItemContent(VaadinIcon.CALENDAR_CLOCK, "manage-sprechtag.menu.termine-ergaenzen"),
+            event -> onTermineErgaenzen.accept(sprechtag));
+      }
     }
 
     for (SprechtagStatus target : TRANSITION_ORDER) {
