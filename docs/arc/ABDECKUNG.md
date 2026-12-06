@@ -97,7 +97,7 @@ und [Betrieb › Stammdaten anlegen](https://docs.openclassware.de/betrieb/stamm
 | Name oder Kürzel eines stillgelegten Datensatzes neu vergeben | Organizer | möglich | muss | **erfüllt** (#286) — die Eindeutigkeit gilt nur unter den aktiven |
 | Listen durchsuchen und filtern, Stillgelegtes einblendbar | Organizer | Suche, Filter, Standard: Stillgelegtes ausgeblendet | muss | **erfüllt** für Klassen (#286); Gesamtliste der Lehraufträge offen |
 | Stilllegen im laufenden Sprechtag | Organizer | Buchungen bleiben gültig, freie Termine werden nicht mehr angeboten, nichts wird storniert | muss | **erfüllt** — Buchungen haben ihr Ziel eingefroren, die Leseabfrage filtert Stillgelegtes |
-| Termine ergänzen nach dem Veröffentlichen | Organizer | nur fehlende Slot-Sätze, Aktion nur wenn nötig | muss | offen |
+| Termine ergänzen nach dem Veröffentlichen | Organizer | nur fehlende Slot-Sätze, Aktion nur wenn nötig | muss | **erfüllt** (#291) — Aktion „Termine ergänzen“, siehe Phase 2 |
 | Schuljahreswechsel | Organizer | Klassen bleiben, Lehraufträge per Mehrfachauswahl stilllegen und neu erteilen | muss | offen |
 | Schnittstelle zu einem Vorsystem, CSV-Import | Schul-IT | — | darf fehlen | fehlt; es ist kein Vorsystem und damit kein Format bekannt. Weg drumherum: Erstbefüllung per SQL |
 | Eigene Aktion „Schuljahr abschließen“ | Organizer | — | darf fehlen | fehlt; der Schuljahreswechsel läuft über die Mehrfachauswahl |
