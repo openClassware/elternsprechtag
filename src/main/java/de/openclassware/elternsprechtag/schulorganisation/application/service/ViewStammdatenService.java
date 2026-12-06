@@ -40,6 +40,23 @@ class ViewStammdatenService implements ViewStammdaten {
     return queries.lehrkraft(id).map(ViewStammdatenService::toItem);
   }
 
+  @Override
+  @Transactional(readOnly = true)
+  public List<LehrkraftLehrauftrag> lehrauftraegeOf(UUID lehrkraftId) {
+    return queries.lehrauftraegeOfLehrkraft(lehrkraftId).stream()
+        .map(
+            data ->
+                new LehrkraftLehrauftrag(
+                    data.id(),
+                    data.fachId(),
+                    data.fach(),
+                    data.fachStillgelegt(),
+                    data.klasseId(),
+                    data.klasse(),
+                    data.klasseStillgelegt()))
+        .toList();
+  }
+
   private static LehrkraftItem toItem(StammdatenQueries.LehrkraftListData data) {
     return new LehrkraftItem(
         data.id(), data.firstName(), data.lastName(), data.kuerzel(), data.stillgelegt());

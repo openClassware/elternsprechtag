@@ -35,4 +35,22 @@ export default async function ({ page, baseUrl, photo, settle }) {
 
 	await page.locator('.stammdaten-table__row').first().waitFor();
 	await photo(page.locator('.stammdaten-view'), 'lehrkraefte');
+
+	// The Lehrkraft page with its Lehraufträge: open the selection under the first line and the
+	// dialog before Stilllegen, then abort both — the seed stays unchanged.
+	await page.locator('.stammdaten-table__row a.stammdaten-table__anchor').first().click();
+	await page.locator('.lehrauftraege__row').first().waitFor();
+	await photo(page.locator('.stammdaten-view'), 'lehrkraft-seite');
+
+	const line = page.locator('.lehrauftraege__row').first();
+	await line.getByRole('button', { name: 'Klassen hinzufügen' }).click();
+	await line.locator('.lehrauftraege__picker').waitFor();
+	await photo(line, 'klassen-hinzufuegen');
+	await line.getByRole('button', { name: 'Abbrechen' }).click();
+
+	await line.getByRole('button', { name: 'Lehrauftrag stilllegen' }).click();
+	const stilllegen = page.locator('vaadin-dialog.stilllegen-dialog');
+	await stilllegen.locator('.stilllegen-dialog__consequence').waitFor();
+	await photo(stilllegen.locator('[part="overlay"]'), 'lehrauftrag-stilllegen-dialog');
+	await stilllegen.getByRole('button', { name: 'Abbrechen' }).click();
 }

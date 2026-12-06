@@ -241,6 +241,35 @@ class StammdatenQueriesJdbcAdapter implements StammdatenQueries {
         .findFirst();
   }
 
+  private static final String LEHRAUFTRAEGE_OF_LEHRKRAFT =
+      """
+      select la.id as id,
+             f.id as fach_id, f.name as fach_name, f.stillgelegt as fach_stillgelegt,
+             k.id as klasse_id, k.name as klasse_name, k.stillgelegt as klasse_stillgelegt
+        from lehrauftrag la
+        join klassen k on k.id = la.klasse_id
+        join faecher f on f.id = la.fach_id
+       where la.lehrer_id = :lehrkraftId
+         and not la.stillgelegt
+       order by lower(f.name), f.name, lower(k.name), k.name
+      """;
+
+  @Override
+  public List<LehrkraftLehrauftragData> lehrauftraegeOfLehrkraft(UUID lehrkraftId) {
+    return jdbc.query(
+        LEHRAUFTRAEGE_OF_LEHRKRAFT,
+        Map.of("lehrkraftId", lehrkraftId),
+        (rs, row) ->
+            new LehrkraftLehrauftragData(
+                rs.getObject("id", UUID.class),
+                rs.getObject("fach_id", UUID.class),
+                rs.getString("fach_name"),
+                rs.getBoolean("fach_stillgelegt"),
+                rs.getObject("klasse_id", UUID.class),
+                rs.getString("klasse_name"),
+                rs.getBoolean("klasse_stillgelegt")));
+  }
+
   /** {@code %text%}, lower case, with {@code \ % _} of the text itself taken literally. */
   private static String containing(String search) {
     String text = search == null ? "" : search.strip().toLowerCase(java.util.Locale.ROOT);

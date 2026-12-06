@@ -5,7 +5,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import de.openclassware.elternsprechtag.SchulorganisationContextTestConfig;
 import de.openclassware.elternsprechtag.SprechtagContextTestConfig;
+import de.openclassware.elternsprechtag.schulorganisation.application.port.in.MaintainStammdaten.LehrauftraegeErteilt;
 import de.openclassware.elternsprechtag.schulorganisation.application.port.in.Stammdaten;
+import de.openclassware.elternsprechtag.schulorganisation.application.port.in.ViewStammdaten.LehrkraftLehrauftrag;
 import de.openclassware.elternsprechtag.schulorganisation.application.port.in.ViewStammdaten;
 import de.openclassware.elternsprechtag.schulorganisation.application.port.in.ViewStammdaten.FachItem;
 import de.openclassware.elternsprechtag.schulorganisation.application.port.in.ViewStammdaten.KlasseItem;
@@ -18,6 +20,7 @@ import de.openclassware.elternsprechtag.sprechtag.AbstractServiceTest;
 import de.openclassware.elternsprechtag.sprechtag.ServiceTest;
 import java.util.List;
 import java.util.UUID;
+import org.assertj.core.groups.Tuple;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -512,6 +515,125 @@ class MaintainStammdatenTest extends AbstractServiceTest {
       assertThat(stammdaten.lehrauftraegeByKlasse(klasse))
           .extracting(Stammdaten.LehrauftragSnapshot::lehrkraftId)
           .containsExactly(lehrkraft);
+    }
+  }
+
+  @Nested
+  class Lehrauftraege {
+
+    @Test
+    void erteilenInBulkCreatesOneLehrauftragPerKlasse() {
+      UUID lehrkraft = persistLehrkraft("Anna", "Berg", "BER");
+      UUID fach = persistFach("Deutsch", "D");
+      UUID k5a = persistKlasse("5a");
+      UUID k5b = persistKlasse("5b");
+
+      LehrauftraegeErteilt result =
+          maintainStammdaten.lehrauftraegeErteilen(lehrkraft, fach, List.of(k5a, k5b));
+
+      assertThat(result).isEqualTo(new LehrauftraegeErteilt(2, 0));
+      assertThat(viewStammdaten.lehrauftraegeOf(lehrkraft))
+          .extracting(LehrkraftLehrauftrag::klasse)
+          .containsExactly("5a", "5b");
+    }
+
+    @Test
+    void erteilenInBulkSkipsTheActiveTriplesAndCountsBoth() {
+      UUID lehrkraft = persistLehrkraft("Anna", "Berg", "BER");
+      UUID fach = persistFach("Deutsch", "D");
+      UUID k5a = persistKlasse("5a");
+      UUID k5b = persistKlasse("5b");
+      UUID k7c = persistKlasse("7c");
+      persistLehrauftrag(lehrkraft, k5a, fach);
+
+      LehrauftraegeErteilt result =
+          maintainStammdaten.lehrauftraegeErteilen(lehrkraft, fach, List.of(k5a, k5b, k7c, k7c));
+
+      assertThat(result).isEqualTo(new LehrauftraegeErteilt(2, 1));
+      assertThat(viewStammdaten.lehrauftraegeOf(lehrkraft)).hasSize(3);
+    }
+
+    @Test
+    void aStillgelegtLehrauftragDoesNotStandInTheWayOfErteilenAgain() {
+      UUID lehrkraft = persistLehrkraft("Anna", "Berg", "BER");
+      UUID fach = persistFach("Deutsch", "D");
+      UUID klasse = persistKlasse("5a");
+      UUID old = persistLehrauftrag(lehrkraft, klasse, fach);
+      maintainStammdaten.lehrauftraegeStilllegen(List.of(old));
+
+      LehrauftraegeErteilt result =
+          maintainStammdaten.lehrauftraegeErteilen(lehrkraft, fach, List.of(klasse));
+
+      assertThat(result).isEqualTo(new LehrauftraegeErteilt(1, 0));
+    }
+
+    @Test
+    void erteilenOfAnActiveTripleIsAFachlicheException() {
+      UUID lehrkraft = persistLehrkraft("Anna", "Berg", "BER");
+      UUID fach = persistFach("Deutsch", "D");
+      UUID klasse = persistKlasse("5a");
+      persistLehrauftrag(lehrkraft, klasse, fach);
+
+      assertThatThrownBy(() -> maintainStammdaten.lehrauftragErteilen(lehrkraft, klasse, fach))
+          .isInstanceOfSatisfying(
+              DuplicateStammdatumException.class,
+              e -> assertThat(e.merkmal()).isEqualTo(Merkmal.LEHRAUFTRAG));
+    }
+
+    @Test
+    void stilllegenInBulkIsAllOrNone() {
+      UUID lehrkraft = persistLehrkraft("Anna", "Berg", "BER");
+      UUID fach = persistFach("Deutsch", "D");
+      UUID k5a = persistKlasse("5a");
+      UUID k5b = persistKlasse("5b");
+      UUID first = persistLehrauftrag(lehrkraft, k5a, fach);
+      UUID second = persistLehrauftrag(lehrkraft, k5b, fach);
+
+      assertThatThrownBy(
+              () -> maintainStammdaten.lehrauftraegeStilllegen(List.of(first, UUID.randomUUID())))
+          .isInstanceOf(StammdatumNotFoundException.class);
+      assertThat(viewStammdaten.lehrauftraegeOf(lehrkraft)).hasSize(2);
+
+      maintainStammdaten.lehrauftraegeStilllegen(List.of(first, second));
+
+      assertThat(viewStammdaten.lehrauftraegeOf(lehrkraft)).isEmpty();
+    }
+
+    @Test
+    void theListOfALehrkraftMarksTheLehrauftraegeHiddenByAStillgelegtKlasseOrFach() {
+      UUID lehrkraft = persistLehrkraft("Anna", "Berg", "BER");
+      UUID deutsch = persistFach("Deutsch", "D");
+      UUID mathe = persistFach("Mathe", "M");
+      UUID k5a = persistKlasse("5a");
+      UUID k5b = persistKlasse("5b");
+      persistLehrauftrag(lehrkraft, k5a, deutsch);
+      persistLehrauftrag(lehrkraft, k5b, deutsch);
+      persistLehrauftrag(lehrkraft, k5a, mathe);
+      maintainStammdaten.klasseStilllegen(k5b);
+      maintainStammdaten.fachStilllegen(mathe);
+
+      assertThat(viewStammdaten.lehrauftraegeOf(lehrkraft))
+          .extracting(
+              LehrkraftLehrauftrag::fach,
+              LehrkraftLehrauftrag::klasse,
+              LehrkraftLehrauftrag::klasseStillgelegt,
+              LehrkraftLehrauftrag::fachStillgelegt)
+          .containsExactly(
+              Tuple.tuple("Deutsch", "5a", false, false),
+              Tuple.tuple("Deutsch", "5b", true, false),
+              Tuple.tuple("Mathe", "5a", false, true));
+    }
+
+    @Test
+    void aLehrauftragWithAStillgelegtBezugIsNotOffered() {
+      UUID lehrkraft = persistLehrkraft("Anna", "Berg", "BER");
+      UUID fach = persistFach("Deutsch", "D");
+      UUID klasse = persistKlasse("5a");
+      persistLehrauftrag(lehrkraft, klasse, fach);
+      maintainStammdaten.klasseStilllegen(klasse);
+
+      assertThat(stammdaten.lehrauftraegeByKlasse(klasse)).isEmpty();
+      assertThat(viewStammdaten.lehrauftraegeOf(lehrkraft)).hasSize(1);
     }
   }
 }

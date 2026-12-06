@@ -23,18 +23,26 @@ final class StammdatenMessages {
    * What the interface shows after an action: the i18n key, an optional single parameter (the name
    * concerned) and whether it was a refusal.
    */
-  record Message(String key, String parameter, boolean error) {
+  record Message(String key, String parameter, String second, boolean error) {
 
     static Message error(String key, String parameter) {
-      return new Message(key, parameter, true);
+      return new Message(key, parameter, null, true);
     }
 
     static Message notice(String key, String parameter) {
-      return new Message(key, parameter, false);
+      return new Message(key, parameter, null, false);
+    }
+
+    /** A notice that talks about two numbers or names. */
+    static Message notice(String key, String parameter, String second) {
+      return new Message(key, parameter, second, false);
     }
 
     /** The text in the language of the component. */
     String text(Component source) {
+      if (second != null) {
+        return source.getTranslation(key, parameter, second);
+      }
       return parameter == null
           ? source.getTranslation(key)
           : source.getTranslation(key, parameter);

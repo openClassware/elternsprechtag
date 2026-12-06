@@ -5,6 +5,7 @@ import de.openclassware.elternsprechtag.schulorganisation.application.port.out.F
 import de.openclassware.elternsprechtag.schulorganisation.application.port.out.Klassen;
 import de.openclassware.elternsprechtag.schulorganisation.application.port.out.Lehrauftraege;
 import de.openclassware.elternsprechtag.schulorganisation.application.port.out.Lehrkraefte;
+import de.openclassware.elternsprechtag.schulorganisation.application.port.out.StammdatenQueries;
 import de.openclassware.elternsprechtag.schulorganisation.domain.Fach;
 import de.openclassware.elternsprechtag.schulorganisation.domain.FachId;
 import de.openclassware.elternsprechtag.schulorganisation.domain.Klasse;
@@ -14,8 +15,11 @@ import de.openclassware.elternsprechtag.schulorganisation.domain.LehrauftragId;
 import de.openclassware.elternsprechtag.schulorganisation.domain.Lehrkraft;
 import de.openclassware.elternsprechtag.schulorganisation.domain.LehrkraftId;
 import de.openclassware.elternsprechtag.schulorganisation.domain.StammdatumNotFoundException;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -37,6 +41,7 @@ class MaintainStammdatenService implements MaintainStammdaten {
   private final Klassen klassen;
   private final Faecher faecher;
   private final Lehrauftraege lehrauftraege;
+  private final StammdatenQueries queries;
 
   @Override
   @Transactional
@@ -164,6 +169,30 @@ class MaintainStammdatenService implements MaintainStammdaten {
             LehrkraftId.of(lehrkraftId), KlasseId.of(klasseId), FachId.of(fachId));
     lehrauftraege.save(lehrauftrag);
     return lehrauftrag.id().value();
+  }
+
+  @Override
+  @Transactional
+  public LehrauftraegeErteilt lehrauftraegeErteilen(
+      UUID lehrkraftId, UUID fachId, List<UUID> klasseIds) {
+    // The uniqueness stands in the database, but a violation would doom the transaction — so what
+    // exists already is read first and skipped.
+    Set<UUID> existing =
+        queries.lehrauftraegeOfLehrkraft(lehrkraftId).stream()
+            .filter(lehrauftrag -> lehrauftrag.fachId().equals(fachId))
+            .map(StammdatenQueries.LehrkraftLehrauftragData::klasseId)
+            .collect(Collectors.toSet());
+    int neu = 0;
+    int vorhanden = 0;
+    for (UUID klasseId : new LinkedHashSet<>(klasseIds)) {
+      if (existing.contains(klasseId)) {
+        vorhanden++;
+      } else {
+        lehrauftragErteilen(lehrkraftId, klasseId, fachId);
+        neu++;
+      }
+    }
+    return new LehrauftraegeErteilt(neu, vorhanden);
   }
 
   @Override

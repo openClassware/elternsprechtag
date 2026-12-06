@@ -88,9 +88,26 @@ public interface MaintainStammdaten {
 
   /**
    * @throws de.openclassware.elternsprechtag.schulorganisation.domain.DuplicateStammdatumException
-   *     if the triple already exists among the active Lehraufträge
+   *     (feature {@code LEHRAUFTRAG}) if the triple already exists among the active Lehraufträge —
+   *     not a {@code DuplicateKeyException}
    */
   UUID lehrauftragErteilen(UUID lehrkraftId, UUID klasseId, UUID fachId);
+
+  /**
+   * Erteilt one Fach to a Lehrkraft in several Klassen at once, the way the Lehrkraft page does.
+   * Triples that already exist among the active Lehraufträge are skipped, not refused — so that a
+   * selection can be repeated without risk. A Klasse listed twice counts once. All or none: an
+   * error rolls back what came before it.
+   */
+  LehrauftraegeErteilt lehrauftraegeErteilen(UUID lehrkraftId, UUID fachId, List<UUID> klasseIds);
+
+  /**
+   * The outcome of {@link #lehrauftraegeErteilen}.
+   *
+   * @param neu how many Lehraufträge were newly erteilt
+   * @param vorhanden how many were skipped because they were already active
+   */
+  record LehrauftraegeErteilt(int neu, int vorhanden) {}
 
   void lehrauftragStilllegen(UUID id);
 

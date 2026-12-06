@@ -70,6 +70,21 @@ public interface StammdatenQueries {
   /** One Lehrkraft, <b>even if stillgelegt</b>. */
   Optional<LehrkraftListData> lehrkraft(UUID id);
 
+  /**
+   * The active Lehraufträge of a Lehrkraft, <b>including those hidden</b> by a stillgelegte Klasse
+   * or Fach, ascending by Fach name, then Klasse name.
+   */
+  List<LehrkraftLehrauftragData> lehrauftraegeOfLehrkraft(UUID lehrkraftId);
+
+  record LehrkraftLehrauftragData(
+      UUID id,
+      UUID fachId,
+      String fach,
+      boolean fachStillgelegt,
+      UUID klasseId,
+      String klasse,
+      boolean klasseStillgelegt) {}
+
   record LehrkraftListData(
       UUID id, String firstName, String lastName, String kuerzel, boolean stillgelegt) {}
 

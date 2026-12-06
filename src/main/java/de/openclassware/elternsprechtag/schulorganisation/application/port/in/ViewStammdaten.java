@@ -90,6 +90,24 @@ public interface ViewStammdaten {
   /** One Lehrkraft for their page, <b>even if stillgelegt</b>; empty if there is none. */
   Optional<LehrkraftItem> lehrkraft(UUID id);
 
+  /**
+   * The active Lehraufträge of a Lehrkraft for their page, ascending by Fach name, then Klasse
+   * name. <b>Hidden ones are included</b> (Klasse or Fach stillgelegt), flagged on the item — the
+   * Organizer is to see why Eltern do not get them offered. Stillgelegte Lehraufträge are not
+   * listed. Unknown Lehrkraft: empty list.
+   */
+  List<LehrkraftLehrauftrag> lehrauftraegeOf(UUID lehrkraftId);
+
+  /** A Lehrauftrag on the page of its Lehrkraft. */
+  record LehrkraftLehrauftrag(
+      UUID id,
+      UUID fachId,
+      String fach,
+      boolean fachStillgelegt,
+      UUID klasseId,
+      String klasse,
+      boolean klasseStillgelegt) {}
+
   /** A Lehrkraft in the maintenance list. */
   record LehrkraftItem(
       UUID id, String firstName, String lastName, String kuerzel, boolean stillgelegt) {}
