@@ -6,6 +6,7 @@ import de.openclassware.elternsprechtag.sprechtag.domain.TerminId;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -102,4 +103,10 @@ public interface TerminQueries {
    * aggregate.
    */
   List<TerminId> withBuchungen(SprechtagId sprechtag);
+
+  /**
+   * The Lehrkräfte that already have at least one Termin at this Sprechtag — whoever is missing
+   * here has no Slots yet (Termine ergänzen).
+   */
+  Set<LehrkraftId> lehrkraefteWithTermine(SprechtagId sprechtag);
 }

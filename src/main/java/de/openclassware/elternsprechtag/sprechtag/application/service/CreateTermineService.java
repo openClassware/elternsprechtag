@@ -4,6 +4,7 @@ import de.openclassware.elternsprechtag.sprechtag.application.port.in.CreateTerm
 import de.openclassware.elternsprechtag.sprechtag.application.port.out.Lehrauftraege;
 import de.openclassware.elternsprechtag.sprechtag.application.port.out.Lehrauftraege.LehrauftragData;
 import de.openclassware.elternsprechtag.sprechtag.application.port.out.Sprechtage;
+import de.openclassware.elternsprechtag.sprechtag.application.port.out.TerminQueries;
 import de.openclassware.elternsprechtag.sprechtag.application.port.out.Termine;
 import de.openclassware.elternsprechtag.sprechtag.domain.KlasseId;
 import de.openclassware.elternsprechtag.sprechtag.domain.LehrkraftId;
@@ -32,7 +33,7 @@ import org.springframework.transaction.annotation.Transactional;
  * <p>Every Lehrkraft gets exactly <em>one</em> set of Slots, shared across all its Fächer and
  * Klassen at this Sprechtag: at 14:00 it can only hold one conversation, no matter in which Fach.
  *
- * <p>The existence check makes the call idempotent. Termine are created exclusively for a
+ * <p>The call is additive, hence idempotent: only Lehrkräfte without any Termin get their Slots. Termine are created exclusively for a
  * veröffentlichter Sprechtag — an Entwurf does not have any Termine yet, and an abgesagter does not
  * get any more.
  */
@@ -43,6 +44,7 @@ class CreateTermineService implements CreateTermine {
   private final Sprechtage sprechtage;
   private final Lehrauftraege lehrauftraege;
   private final Termine termine;
+  private final TerminQueries terminQueries;
 
   @Override
   @Transactional
@@ -53,11 +55,14 @@ class CreateTermineService implements CreateTermine {
             .load(id)
             .orElseThrow(
                 () -> new IllegalArgumentException("Sprechtag not found: " + sprechtagId));
-    if (sprechtag.status() != SprechtagStatus.VEROEFFENTLICHT || termine.existFor(id)) {
+    if (sprechtag.status() != SprechtagStatus.VEROEFFENTLICHT) {
       return 0;
     }
 
     Set<LehrkraftId> lehrkraefte = participatingLehrkraefte(sprechtag);
+    // Additive: whoever already has Termine is left alone. That makes the call idempotent and lets
+    // the Organizer ergänzen later on.
+    lehrkraefte.removeAll(terminQueries.lehrkraefteWithTermine(id));
     List<TimeRange> slots = sprechtag.slots();
     if (lehrkraefte.isEmpty() || slots.isEmpty()) {
       // No error, but no Sprechtag either at which anything could be gebucht. The caller reports it
