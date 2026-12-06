@@ -6,7 +6,7 @@ import de.openclassware.elternsprechtag.schulorganisation.application.port.in.Ma
 import de.openclassware.elternsprechtag.schulorganisation.application.port.in.ViewStammdaten;
 import de.openclassware.elternsprechtag.schulorganisation.application.port.in.ViewStammdaten.FachItem;
 import de.openclassware.elternsprechtag.schulorganisation.application.port.in.ViewStammdaten.KlasseItem;
-import de.openclassware.elternsprechtag.schulorganisation.application.port.in.ViewStammdaten.LehrauftragItem;
+import de.openclassware.elternsprechtag.schulorganisation.application.port.in.ViewStammdaten.LehrkraftLehrauftrag;
 import de.openclassware.elternsprechtag.schulorganisation.application.port.in.ViewStammdaten.LehrkraftItem;
 import de.openclassware.elternsprechtag.schulorganisation.domain.DuplicateStammdatumException;
 import de.openclassware.elternsprechtag.schulorganisation.domain.DuplicateStammdatumException.Merkmal;
@@ -102,7 +102,7 @@ class LehrkraeftePresenter {
   List<FachRow> rows(LehrkraftItem lehrkraft) {
     Map<UUID, String> names = new LinkedHashMap<>();
     Map<UUID, List<KlasseEntry>> klassen = new LinkedHashMap<>();
-    for (LehrauftragItem item : viewStammdaten.lehrauftraege(lehrkraft.id())) {
+    for (LehrkraftLehrauftrag item : viewStammdaten.lehrauftraegeOf(lehrkraft.id())) {
       Verdeckt verdeckt =
           lehrkraft.stillgelegt()
               ? Verdeckt.LEHRKRAFT

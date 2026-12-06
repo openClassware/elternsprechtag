@@ -7,7 +7,7 @@ import de.openclassware.elternsprechtag.SchulorganisationContextTestConfig;
 import de.openclassware.elternsprechtag.SprechtagContextTestConfig;
 import de.openclassware.elternsprechtag.schulorganisation.application.port.in.MaintainStammdaten.LehrauftraegeErteilt;
 import de.openclassware.elternsprechtag.schulorganisation.application.port.in.Stammdaten;
-import de.openclassware.elternsprechtag.schulorganisation.application.port.in.ViewStammdaten.LehrauftragItem;
+import de.openclassware.elternsprechtag.schulorganisation.application.port.in.ViewStammdaten.LehrkraftLehrauftrag;
 import de.openclassware.elternsprechtag.schulorganisation.application.port.in.ViewStammdaten;
 import de.openclassware.elternsprechtag.schulorganisation.application.port.in.ViewStammdaten.FachItem;
 import de.openclassware.elternsprechtag.schulorganisation.application.port.in.ViewStammdaten.KlasseItem;
@@ -532,8 +532,8 @@ class MaintainStammdatenTest extends AbstractServiceTest {
           maintainStammdaten.lehrauftraegeErteilen(lehrkraft, fach, List.of(k5a, k5b));
 
       assertThat(result).isEqualTo(new LehrauftraegeErteilt(2, 0));
-      assertThat(viewStammdaten.lehrauftraege(lehrkraft))
-          .extracting(LehrauftragItem::klasse)
+      assertThat(viewStammdaten.lehrauftraegeOf(lehrkraft))
+          .extracting(LehrkraftLehrauftrag::klasse)
           .containsExactly("5a", "5b");
     }
 
@@ -550,7 +550,7 @@ class MaintainStammdatenTest extends AbstractServiceTest {
           maintainStammdaten.lehrauftraegeErteilen(lehrkraft, fach, List.of(k5a, k5b, k7c, k7c));
 
       assertThat(result).isEqualTo(new LehrauftraegeErteilt(2, 1));
-      assertThat(viewStammdaten.lehrauftraege(lehrkraft)).hasSize(3);
+      assertThat(viewStammdaten.lehrauftraegeOf(lehrkraft)).hasSize(3);
     }
 
     @Test
@@ -592,11 +592,11 @@ class MaintainStammdatenTest extends AbstractServiceTest {
       assertThatThrownBy(
               () -> maintainStammdaten.lehrauftraegeStilllegen(List.of(first, UUID.randomUUID())))
           .isInstanceOf(StammdatumNotFoundException.class);
-      assertThat(viewStammdaten.lehrauftraege(lehrkraft)).hasSize(2);
+      assertThat(viewStammdaten.lehrauftraegeOf(lehrkraft)).hasSize(2);
 
       maintainStammdaten.lehrauftraegeStilllegen(List.of(first, second));
 
-      assertThat(viewStammdaten.lehrauftraege(lehrkraft)).isEmpty();
+      assertThat(viewStammdaten.lehrauftraegeOf(lehrkraft)).isEmpty();
     }
 
     @Test
@@ -612,12 +612,12 @@ class MaintainStammdatenTest extends AbstractServiceTest {
       maintainStammdaten.klasseStilllegen(k5b);
       maintainStammdaten.fachStilllegen(mathe);
 
-      assertThat(viewStammdaten.lehrauftraege(lehrkraft))
+      assertThat(viewStammdaten.lehrauftraegeOf(lehrkraft))
           .extracting(
-              LehrauftragItem::fach,
-              LehrauftragItem::klasse,
-              LehrauftragItem::klasseStillgelegt,
-              LehrauftragItem::fachStillgelegt)
+              LehrkraftLehrauftrag::fach,
+              LehrkraftLehrauftrag::klasse,
+              LehrkraftLehrauftrag::klasseStillgelegt,
+              LehrkraftLehrauftrag::fachStillgelegt)
           .containsExactly(
               Tuple.tuple("Deutsch", "5a", false, false),
               Tuple.tuple("Deutsch", "5b", true, false),
@@ -633,7 +633,7 @@ class MaintainStammdatenTest extends AbstractServiceTest {
       maintainStammdaten.klasseStilllegen(klasse);
 
       assertThat(stammdaten.lehrauftraegeByKlasse(klasse)).isEmpty();
-      assertThat(viewStammdaten.lehrauftraege(lehrkraft)).hasSize(1);
+      assertThat(viewStammdaten.lehrauftraegeOf(lehrkraft)).hasSize(1);
     }
   }
 }

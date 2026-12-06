@@ -2,6 +2,8 @@ package de.openclassware.elternsprechtag.schulorganisation.application.service;
 
 import de.openclassware.elternsprechtag.schulorganisation.application.port.in.ViewStammdaten;
 import de.openclassware.elternsprechtag.schulorganisation.application.port.out.StammdatenQueries;
+import de.openclassware.elternsprechtag.schulorganisation.application.port.out.StammdatenQueries.LehrauftragListData;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -40,11 +42,11 @@ class ViewStammdatenService implements ViewStammdaten {
 
   @Override
   @Transactional(readOnly = true)
-  public List<LehrauftragItem> lehrauftraege(UUID lehrkraftId) {
+  public List<LehrkraftLehrauftrag> lehrauftraegeOf(UUID lehrkraftId) {
     return queries.lehrauftraegeOfLehrkraft(lehrkraftId).stream()
         .map(
             data ->
-                new LehrauftragItem(
+                new LehrkraftLehrauftrag(
                     data.id(),
                     data.fachId(),
                     data.fach(),
@@ -58,6 +60,39 @@ class ViewStammdatenService implements ViewStammdaten {
   private static LehrkraftItem toItem(StammdatenQueries.LehrkraftListData data) {
     return new LehrkraftItem(
         data.id(), data.firstName(), data.lastName(), data.kuerzel(), data.stillgelegt());
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public List<LehrauftragItem> lehrauftraege(LehrauftragSuche suche) {
+    return queries
+        .searchLehrauftraege(
+            suche.search(), suche.klasseId(), suche.fachId(), suche.includeStillgelegt())
+        .stream()
+        .map(ViewStammdatenService::toItem)
+        .toList();
+  }
+
+  private static LehrauftragItem toItem(LehrauftragListData data) {
+    List<Verdeckung> verdeckungen = new ArrayList<>();
+    if (data.lehrkraftStillgelegt()) {
+      verdeckungen.add(Verdeckung.LEHRKRAFT);
+    }
+    if (data.klasseStillgelegt()) {
+      verdeckungen.add(Verdeckung.KLASSE);
+    }
+    if (data.fachStillgelegt()) {
+      verdeckungen.add(Verdeckung.FACH);
+    }
+    return new LehrauftragItem(
+        data.id(),
+        data.klasse(),
+        data.fach(),
+        data.kuerzel(),
+        data.firstName(),
+        data.lastName(),
+        data.stillgelegt(),
+        List.copyOf(verdeckungen));
   }
 
   @Override

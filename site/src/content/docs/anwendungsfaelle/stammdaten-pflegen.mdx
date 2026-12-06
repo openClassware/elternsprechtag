@@ -1,6 +1,6 @@
 ---
 title: Stammdaten pflegen
-description: Klassen, Fächer und Lehrkräfte der Schule in der Anwendung anlegen, umbenennen, stilllegen und wieder einsetzen — ohne Datenbankzugriff; gelöscht wird nichts.
+description: Klassen, Fächer, Lehrkräfte und Lehraufträge der Schule in der Anwendung pflegen, stilllegen und wieder einsetzen, auch zum Schuljahreswechsel — ohne Datenbankzugriff; gelöscht wird nichts.
 phase: vorbereiten
 order: 0
 actor: organizer
@@ -13,8 +13,8 @@ import { Steps } from '@astrojs/starlight/components';
 
 Die Stammdaten sind das, woraus ein Sprechtag entsteht: welche Klassen es gibt, welche Lehrkräfte
 und Fächer, und wer was unterrichtet. Die Anwendung pflegt sie auf einer eigenen Seite je Art.
-Diese Seite beschreibt die **Klassen**, die **Fächer**, die **Lehrkräfte** und ihre
-**Lehraufträge**; die weiteren Abschnitte kommen mit eigenen Ausbaustufen hinzu.
+Diese Seite beschreibt die **Klassen**, die **Fächer**, die **Lehrkräfte** und die **Lehraufträge**
+samt Schuljahreswechsel.
 Gelöscht wird nichts: Was die Schule nicht mehr braucht, wird **stillgelegt** und lässt sich
 jederzeit **reaktivieren**.
 
@@ -23,6 +23,7 @@ jederzeit **reaktivieren**.
 | Ihre Lage | Ihr Weg |
 |---|---|
 | Eine Klasse, ein Fach oder eine Lehrkraft kommt hinzu, heißt anders oder fällt weg | **Stammdaten pflegen** — diese Seite |
+| Ein neues Schuljahr beginnt: die alten Lehraufträge sollen weg | **Stammdaten pflegen**, Abschnitt [Schuljahreswechsel](#schuljahreswechsel) |
 | Hunderte Lehraufträge zur Erstbefüllung der ganzen Schule | [Stammdaten anlegen](/betrieb/stammdaten-anlegen/) (SQL durch die Schul-IT) |
 | Eine Lehrkraft fällt am Tag aus | [Eine Lehrkraft fällt aus](/anwendungsfaelle/eine-lehrkraft-faellt-aus/) |
 
@@ -171,6 +172,46 @@ darunter: Die Klasse oder das Fach ist stillgelegt. Den Familien werden sie nich
 Sie die Klasse oder das Fach reaktivieren. Ist die **Lehrkraft** selbst stillgelegt, steht über der
 Liste ein Hinweis mit **Lehrkraft reaktivieren**; ändern lassen sich ihre Lehraufträge erst danach.
 
+### Schuljahreswechsel
+
+Zum neuen Schuljahr **bleiben die Klassen**, die Besetzung wechselt: Die alten Lehraufträge werden
+stillgelegt, die neuen erteilt. Beides beginnt auf der Seite **Lehraufträge**, die Sie über den Link
+**Zu den Lehraufträgen** auf den Seiten Klassen und Fächer erreichen. Sie zeigt alle Lehraufträge
+der Schule in einer Liste.
+
+<Steps>
+
+1. Öffnen Sie die Seite **Lehraufträge**. Die Liste zeigt je Zeile **Klasse**, **Fach**,
+   **Lehrkraft** und **Status**.
+
+   ![Die Seite „Lehraufträge“: Suchfeld, Auswahl für Klasse und Fach, der Schalter „Auch stillgelegte zeigen“, die Zeile „Alle angezeigten markieren“ mit den Aktionen „Markierte stilllegen“ und „Markierte reaktivieren“ und darunter die Liste der Lehraufträge.](../../../assets/screenshots/stammdaten-pflegen/lehrauftraege.png)
+
+2. **Suchen und filtern Sie.** Die Suche findet Kürzel, Namen der Lehrkraft, Klasse und Fach; mit den
+   Auswahlfeldern **Klasse** und **Fach** schränken Sie die Liste weiter ein. Stillgelegte
+   Lehraufträge sind ausgeblendet; mit **Auch stillgelegte zeigen** blenden Sie sie ein.
+
+3. **Lesen Sie den Status.** *aktiv* heißt: im Angebot. *stillgelegt* heißt: bewusst aus dem
+   Angebot genommen. Steht bei einem aktiven Lehrauftrag **verdeckt** mit einem Grund, etwa
+   *Lehrkraft stillgelegt*, ist er nicht stillgelegt, wird aber nicht angeboten, solange die Lehrkraft,
+   die Klasse oder das Fach stillgelegt ist.
+
+4. **Markieren Sie** die alten Lehraufträge einzeln oder mit **Alle angezeigten markieren**. Der
+   Zähler nennt, wie viele markiert sind. Tipp: Filtern Sie zuerst nach der Klasse, dann markieren
+   Sie alles Angezeigte.
+
+5. **Stilllegen:** Wählen Sie **Markierte stilllegen** und bestätigen Sie den Dialog mit
+   **N stilllegen**. Die Klassen, Fächer und Lehrkräfte bleiben bestehen.
+
+6. **Reaktivieren:** Blenden Sie stillgelegte Lehraufträge ein, markieren Sie sie und wählen Sie
+   **Markierte reaktivieren**. Die Anwendung bringt zurück, was möglich ist, und meldet die Zahl
+   derer, die nicht ging.
+
+</Steps>
+
+Die neuen Lehraufträge erteilen Sie auf der Seite der jeweiligen Lehrkraft, siehe den Abschnitt
+Lehraufträge oben; für die Erstbefüllung der ganzen Schule bleibt der Weg per SQL, siehe
+[Stammdaten anlegen](/betrieb/stammdaten-anlegen/).
+
 ## Was danach passiert
 
 - **Eine stillgelegte Klasse nimmt an nichts Neuem teil.** Sie lässt sich beim Anlegen eines
@@ -181,6 +222,7 @@ Liste ein Hinweis mit **Lehrkraft reaktivieren**; ändern lassen sich ihre Lehra
 - **Niemand wird benachrichtigt und nichts wird storniert.** Welche Familien Sie informieren,
   entscheiden Sie selbst, über [Eine Buchung stornieren](/anwendungsfaelle/eine-buchung-stornieren/).
 - **Eine reaktivierte Klasse ist sofort wieder wählbar.**
+- **Stillgelegte Lehraufträge nehmen an nichts Neuem teil**, genauso wenig wie ein *verdeckter*: Freie Termine sind nicht mehr buchbar, bestehende Buchungen bleiben, nichts wird storniert.
 - **Eine stillgelegte Lehrkraft verschwindet aus dem Angebot für die Familien.** Ihre Buchungen
   bleiben gültig und in der Auswertung; freie Termine sind nicht mehr buchbar, bis Sie die
   Lehrkraft reaktivieren.
@@ -206,7 +248,10 @@ Liste ein Hinweis mit **Lehrkraft reaktivieren**; ändern lassen sich ihre Lehra
   erteilen — etwa im nächsten Schuljahr.
 - **Stilllegen von Lehrkraft, Klasse oder Fach legt Lehraufträge nicht still**, sie sind dann nur
   verdeckt.
-- **Mehrfach stilllegen gilt ganz oder gar nicht.** Scheitert eine Klasse, bleibt keine
+- **Ein Lehrauftrag lässt sich nur reaktivieren, solange Lehrkraft, Klasse und Fach aktiv sind
+  und es denselben Lehrauftrag nicht schon aktiv gibt.** Beim Reaktivieren mehrerer Lehraufträge
+  werden die übrigen reaktiviert und die Zahl der nicht möglichen gemeldet.
+- **Mehrfach stilllegen gilt ganz oder gar nicht.** Scheitert ein Eintrag, bleibt keiner
   stillgelegt.
 - **Doppelt stilllegen oder reaktivieren ist kein Fehler.** Der Zustand bleibt, wie er ist.
 - **Es gibt kein Löschen.** Ältere Buchungen und Auswertungen bezeugen die Klasse.
@@ -236,6 +281,13 @@ aktive Fach still oder ändern Sie es und reaktivieren Sie dann das andere.
 Die Meldung steht am Feld Kürzel; der Dialog bleibt offen. Wählen Sie ein anderes Kürzel. Beim
 Reaktivieren gilt dasselbe: Legen Sie die aktive Lehrkraft still oder geben Sie ihr ein anderes
 Kürzel und reaktivieren Sie dann die andere.
+
+### … beim Reaktivieren von Lehraufträgen gemeldet wird, dass einige nicht möglich waren
+
+Die Meldung nennt die Zahl. Entweder ist **Lehrkraft, Klasse oder Fach noch stillgelegt** —
+reaktivieren Sie zuerst diese —, oder **derselbe Lehrauftrag ist inzwischen neu und aktiv erteilt
+worden**; dann ist der alte überflüssig und bleibt stillgelegt. Die übrigen markierten Lehraufträge
+sind reaktiviert.
 
 ### … eine Klasse nach dem Veröffentlichen fehlt
 

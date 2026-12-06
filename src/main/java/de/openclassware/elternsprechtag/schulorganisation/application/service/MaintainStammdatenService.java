@@ -213,6 +213,45 @@ class MaintainStammdatenService implements MaintainStammdaten {
     ids.forEach(this::lehrauftragStilllegen);
   }
 
+  @Override
+  @Transactional
+  public LehrauftraegeReaktiviert lehrauftraegeReaktivieren(List<UUID> ids) {
+    // The check spans four aggregates, so it lies here and not in the Lehrauftrag. A conflict is
+    // counted, not thrown: a thrown exception would roll back the ones that did work. An unknown id
+    // is a different matter — it throws and undoes everything.
+    int reaktiviert = 0;
+    int bezugStillgelegt = 0;
+    int bereitsAktiv = 0;
+    for (UUID id : ids) {
+      Lehrauftrag lehrauftrag = loadLehrauftrag(id);
+      if (!lehrauftrag.isStillgelegt()) {
+        continue; // idempotent: already back (also when listed twice), it is no conflict with itself
+      }
+      if (bezugStillgelegt(lehrauftrag)) {
+        bezugStillgelegt++;
+      } else if (lehrauftraege.activeExists(
+          lehrauftrag.lehrkraft(), lehrauftrag.klasse(), lehrauftrag.fach())) {
+        bereitsAktiv++;
+      } else {
+        lehrauftrag.reaktivieren();
+        lehrauftraege.save(lehrauftrag);
+        reaktiviert++;
+      }
+    }
+    return new LehrauftraegeReaktiviert(reaktiviert, bezugStillgelegt, bereitsAktiv);
+  }
+
+  /** A missing Bezug counts as stillgelegt — the foreign keys make that a case of corruption. */
+  private boolean bezugStillgelegt(Lehrauftrag lehrauftrag) {
+    return lehrkraefte.load(lehrauftrag.lehrkraft()).map(Lehrkraft::isStillgelegt).orElse(true)
+        || klassen.load(lehrauftrag.klasse()).map(Klasse::isStillgelegt).orElse(true)
+        || faecher.load(lehrauftrag.fach()).map(Fach::isStillgelegt).orElse(true);
+  }
+
+  private Lehrauftrag loadLehrauftrag(UUID id) {
+    return lehrauftraege.load(LehrauftragId.of(id)).orElseThrow(() -> notFound("Lehrauftrag", id));
+  }
+
   private Lehrkraft loadLehrkraft(UUID id) {
     return lehrkraefte.load(LehrkraftId.of(id)).orElseThrow(() -> notFound("Lehrkraft", id));
   }

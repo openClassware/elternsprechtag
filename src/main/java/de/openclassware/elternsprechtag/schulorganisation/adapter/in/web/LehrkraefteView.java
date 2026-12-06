@@ -93,7 +93,9 @@ public class LehrkraefteView extends Div {
     Div row =
         new Div(
             new Anchor(KlassenView.ROUTE, getTranslation("stammdaten.lehrkraefte.to-klassen")),
-            new Anchor(FaecherView.ROUTE, getTranslation("stammdaten.lehrkraefte.to-faecher")));
+            new Anchor(FaecherView.ROUTE, getTranslation("stammdaten.lehrkraefte.to-faecher")),
+            new Anchor(
+                LehrauftraegeView.ROUTE, getTranslation("stammdaten.lehrkraefte.to-lehrauftraege")));
     row.addClassName("stammdaten-view__siblings");
     return row;
   }

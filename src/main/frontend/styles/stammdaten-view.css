@@ -102,6 +102,38 @@
     --stammdaten-table-columns: 40px minmax(0, 1fr) 100px 140px auto;
 }
 
+/* Lehraufträge Gesamtliste: Klasse (anchor), Fach, Lehrkraft, Status. */
+.stammdaten-table--lehrauftraege {
+    --stammdaten-table-columns: 40px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1.2fr);
+}
+
+.stammdaten-view__filter-row {
+    flex-wrap: wrap;
+}
+
+.stammdaten-view__select {
+    width: 200px;
+    max-width: 100%;
+}
+
+.stammdaten-table__cell {
+    font-size: 14px;
+    color: #374151;
+    overflow-wrap: anywhere;
+}
+
+.stammdaten-table__status {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+}
+
+.stammdaten-table__hidden {
+    font-size: 12px;
+    color: #92400e;
+}
+
 .stammdaten-table__kuerzel {
     font-size: 14px;
     color: #4b5563;
@@ -268,6 +300,10 @@
         --stammdaten-table-columns: 40px minmax(0, 1fr) 90px 130px auto;
     }
 
+    .stammdaten-table--lehrauftraege {
+        --stammdaten-table-columns: 40px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1.1fr);
+    }
+
     .stammdaten-table__head,
     .stammdaten-table__row {
         padding-left: 16px;
@@ -283,6 +319,7 @@
     }
 
     .stammdaten-view__create-button,
+    .stammdaten-view__select,
     .stammdaten-view__search {
         width: 100%;
     }
@@ -325,6 +362,22 @@
             ".      kuerzel"
             ".      status"
             ".      actions";
+    }
+
+    .stammdaten-table--lehrauftraege .stammdaten-table__row {
+        grid-template-areas:
+            "mark   anchor"
+            ".      fach"
+            ".      lehrkraft"
+            ".      status";
+    }
+
+    .stammdaten-table--lehrauftraege .stammdaten-table__cell--fach {
+        grid-area: fach;
+    }
+
+    .stammdaten-table--lehrauftraege .stammdaten-table__cell--lehrkraft {
+        grid-area: lehrkraft;
     }
 
     .stammdaten-table__kuerzel {
