@@ -34,7 +34,7 @@ import de.openclassware.elternsprechtag.sprechtag.domain.Anmeldefrist;
 import de.openclassware.elternsprechtag.sprechtag.domain.ErinnerungLeadTime;
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.Breadcrumb;
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.FormPanel;
-import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.layouts.MainLayout;
+import de.openclassware.elternsprechtag.layout.MainLayout;
 import jakarta.annotation.security.RolesAllowed;
 import java.time.LocalDate;
 import java.util.LinkedHashMap;

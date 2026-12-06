@@ -1,6 +1,6 @@
 package de.openclassware.elternsprechtag.sprechtag.adapter.in.web;
 
-import de.openclassware.elternsprechtag.sprechtag.adapter.Formats;
+import de.openclassware.elternsprechtag.format.Formats;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
@@ -39,7 +39,7 @@ import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.Ausf
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.Breadcrumb;
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.BuchungStornierenDialog;
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.UmbuchenDialog;
-import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.layouts.MainLayout;
+import de.openclassware.elternsprechtag.layout.MainLayout;
 import jakarta.annotation.security.RolesAllowed;
 import java.io.ByteArrayInputStream;
 import java.util.List;

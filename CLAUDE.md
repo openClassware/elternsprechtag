@@ -18,7 +18,8 @@ abgeschlossen — es gibt **keine zweite, alte Struktur** und **keine JPA**.
 
 ```
 sprechtag/          domain | application/{port/in,port/out,service} | adapter/{in/{web,scheduler,event},out/{persistence,mail,pdf,event,schulorganisation}}
-schulorganisation/  domain | application | adapter        (ohne in/web)
+schulorganisation/  domain | application | adapter/{in/web,out/persistence}   (Stammdatenpflege, ADR 0009)
+layout/, format/    von beiden Web-Adaptern geteilt; importieren keinen der beiden Kontexte
 config/, security/  Verdrahtung, sonst nichts
 ```
 
@@ -49,7 +50,7 @@ Alles Fachliche gehört in einen der beiden Kontexte. Die Grenze zwischen ihnen 
   Ereignis-Port.
 - Ein Aggregat ist nach `Termine.save` **verbraucht** — wer weiterarbeitet, lädt neu.
 - **Ein Adapter kennt keinen zweiten.** Was sich zwei teilen, liegt eine Ebene höher
-  (`sprechtag/adapter/Formats`).
+  (Layout und `Formats` liegen in `layout/` und `format/`, außerhalb beider Kontexte).
 - **Sichtbarkeit**: Use-Case-Services, Outbound-Adapter, Mapper, Persistenzmodelle und Presenter
   sind **package-private** — nach außen gilt der Port. Öffentlich sind Ports, Domäne und
   View-Klassen (Vaadin-Route); deren Konstruktoren wieder package-private.
@@ -65,7 +66,7 @@ Alles Fachliche gehört in einen der beiden Kontexte. Die Grenze zwischen ihnen 
   Überschrift, fett, Code oder „Sprachgebrauch" — sofern der Eintrag den Begriff **einführt**. Bloße
   Betonung, Verweise auf Klassen oder Methoden und Fließtext zählen nicht (`date`, nicht `datum`).
 - **Glossarverben** bleiben deutsch: buchen, stornieren, umbuchen, nachtragen, nachbuchen, absagen,
-  veröffentlichen, abschließen, stilllegen, erteilen, anonymisieren, löschen. Alle anderen Verben
+  veröffentlichen, abschließen, stilllegen, reaktivieren, erteilen, anonymisieren, löschen. Alle anderen Verben
   sind englisch.
 - Methoden im **Infinitiv** (`stornieren`), Ereignisse und Zustände im **Partizip**
   (`BuchungStorniert`, `isStorniert`). Glossarverb mit Objekt: Objekt vor dem Infinitiv

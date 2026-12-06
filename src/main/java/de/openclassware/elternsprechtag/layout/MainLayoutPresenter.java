@@ -1,4 +1,4 @@
-package de.openclassware.elternsprechtag.sprechtag.adapter.in.web.layouts;
+package de.openclassware.elternsprechtag.layout;
 
 import com.vaadin.flow.spring.security.AuthenticationContext;
 import de.openclassware.elternsprechtag.config.ElternsprechtagProperties;

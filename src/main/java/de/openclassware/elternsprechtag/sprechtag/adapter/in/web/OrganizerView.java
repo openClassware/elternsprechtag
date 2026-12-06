@@ -12,7 +12,7 @@ import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.OrganizerPresen
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.Card;
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.NextSprechtage;
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.NoNextSprechtage;
-import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.layouts.MainLayout;
+import de.openclassware.elternsprechtag.layout.MainLayout;
 import jakarta.annotation.security.RolesAllowed;
 
 @Route(value = OrganizerView.ROUTE, layout = MainLayout.class)

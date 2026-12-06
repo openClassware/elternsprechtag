@@ -11,12 +11,14 @@ andere Kontext in [`../sprechtag/GLOSSARY.md`](../sprechtag/GLOSSARY.md).
 ## Worum es geht
 
 Dieser Kontext beantwortet eine einzige Frage: **Wer unterrichtet was in welcher Klasse?** Er hat
-**keine Oberfläche** — kein Bildschirm des Produkts gehört ihm. Der Sprechtag-Kontext liest ihn,
-und zwar nur lesend.
+**eine eigene Oberfläche**, die [Stammdatenpflege](#stammdatenpflege) des Organizers
+([ADR 0009](../../adr/0009-stammdatenpflege-als-eingangsadapter-der-schulorganisation.md)). Der
+Sprechtag-Kontext liest ihn, und zwar nur lesend.
 
-Er ist das **Ziel des später kommenden Stammdaten-Imports**. Dass es ihn schon vor dem Import gibt,
-liegt daran, dass er die Entscheidungen festlegt, die der Import sonst nebenbei träfe — allen voran
-die, dass Stammdaten stillgelegt und nicht gelöscht werden.
+Eine spätere [Schnittstelle](#schnittstelle) zu einem Vorsystem wäre ein zweiter, gleichrangiger
+Eingang neben der Stammdatenpflege. Dass der Kontext die Regeln selbst festlegt — allen voran, dass
+Stammdaten stillgelegt und nicht gelöscht werden —, liegt daran, dass sonst jeder Eingang sie
+nebenbei träfe.
 
 ## Glossar
 
@@ -68,9 +70,9 @@ heißt.
 
 ### Stilllegen
 
-Der Lebenszyklus, den alle vier Stammdaten teilen: **angelegt → stillgelegt**. Ein stillgelegter
+Der Lebenszyklus, den alle vier Stammdaten teilen: **aktiv ⇄ stillgelegt**. Ein stillgelegter
 Datensatz bleibt bestehen, nimmt aber an nichts Neuem mehr teil, und er lässt sich nicht mehr
-ändern.
+ändern, bevor er [reaktiviert](#reaktivieren) ist.
 
 Stilllegen ist das Gegenstück zum Löschen, und es ist die tragende Entscheidung dieses Kontexts:
 
@@ -84,25 +86,53 @@ Stilllegen ist das Gegenstück zum Löschen, und es ist die tragende Entscheidun
 Dass das überhaupt geht, hängt daran, dass eine **Buchung ihr Ziel einfriert** (siehe
 `GLOSSARY-MAP.md`). Ohne das dürfte hier nichts stillgelegt werden.
 
-Zweimal stilllegen ist kein Fehler — der Import darf denselben Abgleich wiederholen. Einen Weg
-zurück gibt es nicht: Was wieder gebraucht wird, wird neu angelegt. Die Eindeutigkeit des
-Lehrauftrags gilt deshalb nur unter den aktiven — sonst wäre ein Tripel nach dem Stilllegen für
-immer verbrannt.
+Zweimal stilllegen ist kein Fehler. Den Weg zurück gibt es: [Reaktivieren](#reaktivieren).
 
-**Noch nicht entschieden:** was geschieht, wenn mitten in einem veröffentlichten Sprechtag
-stillgelegt wird. Die Termine der Lehrkraft bleiben dann stehen, verschwinden aber aus der
-Buchungsansicht der Eltern. Heute kann das nicht eintreten, weil niemand etwas stilllegt; die Frage
-gehört zum Import.
+**Stilllegen kaskadiert nicht.** Wer eine Lehrkraft, Klasse oder ein Fach stilllegt, legt ihre
+Lehraufträge nicht mit still. Ein Lehrauftrag ist **verdeckt**, sobald einer seiner Bezüge
+stillgelegt ist: Er bleibt aktiv, wird aber nicht angeboten.
 
-### Import
+**Stilllegen ≠ Ausfall.** Der Ausfall einer Lehrkraft gehört zu einem Sprechtag und storniert dort
+Buchungen. Stilllegen betrifft die Stammdaten insgesamt und storniert nichts von selbst. Wird mitten
+in einem veröffentlichten Sprechtag stillgelegt, bleiben bestehende Buchungen gültig (ihr Ziel ist
+eingefroren); nur freie Termine werden nicht mehr angeboten. Wen der Organizer informieren will,
+storniert er selbst oder meldet den Ausfall.
 
-Der geplante Weg, auf dem Stammdaten aus einem Schulverwaltungssystem hierher gelangen. **Er ist
-noch nicht gebaut**; dieser Kontext hat nur die Naht dafür (die Schreibseite: anlegen,
-aktualisieren, stilllegen).
+### Reaktivieren
 
-Offen und bewusst noch nicht entschieden: die Wiedererkennung über eine Fremd-Id und der Umgang mit
-Datensätzen, die im nächsten Export fehlen. Beides wird entschieden, wenn Quellsystem und Format
-bekannt sind.
+Das Gegenstück zum Stilllegen: Ein stillgelegter Datensatz kommt **mit derselben Identität**
+zurück, damit ein Fehlklick oder die Rückkehr aus der Elternzeit keine Termine und Einladungen
+laufender Sprechtage kostet. Zweimal reaktivieren ist kein Fehler.
+
+Es scheitert, wenn inzwischen ein aktiver Datensatz mit demselben Kürzel oder Namen
+([Eindeutigkeit](#eindeutigkeit)) existiert. Einen Lehrauftrag lässt sich nur reaktivieren, wenn
+Lehrkraft, Klasse und Fach aktiv sind und dasselbe Tripel nicht schon aktiv besteht.
+
+### Eindeutigkeit
+
+Unter den **aktiven** Datensätzen, **ohne Rücksicht auf Groß- und Kleinschreibung**, sind eindeutig:
+das Kürzel der Lehrkraft, der Name der Klasse, Name und Kürzel des Fachs und das Tripel des
+Lehrauftrags. Ein Kürzel oder Name eines stillgelegten Datensatzes ist wieder vergebbar. Die Regel
+steht als Datenbank-Constraint; eine Verletzung zeigt sich als fachliche Dublette-Meldung.
+
+### Stammdatenpflege
+
+Die Oberfläche, mit der der Organizer Lehrkräfte, Klassen, Fächer und Lehraufträge anlegt, ändert,
+stilllegt und reaktiviert. Lehraufträge erteilt er aus Sicht der Lehrkraft in Masse und prüft sie
+in einer filterbaren Gesamtliste. Sie ist ein Eingangsadapter dieses Kontexts.
+
+### Schuljahreswechsel
+
+Kein eigener Vorgang im Produkt: Die Klassen bleiben bestehen, die Lehraufträge werden per
+Mehrfachauswahl stillgelegt und neu erteilt. Vergangene Sprechtage bleiben unverändert lesbar.
+
+### Schnittstelle
+
+Ein möglicher späterer Weg, auf dem Stammdaten aus einem Vorsystem der Schule (Schulverwaltung,
+Stundenplan) hierher gelangen. **Sie ist nicht gebaut**; sie wäre ein zweiter Eingangsadapter am
+Port `MaintainStammdaten`. Offen: Wiedererkennung über eine Fremd-Id, der Umgang mit Datensätzen,
+die im nächsten Export fehlen, und ein **führendes System** (Schreibschutz importierter Felder).
+Das wird entschieden, wenn Vorsystem und Format bekannt sind.
 
 ## Begriffe, die wir nicht benutzen
 

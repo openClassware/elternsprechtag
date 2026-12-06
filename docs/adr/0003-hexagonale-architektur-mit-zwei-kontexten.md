@@ -80,8 +80,10 @@ ist erfüllt.
 
 ### Zwei Kontexte
 
-- **`schulorganisation`** — Ziel des kommenden Imports. Aggregate mit Schreibseite, aber **kein
-  Web-Adapter**: Der Import ist ihr einziger Eingang.
+- **`schulorganisation`** — Aggregate mit Schreibseite. *(Ursprünglich „kein Web-Adapter, der
+  Import ist ihr einziger Eingang" — überholt durch
+  [ADR 0009](0009-stammdatenpflege-als-eingangsadapter-der-schulorganisation.md): Die
+  Stammdatenpflege ist ihr Web-Adapter, Layout und Formatierung liegen in `layout` und `format`.)*
 - **`sprechtag`** — trägt die gesamte Oberfläche und konsumiert die Stammdaten über einen
   Outbound-Port.
 
