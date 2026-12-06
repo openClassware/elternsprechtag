@@ -4,6 +4,7 @@ import de.openclassware.elternsprechtag.sprechtag.adapter.ZugangsLink;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Absagen;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.DuplicateSprechtag;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Loeschen;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.SupplementTermine;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewSprechtagOverview;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewSprechtagOverview.SprechtagRow;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Veroeffentlichen;
@@ -27,9 +28,28 @@ class ManageSprechtagPresenter {
   private final DuplicateSprechtag duplicateSprechtag;
   private final Loeschen loeschen;
   private final ZugangsLink zugangsLink;
+  private final SupplementTermine supplementTermine;
 
   List<SprechtagRow> findAllSprechtage() {
     return viewSprechtagOverview.all();
+  }
+
+  /**
+   * Names of the Lehrkräfte without Termine, shown as an offer in the menu — only a veröffentlichter
+   * Sprechtag can have any.
+   */
+  List<String> lehrkraefteWithoutTermine(UUID id, SprechtagStatus status) {
+    if (status != SprechtagStatus.VEROEFFENTLICHT) {
+      return List.of();
+    }
+    return supplementTermine.lehrkraefteWithoutTermine(id).stream()
+        .map(SupplementTermine.LehrkraftRef::name)
+        .toList();
+  }
+
+  /** Creates the missing Termine; returns how many came into being. */
+  int supplementTermine(UUID id) {
+    return supplementTermine.supplementTermine(id);
   }
 
   /** The Zugangs-Link for passing on — the same one the Ausfall mail sends (Issue #109). */

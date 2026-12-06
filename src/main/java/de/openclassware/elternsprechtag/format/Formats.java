@@ -1,4 +1,4 @@
-package de.openclassware.elternsprechtag.sprechtag.adapter;
+package de.openclassware.elternsprechtag.format;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;

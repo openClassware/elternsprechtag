@@ -12,7 +12,7 @@ import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.OrganizerPresen
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.Card;
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.NextSprechtage;
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.NoNextSprechtage;
-import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.layouts.MainLayout;
+import de.openclassware.elternsprechtag.layout.MainLayout;
 import jakarta.annotation.security.RolesAllowed;
 
 @Route(value = OrganizerView.ROUTE, layout = MainLayout.class)
@@ -21,6 +21,9 @@ import jakarta.annotation.security.RolesAllowed;
 public class OrganizerView extends Div {
 
   public static final String ROUTE = "organizers";
+
+  /** First page of the Stammdatenpflege (Schulorganisation) — by path, see {@link #stammdatenCard}. */
+  public static final String STAMMDATEN_ROUTE = "stammdaten/klassen";
 
   OrganizerView(OrganizerPresenter presenter) {
     addClassName("organizer-view");
@@ -48,8 +51,22 @@ public class OrganizerView extends Div {
   private Component createCards() {
     Div cards = new Div();
     cards.addClassName("organizer-view__cards");
-    cards.add(createElternsprechtagCard(), manageElternsprechtagCard());
+    cards.add(createElternsprechtagCard(), manageElternsprechtagCard(), stammdatenCard());
     return cards;
+  }
+
+  /**
+   * The Stammdatenpflege belongs to the Schulorganisation, which this context must not import — the
+   * route is therefore a path, not a view class. A test keeps it in step with the page it leads to.
+   */
+  private Card stammdatenCard() {
+    Card card =
+        new Card(
+            VaadinIcon.ACADEMY_CAP,
+            getTranslation("organizer.card.stammdaten.title"),
+            getTranslation("organizer.card.stammdaten.description"));
+    card.addClickListener(_ -> card.getUI().ifPresent(ui -> ui.navigate(STAMMDATEN_ROUTE)));
+    return card;
   }
 
   private Card createElternsprechtagCard() {

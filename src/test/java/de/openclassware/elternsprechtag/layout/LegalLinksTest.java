@@ -1,8 +1,8 @@
-package de.openclassware.elternsprechtag.sprechtag.adapter.in.web.layouts;
+package de.openclassware.elternsprechtag.layout;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.layouts.LegalLinks.LegalLink;
+import de.openclassware.elternsprechtag.layout.LegalLinks.LegalLink;
 import org.junit.jupiter.api.Test;
 
 /** Which footer links appear — without Spring, without Vaadin (Issue #230). */

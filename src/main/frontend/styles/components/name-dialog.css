@@ -1,0 +1,3 @@
+.name-dialog__field {
+    min-width: min(24rem, 100%);
+}

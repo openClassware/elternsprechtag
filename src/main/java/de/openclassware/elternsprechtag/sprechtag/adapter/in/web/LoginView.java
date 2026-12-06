@@ -8,7 +8,7 @@ import com.vaadin.flow.router.BeforeEnterEvent;
 import com.vaadin.flow.router.BeforeEnterObserver;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.server.auth.AnonymousAllowed;
-import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.layouts.PageLayout;
+import de.openclassware.elternsprechtag.layout.PageLayout;
 
 @AnonymousAllowed
 @Route(value = "login", layout = PageLayout.class)

@@ -1,7 +1,8 @@
-package de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components;
+package de.openclassware.elternsprechtag.layout;
 
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.dependency.CssImport;
+import com.vaadin.flow.component.html.Anchor;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.router.RouterLink;
@@ -18,6 +19,19 @@ public class Breadcrumb extends Div {
   public Breadcrumb addLink(String text, Class<? extends Component> navigationTarget) {
     addSeparatorIfNeeded();
     RouterLink link = new RouterLink(text, navigationTarget);
+    link.addClassName("breadcrumb__link");
+    add(link);
+    return this;
+  }
+
+  /**
+   * A link by route path. For the views of a context that must not import the classes of another:
+   * the path is the whole contract. Navigates client-side like a {@link RouterLink}.
+   */
+  public Breadcrumb addLink(String text, String path) {
+    addSeparatorIfNeeded();
+    Anchor link = new Anchor(path, text);
+    link.getElement().setAttribute("router-link", true);
     link.addClassName("breadcrumb__link");
     add(link);
     return this;

@@ -2,7 +2,7 @@
 
 **Stand: 2026-10-04.** Dieser Maßstab bezieht sich auf den *realen Ablauf eines Elternsprechtags
 an einer Schule* — nicht auf die dokumentierte Domäne und nicht auf den vorhandenen Code. Er
-listet für die Phasen 2–6 dieses Ablaufs die Fälle jenseits des Happy Path auf und stuft jeden
+listet für die Phasen 1–6 dieses Ablaufs die Fälle jenseits des Happy Path auf und stuft jeden
 ein.
 
 **Was dieses Dokument ist:** ein *Maßstab*, kein Bauauftrag. Es sagt, was dieses Produkt an
@@ -10,7 +10,7 @@ Nicht-Happy-Path abdecken muss, damit künftige Features sich daran messen lasse
 fertig, wenn die Fälle seiner Phase, die auf `muss` stehen, sich verhalten wie hier beschrieben.
 Wer eine Einstufung ändert oder einen Fall auf **erfüllt** setzt, prüft die Fallseiten dieser Phase
 in der [Anwender-Doku](https://docs.openclassware.de/anwendungsfaelle/); die Phasen 2–6 verlinken
-unten ihren Block im Katalog, Phase 1 ihre Seite unter *Betrieb*.
+unten ihren Block im Katalog, Phase 1 ihre Fallseite und die Seite unter *Betrieb*.
 
 **Was dieses Dokument nicht ist:** eine Liste überwachter Bedingungen. Es ist eine
 **Momentaufnahme**. Es gibt genau **einen Revisionsanlass** für die gesamte Stufe `darf fehlen`:
@@ -73,15 +73,52 @@ belegten Ist-Stand — keine Vermutung.
 
 ---
 
-## Phase 1 — Stammdaten: außerhalb des Maßstabs
+## Phase 1 — Stammdaten pflegen
 
-Klassen, Lehrkräfte, Fächer und Lehraufträge entstehen heute nur per SQL und Seed-Daten, ohne jede
-Oberfläche. Diese Phase wird hier **bewusst nicht eingestuft**: Es ist kein Vorsystem der Schule
-bekannt und damit auch keine Schnittstelle; ob die Stammdaten künftig importiert, gepflegt oder
-weiter geskriptet werden, ist derzeit nicht entscheidbar. Der Maßstab beginnt dort, wo ein
-Organizer einen Sprechtag anlegt.
+Klassen, Lehrkräfte, Fächer und Lehraufträge pflegt der Organizer in der **Stammdatenpflege**
+(Eingangsadapter der Schulorganisation,
+[ADR 0009](../adr/0009-stammdatenpflege-als-eingangsadapter-der-schulorganisation.md)). Gelöscht
+wird nichts: Datensätze werden **stillgelegt** und lassen sich **reaktivieren** — mit derselben
+Identität. Ein Vorsystem der Schule ist nicht bekannt; eine Schnittstelle dockt später als zweiter
+Eingangsadapter am selben Port an.
 
-Anwender-Doku: [Betrieb › Stammdaten anlegen](https://docs.openclassware.de/betrieb/stammdaten-anlegen/)
+Anwender-Doku: [Anwendungsfälle › Stammdaten pflegen](https://docs.openclassware.de/anwendungsfaelle/stammdaten-pflegen/)
+und [Betrieb › Stammdaten anlegen](https://docs.openclassware.de/betrieb/stammdaten-anlegen/)
+
+| Fall | Akteur | Erwartet | Stufe | Heute |
+|---|---|---|---|---|
+| Klasse anlegen, umbenennen, stilllegen, reaktivieren | Organizer | eigene Seite mit Suche, Filter „Auch stillgelegte zeigen“ und Mehrfachauswahl | muss | **erfüllt** (#286) — `KlassenView`; `MaintainStammdaten` und der Lese-Port `ViewStammdaten`; stillgelegte Klassen sind nicht änderbar |
+| Lehrkraft anlegen und ändern; stilllegen und reaktivieren | Organizer | eigene Seite, Kürzel eindeutig unter den aktiven | muss | **erfüllt** (#288) — `LehrkraefteView` und `LehrkraftView` (Seite je Lehrkraft samt Lehraufträgen, #290); eine stillgelegte Lehrkraft legt ihre Lehraufträge nicht still, sie sind nur verdeckt und kehren mit dem Reaktivieren zurück |
+| Fach anlegen und ändern; stilllegen und reaktivieren | Organizer | eigene Seite, Name und Kürzel eindeutig unter den aktiven | muss | **erfüllt** (#287) — `FaecherView`; ein stillgelegtes Fach legt seine Lehraufträge nicht still, sie sind nur verdeckt und kehren mit dem Reaktivieren zurück |
+| Lehraufträge je Lehrkraft in Masse erteilen | Organizer | mehrere Klassen je Fach in einem Schritt; vorhandene übersprungen, Ergebnis gezählt | muss | **erfüllt** (#290) — Lehrkraft-Seite `LehrkraftView`: eine Zeile je Fach, „Klassen hinzufügen“ erteilt über `MaintainStammdaten.lehrauftraegeErteilen` und meldet „N neu erteilt, M war schon vorhanden“; die Tripel-Dublette ist `DuplicateStammdatumException` |
+| Lehrauftrag korrigieren | Organizer | stilllegen und neu erteilen, ein Ändern gibt es nicht | muss | **erfüllt** (#290) — „Lehrauftrag stilllegen“ (Dialog mit den Klassen des Fachs) und neu erteilen; ein Ändern gibt es nicht |
+| Stilllegen und Reaktivieren, auch per Mehrfachauswahl | Organizer | Bestätigungsdialog nennt die Folge für laufende Sprechtage; alles oder nichts | muss | **erfüllt** für Klassen (#286), Fächer (#287), Lehrkräfte (#288) und Lehraufträge (#289, #290) |
+| Dublette beim Anlegen, Umbenennen oder Reaktivieren | Organizer | verständliche Meldung, die nennt, was kollidiert; „5a“ und „5A“ sind dieselbe Klasse | muss | **erfüllt** für Klassen (#286) — Teil-Index `uq_klassen_name` (V13), `DuplicateStammdatumException` statt `DuplicateKeyException`; für Fächer gilt es ebenso (#287, `uq_faecher_name`, `uq_faecher_short_name`) und nennt Name oder Kürzel; für Lehrkräfte ebenso (#288, `uq_lehrer_kuerzel`); für Lehraufträge ebenso (#290, `uq_lehrauftrag_lehrkraft_klasse_fach`) |
+| Name oder Kürzel eines stillgelegten Datensatzes neu vergeben | Organizer | möglich | muss | **erfüllt** (#286) — die Eindeutigkeit gilt nur unter den aktiven |
+| Listen durchsuchen und filtern, Stillgelegtes einblendbar | Organizer | Suche, Filter, Standard: Stillgelegtes ausgeblendet | muss | **erfüllt** für Klassen (#286), Fächer (#287) und Lehrkräfte (#288); Gesamtliste der Lehraufträge (#289) — `LehrauftraegeView`, Suche über Kürzel, Name, Klasse, Fach, Filter Klasse und Fach |
+| Stilllegen im laufenden Sprechtag | Organizer | Buchungen bleiben gültig, freie Termine werden nicht mehr angeboten, nichts wird storniert | muss | **erfüllt** — Buchungen haben ihr Ziel eingefroren, die Leseabfrage filtert Stillgelegtes |
+| Termine ergänzen nach dem Veröffentlichen | Organizer | nur fehlende Slot-Sätze, Aktion nur wenn nötig | muss | **erfüllt** (#291) — Aktion „Termine ergänzen“, siehe Phase 2 |
+| Schuljahreswechsel: Gesamtliste der Lehraufträge | Organizer | alle Lehraufträge in einer Liste, Mehrfachauswahl stilllegen und reaktivieren; „verdeckt“ nennt den Grund | muss | **erfüllt** (#289) — `ViewStammdaten.lehrauftraege` meldet je Lehrauftrag, ob und wodurch er verdeckt ist; Stilllegen alles oder nichts |
+| Lehrauftrag reaktivieren | Organizer | nur solange Lehrkraft, Klasse und Fach aktiv sind und das Tripel nicht schon aktiv ist; bei Mehrfach gezählte Konflikte, der Rest wird reaktiviert | muss | **erfüllt** (#289) — Prüfung über vier Aggregate im Use Case `lehrauftraegeReaktivieren` |
+| Schuljahreswechsel: neue Lehraufträge erteilen | Organizer | auf den Lehrkraft-Seiten | muss | **erfüllt** (#290) — `LehrkraftView` erteilt je Fach mehrere Klassen in einem Schritt über `MaintainStammdaten.lehrauftraegeErteilen` |
+| Schnittstelle zu einem Vorsystem, CSV-Import | Schul-IT | — | darf fehlen | fehlt; es ist kein Vorsystem und damit kein Format bekannt. Weg drumherum: Erstbefüllung per SQL |
+| Eigene Aktion „Schuljahr abschließen“ | Organizer | — | darf fehlen | fehlt; der Schuljahreswechsel läuft über die Mehrfachauswahl |
+| Stammdaten löschen | Organizer | — | bewusst nein | Buchungen und Auswertungen früherer Sprechtage bezeugen sie; stattdessen Stilllegen, mit Weg zurück |
+| Beim Stilllegen automatisch stornieren | Organizer | — | bewusst nein | der Organizer entscheidet selbst, welche Familien er informiert — über Stornieren oder den Ausfall |
+
+### Anmerkungen
+
+**Stilllegen ist kein Ausfall.** Wer eine Lehrkraft stilllegt, nimmt ihre *freien* Termine aus dem
+Angebot; bestehende Buchungen bleiben gültig und erscheinen weiter in Auswertung und Tagesplan.
+Wer die Familien benachrichtigen will, storniert die Buchungen oder trägt den Ausfall ein. Eine
+automatische Benachrichtigung gibt es nicht, weil die Anwendung nicht wissen kann, was die Schule
+den Familien sagen will.
+
+**Eindeutig unter den Aktiven.** Kürzel und Namen sind nur unter den nicht stillgelegten Datensätzen
+eindeutig, ohne Rücksicht auf Groß- und Kleinschreibung. Sonst wäre ein Kürzel nach dem Ausscheiden
+einer Lehrkraft für immer verbrannt. Reaktivieren scheitert deshalb, wenn inzwischen ein aktiver
+Datensatz denselben Namen trägt; die Meldung sagt, welchen von beiden der Organizer zuerst
+stilllegen oder umbenennen muss.
 
 ---
 
@@ -99,6 +136,7 @@ Anwender-Doku: [Anwendungsfälle › Vorbereiten & veröffentlichen](https://doc
 | Zurück auf Entwurf, obwohl gebucht wurde | Organizer | verhindert, Verweis auf Absage | muss | **erfüllt** — `SprechtagHasBuchungenException`; auch eine stornierte Buchung zählt, benachrichtigt wurde trotzdem |
 | Abgesagten oder abgeschlossenen Sprechtag über „Speichern" wiederbeleben | Organizer | verhindert | muss | **erfüllt** — Speichern setzt keinen Status mehr; Endzustände weisen jede Änderung ab (`StatusTransitionException`) |
 | Keine der gewählten Klassen hat einen Lehrauftrag | Organizer | Meldung beim Veröffentlichen: keine Termine erzeugt | muss | **erfüllt** — `Veroeffentlichen.Result.withoutTermine()`, die Oberfläche meldet es |
+| Lehrkraft nimmt erst nach dem Veröffentlichen teil (Lehrauftrag später erteilt) | Organizer | Eltern sehen sie nicht, bis die Termine ergänzt sind; Aktion „Termine ergänzen" nur, wenn es solche Lehrkräfte gibt | muss | **erfüllt** (#291) — `SupplementTermine` (Abfrage `lehrkraefteWithoutTermine`, Anlegen über das additive `CreateTermine`), Menüeintrag mit Dialog im Zeilenmenü des veröffentlichten Sprechtags; `ViewBuchungOptions` bietet Lehrkräfte ohne Termine weder Eltern noch dem Nachtragen an. Von selbst geschieht nichts — der Sprechtag erfährt von Stammdaten-Änderungen nichts |
 | Slot-Dauer geleert (`null`) | Organizer | Pflichtfeld, Speichern nicht möglich | muss | **erfüllt** — `asRequired` am Feld, `Slotdauer` verlangt zusätzlich einen positiven Wert |
 | Schulkontakt im Sprechtag | Eltern | eigenes Freitextfeld, Pflicht ab dem Entwurf | muss | **erfüllt** — eigene Spalte seit V3, in der Domäne der Wert `Schulkontakt` (nicht leer, getrimmt), im Formular `asRequired` |
 | Zeitfenster geht nicht glatt auf, Rest-Slot entfällt | Organizer | — | darf fehlen | `Sprechtag.slots()` verwirft ihn kommentarlos |

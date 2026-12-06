@@ -42,7 +42,6 @@ de.openclassware.elternsprechtag
 │   │   ├── port/out        Repository-, Query-, Ereignis-, Fremdkontext-Ports
 │   │   └── service         Use-Case-Implementierungen
 │   └── adapter
-│       ├── Formats         geteilte Datums-/Zeit-Formatierung (Oberfläche wie Mailtext)
 │       ├── in/web          Views, Presenter, gemeinsame UI-Bausteine
 │       ├── in/scheduler    die täglichen Läufe (Erinnerung, Abschluss, Anonymisierung)
 │       ├── in/event        Vorgangs-Ereignisse nach dem Commit → Use Case `SendBenachrichtigungen`
@@ -52,11 +51,18 @@ de.openclassware.elternsprechtag
 │       ├── out/event       der einzige Ort, der `ApplicationEventPublisher` kennt
 │       └── out/schulorganisation  der Weg in den anderen Kontext
 └── schulorganisation
-    ├── domain | application | adapter    (ohne in/web)
+    ├── domain | application
+    └── adapter
+        ├── in/web          Stammdatenpflege (Views, Presenter) — ADR 0009
+        └── out/persistence Persistenzmodell, Mapper, Query-SQL
 ```
 
-Außerhalb der beiden Kontexte steht nur noch Verdrahtung: `config` (Spring-, Vaadin- und
-Security-Konfiguration) und `security` (die eine Organizer-Rolle).
+Außerhalb der beiden Kontexte steht nur noch Verdrahtung und das, was beide Web-Adapter teilen:
+`config` (Spring-, Vaadin- und Security-Konfiguration), `security` (die eine Organizer-Rolle),
+`layout` (`MainLayout`, `PageLayout`, Footer; die Version holt es über seinen eigenen Port
+`VersionSource`, den `config` verdrahtet) und `format` (`Formats`). `layout` und `format`
+importieren keinen der beiden Kontexte, und ein Web-Adapter der Schulorganisation importiert nichts
+aus dem Sprechtag ([ADR 0009](../adr/0009-stammdatenpflege-als-eingangsadapter-der-schulorganisation.md)).
 
 Die Regeln dieser Struktur stehen als **ArchUnit-Test** (`ArchitectureTest`) im Build — nicht nur
 hier. Wer eine Grenze verletzt, bekommt einen roten Build, keine Review-Anmerkung.
@@ -232,9 +238,9 @@ als eigene, saubere Entscheidung.
   der Mehrsprachigkeit.
 - Alle UI-Texte über `getTranslation(...)` → ein Bundle `vaadin-i18n/translations.properties`.
   Keine String-Literale im Code.
-- Datum/Zeit-Formatierung läuft ausschließlich über **`sprechtag.adapter.Formats`** (`time`, `dateLong`,
-  `monthShort`) — nicht inline duplizieren. Die Klasse liegt bewusst über den Adaptern: Oberfläche
-  und Mailtext formatieren dasselbe Datum. Ein späterer Sprachwechsel bliebe dadurch billig,
+- Datum/Zeit-Formatierung läuft ausschließlich über **`format.Formats`** (`time`, `dateLong`,
+  `monthShort`) — nicht inline duplizieren. Die Klasse liegt bewusst außerhalb beider Kontexte:
+  beide Web-Adapter und der Mailtext formatieren dasselbe Datum. Ein späterer Sprachwechsel bliebe dadurch billig,
   ist aber nicht geplant.
 
 ## Tests

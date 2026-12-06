@@ -1,0 +1,302 @@
+---
+title: Stammdaten pflegen
+description: Klassen, Fächer, Lehrkräfte und Lehraufträge der Schule in der Anwendung pflegen, stilllegen und wieder einsetzen, auch zum Schuljahreswechsel — ohne Datenbankzugriff; gelöscht wird nichts.
+phase: vorbereiten
+order: 0
+actor: organizer
+when: Vorbereiten — vor dem ersten Sprechtag, zum Schuljahreswechsel und bei jeder Korrektur
+prerequisite: Sie sind als Organisator angemeldet
+duration: wenige Minuten
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+Die Stammdaten sind das, woraus ein Sprechtag entsteht: welche Klassen es gibt, welche Lehrkräfte
+und Fächer, und wer was unterrichtet. Die Anwendung pflegt sie auf einer eigenen Seite je Art.
+Diese Seite beschreibt die **Klassen**, die **Fächer**, die **Lehrkräfte** und die **Lehraufträge**
+samt Schuljahreswechsel.
+Gelöscht wird nichts: Was die Schule nicht mehr braucht, wird **stillgelegt** und lässt sich
+jederzeit **reaktivieren**.
+
+## Ist das der richtige Fall?
+
+| Ihre Lage | Ihr Weg |
+|---|---|
+| Eine Klasse, ein Fach oder eine Lehrkraft kommt hinzu, heißt anders oder fällt weg | **Stammdaten pflegen** — diese Seite |
+| Ein neues Schuljahr beginnt: die alten Lehraufträge sollen weg | **Stammdaten pflegen**, Abschnitt [Schuljahreswechsel](#schuljahreswechsel) |
+| Hunderte Lehraufträge zur Erstbefüllung der ganzen Schule | [Stammdaten anlegen](/betrieb/stammdaten-anlegen/) (SQL durch die Schul-IT) |
+| Eine Lehrkraft fällt am Tag aus | [Eine Lehrkraft fällt aus](/anwendungsfaelle/eine-lehrkraft-faellt-aus/) |
+
+## Schritte
+
+### Klassen
+
+<Steps>
+
+1. Öffnen Sie auf der Übersicht die Kachel **Stammdaten pflegen**. Sie landen auf der Seite
+   **Klassen**.
+
+   ![Die Seite „Klassen“: oben der Button „Klasse anlegen“, darunter Suchfeld und Schalter „Auch stillgelegte zeigen“, dann die Liste der Klassen mit Status und den Aktionen „Umbenennen“ und „Stilllegen“.](../../../assets/screenshots/stammdaten-pflegen/klassen.png)
+
+2. **Suchen** Sie mit dem Suchfeld nach einem Teil des Namens. Stillgelegte Klassen sind
+   ausgeblendet; mit **Auch stillgelegte zeigen** blenden Sie sie ein.
+
+3. **Anlegen:** Wählen Sie **Klasse anlegen**, tragen Sie den Namen ein, etwa `5a`, und bestätigen
+   Sie mit **Anlegen**.
+
+4. **Umbenennen:** Wählen Sie in der Zeile **Umbenennen**, korrigieren Sie den Namen und bestätigen
+   Sie mit **Umbenennen**. Die Klasse bleibt dieselbe — ihre Lehraufträge und Sprechtage ändern
+   sich nicht.
+
+5. **Stilllegen:** Wählen Sie in der Zeile **Stilllegen**. Mehrere Klassen auf einmal markieren Sie
+   links mit dem Häkchen (oder **Alle angezeigten markieren**) und wählen **Markierte stilllegen**.
+   Der Dialog nennt die Folge für laufende Sprechtage; bestätigen Sie mit **N stilllegen**.
+
+   ![Dialog „Klassen stilllegen“: Er fragt, ob die genannte Klasse stillgelegt werden soll, und nennt die Folge: Bestehende Buchungen bleiben, freie Termine sind nicht mehr buchbar.](../../../assets/screenshots/stammdaten-pflegen/stilllegen-dialog.png)
+
+6. **Reaktivieren:** Blenden Sie stillgelegte Klassen ein und wählen Sie in der Zeile
+   **Reaktivieren**. Die Klasse ist wieder dieselbe, mit allem, was an ihr hängt.
+
+</Steps>
+
+### Fächer
+
+<Steps>
+
+1. Öffnen Sie die Seite **Fächer** über den Link **Zu den Fächern** oben auf der Seite Klassen.
+
+   ![Die Seite „Fächer“: oben der Button „Fach anlegen“, darunter Suchfeld und Schalter „Auch stillgelegte zeigen“, dann die Liste der Fächer mit Kürzel, Status und den Aktionen „Ändern“ und „Stilllegen“.](../../../assets/screenshots/stammdaten-pflegen/faecher.png)
+
+2. **Suchen** Sie nach einem Teil des Namens **oder des Kürzels**. Stillgelegte Fächer sind
+   ausgeblendet; mit **Auch stillgelegte zeigen** blenden Sie sie ein.
+
+3. **Anlegen:** Wählen Sie **Fach anlegen**, tragen Sie Name und Kürzel ein, etwa `Mathematik` und
+   `M`, und bestätigen Sie mit **Anlegen**.
+
+4. **Ändern:** Wählen Sie in der Zeile **Ändern**, korrigieren Sie Name oder Kürzel und bestätigen
+   Sie mit **Speichern**. Das Fach bleibt dasselbe — seine Lehraufträge ändern sich nicht.
+
+5. **Stilllegen:** Wählen Sie in der Zeile **Stilllegen**, oder markieren Sie mehrere Fächer und
+   wählen **Markierte stilllegen**. Bestätigen Sie den Dialog mit **N stilllegen**.
+
+6. **Reaktivieren:** Blenden Sie stillgelegte Fächer ein und wählen Sie in der Zeile
+   **Reaktivieren**.
+
+</Steps>
+
+Ein stillgelegtes Fach legt seine **Lehraufträge nicht still**: Sie bleiben bestehen und sind nur
+verdeckt. Den Familien wird das Fach in keinem Sprechtag mehr zur Buchung angeboten; nach dem
+Reaktivieren sind die Lehraufträge sofort wieder im Angebot.
+
+### Lehrkräfte
+
+<Steps>
+
+1. Öffnen Sie die Seite **Lehrkräfte** über den Link **Zu den Lehrkräften** oben auf der Seite
+   Klassen oder Fächer.
+
+   ![Die Seite „Lehrkräfte“: oben der Button „Lehrkraft anlegen“, darunter Suchfeld und Schalter „Auch stillgelegte zeigen“, dann die Liste der Lehrkräfte mit Kürzel, Status und den Aktionen „Ändern“ und „Stilllegen“.](../../../assets/screenshots/stammdaten-pflegen/lehrkraefte.png)
+
+2. **Suchen** Sie nach einem Teil des Kürzels, des Vor- oder des Nachnamens. Stillgelegte
+   Lehrkräfte sind ausgeblendet; mit **Auch stillgelegte zeigen** blenden Sie sie ein.
+
+3. **Anlegen:** Wählen Sie **Lehrkraft anlegen**, tragen Sie Vorname, Nachname und Kürzel ein, etwa
+   `Anna`, `Berg` und `BER`, und bestätigen Sie mit **Anlegen**.
+
+4. **Ändern:** Wählen Sie in der Zeile **Ändern**, korrigieren Sie Namen oder Kürzel und bestätigen
+   Sie mit **Speichern**. Die Lehrkraft bleibt dieselbe — ihre Lehraufträge und Termine ändern sich
+   nicht.
+
+5. **Lehrkraft-Seite:** Ein Klick auf den Namen öffnet die Seite der Lehrkraft. Sie zeigt Name und
+   Kürzel und lässt beides ändern; bei einer stillgelegten Lehrkraft bietet sie **Reaktivieren**
+   an. Darunter stehen die Lehraufträge, siehe den Abschnitt Lehraufträge weiter unten.
+
+6. **Stilllegen:** Wählen Sie in der Zeile **Stilllegen**, oder markieren Sie mehrere Lehrkräfte und
+   wählen **Markierte stilllegen**. Bestätigen Sie den Dialog mit **N stilllegen**.
+
+7. **Reaktivieren:** Blenden Sie stillgelegte Lehrkräfte ein und wählen Sie in der Zeile
+   **Reaktivieren**.
+
+</Steps>
+
+Eine stillgelegte Lehrkraft legt ihre **Lehraufträge nicht still**: Sie bleiben bestehen und sind
+nur verdeckt. Den Familien wird die Lehrkraft in keinem Sprechtag mehr zur Buchung angeboten.
+Beim **Reaktivieren** kehrt dieselbe Lehrkraft samt Lehraufträgen zurück — ihre freien Termine in
+laufenden Sprechtagen sind dann wieder buchbar, etwa nach einem Fehlklick oder der Rückkehr aus der
+Elternzeit.
+
+### Lehraufträge
+
+Ein Lehrauftrag verbindet eine Lehrkraft mit einem Fach in einer Klasse — „Frau Berg unterrichtet
+Deutsch in der 5a“. Aus den Lehraufträgen entstehen beim Veröffentlichen die Termine. Sie pflegen
+sie auf der **Seite der Lehrkraft**.
+
+<Steps>
+
+1. Öffnen Sie die Seite der Lehrkraft und lesen Sie unter **Lehraufträge** ab, was sie
+   unterrichtet: **eine Zeile je Fach**, die Klassen als Text, etwa `5a, 5b, 7c`. Mit der Auswahl
+   oben, **Vorige Lehrkraft** und **Nächste Lehrkraft** am rechten Rand wechseln Sie zu einer
+   anderen Lehrkraft — auch durch die ganze Liste hintereinander.
+
+   ![Die Seite einer Lehrkraft: oben die Auswahl der Lehrkraft mit den Buttons „Vorige Lehrkraft“ und „Nächste Lehrkraft“, darunter eine Zeile je Fach mit den Klassen als Text und den Aktionen „Klassen hinzufügen“ und „Lehrauftrag stilllegen“, unten die Auswahl „Fach hinzufügen“.](../../../assets/screenshots/stammdaten-pflegen/lehrkraft-seite.png)
+
+2. **Klassen hinzufügen:** Wählen Sie in der Zeile des Fachs **Klassen hinzufügen**. Unter der
+   Zeile öffnet sich eine Mehrfachauswahl; das Fach steht schon fest, angeboten werden nur aktive
+   Klassen, die das Fach bei dieser Lehrkraft noch nicht haben. Wählen Sie die Klassen und
+   bestätigen Sie mit **Hinzufügen**. Mit **Abbrechen** klappt die Auswahl wieder zu.
+
+   ![Die geöffnete Mehrfachauswahl unter der Zeile eines Fachs, mit den Buttons „Hinzufügen“ und „Abbrechen“.](../../../assets/screenshots/stammdaten-pflegen/klassen-hinzufuegen.png)
+
+   Die Meldung nennt das Ergebnis, etwa „3 neu erteilt, 1 war schon vorhanden“. Was die Lehrkraft
+   schon hatte, wird übersprungen und ist kein Fehler — Sie können eine Auswahl gefahrlos
+   wiederholen.
+
+3. **Ein weiteres Fach:** Wählen Sie unter der Liste **Fach hinzufügen** und das Fach. Es
+   erscheint als neue Zeile, die Klassenauswahl ist schon aufgeklappt.
+
+4. **Lehrauftrag stilllegen:** Wählen Sie in der Zeile **Lehrauftrag stilllegen**. Der Dialog
+   „<Fach> – Lehraufträge stilllegen“ zeigt die Klassen des Fachs als Kästchen und nennt die
+   Folge für laufende Sprechtage. Markieren Sie die Klassen und bestätigen Sie mit **N
+   stilllegen**.
+
+   ![Dialog „Lehraufträge stilllegen“: die Klassen des Fachs als Kästchen und die Folge: Bestehende Buchungen bleiben, freie Termine sind nicht mehr buchbar.](../../../assets/screenshots/stammdaten-pflegen/lehrauftrag-stilllegen-dialog.png)
+
+</Steps>
+
+**Einen Lehrauftrag ändern gibt es nicht.** Haben Sie ihn falsch erteilt, legen Sie ihn still und
+erteilen den richtigen neu: etwa ein Fach in der 5b statt in der 5a — in der Zeile des Fachs die 5a
+stilllegen, dann 5b hinzufügen.
+
+**Verdeckte Lehraufträge** stehen weiter in der Zeile, aber grau und kursiv, mit dem Grund
+darunter: Die Klasse oder das Fach ist stillgelegt. Den Familien werden sie nicht angeboten, bis
+Sie die Klasse oder das Fach reaktivieren. Ist die **Lehrkraft** selbst stillgelegt, steht über der
+Liste ein Hinweis mit **Lehrkraft reaktivieren**; ändern lassen sich ihre Lehraufträge erst danach.
+
+### Schuljahreswechsel
+
+Zum neuen Schuljahr **bleiben die Klassen**, die Besetzung wechselt: Die alten Lehraufträge werden
+stillgelegt, die neuen erteilt. Beides beginnt auf der Seite **Lehraufträge**, die Sie über den Link
+**Zu den Lehraufträgen** auf den Seiten Klassen und Fächer erreichen. Sie zeigt alle Lehraufträge
+der Schule in einer Liste.
+
+<Steps>
+
+1. Öffnen Sie die Seite **Lehraufträge**. Die Liste zeigt je Zeile **Klasse**, **Fach**,
+   **Lehrkraft** und **Status**.
+
+   ![Die Seite „Lehraufträge“: Suchfeld, Auswahl für Klasse und Fach, der Schalter „Auch stillgelegte zeigen“, die Zeile „Alle angezeigten markieren“ mit den Aktionen „Markierte stilllegen“ und „Markierte reaktivieren“ und darunter die Liste der Lehraufträge.](../../../assets/screenshots/stammdaten-pflegen/lehrauftraege.png)
+
+2. **Suchen und filtern Sie.** Die Suche findet Kürzel, Namen der Lehrkraft, Klasse und Fach; mit den
+   Auswahlfeldern **Klasse** und **Fach** schränken Sie die Liste weiter ein. Stillgelegte
+   Lehraufträge sind ausgeblendet; mit **Auch stillgelegte zeigen** blenden Sie sie ein.
+
+3. **Lesen Sie den Status.** *aktiv* heißt: im Angebot. *stillgelegt* heißt: bewusst aus dem
+   Angebot genommen. Steht bei einem aktiven Lehrauftrag **verdeckt** mit einem Grund, etwa
+   *Lehrkraft stillgelegt*, ist er nicht stillgelegt, wird aber nicht angeboten, solange die Lehrkraft,
+   die Klasse oder das Fach stillgelegt ist.
+
+4. **Markieren Sie** die alten Lehraufträge einzeln oder mit **Alle angezeigten markieren**. Der
+   Zähler nennt, wie viele markiert sind. Tipp: Filtern Sie zuerst nach der Klasse, dann markieren
+   Sie alles Angezeigte.
+
+5. **Stilllegen:** Wählen Sie **Markierte stilllegen** und bestätigen Sie den Dialog mit
+   **N stilllegen**. Die Klassen, Fächer und Lehrkräfte bleiben bestehen.
+
+6. **Reaktivieren:** Blenden Sie stillgelegte Lehraufträge ein, markieren Sie sie und wählen Sie
+   **Markierte reaktivieren**. Die Anwendung bringt zurück, was möglich ist, und meldet die Zahl
+   derer, die nicht ging.
+
+</Steps>
+
+Die neuen Lehraufträge erteilen Sie auf der Seite der jeweiligen Lehrkraft, siehe den Abschnitt
+Lehraufträge oben; für die Erstbefüllung der ganzen Schule bleibt der Weg per SQL, siehe
+[Stammdaten anlegen](/betrieb/stammdaten-anlegen/).
+
+## Was danach passiert
+
+- **Eine stillgelegte Klasse nimmt an nichts Neuem teil.** Sie lässt sich beim Anlegen eines
+  Sprechtags nicht mehr ankreuzen.
+- **Laufende Sprechtage bleiben, wie sie sind.** Bestehende Buchungen bleiben gültig und
+  erscheinen weiter in Auswertung und Tagesplan. Freie Termine der stillgelegten Klasse sind nicht
+  mehr buchbar.
+- **Niemand wird benachrichtigt und nichts wird storniert.** Welche Familien Sie informieren,
+  entscheiden Sie selbst, über [Eine Buchung stornieren](/anwendungsfaelle/eine-buchung-stornieren/).
+- **Eine reaktivierte Klasse ist sofort wieder wählbar.**
+- **Stillgelegte Lehraufträge nehmen an nichts Neuem teil**, genauso wenig wie ein *verdeckter*: Freie Termine sind nicht mehr buchbar, bestehende Buchungen bleiben, nichts wird storniert.
+- **Eine stillgelegte Lehrkraft verschwindet aus dem Angebot für die Familien.** Ihre Buchungen
+  bleiben gültig und in der Auswertung; freie Termine sind nicht mehr buchbar, bis Sie die
+  Lehrkraft reaktivieren.
+- **Ein stillgelegtes Fach verdeckt seine Lehraufträge, ohne sie stillzulegen.** Freie Termine dieses
+  Fachs sind nicht mehr buchbar, bestehende Buchungen bleiben. Reaktivieren bringt die
+  Lehraufträge zurück ins Angebot.
+
+## Regeln
+
+- **Der Name ist unter den aktiven Klassen eindeutig, ohne Rücksicht auf Groß- und
+  Kleinschreibung.** `5a` und `5A` sind dieselbe Klasse und lassen sich nicht gleichzeitig anlegen.
+  Nach dem Stilllegen ist der Name wieder frei — Klassennamen wiederholen sich jedes Jahr.
+- **Eine stillgelegte Klasse lässt sich nicht umbenennen.** Reaktivieren Sie sie zuerst.
+- **Bei Fächern sind Name und Kürzel je unter den aktiven eindeutig, ohne Rücksicht auf Groß- und
+  Kleinschreibung.** `Deutsch` und `DEUTSCH` sind dasselbe Fach, `D` und `d` dasselbe Kürzel. Nach
+  dem Stilllegen sind beide wieder frei. Ein stillgelegtes Fach lässt sich nicht ändern.
+- **Das Kürzel einer Lehrkraft ist unter den aktiven Lehrkräften eindeutig, ohne Rücksicht auf
+  Groß- und Kleinschreibung.** `BER` und `ber` sind dasselbe Kürzel. Nach dem Stilllegen ist es
+  wieder frei; dann scheitert aber das Reaktivieren, solange eine aktive Lehrkraft es trägt. Eine
+  stillgelegte Lehrkraft lässt sich nicht ändern.
+- **Ein Lehrauftrag ist je Lehrkraft, Fach und Klasse einmalig, solange er aktiv ist.** Beim
+  Hinzufügen werden vorhandene übersprungen. Nach dem Stilllegen lässt sich dasselbe wieder
+  erteilen — etwa im nächsten Schuljahr.
+- **Stilllegen von Lehrkraft, Klasse oder Fach legt Lehraufträge nicht still**, sie sind dann nur
+  verdeckt.
+- **Ein Lehrauftrag lässt sich nur reaktivieren, solange Lehrkraft, Klasse und Fach aktiv sind
+  und es denselben Lehrauftrag nicht schon aktiv gibt.** Beim Reaktivieren mehrerer Lehraufträge
+  werden die übrigen reaktiviert und die Zahl der nicht möglichen gemeldet.
+- **Mehrfach stilllegen gilt ganz oder gar nicht.** Scheitert ein Eintrag, bleibt keiner
+  stillgelegt.
+- **Doppelt stilllegen oder reaktivieren ist kein Fehler.** Der Zustand bleibt, wie er ist.
+- **Es gibt kein Löschen.** Ältere Buchungen und Auswertungen bezeugen die Klasse.
+
+## Wenn …
+
+### … die Meldung kommt, dass es bereits eine aktive Klasse mit diesem Namen gibt
+
+Beim Anlegen oder Umbenennen steht die Meldung am Feld, der Dialog bleibt offen: Wählen Sie einen
+anderen Namen. Beim Reaktivieren sagt die Meldung, dass inzwischen eine aktive Klasse denselben
+Namen trägt. Legen Sie die aktive Klasse still oder benennen Sie sie um und reaktivieren Sie dann
+die andere.
+
+### … die Meldung kommt, dass die Klasse stillgelegt ist
+
+Eine stillgelegte Klasse lässt sich nicht ändern. Blenden Sie sie mit **Auch stillgelegte
+zeigen** ein, reaktivieren Sie sie und benennen Sie sie dann um.
+
+### … die Meldung kommt, dass es bereits ein aktives Fach mit diesem Namen oder Kürzel gibt
+
+Die Meldung nennt, was kollidiert, und steht am betroffenen Feld; der Dialog bleibt offen. Wählen
+Sie einen anderen Namen oder ein anderes Kürzel. Beim Reaktivieren gilt dasselbe: Legen Sie das
+aktive Fach still oder ändern Sie es und reaktivieren Sie dann das andere.
+
+### … die Meldung kommt, dass es bereits eine aktive Lehrkraft mit diesem Kürzel gibt
+
+Die Meldung steht am Feld Kürzel; der Dialog bleibt offen. Wählen Sie ein anderes Kürzel. Beim
+Reaktivieren gilt dasselbe: Legen Sie die aktive Lehrkraft still oder geben Sie ihr ein anderes
+Kürzel und reaktivieren Sie dann die andere.
+
+### … beim Reaktivieren von Lehraufträgen gemeldet wird, dass einige nicht möglich waren
+
+Die Meldung nennt die Zahl. Entweder ist **Lehrkraft, Klasse oder Fach noch stillgelegt** —
+reaktivieren Sie zuerst diese —, oder **derselbe Lehrauftrag ist inzwischen neu und aktiv erteilt
+worden**; dann ist der alte überflüssig und bleibt stillgelegt. Die übrigen markierten Lehraufträge
+sind reaktiviert.
+
+### … eine Klasse nach dem Veröffentlichen fehlt
+
+Die Klassen eines Sprechtags gehören zu seiner Terminstruktur und lassen sich nach dem
+Veröffentlichen nicht mehr ändern, siehe
+[Einen Sprechtag bearbeiten](/anwendungsfaelle/einen-sprechtag-bearbeiten/).
+
+## Verwandte Fälle
+
+- [Einen Sprechtag anlegen](/anwendungsfaelle/einen-sprechtag-anlegen/) — die Klassen stehen dort zur Auswahl
+- [Einen Sprechtag veröffentlichen](/anwendungsfaelle/einen-sprechtag-veroeffentlichen/) — aus den Lehraufträgen der Klassen entstehen die Termine
+- [Stammdaten anlegen](/betrieb/stammdaten-anlegen/) — die Erstbefüllung der ganzen Schule per SQL

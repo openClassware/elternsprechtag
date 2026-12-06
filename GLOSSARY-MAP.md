@@ -14,11 +14,12 @@ welches, entscheidet die Frage „wer besitzt diesen Begriff", nicht „wo wird 
 | **Schulorganisation**| [`docs/contexts/schulorganisation/GLOSSARY.md`](docs/contexts/schulorganisation/GLOSSARY.md) | `…/elternsprechtag/schulorganisation/` |
 
 **Sprechtag** ist der Kontext des Ablaufs: Ein Sprechtag wird angelegt, veröffentlicht, Eltern
-buchen Termine, der Organizer wertet aus. Alles mit Oberfläche gehört hierher.
+buchen Termine, der Organizer wertet aus. Die Oberfläche des Ablaufs gehört hierher.
 
 **Schulorganisation** ist der Kontext der Stammdaten: Lehrkräfte, Klassen, Fächer und die
-Lehraufträge, die sie verbinden. Er hat **keine Oberfläche** und ist das Ziel des später kommenden
-Stammdaten-Imports.
+Lehraufträge, die sie verbinden. Er hat mit der **Stammdatenpflege** eine eigene Oberfläche
+([ADR 0009](docs/adr/0009-stammdatenpflege-als-eingangsadapter-der-schulorganisation.md)); eine
+spätere Schnittstelle zu einem Vorsystem wäre ein zweiter Eingang daneben.
 
 ## Wie sie zueinander stehen
 
@@ -26,8 +27,8 @@ Stammdaten-Imports.
   ┌──────────────────┐                          ┌──────────────────────┐
   │    Sprechtag     │ ──── liest, nie ────────▶│  Schulorganisation   │
   │                  │      schreibt            │                      │
-  │  Oberfläche      │      über deren          │  keine Oberfläche    │
-  │  Buchen          │      port/in             │  Ziel des Imports    │
+  │  Oberfläche      │      über deren          │  Stammdatenpflege    │
+  │  Buchen          │      port/in             │  (eigene Oberfläche) │
   │  Auswerten       │                          │                      │
   └──────────────────┘                          └──────────────────────┘
 ```

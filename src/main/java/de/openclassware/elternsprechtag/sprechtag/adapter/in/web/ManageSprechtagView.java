@@ -5,6 +5,7 @@ import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.dependency.CssImport;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H2;
+import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.value.ValueChangeMode;
@@ -12,13 +13,14 @@ import com.vaadin.flow.router.Route;
 import de.openclassware.elternsprechtag.security.Roles;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewSprechtagOverview.SprechtagRow;
 import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagStatus;
-import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.Breadcrumb;
+import de.openclassware.elternsprechtag.layout.Breadcrumb;
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.SprechtagAbsagenDialog;
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.SprechtagLoeschenDialog;
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.ShareLinkDialog;
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.SprechtagFilterBar;
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.SprechtagTable;
-import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.layouts.MainLayout;
+import de.openclassware.elternsprechtag.layout.MainLayout;
+import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.TermineErgaenzenDialog;
 import jakarta.annotation.security.RolesAllowed;
 import java.util.List;
 import java.util.UUID;
@@ -45,7 +47,10 @@ public class ManageSprechtagView extends Div {
     addClassName("manage-sprechtag-view");
     this.table =
         new SprechtagTable(
-            sprechtage, this::onStatusChange, this::onDuplicate, this::onShare, this::onLoeschen);
+            sprechtage, this::onStatusChange, this::onDuplicate, this::onShare,
+            this::onLoeschen,
+            sprechtag -> presenter.lehrkraefteWithoutTermine(sprechtag.id(), sprechtag.status()),
+            this::onTermineErgaenzen);
     this.search = createSearch();
     this.filterBar = new SprechtagFilterBar(sprechtage, statusFilter, this::onStatusSelected);
     this.filterRow = createFilterRow();
@@ -128,6 +133,18 @@ public class ManageSprechtagView extends Div {
 
   private void applyLoeschen(SprechtagRow sprechtag) {
     presenter.loeschen(sprechtag.id()).forEach(message -> SprechtagMessages.show(this, message));
+    reload();
+  }
+
+  private void onTermineErgaenzen(SprechtagRow sprechtag) {
+    List<String> names = presenter.lehrkraefteWithoutTermine(sprechtag.id(), sprechtag.status());
+    new TermineErgaenzenDialog(sprechtag.title(), names, () -> applyTermineErgaenzen(sprechtag))
+        .open();
+  }
+
+  private void applyTermineErgaenzen(SprechtagRow sprechtag) {
+    int created = presenter.supplementTermine(sprechtag.id());
+    Notification.show(getTranslation("manage-sprechtag.termine-ergaenzen.done", created));
     reload();
   }
 

@@ -14,8 +14,8 @@ import com.vaadin.flow.component.UI;
 import com.vaadin.flow.router.ParentLayout;
 import com.vaadin.flow.router.Route;
 import de.openclassware.elternsprechtag.schulorganisation.domain.Aggregate;
-import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.layouts.MainLayout;
-import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.layouts.PageLayout;
+import de.openclassware.elternsprechtag.layout.MainLayout;
+import de.openclassware.elternsprechtag.layout.PageLayout;
 import de.openclassware.elternsprechtag.sprechtag.domain.AggregateRoot;
 import de.openclassware.elternsprechtag.sprechtag.domain.Buchung;
 import java.util.List;
@@ -59,10 +59,13 @@ class ArchitectureTest {
   void noViewKnowsAnAggregate() {
     noClasses()
         .that()
-        .resideInAPackage(SPRECHTAG + ".adapter.in..")
+        .resideInAnyPackage(SPRECHTAG + ".adapter.in..", SCHULORGANISATION + ".adapter.in..")
         .should()
         .dependOnClassesThat()
         .areAssignableTo(AggregateRoot.class)
+        .orShould()
+        .dependOnClassesThat()
+        .areAssignableTo(Aggregate.class)
         .orShould()
         .dependOnClassesThat()
         .haveFullyQualifiedName(Buchung.class.getName())
@@ -94,8 +97,8 @@ class ArchitectureTest {
    * components would count as a violation.
    *
    * <p>What lies directly in {@code adapter} deliberately falls out of the pattern: there stands
-   * what several adapters may share (today {@code Formats}, the one date formatting that user
-   * interface and mail text use together).
+   * what several adapters may share (today {@code ZugangsLink}; the date
+   * formatting moved out to {@code format}, shared by both contexts).
    */
   @Test
   void adaptersDoNotKnowEachOther() {
@@ -185,18 +188,36 @@ class ArchitectureTest {
   }
 
   /**
-   * The Schulorganisation has <b>no web adapter</b>. All use cases with a user interface belong to
-   * the Sprechtag; if a second entrance door came into being here, there would be two places where
-   * the same question is answered.
+   * The Schulorganisation has its own web adapter (ADR 0009): the Stammdatenpflege. It is an
+   * entrance door of this context and therefore knows nothing of the Sprechtag — neither a view
+   * nor a component nor a type. What both web adapters share lives in {@code layout} and {@code
+   * format}, outside both contexts.
    */
   @Test
-  void schulorganisationHasNoWebAdapter() {
+  void schulorganisationWebAdapterImportsNothingFromTheSprechtag() {
     noClasses()
-        .should()
+        .that()
         .resideInAPackage(SCHULORGANISATION + ".adapter.in..")
-        .as(
-            "The Schulorganisation has no user interface"
-                + " — its use cases are called by the Sprechtag")
+        .should()
+        .dependOnClassesThat()
+        .resideInAPackage(SPRECHTAG + "..")
+        .as("The web adapter of the Schulorganisation imports nothing from the Sprechtag context")
+        .check(classes);
+  }
+
+  /**
+   * The shared layout belongs to neither context: both web adapters may use it only because it
+   * knows neither of them.
+   */
+  @Test
+  void sharedLayoutAndFormatsKnowNeitherContext() {
+    noClasses()
+        .that()
+        .resideInAnyPackage(BASE_PACKAGE + ".layout..", BASE_PACKAGE + ".format..")
+        .should()
+        .dependOnClassesThat()
+        .resideInAnyPackage(SPRECHTAG + "..", SCHULORGANISATION + "..")
+        .as("The shared layout and formatting import neither of the two contexts")
         .check(classes);
   }
 
@@ -255,7 +276,10 @@ class ArchitectureTest {
   void presentersArePackagePrivate() {
     noClasses()
         .that()
-        .resideInAPackage(SPRECHTAG + ".adapter.in.web..")
+        .resideInAnyPackage(
+            SPRECHTAG + ".adapter.in.web..",
+            SCHULORGANISATION + ".adapter.in.web..",
+            BASE_PACKAGE + ".layout..")
         .and()
         .haveSimpleNameEndingWith("Presenter")
         .should()

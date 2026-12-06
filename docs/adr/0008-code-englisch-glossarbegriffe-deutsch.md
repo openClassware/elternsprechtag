@@ -27,8 +27,8 @@ heißt teils zweierlei (`BookingSession` neben `Buchungsvorgang`, `CancelSprecht
   Auch Fließtext zählt nicht: `datum` → `date`, `ort` → `location`, `beginn` → `start`.
   `Zeitfenster`, `Rahmen`, `Slot`, `Ausfall` und `Stammdaten` bleiben.
 - **Glossarverben** bleiben deutsch: buchen, stornieren, umbuchen, nachtragen, nachbuchen, absagen,
-  veröffentlichen, abschließen, stilllegen, erteilen, anonymisieren, löschen. Alle anderen Verben
-  sind englisch (`change…`, `is…`, `require…`, `load`, `save`).
+  veröffentlichen, abschließen, stilllegen, reaktivieren, erteilen, anonymisieren, löschen. Alle
+  anderen Verben sind englisch (`change…`, `is…`, `require…`, `load`, `save`).
 - Domänentypen **ohne Definition** (`Ereignis`, `Zeitraum`, `Verfuegbarkeit`, `Anlass`, `Mailart`,
   `Zustellergebnis`, `Pflichttext`, `Aggregat`) werden übersetzt, z. B. `DomainEvent`, `TimeRange`,
   `Availability`.

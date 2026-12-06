@@ -1,4 +1,4 @@
-package de.openclassware.elternsprechtag.sprechtag.adapter.in.web.layouts;
+package de.openclassware.elternsprechtag.layout;
 
 import java.util.ArrayList;
 import java.util.List;

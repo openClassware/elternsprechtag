@@ -145,6 +145,20 @@ dafür hätte nur eine Folge: Ein zu früher Klick schlösse das Nachtragen, mit
 noch am Tag selbst Familien in freie Zeiten setzt. Die Frist bis zum Entfernen der Angaben läuft
 ohnehin ab dem Ende des Sprechtags.
 
+### Stammdaten löschen
+
+Buchungen und Auswertungen früherer Sprechtage bezeugen Klassen, Lehrkräfte, Fächer und
+Lehraufträge. Würden sie gelöscht, verlöre ein Rückblick seine Namen. Die Anwendung legt sie deshalb
+**still**: Sie nehmen an keinem neuen Sprechtag mehr teil, bleiben aber erhalten und lassen sich
+reaktivieren. Siehe [Stammdaten pflegen](/anwendungsfaelle/stammdaten-pflegen/).
+
+### Beim Stilllegen automatisch stornieren
+
+Wer eine Lehrkraft oder Klasse während eines laufenden Sprechtags stilllegt, nimmt nur ihre freien
+Termine aus dem Angebot. Bestehende Buchungen bleiben gültig; welche Familien Sie informieren,
+entscheiden Sie selbst, über das Stornieren oder den Ausfall. Eine automatische Nachricht wäre eine
+weitere Verwendung der E-Mail-Adresse der Eltern.
+
 ## Was Sie außerdem wissen sollten
 
 - **Jede Schule betreibt ihre eigene Instanz.** Es gibt keinen gemeinsamen Dienst und keine
@@ -152,8 +166,10 @@ ohnehin ab dem Ende des Sprechtags.
   [Verantwortlichkeit](/datenschutz/verantwortlichkeit/).
 - **Ein Zugang für das Sekretariat.** Alle, die den Sprechtag organisieren, teilen sich einen
   Nutzernamen und ein Passwort. Siehe [Anmelden als Organisator](/einstieg/anmelden-als-organisator/).
-- **Lehrkräfte, Klassen, Fächer und Lehraufträge** legt die Schul-IT in der Datenbank an; eine
-  Pflege in der Oberfläche oder einen Import gibt es nicht. Siehe
-  [Stammdaten anlegen](/betrieb/stammdaten-anlegen/).
+- **Klassen, Fächer, Lehrkräfte und die Gesamtliste der Lehraufträge** (Stilllegen und
+  Reaktivieren, auch zum Schuljahreswechsel) pflegt der Organisator in der Anwendung, siehe
+  [Stammdaten pflegen](/anwendungsfaelle/stammdaten-pflegen/), ebenso das Erteilen von Lehraufträgen auf der Lehrkraft-Seite. **Die Erstbefüllung
+  in Masse** legt die Schul-IT in der Datenbank an; einen Import aus einem Vorsystem gibt es
+  nicht. Siehe [Stammdaten anlegen](/betrieb/stammdaten-anlegen/).
 - **Die Anwendung spricht Deutsch**, im Sekretariat wie gegenüber den Eltern.
 - **Ausprobieren** können Sie alles in der [Demo](/einstieg/demo-ausprobieren/).

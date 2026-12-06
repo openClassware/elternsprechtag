@@ -5,6 +5,7 @@ import de.openclassware.elternsprechtag.schulorganisation.application.port.out.F
 import de.openclassware.elternsprechtag.schulorganisation.application.port.out.Klassen;
 import de.openclassware.elternsprechtag.schulorganisation.application.port.out.Lehrauftraege;
 import de.openclassware.elternsprechtag.schulorganisation.application.port.out.Lehrkraefte;
+import de.openclassware.elternsprechtag.schulorganisation.application.port.out.StammdatenQueries;
 import de.openclassware.elternsprechtag.schulorganisation.domain.Fach;
 import de.openclassware.elternsprechtag.schulorganisation.domain.FachId;
 import de.openclassware.elternsprechtag.schulorganisation.domain.Klasse;
@@ -14,7 +15,11 @@ import de.openclassware.elternsprechtag.schulorganisation.domain.LehrauftragId;
 import de.openclassware.elternsprechtag.schulorganisation.domain.Lehrkraft;
 import de.openclassware.elternsprechtag.schulorganisation.domain.LehrkraftId;
 import de.openclassware.elternsprechtag.schulorganisation.domain.StammdatumNotFoundException;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,6 +41,7 @@ class MaintainStammdatenService implements MaintainStammdaten {
   private final Klassen klassen;
   private final Faecher faecher;
   private final Lehrauftraege lehrauftraege;
+  private final StammdatenQueries queries;
 
   @Override
   @Transactional
@@ -58,6 +64,21 @@ class MaintainStammdatenService implements MaintainStammdaten {
   public void lehrkraftStilllegen(UUID id) {
     Lehrkraft lehrkraft = loadLehrkraft(id);
     lehrkraft.stilllegen();
+    lehrkraefte.save(lehrkraft);
+  }
+
+  @Override
+  @Transactional
+  public void lehrkraefteStilllegen(List<UUID> ids) {
+    // One transaction, as for the Klassen: an unknown id rolls back what came before it.
+    ids.forEach(this::lehrkraftStilllegen);
+  }
+
+  @Override
+  @Transactional
+  public void lehrkraftReaktivieren(UUID id) {
+    Lehrkraft lehrkraft = loadLehrkraft(id);
+    lehrkraft.reaktivieren();
     lehrkraefte.save(lehrkraft);
   }
 
@@ -87,6 +108,22 @@ class MaintainStammdatenService implements MaintainStammdaten {
 
   @Override
   @Transactional
+  public void klassenStilllegen(List<UUID> ids) {
+    // One transaction: an unknown id rolls back what was stillgelegt before it. A Klasse listed
+    // twice is no problem — Stilllegen is idempotent.
+    ids.forEach(this::klasseStilllegen);
+  }
+
+  @Override
+  @Transactional
+  public void klasseReaktivieren(UUID id) {
+    Klasse klasse = loadKlasse(id);
+    klasse.reaktivieren();
+    klassen.save(klasse);
+  }
+
+  @Override
+  @Transactional
   public UUID createFach(String name, String kuerzel) {
     Fach fach = Fach.create(name, kuerzel);
     faecher.save(fach);
@@ -111,12 +148,51 @@ class MaintainStammdatenService implements MaintainStammdaten {
 
   @Override
   @Transactional
+  public void faecherStilllegen(List<UUID> ids) {
+    // One transaction, as for the Klassen: an unknown id rolls back what came before it.
+    ids.forEach(this::fachStilllegen);
+  }
+
+  @Override
+  @Transactional
+  public void fachReaktivieren(UUID id) {
+    Fach fach = loadFach(id);
+    fach.reaktivieren();
+    faecher.save(fach);
+  }
+
+  @Override
+  @Transactional
   public UUID lehrauftragErteilen(UUID lehrkraftId, UUID klasseId, UUID fachId) {
     Lehrauftrag lehrauftrag =
         Lehrauftrag.erteilen(
             LehrkraftId.of(lehrkraftId), KlasseId.of(klasseId), FachId.of(fachId));
     lehrauftraege.save(lehrauftrag);
     return lehrauftrag.id().value();
+  }
+
+  @Override
+  @Transactional
+  public LehrauftraegeErteilt lehrauftraegeErteilen(
+      UUID lehrkraftId, UUID fachId, List<UUID> klasseIds) {
+    // The uniqueness stands in the database, but a violation would doom the transaction — so what
+    // exists already is read first and skipped.
+    Set<UUID> existing =
+        queries.lehrauftraegeOfLehrkraft(lehrkraftId).stream()
+            .filter(lehrauftrag -> lehrauftrag.fachId().equals(fachId))
+            .map(StammdatenQueries.LehrkraftLehrauftragData::klasseId)
+            .collect(Collectors.toSet());
+    int neu = 0;
+    int vorhanden = 0;
+    for (UUID klasseId : new LinkedHashSet<>(klasseIds)) {
+      if (existing.contains(klasseId)) {
+        vorhanden++;
+      } else {
+        lehrauftragErteilen(lehrkraftId, klasseId, fachId);
+        neu++;
+      }
+    }
+    return new LehrauftraegeErteilt(neu, vorhanden);
   }
 
   @Override
@@ -128,6 +204,52 @@ class MaintainStammdatenService implements MaintainStammdaten {
             .orElseThrow(() -> notFound("Lehrauftrag", id));
     lehrauftrag.stilllegen();
     lehrauftraege.save(lehrauftrag);
+  }
+
+  @Override
+  @Transactional
+  public void lehrauftraegeStilllegen(List<UUID> ids) {
+    // One transaction, as for the Klassen: an unknown id rolls back what came before it.
+    ids.forEach(this::lehrauftragStilllegen);
+  }
+
+  @Override
+  @Transactional
+  public LehrauftraegeReaktiviert lehrauftraegeReaktivieren(List<UUID> ids) {
+    // The check spans four aggregates, so it lies here and not in the Lehrauftrag. A conflict is
+    // counted, not thrown: a thrown exception would roll back the ones that did work. An unknown id
+    // is a different matter — it throws and undoes everything.
+    int reaktiviert = 0;
+    int bezugStillgelegt = 0;
+    int bereitsAktiv = 0;
+    for (UUID id : ids) {
+      Lehrauftrag lehrauftrag = loadLehrauftrag(id);
+      if (!lehrauftrag.isStillgelegt()) {
+        continue; // idempotent: already back (also when listed twice), it is no conflict with itself
+      }
+      if (bezugStillgelegt(lehrauftrag)) {
+        bezugStillgelegt++;
+      } else if (lehrauftraege.activeExists(
+          lehrauftrag.lehrkraft(), lehrauftrag.klasse(), lehrauftrag.fach())) {
+        bereitsAktiv++;
+      } else {
+        lehrauftrag.reaktivieren();
+        lehrauftraege.save(lehrauftrag);
+        reaktiviert++;
+      }
+    }
+    return new LehrauftraegeReaktiviert(reaktiviert, bezugStillgelegt, bereitsAktiv);
+  }
+
+  /** A missing Bezug counts as stillgelegt — the foreign keys make that a case of corruption. */
+  private boolean bezugStillgelegt(Lehrauftrag lehrauftrag) {
+    return lehrkraefte.load(lehrauftrag.lehrkraft()).map(Lehrkraft::isStillgelegt).orElse(true)
+        || klassen.load(lehrauftrag.klasse()).map(Klasse::isStillgelegt).orElse(true)
+        || faecher.load(lehrauftrag.fach()).map(Fach::isStillgelegt).orElse(true);
+  }
+
+  private Lehrauftrag loadLehrauftrag(UUID id) {
+    return lehrauftraege.load(LehrauftragId.of(id)).orElseThrow(() -> notFound("Lehrauftrag", id));
   }
 
   private Lehrkraft loadLehrkraft(UUID id) {

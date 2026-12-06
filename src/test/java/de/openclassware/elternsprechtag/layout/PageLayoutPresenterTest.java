@@ -1,4 +1,4 @@
-package de.openclassware.elternsprechtag.sprechtag.adapter.in.web.layouts;
+package de.openclassware.elternsprechtag.layout;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -6,8 +6,7 @@ import static org.mockito.Mockito.when;
 
 import com.vaadin.flow.spring.security.AuthenticationContext;
 import de.openclassware.elternsprechtag.config.ElternsprechtagProperties;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewVersion;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewVersion.Version;
+import de.openclassware.elternsprechtag.layout.VersionSource.Version;
 import java.time.LocalDate;
 import org.junit.jupiter.api.Test;
 
@@ -15,7 +14,7 @@ import org.junit.jupiter.api.Test;
 class PageLayoutPresenterTest {
 
   private final AuthenticationContext authentication = mock(AuthenticationContext.class);
-  private final ViewVersion viewVersion = mock(ViewVersion.class);
+  private final VersionSource viewVersion = mock(VersionSource.class);
 
   private PageLayoutPresenter presenter() {
     return new PageLayoutPresenter(new ElternsprechtagProperties(), authentication, viewVersion);

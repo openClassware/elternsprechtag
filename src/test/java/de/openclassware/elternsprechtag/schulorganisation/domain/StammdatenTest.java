@@ -77,6 +77,29 @@ class StammdatenTest {
     void startsWithVersionZero_becauseItWasNeverSaved() {
       assertThat(Lehrkraft.create("Anna", "Berg", "BER").version()).isZero();
     }
+
+    @Test
+    void canBeChangedAgain_afterReaktivieren() {
+      Lehrkraft lehrkraft = Lehrkraft.create("Anna", "Berg", "BER");
+      lehrkraft.stilllegen();
+
+      lehrkraft.reaktivieren();
+      lehrkraft.rename("Anna", "Adler", "ADL");
+
+      assertThat(lehrkraft.isStillgelegt()).isFalse();
+      assertThat(lehrkraft.kuerzel()).isEqualTo("ADL");
+    }
+
+    @Test
+    void reaktivieren_isIdempotent() {
+      Lehrkraft lehrkraft = Lehrkraft.create("Anna", "Berg", "BER");
+      lehrkraft.stilllegen();
+
+      lehrkraft.reaktivieren();
+      lehrkraft.reaktivieren();
+
+      assertThat(lehrkraft.isStillgelegt()).isFalse();
+    }
   }
 
   @Nested
@@ -103,6 +126,50 @@ class StammdatenTest {
 
       assertThatThrownBy(() -> klasse.rename("6a"))
           .isInstanceOf(StammdatumStillgelegtException.class);
+    }
+
+    @Test
+    void canBeChangedAgain_afterReaktivieren() {
+      Klasse klasse = Klasse.create("5a");
+      klasse.stilllegen();
+
+      klasse.reaktivieren();
+      klasse.rename("6a");
+
+      assertThat(klasse.isStillgelegt()).isFalse();
+      assertThat(klasse.name()).isEqualTo("6a");
+    }
+
+    @Test
+    void reaktivieren_isIdempotent() {
+      Klasse klasse = Klasse.create("5a");
+      klasse.stilllegen();
+
+      klasse.reaktivieren();
+      klasse.reaktivieren();
+
+      assertThat(klasse.isStillgelegt()).isFalse();
+    }
+
+    @Test
+    void reaktivieren_ofAnActiveKlasseChangesNothing() {
+      Klasse klasse = Klasse.create("5a");
+
+      klasse.reaktivieren();
+
+      assertThat(klasse.isStillgelegt()).isFalse();
+      assertThat(klasse.name()).isEqualTo("5a");
+    }
+
+    @Test
+    void canBeStillgelegtAgain_afterReaktivieren() {
+      Klasse klasse = Klasse.create("5a");
+      klasse.stilllegen();
+      klasse.reaktivieren();
+
+      klasse.stilllegen();
+
+      assertThat(klasse.isStillgelegt()).isTrue();
     }
   }
 
@@ -133,6 +200,39 @@ class StammdatenTest {
 
       assertThatThrownBy(() -> fach.rename("Englisch", "E"))
           .isInstanceOf(StammdatumStillgelegtException.class);
+    }
+
+    @Test
+    void canBeChangedAgain_afterReaktivieren() {
+      Fach fach = Fach.create("Deutsch", "D");
+      fach.stilllegen();
+
+      fach.reaktivieren();
+      fach.rename("Englisch", "E");
+
+      assertThat(fach.isStillgelegt()).isFalse();
+      assertThat(fach.name()).isEqualTo("Englisch");
+    }
+
+    @Test
+    void reaktivieren_isIdempotent() {
+      Fach fach = Fach.create("Deutsch", "D");
+      fach.stilllegen();
+
+      fach.reaktivieren();
+      fach.reaktivieren();
+
+      assertThat(fach.isStillgelegt()).isFalse();
+    }
+
+    @Test
+    void reaktivieren_ofAnActiveFachChangesNothing() {
+      Fach fach = Fach.create("Deutsch", "D");
+
+      fach.reaktivieren();
+
+      assertThat(fach.isStillgelegt()).isFalse();
+      assertThat(fach.kuerzel()).isEqualTo("D");
     }
   }
 
@@ -182,6 +282,39 @@ class StammdatenTest {
       lehrauftrag.stilllegen();
 
       assertThat(lehrauftrag.isStillgelegt()).isTrue();
+    }
+
+    @Test
+    void stilllegenTwiceChangesNothing() {
+      Lehrauftrag lehrauftrag = Lehrauftrag.erteilen(lehrkraft, klasse, fach);
+
+      lehrauftrag.stilllegen();
+      lehrauftrag.stilllegen();
+
+      assertThat(lehrauftrag.isStillgelegt()).isTrue();
+    }
+
+    @Test
+    void reaktivierenBringsTheSameLehrauftragBack() {
+      Lehrauftrag lehrauftrag = Lehrauftrag.erteilen(lehrkraft, klasse, fach);
+      lehrauftrag.stilllegen();
+
+      lehrauftrag.reaktivieren();
+
+      assertThat(lehrauftrag.isStillgelegt()).isFalse();
+      assertThat(lehrauftrag.lehrkraft()).isEqualTo(lehrkraft);
+      assertThat(lehrauftrag.klasse()).isEqualTo(klasse);
+      assertThat(lehrauftrag.fach()).isEqualTo(fach);
+    }
+
+    @Test
+    void reaktivierenOfAnActiveLehrauftragChangesNothing() {
+      Lehrauftrag lehrauftrag = Lehrauftrag.erteilen(lehrkraft, klasse, fach);
+
+      lehrauftrag.reaktivieren();
+      lehrauftrag.reaktivieren();
+
+      assertThat(lehrauftrag.isStillgelegt()).isFalse();
     }
   }
 
