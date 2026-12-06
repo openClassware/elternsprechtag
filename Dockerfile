@@ -20,7 +20,10 @@ RUN chmod +x mvnw && ./mvnw -B -Pproduction dependency:go-offline || true
 
 # Copy the source code and build the production JAR.
 COPY src/ src/
-RUN ./mvnw -B -Pproduction clean package -DskipTests
+# The commit SHA reaches the build as the Maven property `revision` (build information for the
+# version display). Without the build argument the application shows "Entwicklungsstand".
+ARG REVISION=""
+RUN ./mvnw -B -Pproduction clean package -DskipTests ${REVISION:+-Drevision="${REVISION}"}
 
 # ---------------------------------------------------------------------------
 # Stage 2: Runtime
@@ -28,6 +31,10 @@ RUN ./mvnw -B -Pproduction clean package -DskipTests
 # ---------------------------------------------------------------------------
 FROM eclipse-temurin:${JAVA_VERSION}-jre AS runtime
 WORKDIR /app
+
+# The same SHA as OCI label, readable with `docker inspect` (empty without the build argument).
+ARG REVISION=""
+LABEL org.opencontainers.image.revision="${REVISION}"
 
 # Run as non-root (minimize the attack surface).
 RUN useradd --system --user-group --no-create-home app

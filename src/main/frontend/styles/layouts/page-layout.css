@@ -17,16 +17,31 @@
   min-width: 0;
 }
 
-/* Footer with the links to imprint and privacy policy; wraps instead of scrolling. */
+/* Footer: row of links on top, optional version line below; both centred at every width. */
 .page-layout__footer {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.25rem 1.5rem;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
   box-sizing: border-box;
   width: 100%;
   padding: 1rem 1.5rem;
   font-size: 0.875rem;
+}
+
+/* The links to imprint and privacy policy; wraps instead of scrolling. */
+.page-layout__links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem 1.5rem;
+}
+
+/* Version line for the logged-in Organizer: smaller and muted. */
+.page-layout__version {
+  font-size: 0.75rem;
+  color: #6b7280;
+  text-align: center;
 }
 
 .page-layout__link {

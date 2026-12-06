@@ -8,6 +8,19 @@ Eine neue Fassung der Anwendung ist ein neues Image. Releases mit Versionsnummer
 nicht: Sie ziehen das **neueste Image** `ghcr.io/openclassware/elternsprechtag:latest`. Es entsteht
 aus dem aktuellen Stand des Quellcodes, nachdem alle automatischen Tests bestanden sind.
 
+Die **Version** ist der kurze Commit-SHA (7 Zeichen) plus Build-Datum. Der SHA ist zugleich das
+Image-Tag: Das Image `ghcr.io/openclassware/elternsprechtag:a1b2c3d…` mit dem vollen SHA enthält
+genau diese Fassung. Am Image lesen Sie ihn mit `docker inspect` ab (Label
+`org.opencontainers.image.revision`):
+
+```sh
+docker inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' \
+  ghcr.io/openclassware/elternsprechtag:latest
+```
+
+Zeigt die Anwendung „Entwicklungsstand“, wurde sie ohne
+SHA gebaut, ist also kein offizielles Image.
+
 Die Befehle unten gehen vom Stack aus der [Installation](/betrieb/installation/) aus und laufen im
 Verzeichnis `/opt/elternsprechtag`.
 
@@ -34,13 +47,20 @@ Verzeichnis `/opt/elternsprechtag`.
    Compose ersetzt den Container der Anwendung, wenn sich das Image geändert hat. Datenbank und
    Caddy laufen weiter.
 
-4. **Prüfen Sie den Start** im Log:
+4. **Prüfen Sie Start und Version.** Zuerst das Log:
 
    ```sh
    docker compose logs -f app
    ```
 
-   Bereit ist die Anwendung, wenn `Started ElternsprechtagApplication` erscheint.
+   Bereit ist die Anwendung, wenn `Started ElternsprechtagApplication` erscheint. Kurz davor steht
+   eine Zeile mit der laufenden Version, etwa
+   `Elternsprechtag version: a1b2c3d (built on 2026-12-05)`.
+
+   Dieselbe Version sehen Sie in der Anwendung: Melden Sie sich als Organizer an; ganz unten
+   auf der Seite, im Footer, steht „Version a1b2c3d · erstellt am 05.12.2026“ (bei konfigurierten
+   Rechtslinks unter Impressum und Datenschutzerklärung).
+   Eltern und die Anmeldeseite zeigen sie nicht.
 
 Wählen Sie für das Update eine Zeit, zu der niemand bucht, etwa abends. Während des Neustarts ist
 die Anwendung eine knappe Minute nicht erreichbar; wer in diesem Moment eine Seite offen hat, sieht
@@ -86,6 +106,10 @@ Bis dahin kehren Sie zur vorigen Fassung zurück:
    docker tag elternsprechtag:vorher ghcr.io/openclassware/elternsprechtag:latest
    docker compose up -d
    ```
+
+Statt der gemerkten Fassung können Sie auch gezielt zu einem älteren Stand zurückkehren: Ziehen Sie
+`ghcr.io/openclassware/elternsprechtag:<sha>` mit dem vollen SHA, tragen Sie dieses Tag in
+`compose.yaml` ein und starten Sie mit `docker compose up -d`.
 
 Ziehen Sie danach kein neues Image, bis der Fehler behoben ist.
 
