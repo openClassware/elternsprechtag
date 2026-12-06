@@ -1,12 +1,14 @@
 package de.openclassware.elternsprechtag.schulorganisation.adapter.out.persistence;
 
 import de.openclassware.elternsprechtag.schulorganisation.application.port.out.StammdatenQueries;
+import java.sql.Types;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.RowMapper;
+import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Component;
 
@@ -140,6 +142,64 @@ class StammdatenQueriesJdbcAdapter implements StammdatenQueries {
                 rs.getString("name"),
                 rs.getString("short_name"),
                 rs.getBoolean("stillgelegt")));
+  }
+
+  /**
+   * The Gesamtliste: stillgelegt Lehrkraft, Klasse or Fach only become flags, no conditions. The
+   * search also matches "first last" and "last first" so that a full name finds the Lehrkraft.
+   */
+  private static final String SEARCH_LEHRAUFTRAEGE =
+      """
+      select la.id           as id,
+             k.name          as klasse_name,
+             f.name          as fach_name,
+             l.kuerzel       as kuerzel,
+             l.vorname       as vorname,
+             l.nachname      as nachname,
+             la.stillgelegt  as stillgelegt,
+             l.stillgelegt   as lehrkraft_stillgelegt,
+             k.stillgelegt   as klasse_stillgelegt,
+             f.stillgelegt   as fach_stillgelegt
+        from lehrauftrag la
+        join lehrer  l on l.id = la.lehrer_id
+        join klassen k on k.id = la.klasse_id
+        join faecher f on f.id = la.fach_id
+       where (:includeStillgelegt or not la.stillgelegt)
+         and (cast(:klasseId as uuid) is null or la.klasse_id = cast(:klasseId as uuid))
+         and (cast(:fachId as uuid) is null or la.fach_id = cast(:fachId as uuid))
+         and (lower(l.kuerzel) like :pattern escape '\\'
+              or lower(l.vorname || ' ' || l.nachname) like :pattern escape '\\'
+              or lower(l.nachname || ' ' || l.vorname) like :pattern escape '\\'
+              or lower(k.name) like :pattern escape '\\'
+              or lower(f.name) like :pattern escape '\\'
+              or lower(f.short_name) like :pattern escape '\\')
+       order by lower(k.name), k.name, lower(f.name), f.name, lower(l.nachname), lower(l.vorname),
+                la.id
+      """;
+
+  @Override
+  public List<LehrauftragListData> searchLehrauftraege(
+      String search, UUID klasseId, UUID fachId, boolean includeStillgelegt) {
+    var parameters = new MapSqlParameterSource();
+    parameters.addValue("includeStillgelegt", includeStillgelegt);
+    parameters.addValue("klasseId", klasseId, Types.OTHER);
+    parameters.addValue("fachId", fachId, Types.OTHER);
+    parameters.addValue("pattern", containing(search));
+    return jdbc.query(
+        SEARCH_LEHRAUFTRAEGE,
+        parameters,
+        (rs, row) ->
+            new LehrauftragListData(
+                rs.getObject("id", UUID.class),
+                rs.getString("klasse_name"),
+                rs.getString("fach_name"),
+                rs.getString("kuerzel"),
+                rs.getString("vorname"),
+                rs.getString("nachname"),
+                rs.getBoolean("stillgelegt"),
+                rs.getBoolean("lehrkraft_stillgelegt"),
+                rs.getBoolean("klasse_stillgelegt"),
+                rs.getBoolean("fach_stillgelegt")));
   }
 
   /** {@code %text%}, lower case, with {@code \ % _} of the text itself taken literally. */

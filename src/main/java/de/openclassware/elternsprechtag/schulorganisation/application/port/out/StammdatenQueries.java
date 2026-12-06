@@ -60,6 +60,33 @@ public interface StammdatenQueries {
   record FachListData(UUID id, String name, String kuerzel, boolean stillgelegt) {}
 
   /**
+   * The Lehraufträge of the Gesamtliste, ascending by Klasse, Fach and last name of the Lehrkraft.
+   * Stillgelegt Lehrkraft, Klasse or Fach do <b>not</b> remove an active Lehrauftrag — they are
+   * reported per row.
+   *
+   * @param search part of Kürzel, first or last name (or both), Klasse name, Fach name or Fach
+   *     Kürzel, ignoring case; {@code null} or blank: no restriction. The characters of the SQL
+   *     pattern language have no special meaning in it.
+   * @param klasseId only this Klasse; {@code null}: any
+   * @param fachId only this Fach; {@code null}: any
+   * @param includeStillgelegt {@code false}: only the not stillgelegte Lehraufträge
+   */
+  List<LehrauftragListData> searchLehrauftraege(
+      String search, UUID klasseId, UUID fachId, boolean includeStillgelegt);
+
+  record LehrauftragListData(
+      UUID id,
+      String klasse,
+      String fach,
+      String kuerzel,
+      String firstName,
+      String lastName,
+      boolean stillgelegt,
+      boolean lehrkraftStillgelegt,
+      boolean klasseStillgelegt,
+      boolean fachStillgelegt) {}
+
+  /**
    * A Lehrauftrag, flat and without an object graph — the way a foreign context needs it. First
    * name and last name are kept apart because the Auswertung sorts by last name.
    */

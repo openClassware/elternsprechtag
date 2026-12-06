@@ -260,6 +260,39 @@ class StammdatenTest {
 
       assertThat(lehrauftrag.isStillgelegt()).isTrue();
     }
+
+    @Test
+    void stilllegenTwiceChangesNothing() {
+      Lehrauftrag lehrauftrag = Lehrauftrag.erteilen(lehrkraft, klasse, fach);
+
+      lehrauftrag.stilllegen();
+      lehrauftrag.stilllegen();
+
+      assertThat(lehrauftrag.isStillgelegt()).isTrue();
+    }
+
+    @Test
+    void reaktivierenBringsTheSameLehrauftragBack() {
+      Lehrauftrag lehrauftrag = Lehrauftrag.erteilen(lehrkraft, klasse, fach);
+      lehrauftrag.stilllegen();
+
+      lehrauftrag.reaktivieren();
+
+      assertThat(lehrauftrag.isStillgelegt()).isFalse();
+      assertThat(lehrauftrag.lehrkraft()).isEqualTo(lehrkraft);
+      assertThat(lehrauftrag.klasse()).isEqualTo(klasse);
+      assertThat(lehrauftrag.fach()).isEqualTo(fach);
+    }
+
+    @Test
+    void reaktivierenOfAnActiveLehrauftragChangesNothing() {
+      Lehrauftrag lehrauftrag = Lehrauftrag.erteilen(lehrkraft, klasse, fach);
+
+      lehrauftrag.reaktivieren();
+      lehrauftrag.reaktivieren();
+
+      assertThat(lehrauftrag.isStillgelegt()).isFalse();
+    }
   }
 
   @Nested
