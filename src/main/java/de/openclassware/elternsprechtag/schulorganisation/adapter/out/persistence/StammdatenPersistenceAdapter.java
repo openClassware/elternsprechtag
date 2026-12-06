@@ -12,8 +12,12 @@ import de.openclassware.elternsprechtag.schulorganisation.domain.Lehrauftrag;
 import de.openclassware.elternsprechtag.schulorganisation.domain.LehrauftragId;
 import de.openclassware.elternsprechtag.schulorganisation.domain.Lehrkraft;
 import de.openclassware.elternsprechtag.schulorganisation.domain.LehrkraftId;
+import de.openclassware.elternsprechtag.schulorganisation.domain.DuplicateStammdatumException;
+import de.openclassware.elternsprechtag.schulorganisation.domain.DuplicateStammdatumException.Merkmal;
+import java.util.Map;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Component;
 
 /**
@@ -42,7 +46,7 @@ class StammdatenPersistenceAdapter implements Lehrkraefte, Klassen, Faecher, Leh
 
   @Override
   public void save(Lehrkraft lehrkraft) {
-    lehrkraefte.save(StammdatenMapper.toRow(lehrkraft));
+    saving(() -> lehrkraefte.save(StammdatenMapper.toRow(lehrkraft)));
   }
 
   @Override
@@ -52,7 +56,7 @@ class StammdatenPersistenceAdapter implements Lehrkraefte, Klassen, Faecher, Leh
 
   @Override
   public void save(Klasse klasse) {
-    klassen.save(StammdatenMapper.toRow(klasse));
+    saving(() -> klassen.save(StammdatenMapper.toRow(klasse)));
   }
 
   @Override
@@ -62,7 +66,7 @@ class StammdatenPersistenceAdapter implements Lehrkraefte, Klassen, Faecher, Leh
 
   @Override
   public void save(Fach fach) {
-    faecher.save(StammdatenMapper.toRow(fach));
+    saving(() -> faecher.save(StammdatenMapper.toRow(fach)));
   }
 
   @Override
@@ -72,6 +76,33 @@ class StammdatenPersistenceAdapter implements Lehrkraefte, Klassen, Faecher, Leh
 
   @Override
   public void save(Lehrauftrag lehrauftrag) {
-    lehrauftraege.save(StammdatenMapper.toRow(lehrauftrag));
+    saving(() -> lehrauftraege.save(StammdatenMapper.toRow(lehrauftrag)));
+  }
+
+  /**
+   * The uniqueness stands as partial indexes in the database (V6, V13), not in the aggregates. Their
+   * violation leaves here as what it means for the Stammdaten, not as a technical exception.
+   */
+  private static final Map<String, Merkmal> INDEXES =
+      Map.of(
+          "uq_klassen_name", Merkmal.KLASSE_NAME,
+          "uq_faecher_name", Merkmal.FACH_NAME,
+          "uq_faecher_short_name", Merkmal.FACH_KUERZEL,
+          "uq_lehrer_kuerzel", Merkmal.LEHRKRAFT_KUERZEL,
+          "uq_lehrauftrag_lehrkraft_klasse_fach", Merkmal.LEHRAUFTRAG);
+
+  private static void saving(Runnable save) {
+    try {
+      save.run();
+    } catch (DuplicateKeyException e) {
+      String message = String.valueOf(e.getMessage());
+      for (var index : INDEXES.entrySet()) {
+        if (message.contains(index.getKey())) {
+          throw new DuplicateStammdatumException(
+              index.getValue(), "Duplicate " + index.getValue() + " among the active", e);
+        }
+      }
+      throw e;
+    }
   }
 }

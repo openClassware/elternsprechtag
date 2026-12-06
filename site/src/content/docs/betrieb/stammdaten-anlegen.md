@@ -1,21 +1,27 @@
 ---
 title: Stammdaten anlegen
-description: Klassen, Lehrkräfte, Fächer und Lehraufträge per SQL in die Datenbank schreiben — mit einem Beispiel zum Anpassen.
+description: Die Erstbefüllung mit Klassen, Lehrkräften, Fächern und Lehraufträgen per SQL — mit einem Beispiel zum Anpassen und den Regeln der Eindeutigkeit.
 sidebar:
   order: 7
 ---
 Bevor der Organisator den ersten Sprechtag anlegt, braucht die Anwendung die **Stammdaten** Ihrer
 Schule: welche Klassen es gibt, welche Lehrkräfte, welche Fächer und wer welches Fach in welcher
-Klasse unterrichtet. Eine Oberfläche dafür gibt es nicht. Die Schul-IT schreibt die Stammdaten per
-SQL in die Datenbank, vor dem ersten Sprechtag und danach zu jedem Schuljahr.
+Klasse unterrichtet.
+
+**Die laufende Pflege geschieht in der Anwendung**, nicht in der Datenbank: Der Organisator legt
+Klassen an, benennt sie um, legt sie still und reaktiviert sie, siehe
+[Stammdaten pflegen](/anwendungsfaelle/stammdaten-pflegen/). Diese Seite beschreibt die
+**Erstbefüllung in Masse** — hunderte Lehraufträge, die niemand einzeln anklicken will —, bei der
+die Schul-IT die Stammdaten per SQL in die Datenbank schreibt. Für Lehrkräfte, Fächer und
+Lehraufträge gibt es noch keine Seite in der Anwendung; für sie gilt das Beispiel unten auch danach.
 
 ## Was angelegt wird
 
 | Tabelle | Inhalt | Spalten |
 |---|---|---|
-| `klassen` | Eine Zeile je Klasse | `name`, etwa `5a` — eindeutig |
+| `klassen` | Eine Zeile je Klasse | `name`, etwa `5a` — unter den aktiven eindeutig |
 | `lehrer` | Eine Zeile je Lehrkraft | `vorname`, `nachname`, `kuerzel` |
-| `faecher` | Eine Zeile je Fach | `name` und `short_name`, etwa `Mathematik` und `M` — beide eindeutig |
+| `faecher` | Eine Zeile je Fach | `name` und `short_name`, etwa `Mathematik` und `M` — beide unter den aktiven eindeutig |
 | `lehrauftrag` | Wer unterrichtet welches Fach in welcher Klasse | `lehrer_id`, `klasse_id`, `fach_id` |
 
 Jede Zeile hat eine `id` vom Typ `uuid`, die Sie beim Anlegen mit `gen_random_uuid()` erzeugen.
@@ -100,14 +106,21 @@ SELECT k.name AS klasse, l.kuerzel, f.short_name AS fach
 
 ## Regeln
 
-- **Ein Kürzel je Lehrkraft.** Die Datenbank erzwingt es nicht, das Beispiel verlässt sich aber
-  darauf. Zwei aktive Lehrkräfte mit demselben Kürzel bekämen beide jeden Lehrauftrag des Kürzels.
+- **Eindeutig sind die aktiven.** Klassenname, Fachname, Fach-Kürzel und Lehrkraft-Kürzel kommen
+  unter den nicht stillgelegten Zeilen nur einmal vor, **ohne Rücksicht auf Groß- und
+  Kleinschreibung**: `5a` und `5A` sind dieselbe Klasse. Die Datenbank erzwingt es mit je einem
+  Teil-Index (`uq_klassen_name`, `uq_faecher_name`, `uq_faecher_short_name`, `uq_lehrer_kuerzel`);
+  eine Verletzung bricht das Skript ab. Stillgelegte Zeilen stehen der Vergabe nicht im Weg — der
+  Name oder das Kürzel ist danach wieder frei.
 - **Einen Lehrauftrag gibt es je Lehrkraft, Klasse und Fach nur einmal.** Ein zweiter, gleicher
   bricht mit einer Verletzung von `uq_lehrauftrag_lehrkraft_klasse_fach` ab.
 - **Stammdaten werden stillgelegt, nicht gelöscht.** Jede der vier Tabellen hat die Spalte
   `stillgelegt`. Eine stillgelegte Zeile nimmt an keinem neuen Sprechtag mehr teil, frühere
   Sprechtage und ihre Buchungen behalten sie. Löschen ist nicht vorgesehen; bei einer Lehrkraft
-  oder Klasse, die schon an einem Sprechtag teilgenommen hat, scheitert ein `DELETE` ohnehin.
+  oder Klasse, die schon an einem Sprechtag teilgenommen hat, scheitert ein `DELETE` ohnehin. Den
+  Weg zurück gibt es: Setzen Sie `stillgelegt` wieder auf `false` — bei Klassen besser in der
+  Anwendung. Das gelingt nur, solange kein aktiver Datensatz denselben Namen oder dasselbe Kürzel
+  trägt.
 - **Die Termine entstehen beim Veröffentlichen.** Eine Lehrkraft, die ihren ersten Lehrauftrag in
   einer Klasse erst danach bekommt, hat an diesem Sprechtag keine Termine. Pflegen Sie die
   Stammdaten deshalb, bevor der Organisator veröffentlicht.
@@ -145,10 +158,9 @@ UPDATE faecher SET stillgelegt = true WHERE short_name = 'E';
 Der Organisator kann die Klasse beim Anlegen eines Sprechtags nicht mehr ankreuzen; das Fach
 erscheint in keinem neuen Sprechtag.
 
-Legen Sie nur still, was es **endgültig** nicht mehr gibt. Klassennamen und Fachnamen sind über
-alle Zeilen eindeutig, auch über die stillgelegten: Eine Klasse `5b` lässt sich danach nicht neu
-anlegen, und einen Weg zurück aus dem Stilllegen gibt es nicht. Zum Schuljahreswechsel bleiben die
-Klassen deshalb, wie sie sind; nur die Lehraufträge wechseln.
+Eine stillgelegte Klasse oder ein stillgelegtes Fach lässt sich wieder einsetzen, solange kein
+aktiver Datensatz denselben Namen trägt; Klassen reaktivieren Sie in der Anwendung. Zum
+Schuljahreswechsel bleiben die Klassen, wie sie sind; nur die Lehraufträge wechseln.
 
 ### … die Meldung kommt, dass keine Termine erzeugt wurden
 

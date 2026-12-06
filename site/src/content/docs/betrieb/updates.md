@@ -113,6 +113,17 @@ Statt der gemerkten Fassung können Sie auch gezielt zu einem älteren Stand zur
 
 Ziehen Sie danach kein neues Image, bis der Fehler behoben ist.
 
+### … die Migration an einem doppelten Namen scheitert
+
+Seit der Stammdatenpflege sind Klassenname, Fachname, Fach-Kürzel und Lehrkraft-Kürzel unter den
+nicht stillgelegten Zeilen **ohne Rücksicht auf Groß- und Kleinschreibung** eindeutig (Migration
+V13). Die Migration bereinigt nichts: **Vorbedingung ist, dass es keine Dubletten gibt**, etwa eine
+Klasse `5a` und eine Klasse `5A`. Gibt es sie, bricht der Start mit einem Fehler beim Anlegen von
+`uq_klassen_name`, `uq_faecher_name`, `uq_faecher_short_name` oder `uq_lehrer_kuerzel` ab. Kehren
+Sie wie oben zur vorigen Fassung zurück, legen Sie die Dublette still oder benennen Sie sie um
+(etwa `UPDATE klassen SET stillgelegt = true WHERE …`, siehe
+[Stammdaten anlegen](/betrieb/stammdaten-anlegen/)) und aktualisieren Sie dann erneut.
+
 ### … Sie die Datenbank auf eine neue Hauptversion von PostgreSQL heben wollen
 
 Die Version steht in `compose.yaml` fest (`postgres:17`), damit ein Update der Anwendung sie nicht

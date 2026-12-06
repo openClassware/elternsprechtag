@@ -38,6 +38,17 @@ public interface StammdatenQueries {
   List<KlasseData> allKlassen();
 
   /**
+   * The Klassen of the maintenance list, ascending by name.
+   *
+   * @param search part of the name, ignoring case; {@code null} or blank: no restriction. The
+   *     characters of the SQL pattern language have no special meaning in it.
+   * @param includeStillgelegt {@code false}: only the active ones
+   */
+  List<KlasseListData> searchKlassen(String search, boolean includeStillgelegt);
+
+  record KlasseListData(UUID id, String name, boolean stillgelegt) {}
+
+  /**
    * A Lehrauftrag, flat and without an object graph — the way a foreign context needs it. First
    * name and last name are kept apart because the Auswertung sorts by last name.
    */

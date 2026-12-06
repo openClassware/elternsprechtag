@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import de.openclassware.elternsprechtag.schulorganisation.application.port.out.StammdatenQueries.LehrauftragData;
+import de.openclassware.elternsprechtag.schulorganisation.domain.DuplicateStammdatumException;
+import de.openclassware.elternsprechtag.schulorganisation.domain.DuplicateStammdatumException.Merkmal;
 import de.openclassware.elternsprechtag.schulorganisation.domain.Fach;
 import de.openclassware.elternsprechtag.schulorganisation.domain.Klasse;
 import de.openclassware.elternsprechtag.schulorganisation.domain.Lehrauftrag;
@@ -16,7 +18,6 @@ import org.springframework.boot.data.jdbc.test.autoconfigure.DataJdbcTest;
 import org.springframework.boot.flyway.autoconfigure.FlywayAutoConfiguration;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.context.annotation.Import;
-import org.springframework.dao.DuplicateKeyException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
@@ -144,7 +145,9 @@ class StammdatenPersistenceTest {
         Lehrauftrag.erteilen(lehrauftrag.lehrkraft(), lehrauftrag.klasse(), lehrauftrag.fach());
 
     assertThatThrownBy(() -> stammdaten.save(duplicate))
-        .isInstanceOf(DuplicateKeyException.class);
+        .isInstanceOf(DuplicateStammdatumException.class)
+        .extracting(e -> ((DuplicateStammdatumException) e).merkmal())
+        .isEqualTo(Merkmal.LEHRAUFTRAG);
   }
 
   /**
@@ -233,6 +236,75 @@ class StammdatenPersistenceTest {
 
     assertThat(queries.activeKlassen()).extracting("name").containsExactly("5a");
     assertThat(queries.allKlassen()).extracting("name").containsExactly("5a", "7b");
+  }
+
+  @Test
+  void klasseNameIsUniqueAmongTheActiveIgnoringCase() {
+    stammdaten.save(Klasse.create("5a"));
+
+    assertThatThrownBy(() -> stammdaten.save(Klasse.create("5A")))
+        .isInstanceOfSatisfying(
+            DuplicateStammdatumException.class,
+            e -> assertThat(e.merkmal()).isEqualTo(Merkmal.KLASSE_NAME));
+  }
+
+  @Test
+  void klasseNameCanBeTakenAgainAfterStilllegen() {
+    Klasse old = Klasse.create("5a");
+    stammdaten.save(old);
+    Klasse toStilllegen = stammdaten.load(old.id()).orElseThrow();
+    toStilllegen.stilllegen();
+    stammdaten.save(toStilllegen);
+
+    stammdaten.save(Klasse.create("5A"));
+
+    assertThat(queries.activeKlassen()).extracting("name").containsExactly("5A");
+  }
+
+  @Test
+  void reaktivierenFailsWhileAnActiveKlasseHasTheName() {
+    Klasse old = Klasse.create("5a");
+    stammdaten.save(old);
+    Klasse toStilllegen = stammdaten.load(old.id()).orElseThrow();
+    toStilllegen.stilllegen();
+    stammdaten.save(toStilllegen);
+    stammdaten.save(Klasse.create("5a"));
+
+    Klasse stillgelegt = stammdaten.load(old.id()).orElseThrow();
+    stillgelegt.reaktivieren();
+
+    assertThatThrownBy(() -> stammdaten.save(stillgelegt))
+        .isInstanceOf(DuplicateStammdatumException.class);
+  }
+
+  @Test
+  void fachNameIsUniqueAmongTheActiveIgnoringCase() {
+    stammdaten.save(Fach.create("Deutsch", "D"));
+
+    assertThatThrownBy(() -> stammdaten.save(Fach.create("DEUTSCH", "X")))
+        .isInstanceOfSatisfying(
+            DuplicateStammdatumException.class,
+            e -> assertThat(e.merkmal()).isEqualTo(Merkmal.FACH_NAME));
+  }
+
+  @Test
+  void fachKuerzelIsUniqueAmongTheActiveIgnoringCase() {
+    stammdaten.save(Fach.create("Deutsch", "D"));
+
+    assertThatThrownBy(() -> stammdaten.save(Fach.create("Deutsch 2", "d")))
+        .isInstanceOfSatisfying(
+            DuplicateStammdatumException.class,
+            e -> assertThat(e.merkmal()).isEqualTo(Merkmal.FACH_KUERZEL));
+  }
+
+  @Test
+  void lehrkraftKuerzelIsUniqueAmongTheActiveIgnoringCase() {
+    stammdaten.save(Lehrkraft.create("Anna", "Berg", "BER"));
+
+    assertThatThrownBy(() -> stammdaten.save(Lehrkraft.create("Bernd", "Bergmann", "ber")))
+        .isInstanceOfSatisfying(
+            DuplicateStammdatumException.class,
+            e -> assertThat(e.merkmal()).isEqualTo(Merkmal.LEHRKRAFT_KUERZEL));
   }
 
   @Test

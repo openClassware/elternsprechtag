@@ -60,6 +60,15 @@ public final class Klasse implements Aggregate {
     this.stillgelegt = true;
   }
 
+  /**
+   * The way back out of Stilllegen: the same Klasse with the same identity takes part again. Called
+   * twice: unchanged. Whether another active Klasse has taken the name in the meantime is not
+   * decided here but by the database (see {@link DuplicateStammdatumException}).
+   */
+  public void reaktivieren() {
+    this.stillgelegt = false;
+  }
+
   public KlasseId id() {
     return id;
   }

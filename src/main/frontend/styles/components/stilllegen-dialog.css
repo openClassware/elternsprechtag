@@ -1,0 +1,11 @@
+.stilllegen-dialog__question {
+    max-width: 28rem;
+    font-weight: 500;
+}
+
+.stilllegen-dialog__consequence {
+    max-width: 28rem;
+    margin-top: 0.75rem;
+    font-size: 14px;
+    color: #4b5563;
+}

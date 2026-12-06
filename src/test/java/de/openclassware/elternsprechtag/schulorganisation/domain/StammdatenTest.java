@@ -104,6 +104,50 @@ class StammdatenTest {
       assertThatThrownBy(() -> klasse.rename("6a"))
           .isInstanceOf(StammdatumStillgelegtException.class);
     }
+
+    @Test
+    void canBeChangedAgain_afterReaktivieren() {
+      Klasse klasse = Klasse.create("5a");
+      klasse.stilllegen();
+
+      klasse.reaktivieren();
+      klasse.rename("6a");
+
+      assertThat(klasse.isStillgelegt()).isFalse();
+      assertThat(klasse.name()).isEqualTo("6a");
+    }
+
+    @Test
+    void reaktivieren_isIdempotent() {
+      Klasse klasse = Klasse.create("5a");
+      klasse.stilllegen();
+
+      klasse.reaktivieren();
+      klasse.reaktivieren();
+
+      assertThat(klasse.isStillgelegt()).isFalse();
+    }
+
+    @Test
+    void reaktivieren_ofAnActiveKlasseChangesNothing() {
+      Klasse klasse = Klasse.create("5a");
+
+      klasse.reaktivieren();
+
+      assertThat(klasse.isStillgelegt()).isFalse();
+      assertThat(klasse.name()).isEqualTo("5a");
+    }
+
+    @Test
+    void canBeStillgelegtAgain_afterReaktivieren() {
+      Klasse klasse = Klasse.create("5a");
+      klasse.stilllegen();
+      klasse.reaktivieren();
+
+      klasse.stilllegen();
+
+      assertThat(klasse.isStillgelegt()).isTrue();
+    }
   }
 
   @Nested

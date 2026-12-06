@@ -14,6 +14,7 @@ import de.openclassware.elternsprechtag.schulorganisation.domain.LehrauftragId;
 import de.openclassware.elternsprechtag.schulorganisation.domain.Lehrkraft;
 import de.openclassware.elternsprechtag.schulorganisation.domain.LehrkraftId;
 import de.openclassware.elternsprechtag.schulorganisation.domain.StammdatumNotFoundException;
+import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -82,6 +83,22 @@ class MaintainStammdatenService implements MaintainStammdaten {
   public void klasseStilllegen(UUID id) {
     Klasse klasse = loadKlasse(id);
     klasse.stilllegen();
+    klassen.save(klasse);
+  }
+
+  @Override
+  @Transactional
+  public void klassenStilllegen(List<UUID> ids) {
+    // One transaction: an unknown id rolls back what was stillgelegt before it. A Klasse listed
+    // twice is no problem — Stilllegen is idempotent.
+    ids.forEach(this::klasseStilllegen);
+  }
+
+  @Override
+  @Transactional
+  public void klasseReaktivieren(UUID id) {
+    Klasse klasse = loadKlasse(id);
+    klasse.reaktivieren();
     klassen.save(klasse);
   }
 

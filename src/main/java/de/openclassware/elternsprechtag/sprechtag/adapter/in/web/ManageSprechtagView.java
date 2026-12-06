@@ -13,7 +13,7 @@ import com.vaadin.flow.router.Route;
 import de.openclassware.elternsprechtag.security.Roles;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewSprechtagOverview.SprechtagRow;
 import de.openclassware.elternsprechtag.sprechtag.domain.SprechtagStatus;
-import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.Breadcrumb;
+import de.openclassware.elternsprechtag.layout.Breadcrumb;
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.SprechtagAbsagenDialog;
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.SprechtagLoeschenDialog;
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.ShareLinkDialog;

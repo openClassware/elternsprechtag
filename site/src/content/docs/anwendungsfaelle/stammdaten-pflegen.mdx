@@ -1,0 +1,106 @@
+---
+title: Stammdaten pflegen
+description: Klassen der Schule in der Anwendung anlegen, umbenennen, stilllegen und wieder einsetzen — ohne Datenbankzugriff; gelöscht wird nichts.
+phase: vorbereiten
+order: 0
+actor: organizer
+when: Vorbereiten — vor dem ersten Sprechtag, zum Schuljahreswechsel und bei jeder Korrektur
+prerequisite: Sie sind als Organisator angemeldet
+duration: wenige Minuten
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+Die Stammdaten sind das, woraus ein Sprechtag entsteht: welche Klassen es gibt, welche Lehrkräfte
+und Fächer, und wer was unterrichtet. Die Anwendung pflegt sie auf einer eigenen Seite je Art.
+Diese Seite beschreibt die **Klassen**; die weiteren Arten kommen mit eigenen Abschnitten hinzu.
+Gelöscht wird nichts: Was die Schule nicht mehr braucht, wird **stillgelegt** und lässt sich
+jederzeit **reaktivieren**.
+
+## Ist das der richtige Fall?
+
+| Ihre Lage | Ihr Weg |
+|---|---|
+| Eine Klasse kommt hinzu, heißt anders oder fällt weg | **Stammdaten pflegen** — diese Seite |
+| Hunderte Lehraufträge zur Erstbefüllung der ganzen Schule | [Stammdaten anlegen](/betrieb/stammdaten-anlegen/) (SQL durch die Schul-IT) |
+| Eine Lehrkraft fällt am Tag aus | [Eine Lehrkraft fällt aus](/anwendungsfaelle/eine-lehrkraft-faellt-aus/) |
+
+## Schritte
+
+### Klassen
+
+<Steps>
+
+1. Öffnen Sie auf der Übersicht die Kachel **Stammdaten pflegen**. Sie landen auf der Seite
+   **Klassen**.
+
+   ![Die Seite „Klassen“: oben der Button „Klasse anlegen“, darunter Suchfeld und Schalter „Auch stillgelegte zeigen“, dann die Liste der Klassen mit Status und den Aktionen „Umbenennen“ und „Stilllegen“.](../../../assets/screenshots/stammdaten-pflegen/klassen.png)
+
+2. **Suchen** Sie mit dem Suchfeld nach einem Teil des Namens. Stillgelegte Klassen sind
+   ausgeblendet; mit **Auch stillgelegte zeigen** blenden Sie sie ein.
+
+3. **Anlegen:** Wählen Sie **Klasse anlegen**, tragen Sie den Namen ein, etwa `5a`, und bestätigen
+   Sie mit **Anlegen**.
+
+4. **Umbenennen:** Wählen Sie in der Zeile **Umbenennen**, korrigieren Sie den Namen und bestätigen
+   Sie mit **Umbenennen**. Die Klasse bleibt dieselbe — ihre Lehraufträge und Sprechtage ändern
+   sich nicht.
+
+5. **Stilllegen:** Wählen Sie in der Zeile **Stilllegen**. Mehrere Klassen auf einmal markieren Sie
+   links mit dem Häkchen (oder **Alle angezeigten markieren**) und wählen **Markierte stilllegen**.
+   Der Dialog nennt die Folge für laufende Sprechtage; bestätigen Sie mit **N stilllegen**.
+
+   ![Dialog „Klassen stilllegen“: Er fragt, ob die genannte Klasse stillgelegt werden soll, und nennt die Folge: Bestehende Buchungen bleiben, freie Termine sind nicht mehr buchbar.](../../../assets/screenshots/stammdaten-pflegen/stilllegen-dialog.png)
+
+6. **Reaktivieren:** Blenden Sie stillgelegte Klassen ein und wählen Sie in der Zeile
+   **Reaktivieren**. Die Klasse ist wieder dieselbe, mit allem, was an ihr hängt.
+
+</Steps>
+
+## Was danach passiert
+
+- **Eine stillgelegte Klasse nimmt an nichts Neuem teil.** Sie lässt sich beim Anlegen eines
+  Sprechtags nicht mehr ankreuzen.
+- **Laufende Sprechtage bleiben, wie sie sind.** Bestehende Buchungen bleiben gültig und
+  erscheinen weiter in Auswertung und Tagesplan. Freie Termine der stillgelegten Klasse sind nicht
+  mehr buchbar.
+- **Niemand wird benachrichtigt und nichts wird storniert.** Welche Familien Sie informieren,
+  entscheiden Sie selbst, über [Eine Buchung stornieren](/anwendungsfaelle/eine-buchung-stornieren/).
+- **Eine reaktivierte Klasse ist sofort wieder wählbar.**
+
+## Regeln
+
+- **Der Name ist unter den aktiven Klassen eindeutig, ohne Rücksicht auf Groß- und
+  Kleinschreibung.** `5a` und `5A` sind dieselbe Klasse und lassen sich nicht gleichzeitig anlegen.
+  Nach dem Stilllegen ist der Name wieder frei — Klassennamen wiederholen sich jedes Jahr.
+- **Eine stillgelegte Klasse lässt sich nicht umbenennen.** Reaktivieren Sie sie zuerst.
+- **Mehrfach stilllegen gilt ganz oder gar nicht.** Scheitert eine Klasse, bleibt keine
+  stillgelegt.
+- **Doppelt stilllegen oder reaktivieren ist kein Fehler.** Der Zustand bleibt, wie er ist.
+- **Es gibt kein Löschen.** Ältere Buchungen und Auswertungen bezeugen die Klasse.
+
+## Wenn …
+
+### … die Meldung kommt, dass es bereits eine aktive Klasse mit diesem Namen gibt
+
+Beim Anlegen oder Umbenennen steht die Meldung am Feld, der Dialog bleibt offen: Wählen Sie einen
+anderen Namen. Beim Reaktivieren sagt die Meldung, dass inzwischen eine aktive Klasse denselben
+Namen trägt. Legen Sie die aktive Klasse still oder benennen Sie sie um und reaktivieren Sie dann
+die andere.
+
+### … die Meldung kommt, dass die Klasse stillgelegt ist
+
+Eine stillgelegte Klasse lässt sich nicht ändern. Blenden Sie sie mit **Auch stillgelegte
+zeigen** ein, reaktivieren Sie sie und benennen Sie sie dann um.
+
+### … eine Klasse nach dem Veröffentlichen fehlt
+
+Die Klassen eines Sprechtags gehören zu seiner Terminstruktur und lassen sich nach dem
+Veröffentlichen nicht mehr ändern, siehe
+[Einen Sprechtag bearbeiten](/anwendungsfaelle/einen-sprechtag-bearbeiten/).
+
+## Verwandte Fälle
+
+- [Einen Sprechtag anlegen](/anwendungsfaelle/einen-sprechtag-anlegen/) — die Klassen stehen dort zur Auswahl
+- [Einen Sprechtag veröffentlichen](/anwendungsfaelle/einen-sprechtag-veroeffentlichen/) — aus den Lehraufträgen der Klassen entstehen die Termine
+- [Stammdaten anlegen](/betrieb/stammdaten-anlegen/) — die Erstbefüllung der ganzen Schule per SQL
