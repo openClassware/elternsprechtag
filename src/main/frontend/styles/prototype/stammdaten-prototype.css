@@ -74,6 +74,13 @@
   min-width: 20rem;
 }
 
+/* Paging through the Lehrkräfte sits at the right edge, apart from the picker. */
+.proto-lk__nav {
+  display: flex;
+  gap: 0.25rem;
+  margin-left: auto;
+}
+
 /* ---- Variant A */
 
 .proto-a__row {
@@ -124,6 +131,143 @@
 
 .proto-a__klassen {
   min-width: 22rem;
+}
+
+/* ---- Round 2: Fach rows (A2–A4) */
+
+.proto-fachtable {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid #e5e7eb;
+}
+
+.proto-fachrow {
+  display: grid;
+  grid-template-columns: 9rem 1fr auto;
+  align-items: center;
+  gap: 1rem;
+  min-height: 2.75rem;
+  padding: 0.375rem 0;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.proto-fachrow__fach {
+  font-weight: 600;
+}
+
+.proto-fachrow__klassen {
+  color: #374151;
+  line-height: 1.5;
+}
+
+.proto-fachrow__klassen--verdeckt {
+  color: #9ca3af;
+  font-style: italic;
+}
+
+.proto-fachrow__actions {
+  display: flex;
+  gap: 0.25rem;
+  justify-content: flex-end;
+}
+
+.proto-fachrow__editor {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0 0.75rem 10rem;
+  border-bottom: 1px solid #e5e7eb;
+  background: #f9fafb;
+}
+
+.proto-fachrow__editor vaadin-multi-select-combo-box {
+  flex: 1 1 auto;
+}
+
+.proto-panel {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.proto-panel + .proto-panel {
+  border-top: 1px solid #e5e7eb;
+}
+
+.proto-a2__form {
+  display: flex;
+  flex-direction: column;
+}
+
+.proto-a2__form vaadin-select,
+.proto-a2__form vaadin-multi-select-combo-box {
+  width: 100%;
+}
+
+.proto-a2__actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 0.75rem;
+}
+
+.proto-a3__more {
+  margin-top: 0.75rem;
+  width: 14rem;
+}
+
+.proto-a4__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.5rem;
+}
+
+.proto-dialog--wide {
+  max-width: 40rem;
+}
+
+.proto-jahrgaenge {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-top: 0.75rem;
+}
+
+@media (max-width: 640px) {
+  .proto-fachrow {
+    grid-template-columns: 1fr auto;
+    gap: 0.125rem 0.5rem;
+  }
+
+  .proto-fachrow__klassen {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .proto-fachrow__actions {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    flex-direction: column;
+  }
+
+  .proto-fachrow__editor {
+    flex-wrap: wrap;
+    padding-left: 0;
+  }
+
+  .proto-a3__more {
+    width: 100%;
+  }
+
+  .proto-lk__nav {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .proto-a4__head {
+    flex-direction: column;
+    align-items: stretch;
+  }
 }
 
 /* ---- Variant B */

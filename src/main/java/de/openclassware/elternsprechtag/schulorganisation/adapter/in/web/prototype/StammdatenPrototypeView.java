@@ -4,6 +4,8 @@ import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.checkbox.Checkbox;
+import com.vaadin.flow.component.checkbox.CheckboxGroup;
+import com.vaadin.flow.component.checkbox.CheckboxGroupVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.combobox.MultiSelectComboBox;
 import com.vaadin.flow.component.dependency.CssImport;
@@ -13,6 +15,7 @@ import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.H3;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.select.Select;
 import com.vaadin.flow.component.tabs.TabSheet;
@@ -51,15 +54,19 @@ import java.util.stream.Collectors;
 @Route(value = StammdatenPrototypeView.ROUTE, layout = MainLayout.class)
 @RolesAllowed(Roles.ORGANIZER)
 @CssImport("./styles/prototype/stammdaten-prototype.css")
+@CssImport("./styles/components/form-panel.css")
 public class StammdatenPrototypeView extends Div implements BeforeEnterObserver {
 
   static final String ROUTE = "prototype/stammdaten";
-  private static final List<String> VARIANTS = List.of("A", "B", "C");
+  // Round 2: A won; A2–A4 try calmer arrangements of the same idea. B and C stay in the code
+  // (round 1, commit 8ec3397) but are no longer in the switcher.
+  private static final List<String> VARIANTS = List.of("A", "A2", "A3", "A4");
   private static final Map<String, String> VARIANT_NAMES =
       Map.of(
-          "A", "Formular + Mehrfachauswahl",
-          "B", "Jahrgangsraster je Fach",
-          "C", "Matrix Fach × Klasse");
+          "A", "Ausgangsfassung",
+          "A2", "Zwei Panels wie im Sprechtag-Formular",
+          "A3", "Je Fach eine Zeile, inline ergänzen",
+          "A4", "Ruhige Liste, Erteilen im Dialog");
 
   private Data data;
   private String variant = "A";
@@ -226,11 +233,15 @@ public class StammdatenPrototypeView extends Div implements BeforeEnterObserver 
             selectLehrkraft(e.getValue());
           }
         });
-    Button prev = new Button("← vorige", e -> step(-1));
-    Button next = new Button("nächste →", e -> step(1));
+    Button prev = new Button("Vorige Lehrkraft", VaadinIcon.ARROW_LEFT.create(), e -> step(-1));
+    Button next = new Button("Nächste Lehrkraft", VaadinIcon.ARROW_RIGHT.create(), e -> step(1));
+    next.setIconAfterText(true);
     prev.addThemeVariants(ButtonVariant.TERTIARY);
     next.addThemeVariants(ButtonVariant.TERTIARY);
-    picker.add(combo, prev, next);
+    Div nav = new Div();
+    nav.addClassName("proto-lk__nav");
+    nav.add(prev, next);
+    picker.add(combo, nav);
     lehrkraftTab.add(picker);
 
     if (current.stillgelegt) {
@@ -251,10 +262,357 @@ public class StammdatenPrototypeView extends Div implements BeforeEnterObserver 
     }
 
     switch (variant) {
-      case "B" -> lehrkraftTab.add(variantB());
-      case "C" -> lehrkraftTab.add(variantC());
+      case "A2" -> lehrkraftTab.add(variantA2());
+      case "A3" -> lehrkraftTab.add(variantA3());
+      case "A4" -> lehrkraftTab.add(variantA4());
       default -> lehrkraftTab.add(variantA());
     }
+  }
+
+  // ---- Round 2, shared: Fach rows with Klassen as plain text, stilllegen per Fach in a dialog
+
+  private Map<Fa, List<La>> activeByFach(Lk lk) {
+    return data.auftraege.stream()
+        .filter(a -> a.lk == lk && !a.stillgelegt)
+        .sorted(Comparator.comparing((La a) -> a.kl.order()))
+        .collect(
+            Collectors.groupingBy(
+                a -> a.fa,
+                () -> new java.util.TreeMap<>(Comparator.comparing((Fa f) -> f.name)),
+                Collectors.toList()));
+  }
+
+  private Div fachRow(Fa fa, List<La> las, Component... actions) {
+    Div row = new Div();
+    row.addClassName("proto-fachrow");
+    Span name = new Span(fa.name);
+    name.addClassName("proto-fachrow__fach");
+    Span klassen =
+        new Span(
+            las.isEmpty()
+                ? "–"
+                : las.stream().map(a -> a.kl.name).collect(Collectors.joining(", ")));
+    klassen.addClassName("proto-fachrow__klassen");
+    if (las.stream().anyMatch(La::verdeckt)) {
+      klassen.addClassName("proto-fachrow__klassen--verdeckt");
+      klassen.getElement().setAttribute("title", "verdeckt: " + las.get(0).coverReason());
+    }
+    Div acts = new Div();
+    acts.addClassName("proto-fachrow__actions");
+    acts.add(actions);
+    row.add(name, klassen, acts);
+    return row;
+  }
+
+  private Button stilllegenButton(Fa fa) {
+    Button b = new Button("Lehrauftrag stilllegen", VaadinIcon.ARCHIVE.create(), e -> stilllegenDialog(fa));
+    b.addThemeVariants(ButtonVariant.TERTIARY, ButtonVariant.SMALL);
+    return b;
+  }
+
+  private void stilllegenDialog(Fa fa) {
+    tick();
+    List<La> las = activeByFach(current).getOrDefault(fa, List.of());
+    Dialog dialog = new Dialog();
+    dialog.addClassName("proto-dialog");
+    dialog.setHeaderTitle(fa.name + " – Lehraufträge stilllegen");
+    CheckboxGroup<La> group = new CheckboxGroup<>("In welchen Klassen?");
+    group.setItems(las);
+    group.setItemLabelGenerator(a -> a.kl.name);
+    group.addThemeVariants(CheckboxGroupVariant.AURA_HORIZONTAL);
+    dialog.add(
+        group,
+        new Paragraph(
+            "Bestehende Buchungen bleiben bestehen. Freie Termine sind in laufenden Sprechtagen"
+                + " nicht mehr buchbar."));
+    Button cancel = new Button("Abbrechen", e -> dialog.close());
+    cancel.addThemeVariants(ButtonVariant.TERTIARY);
+    Button ok = new Button("Stilllegen");
+    ok.addThemeVariants(ButtonVariant.PRIMARY, ButtonVariant.ERROR);
+    ok.setEnabled(false);
+    group.addValueChangeListener(
+        e -> {
+          tick();
+          ok.setEnabled(!e.getValue().isEmpty());
+          ok.setText(e.getValue().isEmpty() ? "Stilllegen" : e.getValue().size() + " stilllegen");
+        });
+    ok.addClickListener(
+        e -> {
+          group.getValue().forEach(a -> a.stillgelegt = true);
+          dialog.close();
+          tick();
+          refreshAll();
+        });
+    dialog.getFooter().add(cancel, ok);
+    dialog.open();
+  }
+
+  private void erteilenAndReport(Fa fa, Set<Kl> klassen) {
+    int[] r = data.erteilen(current, fa, klassen);
+    Notification.show(
+        r[0] + " neu erteilt" + (r[1] > 0 ? ", " + r[1] + " waren schon vorhanden" : "") + ".");
+    tick();
+    refreshAll();
+  }
+
+  private MultiSelectComboBox<Kl> klassenField(String label, Fa fa) {
+    MultiSelectComboBox<Kl> klassen = new MultiSelectComboBox<>(label);
+    Set<Kl> already = fa == null ? Set.of() : activeKlassenOf(current, fa);
+    klassen.setItems(activeKlassen().stream().filter(k -> !already.contains(k)).toList());
+    klassen.setItemLabelGenerator(k -> k.name);
+    klassen.setPlaceholder("Klassen wählen");
+    klassen.addSelectionListener(e -> tick());
+    return klassen;
+  }
+
+  // ---- A2: two form panels like the Sprechtag form
+
+  private Component variantA2() {
+    Div root = new Div();
+    root.addClassName("proto-a2");
+
+    Div table = new Div();
+    table.addClassName("proto-fachtable");
+    Map<Fa, List<La>> byFach = activeByFach(current);
+    if (byFach.isEmpty()) {
+      table.add(new Span("Noch keine Lehraufträge."));
+    }
+    byFach.forEach((fa, las) -> table.add(fachRow(fa, las, stilllegenButton(fa))));
+
+    Div form = new Div();
+    form.addClassName("proto-a2__form");
+    Select<Fa> fach = new Select<>();
+    fach.setLabel("Fach");
+    fach.setPlaceholder("Fach wählen");
+    fach.setItems(activeFaecher());
+    fach.setItemLabelGenerator(f -> f == null ? "" : f.name);
+    MultiSelectComboBox<Kl> klassen = klassenField("Klassen", null);
+    fach.addValueChangeListener(
+        e -> {
+          tick();
+          Set<Kl> already = e.getValue() == null ? Set.of() : activeKlassenOf(current, e.getValue());
+          klassen.setItems(activeKlassen().stream().filter(k -> !already.contains(k)).toList());
+        });
+    Div actions = new Div();
+    actions.addClassName("proto-a2__actions");
+    Button erteilen = new Button("Erteilen");
+    erteilen.addThemeVariants(ButtonVariant.PRIMARY);
+    erteilen.addClickListener(
+        e -> {
+          if (fach.getValue() == null || klassen.getSelectedItems().isEmpty()) {
+            Notification.show("Fach und mindestens eine Klasse wählen.");
+            return;
+          }
+          erteilenAndReport(fach.getValue(), klassen.getSelectedItems());
+        });
+    actions.add(erteilen);
+    form.add(fach, klassen, actions);
+
+    root.add(
+        formPanel(
+            "Unterricht",
+            "Was " + current.name() + " in welcher Klasse unterrichtet.",
+            table),
+        formPanel(
+            "Lehraufträge erteilen",
+            "Ein Fach, beliebig viele Klassen. Bereits erteilte stehen nicht zur Wahl.",
+            form));
+    return root;
+  }
+
+  private static Div formPanel(String title, String description, Component content) {
+    Div panel = new Div();
+    panel.addClassName("form-panel");
+    panel.addClassName("proto-panel");
+    Div label = new Div();
+    Div t = new Div();
+    t.setText(title);
+    t.addClassName("form-panel__title");
+    Div d = new Div();
+    d.setText(description);
+    d.addClassName("form-panel__description");
+    label.add(t, d);
+    Div form = new Div();
+    form.addClassName("form-panel__form");
+    form.add(content);
+    panel.add(label, form);
+    return panel;
+  }
+
+  // ---- A3: one row per Fach, Klassen added inline in that row
+
+  private Fa expandedFach;
+
+  private Component variantA3() {
+    Div root = new Div();
+    root.addClassName("proto-a3");
+    H3 h = new H3("Unterricht von " + current.name());
+    h.addClassName("proto__section-title");
+    root.add(h);
+
+    Div table = new Div();
+    table.addClassName("proto-fachtable");
+    Map<Fa, List<La>> byFach = new java.util.TreeMap<>(Comparator.comparing((Fa f) -> f.name));
+    byFach.putAll(activeByFach(current));
+    if (expandedFach != null) {
+      byFach.putIfAbsent(expandedFach, List.of());
+    }
+    byFach.forEach(
+        (fa, las) -> {
+          Button add = new Button("Klassen hinzufügen", VaadinIcon.PLUS.create());
+          add.addThemeVariants(ButtonVariant.TERTIARY, ButtonVariant.SMALL);
+          add.addClickListener(
+              e -> {
+                expandedFach = fa;
+                tick();
+                renderLehrkraft();
+              });
+          table.add(
+              las.isEmpty() ? fachRow(fa, las, add) : fachRow(fa, las, add, stilllegenButton(fa)));
+          if (fa == expandedFach) {
+            Div editor = new Div();
+            editor.addClassName("proto-fachrow__editor");
+            MultiSelectComboBox<Kl> klassen = klassenField(null, fa);
+            klassen.getElement().setAttribute("aria-label", "Klassen für " + fa.name);
+            Button ok = new Button("Hinzufügen", VaadinIcon.CHECK.create());
+            ok.addThemeVariants(ButtonVariant.PRIMARY);
+            ok.addClickListener(
+                e -> {
+                  if (klassen.getSelectedItems().isEmpty()) {
+                    return;
+                  }
+                  expandedFach = null;
+                  erteilenAndReport(fa, klassen.getSelectedItems());
+                });
+            Button cancel = new Button("Abbrechen");
+            cancel.addThemeVariants(ButtonVariant.TERTIARY);
+            cancel.addClickListener(
+                e -> {
+                  expandedFach = null;
+                  tick();
+                  renderLehrkraft();
+                });
+            editor.add(klassen, ok, cancel);
+            table.add(editor);
+            klassen.focus();
+          }
+        });
+    root.add(table);
+
+    Select<Fa> other = new Select<>();
+    other.setPlaceholder("Fach hinzufügen");
+    other.setPrefixComponent(VaadinIcon.PLUS.create());
+    other.addClassName("proto-a3__more");
+    other.setItems(activeFaecher().stream().filter(f -> !byFach.containsKey(f)).toList());
+    other.setItemLabelGenerator(f -> f == null ? "" : f.name);
+    other.addValueChangeListener(
+        e -> {
+          if (e.isFromClient() && e.getValue() != null) {
+            expandedFach = e.getValue();
+            tick();
+            renderLehrkraft();
+          }
+        });
+    root.add(other);
+    return root;
+  }
+
+  // ---- A4: calm list, erteilen in a dialog with Klassen grouped by Jahrgang
+
+  private Component variantA4() {
+    Div root = new Div();
+    root.addClassName("proto-a4");
+    Div head = new Div();
+    head.addClassName("proto-a4__head");
+    H3 h = new H3("Unterricht von " + current.name());
+    h.addClassName("proto__section-title");
+    Button erteilen = new Button("Lehraufträge erteilen", e -> erteilenDialog());
+    erteilen.addThemeVariants(ButtonVariant.PRIMARY);
+    head.add(h, erteilen);
+    root.add(head);
+
+    Div table = new Div();
+    table.addClassName("proto-fachtable");
+    Map<Fa, List<La>> byFach = activeByFach(current);
+    if (byFach.isEmpty()) {
+      table.add(new Span("Noch keine Lehraufträge."));
+    }
+    byFach.forEach((fa, las) -> table.add(fachRow(fa, las, stilllegenButton(fa))));
+    root.add(table);
+    return root;
+  }
+
+  private void erteilenDialog() {
+    tick();
+    Dialog dialog = new Dialog();
+    dialog.addClassName("proto-dialog");
+    dialog.addClassName("proto-dialog--wide");
+    dialog.setHeaderTitle("Lehraufträge erteilen – " + current.name());
+    Select<Fa> fach = new Select<>();
+    fach.setLabel("Fach");
+    fach.setPlaceholder("Fach wählen");
+    fach.setItems(activeFaecher());
+    fach.setItemLabelGenerator(f -> f == null ? "" : f.name);
+    fach.setWidthFull();
+
+    Div groups = new Div();
+    groups.addClassName("proto-jahrgaenge");
+    List<CheckboxGroup<Kl>> all = new ArrayList<>();
+    Button ok = new Button("Erteilen");
+    ok.addThemeVariants(ButtonVariant.PRIMARY);
+    ok.setEnabled(false);
+    Runnable updateOk =
+        () -> {
+          long n =
+              all.stream()
+                  .flatMap(g -> g.getValue().stream())
+                  .filter(k -> fach.getValue() == null || !activeKlassenOf(current, fach.getValue()).contains(k))
+                  .count();
+          ok.setEnabled(fach.getValue() != null && n > 0);
+          ok.setText(n == 0 ? "Erteilen" : n + " erteilen");
+        };
+    klassenByJahrgang()
+        .forEach(
+            (jg, ks) -> {
+              CheckboxGroup<Kl> g = new CheckboxGroup<>("Jahrgang " + jg);
+              g.setItems(ks);
+              g.setItemLabelGenerator(k -> k.name);
+              g.addThemeVariants(CheckboxGroupVariant.AURA_HORIZONTAL);
+              g.addValueChangeListener(
+                  e -> {
+                    if (e.isFromClient()) {
+                      tick();
+                    }
+                    updateOk.run();
+                  });
+              all.add(g);
+              groups.add(g);
+            });
+    fach.addValueChangeListener(
+        e -> {
+          tick();
+          Set<Kl> already = e.getValue() == null ? Set.of() : activeKlassenOf(current, e.getValue());
+          for (CheckboxGroup<Kl> g : all) {
+            // Already erteilte Klassen show as ticked and locked; a Fach switch starts afresh.
+            g.setItemEnabledProvider(k -> !already.contains(k));
+            g.setValue(
+                g.getListDataView().getItems().filter(already::contains).collect(Collectors.toSet()));
+          }
+          updateOk.run();
+        });
+    ok.addClickListener(
+        e -> {
+          Set<Kl> chosen = new HashSet<>();
+          all.forEach(g -> chosen.addAll(g.getValue()));
+          chosen.removeAll(activeKlassenOf(current, fach.getValue()));
+          dialog.close();
+          erteilenAndReport(fach.getValue(), chosen);
+        });
+    Button cancel = new Button("Abbrechen", e -> dialog.close());
+    cancel.addThemeVariants(ButtonVariant.TERTIARY);
+    dialog.add(fach, groups);
+    dialog.getFooter().add(cancel, ok);
+    dialog.open();
   }
 
   private void step(int delta) {
@@ -271,6 +629,7 @@ public class StammdatenPrototypeView extends Div implements BeforeEnterObserver 
   }
 
   private void resetPending() {
+    expandedFach = null;
     pending.clear();
     extraMatrixFaecher.clear();
     rasterFach = null;
