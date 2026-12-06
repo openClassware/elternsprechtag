@@ -1,6 +1,6 @@
 ---
 title: Stammdaten pflegen
-description: Klassen, Fächer und Lehraufträge der Schule in der Anwendung pflegen, stilllegen und wieder einsetzen, auch zum Schuljahreswechsel — ohne Datenbankzugriff; gelöscht wird nichts.
+description: Klassen, Fächer, Lehrkräfte und Lehraufträge der Schule in der Anwendung pflegen, stilllegen und wieder einsetzen, auch zum Schuljahreswechsel — ohne Datenbankzugriff; gelöscht wird nichts.
 phase: vorbereiten
 order: 0
 actor: organizer
@@ -13,7 +13,8 @@ import { Steps } from '@astrojs/starlight/components';
 
 Die Stammdaten sind das, woraus ein Sprechtag entsteht: welche Klassen es gibt, welche Lehrkräfte
 und Fächer, und wer was unterrichtet. Die Anwendung pflegt sie auf einer eigenen Seite je Art.
-Diese Seite beschreibt die **Klassen**, die **Fächer** und die **Lehraufträge** samt Schuljahreswechsel; die weiteren Arten kommen mit eigenen Abschnitten hinzu.
+Diese Seite beschreibt die **Klassen**, die **Fächer**, die **Lehrkräfte** und die **Lehraufträge**
+samt Schuljahreswechsel.
 Gelöscht wird nichts: Was die Schule nicht mehr braucht, wird **stillgelegt** und lässt sich
 jederzeit **reaktivieren**.
 
@@ -21,7 +22,7 @@ jederzeit **reaktivieren**.
 
 | Ihre Lage | Ihr Weg |
 |---|---|
-| Eine Klasse oder ein Fach kommt hinzu, heißt anders oder fällt weg | **Stammdaten pflegen** — diese Seite |
+| Eine Klasse, ein Fach oder eine Lehrkraft kommt hinzu, heißt anders oder fällt weg | **Stammdaten pflegen** — diese Seite |
 | Ein neues Schuljahr beginnt: die alten Lehraufträge sollen weg | **Stammdaten pflegen**, Abschnitt [Schuljahreswechsel](#schuljahreswechsel) |
 | Hunderte Lehraufträge zur Erstbefüllung der ganzen Schule | [Stammdaten anlegen](/betrieb/stammdaten-anlegen/) (SQL durch die Schul-IT) |
 | Eine Lehrkraft fällt am Tag aus | [Eine Lehrkraft fällt aus](/anwendungsfaelle/eine-lehrkraft-faellt-aus/) |
@@ -87,6 +88,43 @@ Ein stillgelegtes Fach legt seine **Lehraufträge nicht still**: Sie bleiben bes
 verdeckt. Den Familien wird das Fach in keinem Sprechtag mehr zur Buchung angeboten; nach dem
 Reaktivieren sind die Lehraufträge sofort wieder im Angebot.
 
+### Lehrkräfte
+
+<Steps>
+
+1. Öffnen Sie die Seite **Lehrkräfte** über den Link **Zu den Lehrkräften** oben auf der Seite
+   Klassen oder Fächer.
+
+   ![Die Seite „Lehrkräfte“: oben der Button „Lehrkraft anlegen“, darunter Suchfeld und Schalter „Auch stillgelegte zeigen“, dann die Liste der Lehrkräfte mit Kürzel, Status und den Aktionen „Ändern“ und „Stilllegen“.](../../../assets/screenshots/stammdaten-pflegen/lehrkraefte.png)
+
+2. **Suchen** Sie nach einem Teil des Kürzels, des Vor- oder des Nachnamens. Stillgelegte
+   Lehrkräfte sind ausgeblendet; mit **Auch stillgelegte zeigen** blenden Sie sie ein.
+
+3. **Anlegen:** Wählen Sie **Lehrkraft anlegen**, tragen Sie Vorname, Nachname und Kürzel ein, etwa
+   `Anna`, `Berg` und `BER`, und bestätigen Sie mit **Anlegen**.
+
+4. **Ändern:** Wählen Sie in der Zeile **Ändern**, korrigieren Sie Namen oder Kürzel und bestätigen
+   Sie mit **Speichern**. Die Lehrkraft bleibt dieselbe — ihre Lehraufträge und Termine ändern sich
+   nicht.
+
+5. **Lehrkraft-Seite:** Ein Klick auf den Namen öffnet die Seite der Lehrkraft. Sie zeigt Name und
+   Kürzel und lässt beides ändern; bei einer stillgelegten Lehrkraft bietet sie **Reaktivieren**
+   an. Die Lehraufträge der Lehrkraft zeigt diese Seite in einer späteren Ausbaustufe.
+
+6. **Stilllegen:** Wählen Sie in der Zeile **Stilllegen**, oder markieren Sie mehrere Lehrkräfte und
+   wählen **Markierte stilllegen**. Bestätigen Sie den Dialog mit **N stilllegen**.
+
+7. **Reaktivieren:** Blenden Sie stillgelegte Lehrkräfte ein und wählen Sie in der Zeile
+   **Reaktivieren**.
+
+</Steps>
+
+Eine stillgelegte Lehrkraft legt ihre **Lehraufträge nicht still**: Sie bleiben bestehen und sind
+nur verdeckt. Den Familien wird die Lehrkraft in keinem Sprechtag mehr zur Buchung angeboten.
+Beim **Reaktivieren** kehrt dieselbe Lehrkraft samt Lehraufträgen zurück — ihre freien Termine in
+laufenden Sprechtagen sind dann wieder buchbar, etwa nach einem Fehlklick oder der Rückkehr aus der
+Elternzeit.
+
 ### Schuljahreswechsel
 
 Zum neuen Schuljahr **bleiben die Klassen**, die Besetzung wechselt: Die alten Lehraufträge werden
@@ -123,8 +161,8 @@ der Schule in einer Liste.
 
 </Steps>
 
-Die neuen Lehraufträge erteilen Sie anschließend je Lehrkraft; für die Erstbefüllung ganzer Schulen
-in Masse gibt es den Weg per SQL, siehe [Stammdaten anlegen](/betrieb/stammdaten-anlegen/).
+Das Erteilen der neuen Lehraufträge ist in der Anwendung noch nicht möglich; die Schul-IT legt sie
+per SQL an, siehe [Stammdaten anlegen](/betrieb/stammdaten-anlegen/).
 
 ## Was danach passiert
 
@@ -137,6 +175,9 @@ in Masse gibt es den Weg per SQL, siehe [Stammdaten anlegen](/betrieb/stammdaten
   entscheiden Sie selbst, über [Eine Buchung stornieren](/anwendungsfaelle/eine-buchung-stornieren/).
 - **Eine reaktivierte Klasse ist sofort wieder wählbar.**
 - **Stillgelegte Lehraufträge nehmen an nichts Neuem teil**, genauso wenig wie ein *verdeckter*: Freie Termine sind nicht mehr buchbar, bestehende Buchungen bleiben, nichts wird storniert.
+- **Eine stillgelegte Lehrkraft verschwindet aus dem Angebot für die Familien.** Ihre Buchungen
+  bleiben gültig und in der Auswertung; freie Termine sind nicht mehr buchbar, bis Sie die
+  Lehrkraft reaktivieren.
 - **Ein stillgelegtes Fach verdeckt seine Lehraufträge, ohne sie stillzulegen.** Freie Termine dieses
   Fachs sind nicht mehr buchbar, bestehende Buchungen bleiben. Reaktivieren bringt die
   Lehraufträge zurück ins Angebot.
@@ -150,6 +191,10 @@ in Masse gibt es den Weg per SQL, siehe [Stammdaten anlegen](/betrieb/stammdaten
 - **Bei Fächern sind Name und Kürzel je unter den aktiven eindeutig, ohne Rücksicht auf Groß- und
   Kleinschreibung.** `Deutsch` und `DEUTSCH` sind dasselbe Fach, `D` und `d` dasselbe Kürzel. Nach
   dem Stilllegen sind beide wieder frei. Ein stillgelegtes Fach lässt sich nicht ändern.
+- **Das Kürzel einer Lehrkraft ist unter den aktiven Lehrkräften eindeutig, ohne Rücksicht auf
+  Groß- und Kleinschreibung.** `BER` und `ber` sind dasselbe Kürzel. Nach dem Stilllegen ist es
+  wieder frei; dann scheitert aber das Reaktivieren, solange eine aktive Lehrkraft es trägt. Eine
+  stillgelegte Lehrkraft lässt sich nicht ändern.
 - **Ein Lehrauftrag lässt sich nur reaktivieren, solange Lehrkraft, Klasse und Fach aktiv sind
   und es denselben Lehrauftrag nicht schon aktiv gibt.** Beim Reaktivieren mehrerer Lehraufträge
   werden die übrigen reaktiviert und die Zahl der nicht möglichen gemeldet.
@@ -177,6 +222,12 @@ zeigen** ein, reaktivieren Sie sie und benennen Sie sie dann um.
 Die Meldung nennt, was kollidiert, und steht am betroffenen Feld; der Dialog bleibt offen. Wählen
 Sie einen anderen Namen oder ein anderes Kürzel. Beim Reaktivieren gilt dasselbe: Legen Sie das
 aktive Fach still oder ändern Sie es und reaktivieren Sie dann das andere.
+
+### … die Meldung kommt, dass es bereits eine aktive Lehrkraft mit diesem Kürzel gibt
+
+Die Meldung steht am Feld Kürzel; der Dialog bleibt offen. Wählen Sie ein anderes Kürzel. Beim
+Reaktivieren gilt dasselbe: Legen Sie die aktive Lehrkraft still oder geben Sie ihr ein anderes
+Kürzel und reaktivieren Sie dann die andere.
 
 ### … beim Reaktivieren von Lehraufträgen gemeldet wird, dass einige nicht möglich waren
 

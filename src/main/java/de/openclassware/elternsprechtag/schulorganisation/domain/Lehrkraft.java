@@ -84,6 +84,16 @@ public final class Lehrkraft implements Aggregate {
     this.stillgelegt = true;
   }
 
+  /**
+   * The way back out of Stilllegen: the same Lehrkraft with the same identity. Their Lehraufträge
+   * were never stillgelegt with them, so they are offered again. Called twice: unchanged. Whether
+   * an active Lehrkraft has taken the Kürzel in the meantime is decided by the database (see
+   * {@link DuplicateStammdatumException}).
+   */
+  public void reaktivieren() {
+    this.stillgelegt = false;
+  }
+
   public LehrkraftId id() {
     return id;
   }

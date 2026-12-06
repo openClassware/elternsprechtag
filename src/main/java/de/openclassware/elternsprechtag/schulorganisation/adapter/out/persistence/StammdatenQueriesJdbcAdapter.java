@@ -202,6 +202,45 @@ class StammdatenQueriesJdbcAdapter implements StammdatenQueries {
                 rs.getBoolean("fach_stillgelegt")));
   }
 
+  private static final String LEHRKRAFT_COLUMNS =
+      "select id, vorname, nachname, kuerzel, stillgelegt from lehrer";
+
+  private static final String SEARCH_LEHRKRAEFTE =
+      LEHRKRAFT_COLUMNS
+          + """
+
+           where (:includeStillgelegt or not stillgelegt)
+             and (lower(kuerzel) like :pattern escape '\\'
+                  or lower(vorname) like :pattern escape '\\'
+                  or lower(nachname) like :pattern escape '\\')
+           order by lower(nachname), lower(vorname), lower(kuerzel)
+          """;
+
+  private static final RowMapper<LehrkraftListData> LEHRKRAFT_LIST_MAPPER =
+      (rs, row) ->
+          new LehrkraftListData(
+              rs.getObject("id", UUID.class),
+              rs.getString("vorname"),
+              rs.getString("nachname"),
+              rs.getString("kuerzel"),
+              rs.getBoolean("stillgelegt"));
+
+  @Override
+  public List<LehrkraftListData> searchLehrkraefte(String search, boolean includeStillgelegt) {
+    return jdbc.query(
+        SEARCH_LEHRKRAEFTE,
+        Map.of("includeStillgelegt", includeStillgelegt, "pattern", containing(search)),
+        LEHRKRAFT_LIST_MAPPER);
+  }
+
+  @Override
+  public Optional<LehrkraftListData> lehrkraft(UUID id) {
+    return jdbc
+        .query(LEHRKRAFT_COLUMNS + " where id = :id", Map.of("id", id), LEHRKRAFT_LIST_MAPPER)
+        .stream()
+        .findFirst();
+  }
+
   /** {@code %text%}, lower case, with {@code \ % _} of the text itself taken literally. */
   private static String containing(String search) {
     String text = search == null ? "" : search.strip().toLowerCase(java.util.Locale.ROOT);

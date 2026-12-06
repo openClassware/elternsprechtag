@@ -9,6 +9,7 @@ import de.openclassware.elternsprechtag.schulorganisation.application.port.in.St
 import de.openclassware.elternsprechtag.schulorganisation.application.port.in.ViewStammdaten;
 import de.openclassware.elternsprechtag.schulorganisation.application.port.in.ViewStammdaten.FachItem;
 import de.openclassware.elternsprechtag.schulorganisation.application.port.in.ViewStammdaten.KlasseItem;
+import de.openclassware.elternsprechtag.schulorganisation.application.port.in.ViewStammdaten.LehrkraftItem;
 import de.openclassware.elternsprechtag.schulorganisation.domain.DuplicateStammdatumException;
 import de.openclassware.elternsprechtag.schulorganisation.domain.DuplicateStammdatumException.Merkmal;
 import de.openclassware.elternsprechtag.schulorganisation.domain.StammdatumNotFoundException;
@@ -369,6 +370,148 @@ class MaintainStammdatenTest extends AbstractServiceTest {
       assertThat(stammdaten.lehrauftraegeByKlasse(klasse))
           .extracting(Stammdaten.LehrauftragSnapshot::fach)
           .containsExactly("Deutsch");
+    }
+  }
+
+  @Nested
+  class Lehrkraefte {
+
+    private List<String> kuerzel(String search, boolean includeStillgelegt) {
+      return viewStammdaten.lehrkraefte(search, includeStillgelegt).stream()
+          .map(LehrkraftItem::kuerzel)
+          .toList();
+    }
+
+    @Test
+    void anlegenAndChangeShowUpInTheList() {
+      UUID id = maintainStammdaten.createLehrkraft("Anna", "Berg", "BER");
+      maintainStammdaten.updateLehrkraft(id, "Anna", "Adler", "ADL");
+
+      assertThat(viewStammdaten.lehrkraefte("", false))
+          .containsExactly(new LehrkraftItem(id, "Anna", "Adler", "ADL", false));
+      assertThat(viewStammdaten.lehrkraft(id))
+          .contains(new LehrkraftItem(id, "Anna", "Adler", "ADL", false));
+    }
+
+    @Test
+    void anUnknownLehrkraftHasNoDetail() {
+      assertThat(viewStammdaten.lehrkraft(UUID.randomUUID())).isEmpty();
+    }
+
+    @Test
+    void aStillgelegteLehrkraftCannotBeChanged() {
+      UUID id = maintainStammdaten.createLehrkraft("Anna", "Berg", "BER");
+      maintainStammdaten.lehrkraftStilllegen(id);
+
+      assertThatThrownBy(() -> maintainStammdaten.updateLehrkraft(id, "Anna", "Adler", "ADL"))
+          .isInstanceOf(StammdatumStillgelegtException.class);
+    }
+
+    @Test
+    void kuerzelIsUniqueAmongTheActiveIgnoringCase() {
+      maintainStammdaten.createLehrkraft("Anna", "Berg", "BER");
+
+      assertThatThrownBy(() -> maintainStammdaten.createLehrkraft("Bernd", "Bauer", "ber"))
+          .isInstanceOfSatisfying(
+              DuplicateStammdatumException.class,
+              e -> assertThat(e.merkmal()).isEqualTo(Merkmal.LEHRKRAFT_KUERZEL));
+    }
+
+    @Test
+    void changingToTheKuerzelOfAnActiveLehrkraftFails() {
+      maintainStammdaten.createLehrkraft("Anna", "Berg", "BER");
+      UUID other = maintainStammdaten.createLehrkraft("Carl", "Adler", "ADL");
+
+      assertThatThrownBy(() -> maintainStammdaten.updateLehrkraft(other, "Carl", "Adler", "BER"))
+          .isInstanceOf(DuplicateStammdatumException.class);
+    }
+
+    @Test
+    void kuerzelCanBeTakenAgainAfterStilllegen() {
+      UUID old = maintainStammdaten.createLehrkraft("Anna", "Berg", "BER");
+      maintainStammdaten.lehrkraftStilllegen(old);
+
+      maintainStammdaten.createLehrkraft("Bernd", "Bauer", "BER");
+
+      assertThat(kuerzel("", false)).containsExactly("BER");
+    }
+
+    @Test
+    void stilllegenSeveralAtOnce() {
+      UUID a = maintainStammdaten.createLehrkraft("Anna", "Berg", "BER");
+      UUID b = maintainStammdaten.createLehrkraft("Carl", "Adler", "ADL");
+      maintainStammdaten.createLehrkraft("Dora", "Cramer", "CRA");
+
+      maintainStammdaten.lehrkraefteStilllegen(List.of(a, b));
+
+      assertThat(kuerzel("", false)).containsExactly("CRA");
+      assertThat(kuerzel("", true)).hasSize(3);
+    }
+
+    @Test
+    void stilllegenSeveralIsAllOrNothing() {
+      UUID a = maintainStammdaten.createLehrkraft("Anna", "Berg", "BER");
+
+      assertThatThrownBy(
+              () -> maintainStammdaten.lehrkraefteStilllegen(List.of(a, UUID.randomUUID())))
+          .isInstanceOf(StammdatumNotFoundException.class);
+
+      assertThat(kuerzel("", false)).containsExactly("BER");
+    }
+
+    @Test
+    void reaktivierenBringsTheSameLehrkraftBack() {
+      UUID id = maintainStammdaten.createLehrkraft("Anna", "Berg", "BER");
+      maintainStammdaten.lehrkraftStilllegen(id);
+
+      maintainStammdaten.lehrkraftReaktivieren(id);
+      maintainStammdaten.lehrkraftReaktivieren(id);
+
+      assertThat(viewStammdaten.lehrkraefte("", false))
+          .containsExactly(new LehrkraftItem(id, "Anna", "Berg", "BER", false));
+    }
+
+    @Test
+    void reaktivierenFailsWhileAnActiveLehrkraftHasTheKuerzel() {
+      UUID old = maintainStammdaten.createLehrkraft("Anna", "Berg", "BER");
+      maintainStammdaten.lehrkraftStilllegen(old);
+      maintainStammdaten.createLehrkraft("Bernd", "Bauer", "ber");
+
+      assertThatThrownBy(() -> maintainStammdaten.lehrkraftReaktivieren(old))
+          .isInstanceOfSatisfying(
+              DuplicateStammdatumException.class,
+              e -> assertThat(e.merkmal()).isEqualTo(Merkmal.LEHRKRAFT_KUERZEL));
+    }
+
+    @Test
+    void searchMatchesKuerzelFirstNameAndLastNameIgnoringCase() {
+      maintainStammdaten.createLehrkraft("Anna", "Berg", "BER");
+      maintainStammdaten.createLehrkraft("Carl", "Adler", "ADL");
+
+      assertThat(kuerzel("ber", false)).containsExactly("BER");
+      assertThat(kuerzel("CARL", false)).containsExactly("ADL");
+      assertThat(kuerzel("adler", false)).containsExactly("ADL");
+      assertThat(kuerzel("%", false)).isEmpty();
+    }
+
+    @Test
+    void stilllegenKeepsTheLehrauftraegeButHidesThemFromTheOffer() {
+      UUID klasse = persistKlasse("5a");
+      UUID lehrkraft = persistLehrkraft("Anna", "Berg", "BER");
+      UUID fach = persistFach("Deutsch", "D");
+      UUID lehrauftrag = persistLehrauftrag(lehrkraft, klasse, fach);
+      assertThat(stammdaten.lehrauftraegeByKlasse(klasse)).hasSize(1);
+
+      maintainStammdaten.lehrkraftStilllegen(lehrkraft);
+
+      assertThat(stammdaten.lehrauftraegeByKlasse(klasse)).isEmpty();
+      assertThat(stammdaten.lehrauftrag(lehrauftrag)).isPresent();
+
+      maintainStammdaten.lehrkraftReaktivieren(lehrkraft);
+
+      assertThat(stammdaten.lehrauftraegeByKlasse(klasse))
+          .extracting(Stammdaten.LehrauftragSnapshot::lehrkraftId)
+          .containsExactly(lehrkraft);
     }
   }
 }

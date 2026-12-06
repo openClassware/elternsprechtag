@@ -5,6 +5,8 @@ import de.openclassware.elternsprechtag.schulorganisation.application.port.out.S
 import de.openclassware.elternsprechtag.schulorganisation.application.port.out.StammdatenQueries.LehrauftragListData;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,6 +24,25 @@ class ViewStammdatenService implements ViewStammdaten {
     return queries.searchKlassen(search, includeStillgelegt).stream()
         .map(klasse -> new KlasseItem(klasse.id(), klasse.name(), klasse.stillgelegt()))
         .toList();
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public List<LehrkraftItem> lehrkraefte(String search, boolean includeStillgelegt) {
+    return queries.searchLehrkraefte(search, includeStillgelegt).stream()
+        .map(ViewStammdatenService::toItem)
+        .toList();
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public Optional<LehrkraftItem> lehrkraft(UUID id) {
+    return queries.lehrkraft(id).map(ViewStammdatenService::toItem);
+  }
+
+  private static LehrkraftItem toItem(StammdatenQueries.LehrkraftListData data) {
+    return new LehrkraftItem(
+        data.id(), data.firstName(), data.lastName(), data.kuerzel(), data.stillgelegt());
   }
 
   @Override

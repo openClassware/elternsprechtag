@@ -77,6 +77,29 @@ class StammdatenTest {
     void startsWithVersionZero_becauseItWasNeverSaved() {
       assertThat(Lehrkraft.create("Anna", "Berg", "BER").version()).isZero();
     }
+
+    @Test
+    void canBeChangedAgain_afterReaktivieren() {
+      Lehrkraft lehrkraft = Lehrkraft.create("Anna", "Berg", "BER");
+      lehrkraft.stilllegen();
+
+      lehrkraft.reaktivieren();
+      lehrkraft.rename("Anna", "Adler", "ADL");
+
+      assertThat(lehrkraft.isStillgelegt()).isFalse();
+      assertThat(lehrkraft.kuerzel()).isEqualTo("ADL");
+    }
+
+    @Test
+    void reaktivieren_isIdempotent() {
+      Lehrkraft lehrkraft = Lehrkraft.create("Anna", "Berg", "BER");
+      lehrkraft.stilllegen();
+
+      lehrkraft.reaktivieren();
+      lehrkraft.reaktivieren();
+
+      assertThat(lehrkraft.isStillgelegt()).isFalse();
+    }
   }
 
   @Nested

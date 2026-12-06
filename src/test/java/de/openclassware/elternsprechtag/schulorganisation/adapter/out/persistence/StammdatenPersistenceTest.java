@@ -308,6 +308,41 @@ class StammdatenPersistenceTest {
   }
 
   @Test
+  void reaktivierenFailsWhileAnActiveLehrkraftHasTheKuerzel() {
+    Lehrkraft old = Lehrkraft.create("Anna", "Berg", "BER");
+    stammdaten.save(old);
+    Lehrkraft toStilllegen = stammdaten.load(old.id()).orElseThrow();
+    toStilllegen.stilllegen();
+    stammdaten.save(toStilllegen);
+    stammdaten.save(Lehrkraft.create("Bernd", "Bergmann", "ber"));
+
+    Lehrkraft stillgelegt = stammdaten.load(old.id()).orElseThrow();
+    stillgelegt.reaktivieren();
+
+    assertThatThrownBy(() -> stammdaten.save(stillgelegt))
+        .isInstanceOfSatisfying(
+            DuplicateStammdatumException.class,
+            e -> assertThat(e.merkmal()).isEqualTo(Merkmal.LEHRKRAFT_KUERZEL));
+  }
+
+  @Test
+  void lehrkraefteSearchIsSortedByLastNameAndTakesWildcardsLiterally() {
+    stammdaten.save(Lehrkraft.create("Carl", "Zeller", "ZEL"));
+    stammdaten.save(Lehrkraft.create("Anna", "Berg", "B_G"));
+    Lehrkraft gone = Lehrkraft.create("Dora", "Adler", "ADL");
+    gone.stilllegen();
+    stammdaten.save(gone);
+
+    assertThat(queries.searchLehrkraefte("", false)).extracting("kuerzel").containsExactly("B_G", "ZEL");
+    assertThat(queries.searchLehrkraefte("", true))
+        .extracting("kuerzel")
+        .containsExactly("ADL", "B_G", "ZEL");
+    assertThat(queries.searchLehrkraefte("_", true)).extracting("kuerzel").containsExactly("B_G");
+    assertThat(queries.searchLehrkraefte("ZELL", false)).extracting("kuerzel").containsExactly("ZEL");
+    assertThat(queries.lehrkraft(gone.id().value())).isPresent();
+  }
+
+  @Test
   void unknownLehrauftragIsEmpty() {
     assertThat(queries.lehrauftrag(java.util.UUID.randomUUID())).isEmpty();
   }

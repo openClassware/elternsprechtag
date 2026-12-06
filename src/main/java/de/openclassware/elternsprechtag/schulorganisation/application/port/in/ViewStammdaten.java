@@ -1,6 +1,7 @@
 package de.openclassware.elternsprechtag.schulorganisation.application.port.in;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -76,6 +77,22 @@ public interface ViewStammdaten {
       return !stillgelegt && !verdeckungen.isEmpty();
     }
   }
+
+  /**
+   * The Lehrkräfte for the maintenance list, ascending by last name, then first name.
+   *
+   * @param search part of the Kürzel, first name or last name, ignoring case; {@code null} or
+   *     blank: no restriction
+   * @param includeStillgelegt {@code false}: only the active ones
+   */
+  List<LehrkraftItem> lehrkraefte(String search, boolean includeStillgelegt);
+
+  /** One Lehrkraft for their page, <b>even if stillgelegt</b>; empty if there is none. */
+  Optional<LehrkraftItem> lehrkraft(UUID id);
+
+  /** A Lehrkraft in the maintenance list. */
+  record LehrkraftItem(
+      UUID id, String firstName, String lastName, String kuerzel, boolean stillgelegt) {}
 
   /** A Fach in the maintenance list. */
   record FachItem(UUID id, String name, String kuerzel, boolean stillgelegt) {}

@@ -29,4 +29,10 @@ export default async function ({ page, baseUrl, photo, settle }) {
 
 	await page.locator('.stammdaten-table__row').first().waitFor();
 	await photo(page.locator('.stammdaten-view'), 'lehrauftraege');
+
+	await page.goto(`${baseUrl}/stammdaten/lehrkraefte`, { waitUntil: 'networkidle' });
+	await settle(page);
+
+	await page.locator('.stammdaten-table__row').first().waitFor();
+	await photo(page.locator('.stammdaten-view'), 'lehrkraefte');
 }
