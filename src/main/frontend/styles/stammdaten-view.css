@@ -57,13 +57,48 @@
     border-bottom: 1px solid #e5e7eb;
 }
 
-/* Links to the sibling pages and the Fächer table, which has one more column (Kürzel). */
+/* Links to the sibling pages and the Fächer/Lehrkräfte tables, which have one more column (Kürzel). */
 .stammdaten-view__siblings {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.5rem;
     padding: 0.5rem 1.5rem 0;
     font-size: 14px;
 }
 
-.stammdaten-table--faecher {
+.stammdaten-view__facts {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    padding: 1rem 1.5rem;
+}
+
+.stammdaten-view__fact {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.stammdaten-view__fact-label {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: #8a909a;
+}
+
+.stammdaten-view__fact-value {
+    font-size: 15px;
+    color: #111827;
+    overflow-wrap: anywhere;
+}
+
+.stammdaten-view__detail-actions {
+    padding: 0 1.5rem 1.5rem;
+}
+
+.stammdaten-table--faecher,
+.stammdaten-table--lehrkraefte {
     --stammdaten-table-columns: 40px minmax(0, 1fr) 100px 140px auto;
 }
 
@@ -118,7 +153,8 @@
         --stammdaten-table-columns: 40px minmax(0, 1fr) 130px auto;
     }
 
-    .stammdaten-table--faecher {
+    .stammdaten-table--faecher,
+    .stammdaten-table--lehrkraefte {
         --stammdaten-table-columns: 40px minmax(0, 1fr) 90px 130px auto;
     }
 
@@ -168,7 +204,12 @@
         grid-area: anchor;
     }
 
-    .stammdaten-table--faecher .stammdaten-table__row {
+    .stammdaten-view__facts {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .stammdaten-table--faecher .stammdaten-table__row,
+    .stammdaten-table--lehrkraefte .stammdaten-table__row {
         grid-template-areas:
             "mark   anchor"
             ".      kuerzel"

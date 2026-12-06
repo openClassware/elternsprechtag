@@ -166,8 +166,8 @@ weitere Verwendung der E-Mail-Adresse der Eltern.
   [Verantwortlichkeit](/datenschutz/verantwortlichkeit/).
 - **Ein Zugang für das Sekretariat.** Alle, die den Sprechtag organisieren, teilen sich einen
   Nutzernamen und ein Passwort. Siehe [Anmelden als Organisator](/einstieg/anmelden-als-organisator/).
-- **Klassen und Fächer** pflegt der Organisator in der Anwendung, siehe
-  [Stammdaten pflegen](/anwendungsfaelle/stammdaten-pflegen/). **Lehrkräfte und
+- **Klassen, Fächer und Lehrkräfte** pflegt der Organisator in der Anwendung, siehe
+  [Stammdaten pflegen](/anwendungsfaelle/stammdaten-pflegen/). **Die
   Lehraufträge** legt die Schul-IT in der Datenbank an; einen Import aus einem Vorsystem gibt es
   nicht. Siehe [Stammdaten anlegen](/betrieb/stammdaten-anlegen/).
 - **Die Anwendung spricht Deutsch**, im Sekretariat wie gegenüber den Eltern.

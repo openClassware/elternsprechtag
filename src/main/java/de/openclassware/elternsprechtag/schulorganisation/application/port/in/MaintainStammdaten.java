@@ -36,6 +36,18 @@ public interface MaintainStammdaten {
   /** Takes the Lehrkraft off the offer without deleting them. Called twice: unchanged. */
   void lehrkraftStilllegen(UUID id);
 
+  /** Stilllegt all of them in one transaction — all or none; an unknown id changes nothing. */
+  void lehrkraefteStilllegen(List<UUID> ids);
+
+  /**
+   * The way back out of Stilllegen: the same Lehrkraft with the same identity, and their
+   * Lehraufträge are offered again. Called twice: unchanged.
+   *
+   * @throws de.openclassware.elternsprechtag.schulorganisation.domain.DuplicateStammdatumException
+   *     if an active Lehrkraft has taken the Kürzel in the meantime
+   */
+  void lehrkraftReaktivieren(UUID id);
+
   UUID createKlasse(String name);
 
   void updateKlasse(UUID id, String name);
