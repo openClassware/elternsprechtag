@@ -20,28 +20,35 @@ final class StammdatenMessages {
   private StammdatenMessages() {}
 
   /**
-   * What the interface shows after an action: the i18n key, an optional single parameter (the name
-   * concerned) and whether it was a refusal.
+   * What the interface shows after an action: the i18n key, up to two text parameters (the name
+   * or number concerned), whether it was a refusal and — for a refusal — whether it belongs at the
+   * Kürzel field of a dialog instead of the name field.
    */
-  record Message(String key, String parameter, String second, boolean error) {
+  record Message(
+      String key, String parameter, String secondParameter, boolean error, boolean atKuerzel) {
 
     static Message error(String key, String parameter) {
-      return new Message(key, parameter, null, true);
+      return new Message(key, parameter, null, true, false);
+    }
+
+    /** A refusal that belongs at the Kürzel field. */
+    static Message errorAtKuerzel(String key, String parameter) {
+      return new Message(key, parameter, null, true, true);
     }
 
     static Message notice(String key, String parameter) {
-      return new Message(key, parameter, null, false);
+      return new Message(key, parameter, null, false, false);
     }
 
     /** A notice that talks about two numbers or names. */
-    static Message notice(String key, String parameter, String second) {
-      return new Message(key, parameter, second, false);
+    static Message notice(String key, String parameter, String secondParameter) {
+      return new Message(key, parameter, secondParameter, false, false);
     }
 
     /** The text in the language of the component. */
     String text(Component source) {
-      if (second != null) {
-        return source.getTranslation(key, parameter, second);
+      if (secondParameter != null) {
+        return source.getTranslation(key, parameter, secondParameter);
       }
       return parameter == null
           ? source.getTranslation(key)
@@ -63,15 +70,15 @@ final class StammdatenMessages {
    */
   static Message messageFor(RuntimeException error, String name) {
     if (error instanceof DuplicateStammdatumException duplicate) {
-      return Message.error(
-          switch (duplicate.merkmal()) {
-            case KLASSE_NAME -> "stammdaten.error.duplicate.klasse-name";
-            case FACH_NAME -> "stammdaten.error.duplicate.fach-name";
-            case FACH_KUERZEL -> "stammdaten.error.duplicate.fach-kuerzel";
-            case LEHRKRAFT_KUERZEL -> "stammdaten.error.duplicate.lehrkraft-kuerzel";
-            case LEHRAUFTRAG -> "stammdaten.error.duplicate.lehrauftrag";
-          },
-          name);
+      return switch (duplicate.merkmal()) {
+        case KLASSE_NAME -> Message.error("stammdaten.error.duplicate.klasse-name", name);
+        case FACH_NAME -> Message.error("stammdaten.error.duplicate.fach-name", name);
+        case FACH_KUERZEL ->
+            Message.errorAtKuerzel("stammdaten.error.duplicate.fach-kuerzel", name);
+        case LEHRKRAFT_KUERZEL ->
+            Message.errorAtKuerzel("stammdaten.error.duplicate.lehrkraft-kuerzel", name);
+        case LEHRAUFTRAG -> Message.error("stammdaten.error.duplicate.lehrauftrag", name);
+      };
     }
     if (error instanceof StammdatumStillgelegtException) {
       return Message.error("stammdaten.error.stillgelegt", name);

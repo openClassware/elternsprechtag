@@ -12,8 +12,8 @@ Klasse unterrichtet.
 Klassen, Fächer und Lehrkräfte an, ändert sie, legt sie still und reaktiviert sie; die Lehraufträge sieht er in einer Gesamtliste und legt sie zum Schuljahreswechsel gemeinsam still, siehe
 [Stammdaten pflegen](/anwendungsfaelle/stammdaten-pflegen/). Diese Seite beschreibt die
 **Erstbefüllung in Masse** — hunderte Lehraufträge, die niemand einzeln anklicken will —, bei der
-die Schul-IT die Stammdaten per SQL in die Datenbank schreibt. Für das Erteilen von
-Lehraufträgen gibt es noch keine Seite in der Anwendung; für sie gilt das Beispiel unten auch danach.
+die Schul-IT die Stammdaten per SQL in die Datenbank schreibt. Für die
+Lehraufträge einzelner Lehrkräfte gibt es die Lehrkraft-Seite in der Anwendung; das Beispiel unten bleibt der Weg für die Masse.
 
 ## Was angelegt wird
 

@@ -416,7 +416,7 @@ public class LehrkraftView extends Div implements HasUrlParameter<String> {
                   presenter.change(
                       lehrkraft.id(), input.firstName(), input.lastName(), input.kuerzel());
               if (message.error()) {
-                return new Refusal(message.text(this), message.key().endsWith("kuerzel"));
+                return new Refusal(message.text(this), message.atKuerzel());
               }
               StammdatenMessages.show(this, message);
               render();
