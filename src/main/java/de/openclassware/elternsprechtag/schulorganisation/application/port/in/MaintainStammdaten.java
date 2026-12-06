@@ -93,4 +93,35 @@ public interface MaintainStammdaten {
   UUID lehrauftragErteilen(UUID lehrkraftId, UUID klasseId, UUID fachId);
 
   void lehrauftragStilllegen(UUID id);
+
+  /** Stilllegt all of them in one transaction — all or none; an unknown id changes nothing. */
+  void lehrauftraegeStilllegen(List<UUID> ids);
+
+  /**
+   * The way back out of Stilllegen — for the Schuljahreswechsel the other way round, too: what was
+   * stillgelegt by mistake comes back. A Lehrauftrag comes back only while its Lehrkraft, Klasse and
+   * Fach are active and the same triple is not already active. That check spans four aggregates and
+   * therefore lies here.
+   *
+   * <p>A conflict is no failure: the Lehraufträge without one are reaktiviert, the others are
+   * counted. An already active Lehrauftrag stays as it is and counts for nothing.
+   *
+   * @throws de.openclassware.elternsprechtag.schulorganisation.domain.StammdatumNotFoundException
+   *     if a Lehrauftrag does not exist — then nothing is changed
+   */
+  LehrauftraegeReaktiviert lehrauftraegeReaktivieren(List<UUID> ids);
+
+  /**
+   * What {@link #lehrauftraegeReaktivieren} did.
+   *
+   * @param reaktiviert brought back
+   * @param bezugStillgelegt not brought back: Lehrkraft, Klasse or Fach is stillgelegt
+   * @param bereitsAktiv not brought back: the same triple is active already
+   */
+  record LehrauftraegeReaktiviert(int reaktiviert, int bezugStillgelegt, int bereitsAktiv) {
+
+    public int konflikte() {
+      return bezugStillgelegt + bereitsAktiv;
+    }
+  }
 }

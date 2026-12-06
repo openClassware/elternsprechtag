@@ -79,6 +79,12 @@ class StammdatenPersistenceAdapter implements Lehrkraefte, Klassen, Faecher, Leh
     saving(() -> lehrauftraege.save(StammdatenMapper.toRow(lehrauftrag)));
   }
 
+  @Override
+  public boolean activeExists(LehrkraftId lehrkraft, KlasseId klasse, FachId fach) {
+    return lehrauftraege.existsByLehrkraftIdAndKlasseIdAndFachIdAndStillgelegtFalse(
+        lehrkraft.value(), klasse.value(), fach.value());
+  }
+
   /**
    * The uniqueness stands as partial indexes in the database (V6, V13), not in the aggregates. Their
    * violation leaves here as what it means for the Stammdaten, not as a technical exception.

@@ -9,11 +9,11 @@ Schule: welche Klassen es gibt, welche Lehrkräfte, welche Fächer und wer welch
 Klasse unterrichtet.
 
 **Die laufende Pflege geschieht in der Anwendung**, nicht in der Datenbank: Der Organisator legt
-Klassen, Fächer und Lehrkräfte an, ändert sie, legt sie still und reaktiviert sie, siehe
+Klassen, Fächer und Lehrkräfte an, ändert sie, legt sie still und reaktiviert sie; die Lehraufträge sieht er in einer Gesamtliste und legt sie zum Schuljahreswechsel gemeinsam still, siehe
 [Stammdaten pflegen](/anwendungsfaelle/stammdaten-pflegen/). Diese Seite beschreibt die
 **Erstbefüllung in Masse** — hunderte Lehraufträge, die niemand einzeln anklicken will —, bei der
-die Schul-IT die Stammdaten per SQL in die Datenbank schreibt. Für
-Lehraufträge gibt es noch keine Seite in der Anwendung; für sie gilt das Beispiel unten auch danach.
+die Schul-IT die Stammdaten per SQL in die Datenbank schreibt. Für das Erteilen von
+Lehraufträgen gibt es noch keine Seite in der Anwendung; für sie gilt das Beispiel unten auch danach.
 
 ## Was angelegt wird
 
@@ -129,7 +129,7 @@ SELECT k.name AS klasse, l.kuerzel, f.short_name AS fach
 
 ### … ein neues Schuljahr beginnt
 
-Klassennamen wiederholen sich, die Besetzung nicht. Legen Sie die Lehraufträge des alten Jahres
+Klassennamen wiederholen sich, die Besetzung nicht. Der Organisator kann die alten Lehraufträge in der Anwendung gemeinsam stilllegen (Seite Lehraufträge, siehe [Stammdaten pflegen](/anwendungsfaelle/stammdaten-pflegen/#schuljahreswechsel)). Per SQL legen Sie die Lehraufträge des alten Jahres
 still und die neuen an:
 
 ```sql

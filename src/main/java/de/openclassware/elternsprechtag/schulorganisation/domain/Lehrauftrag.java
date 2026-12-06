@@ -71,6 +71,16 @@ public final class Lehrauftrag implements Aggregate {
     this.stillgelegt = true;
   }
 
+  /**
+   * The way back out of Stilllegen: the same Lehrauftrag with the same identity is offered again.
+   * Called twice: unchanged. Whether Lehrkraft, Klasse and Fach are active and whether the triple
+   * is already active again, this aggregate cannot know — that spans four aggregates and is decided
+   * by the use case.
+   */
+  public void reaktivieren() {
+    this.stillgelegt = false;
+  }
+
   public LehrauftragId id() {
     return id;
   }

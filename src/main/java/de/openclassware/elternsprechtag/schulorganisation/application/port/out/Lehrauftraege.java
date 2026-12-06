@@ -1,7 +1,10 @@
 package de.openclassware.elternsprechtag.schulorganisation.application.port.out;
 
+import de.openclassware.elternsprechtag.schulorganisation.domain.FachId;
+import de.openclassware.elternsprechtag.schulorganisation.domain.KlasseId;
 import de.openclassware.elternsprechtag.schulorganisation.domain.Lehrauftrag;
 import de.openclassware.elternsprechtag.schulorganisation.domain.LehrauftragId;
+import de.openclassware.elternsprechtag.schulorganisation.domain.LehrkraftId;
 import java.util.Optional;
 
 /**
@@ -13,6 +16,12 @@ import java.util.Optional;
 public interface Lehrauftraege {
 
   Optional<Lehrauftrag> load(LehrauftragId id);
+
+  /**
+   * Whether an <b>active</b> Lehrauftrag with this triple exists. The use case asks before it
+   * reaktiviert one, because a violation of the partial index would abort the whole transaction.
+   */
+  boolean activeExists(LehrkraftId lehrkraft, KlasseId klasse, FachId fach);
 
   /**
    * Writes the aggregate.

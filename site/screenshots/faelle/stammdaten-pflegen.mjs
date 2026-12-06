@@ -1,5 +1,6 @@
 // Stammdaten pflegen: the Klassen page and the confirmation dialog before Stilllegen. The run aborts
-// in the dialog — nothing is ever stillgelegt, the demo seed stays unchanged.
+// in the dialog — nothing is ever stillgelegt, the demo seed stays unchanged. Also the Fächer and
+// Lehraufträge pages.
 
 export default async function ({ page, baseUrl, photo, settle }) {
 	await page.goto(`${baseUrl}/stammdaten/klassen`, { waitUntil: 'networkidle' });
@@ -21,6 +22,13 @@ export default async function ({ page, baseUrl, photo, settle }) {
 
 	await page.locator('.stammdaten-table__row').first().waitFor();
 	await photo(page.locator('.stammdaten-view'), 'faecher');
+
+	// Lehraufträge: the Gesamtliste for the Schuljahreswechsel; read only, nothing is marked.
+	await page.goto(`${baseUrl}/stammdaten/lehrauftraege`, { waitUntil: 'networkidle' });
+	await settle(page);
+
+	await page.locator('.stammdaten-table__row').first().waitFor();
+	await photo(page.locator('.stammdaten-view'), 'lehrauftraege');
 
 	await page.goto(`${baseUrl}/stammdaten/lehrkraefte`, { waitUntil: 'networkidle' });
 	await settle(page);
