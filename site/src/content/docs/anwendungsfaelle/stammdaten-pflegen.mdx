@@ -1,6 +1,6 @@
 ---
 title: Stammdaten pflegen
-description: Klassen der Schule in der Anwendung anlegen, umbenennen, stilllegen und wieder einsetzen — ohne Datenbankzugriff; gelöscht wird nichts.
+description: Klassen und Fächer der Schule in der Anwendung anlegen, umbenennen, stilllegen und wieder einsetzen — ohne Datenbankzugriff; gelöscht wird nichts.
 phase: vorbereiten
 order: 0
 actor: organizer
@@ -13,7 +13,7 @@ import { Steps } from '@astrojs/starlight/components';
 
 Die Stammdaten sind das, woraus ein Sprechtag entsteht: welche Klassen es gibt, welche Lehrkräfte
 und Fächer, und wer was unterrichtet. Die Anwendung pflegt sie auf einer eigenen Seite je Art.
-Diese Seite beschreibt die **Klassen**; die weiteren Arten kommen mit eigenen Abschnitten hinzu.
+Diese Seite beschreibt die **Klassen** und die **Fächer**; die weiteren Arten kommen mit eigenen Abschnitten hinzu.
 Gelöscht wird nichts: Was die Schule nicht mehr braucht, wird **stillgelegt** und lässt sich
 jederzeit **reaktivieren**.
 
@@ -21,7 +21,7 @@ jederzeit **reaktivieren**.
 
 | Ihre Lage | Ihr Weg |
 |---|---|
-| Eine Klasse kommt hinzu, heißt anders oder fällt weg | **Stammdaten pflegen** — diese Seite |
+| Eine Klasse oder ein Fach kommt hinzu, heißt anders oder fällt weg | **Stammdaten pflegen** — diese Seite |
 | Hunderte Lehraufträge zur Erstbefüllung der ganzen Schule | [Stammdaten anlegen](/betrieb/stammdaten-anlegen/) (SQL durch die Schul-IT) |
 | Eine Lehrkraft fällt am Tag aus | [Eine Lehrkraft fällt aus](/anwendungsfaelle/eine-lehrkraft-faellt-aus/) |
 
@@ -57,6 +57,35 @@ jederzeit **reaktivieren**.
 
 </Steps>
 
+### Fächer
+
+<Steps>
+
+1. Öffnen Sie die Seite **Fächer** über den Link **Zu den Fächern** oben auf der Seite Klassen.
+
+   ![Die Seite „Fächer“: oben der Button „Fach anlegen“, darunter Suchfeld und Schalter „Auch stillgelegte zeigen“, dann die Liste der Fächer mit Kürzel, Status und den Aktionen „Ändern“ und „Stilllegen“.](../../../assets/screenshots/stammdaten-pflegen/faecher.png)
+
+2. **Suchen** Sie nach einem Teil des Namens **oder des Kürzels**. Stillgelegte Fächer sind
+   ausgeblendet; mit **Auch stillgelegte zeigen** blenden Sie sie ein.
+
+3. **Anlegen:** Wählen Sie **Fach anlegen**, tragen Sie Name und Kürzel ein, etwa `Mathematik` und
+   `M`, und bestätigen Sie mit **Anlegen**.
+
+4. **Ändern:** Wählen Sie in der Zeile **Ändern**, korrigieren Sie Name oder Kürzel und bestätigen
+   Sie mit **Speichern**. Das Fach bleibt dasselbe — seine Lehraufträge ändern sich nicht.
+
+5. **Stilllegen:** Wählen Sie in der Zeile **Stilllegen**, oder markieren Sie mehrere Fächer und
+   wählen **Markierte stilllegen**. Bestätigen Sie den Dialog mit **N stilllegen**.
+
+6. **Reaktivieren:** Blenden Sie stillgelegte Fächer ein und wählen Sie in der Zeile
+   **Reaktivieren**.
+
+</Steps>
+
+Ein stillgelegtes Fach legt seine **Lehraufträge nicht still**: Sie bleiben bestehen und sind nur
+verdeckt. Den Familien wird das Fach in keinem Sprechtag mehr zur Buchung angeboten; nach dem
+Reaktivieren sind die Lehraufträge sofort wieder im Angebot.
+
 ## Was danach passiert
 
 - **Eine stillgelegte Klasse nimmt an nichts Neuem teil.** Sie lässt sich beim Anlegen eines
@@ -67,6 +96,9 @@ jederzeit **reaktivieren**.
 - **Niemand wird benachrichtigt und nichts wird storniert.** Welche Familien Sie informieren,
   entscheiden Sie selbst, über [Eine Buchung stornieren](/anwendungsfaelle/eine-buchung-stornieren/).
 - **Eine reaktivierte Klasse ist sofort wieder wählbar.**
+- **Ein stillgelegtes Fach verdeckt seine Lehraufträge, ohne sie stillzulegen.** Freie Termine dieses
+  Fachs sind nicht mehr buchbar, bestehende Buchungen bleiben. Reaktivieren bringt die
+  Lehraufträge zurück ins Angebot.
 
 ## Regeln
 
@@ -74,6 +106,9 @@ jederzeit **reaktivieren**.
   Kleinschreibung.** `5a` und `5A` sind dieselbe Klasse und lassen sich nicht gleichzeitig anlegen.
   Nach dem Stilllegen ist der Name wieder frei — Klassennamen wiederholen sich jedes Jahr.
 - **Eine stillgelegte Klasse lässt sich nicht umbenennen.** Reaktivieren Sie sie zuerst.
+- **Bei Fächern sind Name und Kürzel je unter den aktiven eindeutig, ohne Rücksicht auf Groß- und
+  Kleinschreibung.** `Deutsch` und `DEUTSCH` sind dasselbe Fach, `D` und `d` dasselbe Kürzel. Nach
+  dem Stilllegen sind beide wieder frei. Ein stillgelegtes Fach lässt sich nicht ändern.
 - **Mehrfach stilllegen gilt ganz oder gar nicht.** Scheitert eine Klasse, bleibt keine
   stillgelegt.
 - **Doppelt stilllegen oder reaktivieren ist kein Fehler.** Der Zustand bleibt, wie er ist.
@@ -92,6 +127,12 @@ die andere.
 
 Eine stillgelegte Klasse lässt sich nicht ändern. Blenden Sie sie mit **Auch stillgelegte
 zeigen** ein, reaktivieren Sie sie und benennen Sie sie dann um.
+
+### … die Meldung kommt, dass es bereits ein aktives Fach mit diesem Namen oder Kürzel gibt
+
+Die Meldung nennt, was kollidiert, und steht am betroffenen Feld; der Dialog bleibt offen. Wählen
+Sie einen anderen Namen oder ein anderes Kürzel. Beim Reaktivieren gilt dasselbe: Legen Sie das
+aktive Fach still oder ändern Sie es und reaktivieren Sie dann das andere.
 
 ### … eine Klasse nach dem Veröffentlichen fehlt
 

@@ -21,4 +21,14 @@ class ViewStammdatenService implements ViewStammdaten {
         .map(klasse -> new KlasseItem(klasse.id(), klasse.name(), klasse.stillgelegt()))
         .toList();
   }
+
+  @Override
+  @Transactional(readOnly = true)
+  public List<FachItem> faecher(String search, boolean includeStillgelegt) {
+    return queries.searchFaecher(search, includeStillgelegt).stream()
+        .map(
+            fach ->
+                new FachItem(fach.id(), fach.name(), fach.kuerzel(), fach.stillgelegt()))
+        .toList();
+  }
 }

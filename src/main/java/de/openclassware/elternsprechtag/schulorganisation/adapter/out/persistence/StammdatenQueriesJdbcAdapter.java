@@ -119,6 +119,29 @@ class StammdatenQueriesJdbcAdapter implements StammdatenQueries {
                 rs.getObject("id", UUID.class), rs.getString("name"), rs.getBoolean("stillgelegt")));
   }
 
+  private static final String SEARCH_FAECHER =
+      """
+      select id, name, short_name, stillgelegt
+        from faecher
+       where (:includeStillgelegt or not stillgelegt)
+         and (lower(name) like :pattern escape '\\'
+              or lower(short_name) like :pattern escape '\\')
+       order by lower(name), name
+      """;
+
+  @Override
+  public List<FachListData> searchFaecher(String search, boolean includeStillgelegt) {
+    return jdbc.query(
+        SEARCH_FAECHER,
+        Map.of("includeStillgelegt", includeStillgelegt, "pattern", containing(search)),
+        (rs, row) ->
+            new FachListData(
+                rs.getObject("id", UUID.class),
+                rs.getString("name"),
+                rs.getString("short_name"),
+                rs.getBoolean("stillgelegt")));
+  }
+
   /** {@code %text%}, lower case, with {@code \ % _} of the text itself taken literally. */
   private static String containing(String search) {
     String text = search == null ? "" : search.strip().toLowerCase(java.util.Locale.ROOT);

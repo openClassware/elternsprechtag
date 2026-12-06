@@ -5,6 +5,7 @@ import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.dependency.CssImport;
+import com.vaadin.flow.component.html.Anchor;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.H3;
@@ -59,7 +60,13 @@ public class KlassenView extends Div {
   KlassenView(KlassenPresenter presenter) {
     this.presenter = presenter;
     addClassName("stammdaten-view");
-    add(createBreadcrumb(), createHeader(), createFilterRow(), createSelectionRow(), createList());
+    add(
+        createBreadcrumb(),
+        createHeader(),
+        createSiblingLink(),
+        createFilterRow(),
+        createSelectionRow(),
+        createList());
     reload();
   }
 
@@ -81,6 +88,14 @@ public class KlassenView extends Div {
     create.addClickListener(_ -> openCreateDialog());
     header.add(new H2(getTranslation("stammdaten.klassen.title")), create);
     return header;
+  }
+
+  /** The way to the other Stammdaten pages - by path, each page is a route of its own. */
+  private Div createSiblingLink() {
+    Div row =
+        new Div(new Anchor(FaecherView.ROUTE, getTranslation("stammdaten.klassen.to-faecher")));
+    row.addClassName("stammdaten-view__siblings");
+    return row;
   }
 
   private Div createFilterRow() {

@@ -128,6 +128,21 @@ class MaintainStammdatenService implements MaintainStammdaten {
 
   @Override
   @Transactional
+  public void faecherStilllegen(List<UUID> ids) {
+    // One transaction, as for the Klassen: an unknown id rolls back what came before it.
+    ids.forEach(this::fachStilllegen);
+  }
+
+  @Override
+  @Transactional
+  public void fachReaktivieren(UUID id) {
+    Fach fach = loadFach(id);
+    fach.reaktivieren();
+    faecher.save(fach);
+  }
+
+  @Override
+  @Transactional
   public UUID lehrauftragErteilen(UUID lehrkraftId, UUID klasseId, UUID fachId) {
     Lehrauftrag lehrauftrag =
         Lehrauftrag.erteilen(

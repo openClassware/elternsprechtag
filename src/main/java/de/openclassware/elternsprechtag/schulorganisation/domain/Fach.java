@@ -55,6 +55,16 @@ public final class Fach implements Aggregate {
     this.stillgelegt = true;
   }
 
+  /**
+   * The way back out of Stilllegen: the same Fach with the same identity takes part again. Its
+   * Lehraufträge were never stillgelegt with it, so they are offered again. Called twice:
+   * unchanged. Whether an active Fach has taken name or Kürzel in the meantime is decided by the
+   * database (see {@link DuplicateStammdatumException}).
+   */
+  public void reaktivieren() {
+    this.stillgelegt = false;
+  }
+
   public FachId id() {
     return id;
   }
