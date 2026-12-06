@@ -9,10 +9,10 @@ Schule: welche Klassen es gibt, welche Lehrkräfte, welche Fächer und wer welch
 Klasse unterrichtet.
 
 **Die laufende Pflege geschieht in der Anwendung**, nicht in der Datenbank: Der Organisator legt
-Klassen an, benennt sie um, legt sie still und reaktiviert sie, siehe
+Klassen und Fächer an, ändert sie, legt sie still und reaktiviert sie, siehe
 [Stammdaten pflegen](/anwendungsfaelle/stammdaten-pflegen/). Diese Seite beschreibt die
 **Erstbefüllung in Masse** — hunderte Lehraufträge, die niemand einzeln anklicken will —, bei der
-die Schul-IT die Stammdaten per SQL in die Datenbank schreibt. Für Lehrkräfte, Fächer und
+die Schul-IT die Stammdaten per SQL in die Datenbank schreibt. Für Lehrkräfte und
 Lehraufträge gibt es noch keine Seite in der Anwendung; für sie gilt das Beispiel unten auch danach.
 
 ## Was angelegt wird
@@ -118,7 +118,7 @@ SELECT k.name AS klasse, l.kuerzel, f.short_name AS fach
   `stillgelegt`. Eine stillgelegte Zeile nimmt an keinem neuen Sprechtag mehr teil, frühere
   Sprechtage und ihre Buchungen behalten sie. Löschen ist nicht vorgesehen; bei einer Lehrkraft
   oder Klasse, die schon an einem Sprechtag teilgenommen hat, scheitert ein `DELETE` ohnehin. Den
-  Weg zurück gibt es: Setzen Sie `stillgelegt` wieder auf `false` — bei Klassen besser in der
+  Weg zurück gibt es: Setzen Sie `stillgelegt` wieder auf `false` — bei Klassen und Fächern besser in der
   Anwendung. Das gelingt nur, solange kein aktiver Datensatz denselben Namen oder dasselbe Kürzel
   trägt.
 - **Die Termine entstehen beim Veröffentlichen.** Eine Lehrkraft, die ihren ersten Lehrauftrag in
@@ -159,7 +159,7 @@ Der Organisator kann die Klasse beim Anlegen eines Sprechtags nicht mehr ankreuz
 erscheint in keinem neuen Sprechtag.
 
 Eine stillgelegte Klasse oder ein stillgelegtes Fach lässt sich wieder einsetzen, solange kein
-aktiver Datensatz denselben Namen trägt; Klassen reaktivieren Sie in der Anwendung. Zum
+aktiver Datensatz denselben Namen trägt; Klassen und Fächer reaktivieren Sie in der Anwendung. Zum
 Schuljahreswechsel bleiben die Klassen, wie sie sind; nur die Lehraufträge wechseln.
 
 ### … die Meldung kommt, dass keine Termine erzeugt wurden

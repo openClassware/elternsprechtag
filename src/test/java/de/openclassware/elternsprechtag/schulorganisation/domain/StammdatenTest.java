@@ -178,6 +178,39 @@ class StammdatenTest {
       assertThatThrownBy(() -> fach.rename("Englisch", "E"))
           .isInstanceOf(StammdatumStillgelegtException.class);
     }
+
+    @Test
+    void canBeChangedAgain_afterReaktivieren() {
+      Fach fach = Fach.create("Deutsch", "D");
+      fach.stilllegen();
+
+      fach.reaktivieren();
+      fach.rename("Englisch", "E");
+
+      assertThat(fach.isStillgelegt()).isFalse();
+      assertThat(fach.name()).isEqualTo("Englisch");
+    }
+
+    @Test
+    void reaktivieren_isIdempotent() {
+      Fach fach = Fach.create("Deutsch", "D");
+      fach.stilllegen();
+
+      fach.reaktivieren();
+      fach.reaktivieren();
+
+      assertThat(fach.isStillgelegt()).isFalse();
+    }
+
+    @Test
+    void reaktivieren_ofAnActiveFachChangesNothing() {
+      Fach fach = Fach.create("Deutsch", "D");
+
+      fach.reaktivieren();
+
+      assertThat(fach.isStillgelegt()).isFalse();
+      assertThat(fach.kuerzel()).isEqualTo("D");
+    }
   }
 
   @Nested

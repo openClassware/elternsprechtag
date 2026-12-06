@@ -15,4 +15,10 @@ export default async function ({ page, baseUrl, photo, settle }) {
 	await photo(dialog.locator('[part="overlay"]'), 'stilllegen-dialog');
 
 	await dialog.getByRole('button', { name: 'Abbrechen' }).click();
+
+	await page.goto(`${baseUrl}/stammdaten/faecher`, { waitUntil: 'networkidle' });
+	await settle(page);
+
+	await page.locator('.stammdaten-table__row').first().waitFor();
+	await photo(page.locator('.stammdaten-view'), 'faecher');
 }

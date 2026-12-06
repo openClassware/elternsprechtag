@@ -20,6 +20,18 @@ public interface ViewStammdaten {
    */
   List<KlasseItem> klassen(String search, boolean includeStillgelegt);
 
+  /**
+   * The Fächer for the maintenance list, ascending by name.
+   *
+   * @param search part of the name or the Kürzel, ignoring case; {@code null} or blank: no
+   *     restriction
+   * @param includeStillgelegt {@code false}: only the active ones
+   */
+  List<FachItem> faecher(String search, boolean includeStillgelegt);
+
+  /** A Fach in the maintenance list. */
+  record FachItem(UUID id, String name, String kuerzel, boolean stillgelegt) {}
+
   /** A Klasse in the maintenance list. */
   record KlasseItem(UUID id, String name, boolean stillgelegt) {}
 }

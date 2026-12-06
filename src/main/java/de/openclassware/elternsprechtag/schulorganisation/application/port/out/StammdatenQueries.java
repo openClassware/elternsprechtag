@@ -49,6 +49,17 @@ public interface StammdatenQueries {
   record KlasseListData(UUID id, String name, boolean stillgelegt) {}
 
   /**
+   * The Fächer of the maintenance list, ascending by name.
+   *
+   * @param search part of the name or the Kürzel, ignoring case; {@code null} or blank: no
+   *     restriction. The characters of the SQL pattern language have no special meaning in it.
+   * @param includeStillgelegt {@code false}: only the active ones
+   */
+  List<FachListData> searchFaecher(String search, boolean includeStillgelegt);
+
+  record FachListData(UUID id, String name, String kuerzel, boolean stillgelegt) {}
+
+  /**
    * A Lehrauftrag, flat and without an object graph — the way a foreign context needs it. First
    * name and last name are kept apart because the Auswertung sorts by last name.
    */

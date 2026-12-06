@@ -57,6 +57,21 @@
     border-bottom: 1px solid #e5e7eb;
 }
 
+/* Links to the sibling pages and the Fächer table, which has one more column (Kürzel). */
+.stammdaten-view__siblings {
+    padding: 0.5rem 1.5rem 0;
+    font-size: 14px;
+}
+
+.stammdaten-table--faecher {
+    --stammdaten-table-columns: 40px minmax(0, 1fr) 100px 140px auto;
+}
+
+.stammdaten-table__kuerzel {
+    font-size: 14px;
+    color: #4b5563;
+}
+
 .stammdaten-table__head-cell {
     font-size: 12px;
     font-weight: 600;
@@ -103,6 +118,10 @@
         --stammdaten-table-columns: 40px minmax(0, 1fr) 130px auto;
     }
 
+    .stammdaten-table--faecher {
+        --stammdaten-table-columns: 40px minmax(0, 1fr) 90px 130px auto;
+    }
+
     .stammdaten-table__head,
     .stammdaten-table__row {
         padding-left: 16px;
@@ -147,6 +166,18 @@
 
     .stammdaten-table__anchor {
         grid-area: anchor;
+    }
+
+    .stammdaten-table--faecher .stammdaten-table__row {
+        grid-template-areas:
+            "mark   anchor"
+            ".      kuerzel"
+            ".      status"
+            ".      actions";
+    }
+
+    .stammdaten-table__kuerzel {
+        grid-area: kuerzel;
     }
 
     .stammdaten-table__status {

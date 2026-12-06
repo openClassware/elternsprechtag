@@ -5,7 +5,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import de.openclassware.elternsprechtag.SchulorganisationContextTestConfig;
 import de.openclassware.elternsprechtag.SprechtagContextTestConfig;
+import de.openclassware.elternsprechtag.schulorganisation.application.port.in.Stammdaten;
 import de.openclassware.elternsprechtag.schulorganisation.application.port.in.ViewStammdaten;
+import de.openclassware.elternsprechtag.schulorganisation.application.port.in.ViewStammdaten.FachItem;
 import de.openclassware.elternsprechtag.schulorganisation.application.port.in.ViewStammdaten.KlasseItem;
 import de.openclassware.elternsprechtag.schulorganisation.domain.DuplicateStammdatumException;
 import de.openclassware.elternsprechtag.schulorganisation.domain.DuplicateStammdatumException.Merkmal;
@@ -32,6 +34,7 @@ import org.springframework.context.annotation.Import;
 class MaintainStammdatenTest extends AbstractServiceTest {
 
   @Autowired private ViewStammdaten viewStammdaten;
+  @Autowired private Stammdaten stammdaten;
 
   private List<String> names(String search, boolean includeStillgelegt) {
     return viewStammdaten.klassen(search, includeStillgelegt).stream()
@@ -192,6 +195,180 @@ class MaintainStammdatenTest extends AbstractServiceTest {
 
       assertThat(names("5", false)).containsExactly("5a");
       assertThat(names("5", true)).containsExactly("5a", "5b");
+    }
+  }
+
+  @Nested
+  class Faecher {
+
+    private List<String> kuerzel(String search, boolean includeStillgelegt) {
+      return viewStammdaten.faecher(search, includeStillgelegt).stream()
+          .map(FachItem::kuerzel)
+          .toList();
+    }
+
+    @Test
+    void anlegenAndChangeShowUpInTheList() {
+      UUID id = maintainStammdaten.createFach("Deutsch", "D");
+      maintainStammdaten.updateFach(id, "Deutsch als Zweitsprache", "DaZ");
+
+      assertThat(viewStammdaten.faecher("", false))
+          .containsExactly(new FachItem(id, "Deutsch als Zweitsprache", "DaZ", false));
+    }
+
+    @Test
+    void aStillgelegtesFachCannotBeChanged() {
+      UUID id = maintainStammdaten.createFach("Deutsch", "D");
+      maintainStammdaten.fachStilllegen(id);
+
+      assertThatThrownBy(() -> maintainStammdaten.updateFach(id, "Englisch", "E"))
+          .isInstanceOf(StammdatumStillgelegtException.class);
+    }
+
+    @Test
+    void changingAnUnknownFachFails() {
+      assertThatThrownBy(() -> maintainStammdaten.updateFach(UUID.randomUUID(), "Englisch", "E"))
+          .isInstanceOf(StammdatumNotFoundException.class);
+    }
+
+    @Test
+    void nameIsUniqueAmongTheActiveIgnoringCase() {
+      maintainStammdaten.createFach("Deutsch", "D");
+
+      assertThatThrownBy(() -> maintainStammdaten.createFach("DEUTSCH", "X"))
+          .isInstanceOfSatisfying(
+              DuplicateStammdatumException.class,
+              e -> assertThat(e.merkmal()).isEqualTo(Merkmal.FACH_NAME));
+    }
+
+    @Test
+    void kuerzelIsUniqueAmongTheActiveIgnoringCase() {
+      maintainStammdaten.createFach("Deutsch", "D");
+
+      assertThatThrownBy(() -> maintainStammdaten.createFach("Dänisch", "d"))
+          .isInstanceOfSatisfying(
+              DuplicateStammdatumException.class,
+              e -> assertThat(e.merkmal()).isEqualTo(Merkmal.FACH_KUERZEL));
+    }
+
+    @Test
+    void changingToTheKuerzelOfAnActiveFachFails() {
+      maintainStammdaten.createFach("Deutsch", "D");
+      UUID other = maintainStammdaten.createFach("Englisch", "E");
+
+      assertThatThrownBy(() -> maintainStammdaten.updateFach(other, "Englisch", "D"))
+          .isInstanceOf(DuplicateStammdatumException.class);
+    }
+
+    @Test
+    void nameAndKuerzelCanBeTakenAgainAfterStilllegen() {
+      UUID old = maintainStammdaten.createFach("Deutsch", "D");
+      maintainStammdaten.fachStilllegen(old);
+
+      maintainStammdaten.createFach("Deutsch", "D");
+
+      assertThat(kuerzel("", false)).containsExactly("D");
+    }
+
+    @Test
+    void stilllegenMakesTheFachDisappearFromTheDefaultList() {
+      UUID id = maintainStammdaten.createFach("Deutsch", "D");
+
+      maintainStammdaten.fachStilllegen(id);
+
+      assertThat(kuerzel("", false)).isEmpty();
+      assertThat(viewStammdaten.faecher("", true))
+          .containsExactly(new FachItem(id, "Deutsch", "D", true));
+    }
+
+    @Test
+    void stilllegenSeveralAtOnce() {
+      UUID a = maintainStammdaten.createFach("Deutsch", "D");
+      UUID b = maintainStammdaten.createFach("Englisch", "E");
+      maintainStammdaten.createFach("Mathematik", "M");
+
+      maintainStammdaten.faecherStilllegen(List.of(a, b));
+
+      assertThat(kuerzel("", false)).containsExactly("M");
+    }
+
+    @Test
+    void stilllegenSeveralIsAllOrNothing() {
+      UUID a = maintainStammdaten.createFach("Deutsch", "D");
+
+      assertThatThrownBy(
+              () -> maintainStammdaten.faecherStilllegen(List.of(a, UUID.randomUUID())))
+          .isInstanceOf(StammdatumNotFoundException.class);
+
+      assertThat(kuerzel("", false)).containsExactly("D");
+    }
+
+    @Test
+    void reaktivierenBringsTheSameFachBack() {
+      UUID id = maintainStammdaten.createFach("Deutsch", "D");
+      maintainStammdaten.fachStilllegen(id);
+
+      maintainStammdaten.fachReaktivieren(id);
+      maintainStammdaten.fachReaktivieren(id);
+
+      assertThat(viewStammdaten.faecher("", false))
+          .containsExactly(new FachItem(id, "Deutsch", "D", false));
+    }
+
+    @Test
+    void reaktivierenFailsWhileAnActiveFachHasTheName() {
+      UUID old = maintainStammdaten.createFach("Deutsch", "D");
+      maintainStammdaten.fachStilllegen(old);
+      maintainStammdaten.createFach("deutsch", "X");
+
+      assertThatThrownBy(() -> maintainStammdaten.fachReaktivieren(old))
+          .isInstanceOfSatisfying(
+              DuplicateStammdatumException.class,
+              e -> assertThat(e.merkmal()).isEqualTo(Merkmal.FACH_NAME));
+    }
+
+    @Test
+    void reaktivierenFailsWhileAnActiveFachHasTheKuerzel() {
+      UUID old = maintainStammdaten.createFach("Englisch", "E");
+      maintainStammdaten.fachStilllegen(old);
+      maintainStammdaten.createFach("English", "e");
+
+      assertThatThrownBy(() -> maintainStammdaten.fachReaktivieren(old))
+          .isInstanceOfSatisfying(
+              DuplicateStammdatumException.class,
+              e -> assertThat(e.merkmal()).isEqualTo(Merkmal.FACH_KUERZEL));
+    }
+
+    @Test
+    void searchMatchesNameAndKuerzelIgnoringCase() {
+      maintainStammdaten.createFach("Deutsch", "D");
+      maintainStammdaten.createFach("Mathematik", "M");
+      maintainStammdaten.createFach("Geschichte", "Gesch");
+      maintainStammdaten.createFach("Kunst", "KU");
+
+      assertThat(kuerzel("MATH", false)).containsExactly("M");
+      assertThat(kuerzel("ku", false)).containsExactly("KU");
+      assertThat(kuerzel("%", false)).isEmpty();
+    }
+
+    @Test
+    void stilllegenKeepsTheLehrauftraegeButHidesThemFromTheOffer() {
+      UUID klasse = persistKlasse("5a");
+      UUID lehrkraft = persistLehrkraft("Anna", "Berg", "BER");
+      UUID fach = persistFach("Deutsch", "D");
+      UUID lehrauftrag = persistLehrauftrag(lehrkraft, klasse, fach);
+      assertThat(stammdaten.lehrauftraegeByKlasse(klasse)).hasSize(1);
+
+      maintainStammdaten.fachStilllegen(fach);
+
+      assertThat(stammdaten.lehrauftraegeByKlasse(klasse)).isEmpty();
+      assertThat(stammdaten.lehrauftrag(lehrauftrag)).isPresent();
+
+      maintainStammdaten.fachReaktivieren(fach);
+
+      assertThat(stammdaten.lehrauftraegeByKlasse(klasse))
+          .extracting(Stammdaten.LehrauftragSnapshot::fach)
+          .containsExactly("Deutsch");
     }
   }
 }

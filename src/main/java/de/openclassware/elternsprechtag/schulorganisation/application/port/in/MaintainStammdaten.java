@@ -59,7 +59,20 @@ public interface MaintainStammdaten {
 
   void updateFach(UUID id, String name, String kuerzel);
 
+  /** Takes the Fach off the offer without deleting it; its Lehraufträge stay, merely hidden. Called twice: unchanged. */
   void fachStilllegen(UUID id);
+
+  /** Stilllegt all of them in one transaction — all or none; an unknown id changes nothing. */
+  void faecherStilllegen(List<UUID> ids);
+
+  /**
+   * The way back out of Stilllegen: the same Fach with the same identity, and its Lehraufträge are
+   * offered again. Called twice: unchanged.
+   *
+   * @throws de.openclassware.elternsprechtag.schulorganisation.domain.DuplicateStammdatumException
+   *     if an active Fach has taken the name or the Kürzel in the meantime
+   */
+  void fachReaktivieren(UUID id);
 
   /**
    * @throws de.openclassware.elternsprechtag.schulorganisation.domain.DuplicateStammdatumException
