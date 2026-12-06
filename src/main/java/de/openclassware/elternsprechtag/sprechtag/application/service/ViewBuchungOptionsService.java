@@ -68,6 +68,11 @@ class ViewBuchungOptionsService implements ViewBuchungOptions {
     for (LehrauftragData lehrauftrag :
         LehrkraftSelection.byLehrkraft(lehrauftraege, List.of(klasseId))) {
       UUID lehrkraftId = lehrauftrag.lehrkraft().value();
+      // A Lehrkraft without Termine (joined after the Veröffentlichen) is offered to nobody until
+      // the Organizer ergänzt the Termine.
+      if (!slotsByLehrkraft.containsKey(lehrkraftId)) {
+        continue;
+      }
       options.add(
           new LehrkraftOption(
               lehrauftrag.id().value(),

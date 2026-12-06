@@ -12,6 +12,7 @@ import de.openclassware.elternsprechtag.sprechtag.application.port.in.OpenZugang
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.OpenZugangsLink.Zugangsstand;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.SelectKlassen;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.SprechtagForm;
+import de.openclassware.elternsprechtag.sprechtag.application.port.in.SupplementTermine;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewSprechtagOverview.SprechtagRow;
 import de.openclassware.elternsprechtag.sprechtag.domain.RahmenFrozenException;
 import de.openclassware.elternsprechtag.sprechtag.domain.Sprechtag;
@@ -298,6 +299,90 @@ class SprechtagUseCaseTest extends AbstractServiceTest {
         form("Frühling", LocalTime.of(14, 0), LocalTime.of(15, 0), 15, klasse));
 
     assertThat(allTermine()).hasSize(4);
+  }
+
+  // --- Termine ergänzen -----------------------------------------------------------------------
+
+  /** A Sprechtag veröffentlicht with Anna Berg; afterwards Ben Roth gets a Lehrauftrag in 5a. */
+  private record LateLehrkraft(UUID sprechtag, UUID klasse, UUID lehrkraft) {}
+
+  private LateLehrkraft sprechtagWithLateLehrkraft() {
+    UUID klasse = klasseWithLehrkraft("5a");
+    Sprechtag sprechtag =
+        persistSprechtag(
+            "Frühling", DATE, LocalTime.of(14, 0), LocalTime.of(15, 0), 15,
+            SprechtagStatus.ENTWURF, klasse);
+    veroeffentlichen.veroeffentlichen(sprechtag.id().value());
+    UUID late = persistLehrkraft("Ben", "Roth", "ROT");
+    persistLehrauftrag(late, klasse, persistFach("Mathe", "M"));
+    return new LateLehrkraft(sprechtag.id().value(), klasse, late);
+  }
+
+  @Test
+  void supplementTermine_listsOnlyTheLehrkraftWithoutTermine() {
+    LateLehrkraft late = sprechtagWithLateLehrkraft();
+
+    assertThat(supplementTermine.lehrkraefteWithoutTermine(late.sprechtag()))
+        .extracting(SupplementTermine.LehrkraftRef::id)
+        .containsExactly(late.lehrkraft());
+    assertThat(supplementTermine.lehrkraefteWithoutTermine(late.sprechtag()))
+        .extracting(SupplementTermine.LehrkraftRef::name)
+        .containsExactly("Ben Roth");
+  }
+
+  @Test
+  void supplementTermine_isEmptyForAnEntwurf() {
+    UUID klasse = klasseWithLehrkraft("5a");
+    Sprechtag entwurf =
+        persistSprechtag(
+            "Frühling", DATE, LocalTime.of(14, 0), LocalTime.of(15, 0), 15,
+            SprechtagStatus.ENTWURF, klasse);
+
+    assertThat(supplementTermine.lehrkraefteWithoutTermine(entwurf.id().value())).isEmpty();
+    assertThat(supplementTermine.supplementTermine(entwurf.id().value())).isZero();
+  }
+
+  @Test
+  void supplementTermine_createsOnlyTheMissingSlotsAndLeavesTheRestUntouched() {
+    LateLehrkraft late = sprechtagWithLateLehrkraft();
+    List<Termin> before = allTermine();
+    assertThat(before).hasSize(4);
+
+    int created = supplementTermine.supplementTermine(late.sprechtag());
+
+    assertThat(created).isEqualTo(4);
+    assertThat(termineOf(late.lehrkraft())).hasSize(4);
+    assertThat(allTermine()).hasSize(8);
+    assertThat(allTermine())
+        .extracting(Termin::id)
+        .containsAll(before.stream().map(Termin::id).toList());
+    assertThat(supplementTermine.lehrkraefteWithoutTermine(late.sprechtag())).isEmpty();
+  }
+
+  @Test
+  void supplementTermine_secondCallCreatesNothing() {
+    LateLehrkraft late = sprechtagWithLateLehrkraft();
+    supplementTermine.supplementTermine(late.sprechtag());
+
+    assertThat(supplementTermine.supplementTermine(late.sprechtag())).isZero();
+    assertThat(allTermine()).hasSize(8);
+  }
+
+  @Test
+  void lehrkraftWithoutTermine_isNotOfferedUntilTheTermineAreSupplemented() {
+    LateLehrkraft late = sprechtagWithLateLehrkraft();
+
+    assertThat(viewBuchungOptions.loadLehrkraftOptions(late.sprechtag(), late.klasse()))
+        .extracting(option -> option.lehrkraftId())
+        .doesNotContain(late.lehrkraft())
+        .hasSize(1);
+
+    supplementTermine.supplementTermine(late.sprechtag());
+
+    assertThat(viewBuchungOptions.loadLehrkraftOptions(late.sprechtag(), late.klasse()))
+        .filteredOn(option -> option.lehrkraftId().equals(late.lehrkraft()))
+        .singleElement()
+        .satisfies(option -> assertThat(option.slots()).hasSize(4));
   }
 
   // --- Absagen and Abschließen ----------------------------------------------------------------

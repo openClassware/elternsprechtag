@@ -169,6 +169,15 @@ class TerminQueriesJdbcAdapter implements TerminQueries {
   }
 
   @Override
+  public java.util.Set<LehrkraftId> lehrkraefteWithTermine(SprechtagId sprechtag) {
+    return new java.util.LinkedHashSet<>(
+        jdbc.query(
+            "select distinct lehrer_id from termin where sprechtag_id = :sprechtagId",
+            Map.of("sprechtagId", sprechtag.value()),
+            (rs, row) -> LehrkraftId.of(rs.getObject("lehrer_id", java.util.UUID.class))));
+  }
+
+  @Override
   public List<TerminId> withBuchungen(SprechtagId sprechtag) {
     return jdbc.query(
         WITH_BUCHUNGEN,
