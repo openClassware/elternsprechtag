@@ -303,6 +303,14 @@ Elternbuchungen annimmt; sonst bleibt der Familie der Weg über die Schule.
 
 Sprachgebrauch: **Nachbuchen** tun die Eltern selbst, **Nachtragen** tut der Organizer für sie.
 
+### Termine ergänzen
+
+Eine Organizer-Aktion im veröffentlichten Sprechtag: Für jede teilnehmende Lehrkraft ohne Termine
+wird der Slot-Satz nachträglich angelegt. Anlass ist eine Lehrkraft, die nach dem Veröffentlichen
+in den Stammdaten hinzukam oder korrigiert wurde — Eltern bekämen sie sonst mit leerer Terminliste
+angeboten, deshalb wird sie ihnen **nicht** angeboten, bis die Termine ergänzt sind. Bestehende
+Termine und Buchungen bleiben unberührt; die Aktion erscheint nur, wenn es etwas zu ergänzen gibt.
+
 ### Familie
 
 Wer bucht und für wen: Name des buchenden Elternteils, Name des Kindes und die Pflicht-**E-Mail der

@@ -1,7 +1,7 @@
 package de.openclassware.elternsprechtag.sprechtag.adapter.out.pdf;
 
 import com.vaadin.flow.i18n.I18NProvider;
-import de.openclassware.elternsprechtag.sprechtag.adapter.Formats;
+import de.openclassware.elternsprechtag.format.Formats;
 import de.openclassware.elternsprechtag.sprechtag.application.port.out.TagesplanPrinter.Header;
 import de.openclassware.elternsprechtag.sprechtag.application.port.out.TagesplanPrinter.Row;
 import de.openclassware.elternsprechtag.sprechtag.application.port.out.TagesplanPrinter.Sheet;

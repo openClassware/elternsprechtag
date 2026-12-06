@@ -18,7 +18,7 @@ import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.Spre
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.ShareLinkDialog;
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.SprechtagFilterBar;
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.SprechtagTable;
-import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.layouts.MainLayout;
+import de.openclassware.elternsprechtag.layout.MainLayout;
 import jakarta.annotation.security.RolesAllowed;
 import java.util.List;
 import java.util.UUID;

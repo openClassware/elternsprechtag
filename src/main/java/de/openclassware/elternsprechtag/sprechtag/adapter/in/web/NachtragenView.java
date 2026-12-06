@@ -22,7 +22,7 @@ import com.vaadin.flow.router.HasUrlParameter;
 import com.vaadin.flow.router.NotFoundException;
 import com.vaadin.flow.router.Route;
 import de.openclassware.elternsprechtag.security.Roles;
-import de.openclassware.elternsprechtag.sprechtag.adapter.Formats;
+import de.openclassware.elternsprechtag.format.Formats;
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.EmailRepetition.Match;
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.NachtragenPresenter.SprechtagHeader;
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.SelectionRow;
@@ -31,7 +31,7 @@ import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.Lehr
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.SlotLegend;
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.StepHeader;
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.TerminGrid;
-import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.layouts.MainLayout;
+import de.openclassware.elternsprechtag.layout.MainLayout;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Nachtragen.NachtragenRequest;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Nachtragen.NachtragenWunsch;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.SelectKlassen.KlasseOption;

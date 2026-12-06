@@ -1,6 +1,6 @@
 package de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components;
 
-import de.openclassware.elternsprechtag.sprechtag.adapter.Formats;
+import de.openclassware.elternsprechtag.format.Formats;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.dependency.CssImport;
 import com.vaadin.flow.component.html.Div;

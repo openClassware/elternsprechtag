@@ -1,11 +1,10 @@
-package de.openclassware.elternsprechtag.sprechtag.adapter.in.web.layouts;
+package de.openclassware.elternsprechtag.layout;
 
 import com.vaadin.flow.spring.security.AuthenticationContext;
 import de.openclassware.elternsprechtag.config.ElternsprechtagProperties;
-import de.openclassware.elternsprechtag.sprechtag.adapter.Formats;
-import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.layouts.LegalLinks.LegalLink;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewVersion;
-import de.openclassware.elternsprechtag.sprechtag.application.port.in.ViewVersion.Version;
+import de.openclassware.elternsprechtag.format.Formats;
+import de.openclassware.elternsprechtag.layout.LegalLinks.LegalLink;
+import de.openclassware.elternsprechtag.layout.VersionSource.Version;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -17,7 +16,7 @@ class PageLayoutPresenter {
 
   private final ElternsprechtagProperties elternsprechtagProperties;
   private final AuthenticationContext authenticationContext;
-  private final ViewVersion viewVersion;
+  private final VersionSource versionSource;
 
   List<LegalLink> getLegalLinks() {
     return LegalLinks.of(
@@ -33,7 +32,7 @@ class PageLayoutPresenter {
     if (!authenticationContext.isAuthenticated()) {
       return Optional.empty();
     }
-    Version version = viewVersion.current();
+    Version version = versionSource.current();
     if (version.development()) {
       return Optional.of(new VersionText("main.version.development"));
     }

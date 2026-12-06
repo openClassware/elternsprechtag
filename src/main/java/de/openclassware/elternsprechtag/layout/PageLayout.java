@@ -1,4 +1,4 @@
-package de.openclassware.elternsprechtag.sprechtag.adapter.in.web.layouts;
+package de.openclassware.elternsprechtag.layout;
 
 import com.vaadin.flow.component.HasElement;
 import com.vaadin.flow.component.dependency.CssImport;
@@ -9,8 +9,8 @@ import com.vaadin.flow.component.html.Footer;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.router.RouterLayout;
 import com.vaadin.flow.server.auth.AnonymousAllowed;
-import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.layouts.LegalLinks.LegalLink;
-import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.layouts.PageLayoutPresenter.VersionText;
+import de.openclassware.elternsprechtag.layout.LegalLinks.LegalLink;
+import de.openclassware.elternsprechtag.layout.PageLayoutPresenter.VersionText;
 import java.util.List;
 import java.util.Optional;
 

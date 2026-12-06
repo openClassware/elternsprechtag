@@ -7,7 +7,7 @@ import com.vaadin.flow.component.dependency.CssImport;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Span;
-import de.openclassware.elternsprechtag.sprechtag.adapter.Formats;
+import de.openclassware.elternsprechtag.format.Formats;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.RecordAusfall.Offer;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.RecordAusfall.SlotRow;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.RecordAusfall.SlotState;

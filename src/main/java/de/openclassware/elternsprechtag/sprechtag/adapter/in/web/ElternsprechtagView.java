@@ -2,7 +2,7 @@ package de.openclassware.elternsprechtag.sprechtag.adapter.in.web;
 
 
 import de.openclassware.elternsprechtag.sprechtag.adapter.ZugangsLink;
-import de.openclassware.elternsprechtag.sprechtag.adapter.Formats;
+import de.openclassware.elternsprechtag.format.Formats;
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.EmailRepetition.Match;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
@@ -25,7 +25,7 @@ import com.vaadin.flow.router.HasUrlParameter;
 import com.vaadin.flow.router.OptionalParameter;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.server.auth.AnonymousAllowed;
-import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.layouts.PageLayout;
+import de.openclassware.elternsprechtag.layout.PageLayout;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.SelectKlassen.KlasseOption;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.OpenZugangsLink.PublicSprechtag;
 import de.openclassware.elternsprechtag.sprechtag.application.port.in.Buchen.BuchungRequest;

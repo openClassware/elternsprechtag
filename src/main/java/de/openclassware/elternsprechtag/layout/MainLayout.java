@@ -1,4 +1,4 @@
-package de.openclassware.elternsprechtag.sprechtag.adapter.in.web.layouts;
+package de.openclassware.elternsprechtag.layout;
 
 import com.vaadin.flow.component.HasElement;
 import com.vaadin.flow.component.button.Button;
