@@ -17,6 +17,8 @@ import de.openclassware.elternsprechtag.schulorganisation.domain.DuplicateStammd
 import java.util.Map;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
+import org.postgresql.util.PSQLException;
+import org.postgresql.util.ServerErrorMessage;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Component;
 
@@ -101,14 +103,23 @@ class StammdatenPersistenceAdapter implements Lehrkraefte, Klassen, Faecher, Leh
     try {
       save.run();
     } catch (DuplicateKeyException e) {
-      String message = String.valueOf(e.getMessage());
-      for (var index : INDEXES.entrySet()) {
-        if (message.contains(index.getKey())) {
-          throw new DuplicateStammdatumException(
-              index.getValue(), "Duplicate " + index.getValue() + " among the active", e);
-        }
+      Merkmal merkmal = INDEXES.get(violatedConstraint(e));
+      if (merkmal == null) {
+        throw e;
       }
-      throw e;
+      throw new DuplicateStammdatumException(
+          merkmal, "Duplicate " + merkmal + " among the active", e);
     }
+  }
+
+  /** The name of the violated index as the driver reports it, or null if it does not say. */
+  private static String violatedConstraint(Throwable error) {
+    for (Throwable cause = error; cause != null; cause = cause.getCause()) {
+      if (cause instanceof PSQLException psql) {
+        ServerErrorMessage server = psql.getServerErrorMessage();
+        return server == null ? null : server.getConstraint();
+      }
+    }
+    return null;
   }
 }

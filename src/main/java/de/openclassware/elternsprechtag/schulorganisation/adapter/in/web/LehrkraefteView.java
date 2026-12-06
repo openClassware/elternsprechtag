@@ -323,7 +323,7 @@ public class LehrkraefteView extends Div {
    */
   private Refusal refusalOrReload(Message message) {
     if (message.error()) {
-      return new Refusal(message.text(this), message.key().endsWith("kuerzel"));
+      return new Refusal(message.text(this), message.atKuerzel());
     }
     StammdatenMessages.show(this, message);
     reload();

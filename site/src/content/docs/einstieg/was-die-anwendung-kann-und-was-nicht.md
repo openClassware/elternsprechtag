@@ -168,8 +168,8 @@ weitere Verwendung der E-Mail-Adresse der Eltern.
   Nutzernamen und ein Passwort. Siehe [Anmelden als Organisator](/einstieg/anmelden-als-organisator/).
 - **Klassen, Fächer, Lehrkräfte und die Gesamtliste der Lehraufträge** (Stilllegen und
   Reaktivieren, auch zum Schuljahreswechsel) pflegt der Organisator in der Anwendung, siehe
-  [Stammdaten pflegen](/anwendungsfaelle/stammdaten-pflegen/). **Das Erteilen von
-  Lehraufträgen** legt die Schul-IT in der Datenbank an; einen Import aus einem Vorsystem gibt es
+  [Stammdaten pflegen](/anwendungsfaelle/stammdaten-pflegen/), ebenso das Erteilen von Lehraufträgen auf der Lehrkraft-Seite. **Die Erstbefüllung
+  in Masse** legt die Schul-IT in der Datenbank an; einen Import aus einem Vorsystem gibt es
   nicht. Siehe [Stammdaten anlegen](/betrieb/stammdaten-anlegen/).
 - **Die Anwendung spricht Deutsch**, im Sekretariat wie gegenüber den Eltern.
 - **Ausprobieren** können Sie alles in der [Demo](/einstieg/demo-ausprobieren/).
