@@ -1,5 +1,6 @@
 package de.openclassware.elternsprechtag.schulorganisation.application.port.in;
 
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -39,7 +40,20 @@ public interface MaintainStammdaten {
 
   void updateKlasse(UUID id, String name);
 
+  /** Takes the Klasse off the offer without deleting it. Called twice: unchanged. */
   void klasseStilllegen(UUID id);
+
+  /** Stilllegt all of them in one transaction — all or none; an unknown id changes nothing. */
+  void klassenStilllegen(List<UUID> ids);
+
+  /**
+   * The way back out of Stilllegen: the same Klasse with the same identity. Called twice:
+   * unchanged.
+   *
+   * @throws de.openclassware.elternsprechtag.schulorganisation.domain.DuplicateStammdatumException
+   *     if an active Klasse has taken the name in the meantime
+   */
+  void klasseReaktivieren(UUID id);
 
   UUID createFach(String name, String kuerzel);
 
@@ -47,7 +61,10 @@ public interface MaintainStammdaten {
 
   void fachStilllegen(UUID id);
 
-  /** @throws org.springframework.dao.DuplicateKeyException if the triple already exists */
+  /**
+   * @throws de.openclassware.elternsprechtag.schulorganisation.domain.DuplicateStammdatumException
+   *     if the triple already exists among the active Lehraufträge
+   */
   UUID lehrauftragErteilen(UUID lehrkraftId, UUID klasseId, UUID fachId);
 
   void lehrauftragStilllegen(UUID id);

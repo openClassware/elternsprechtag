@@ -202,7 +202,6 @@ class ArchitectureTest {
         .dependOnClassesThat()
         .resideInAPackage(SPRECHTAG + "..")
         .as("The web adapter of the Schulorganisation imports nothing from the Sprechtag context")
-        .allowEmptyShould(true) // the first page of the Stammdatenpflege follows with #286
         .check(classes);
   }
 

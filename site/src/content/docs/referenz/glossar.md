@@ -77,7 +77,7 @@ ergibt sich, welche Lehrkräfte teilnehmen.
 
 **Lehrauftrag** — Wer was in welcher Klasse unterrichtet: „Frau Krause unterrichtet Deutsch in der
 5a“. Eltern buchen eine Lehrkraft in einem Fach, also einen Lehrauftrag. Lehraufträge sind
-Stammdaten, die die Schul-IT anlegt.
+Stammdaten, die die Schul-IT anlegt (Erstbefüllung per SQL).
 
 **Lehrkraft** — Die Person, mit der am Sprechtag gesprochen wird. Lehrkräfte melden sich nicht an
 der Anwendung an; ihren Plan bekommen sie als ausgedrucktes Tagesplan-Blatt.

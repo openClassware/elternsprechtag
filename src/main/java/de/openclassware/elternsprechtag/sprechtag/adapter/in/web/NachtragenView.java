@@ -26,7 +26,7 @@ import de.openclassware.elternsprechtag.format.Formats;
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.EmailRepetition.Match;
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.NachtragenPresenter.SprechtagHeader;
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.SelectionRow;
-import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.Breadcrumb;
+import de.openclassware.elternsprechtag.layout.Breadcrumb;
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.LehrkraftCard;
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.SlotLegend;
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.StepHeader;

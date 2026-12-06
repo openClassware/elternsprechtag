@@ -99,4 +99,29 @@ class StammdatenQueriesJdbcAdapter implements StammdatenQueries {
   public List<KlasseData> allKlassen() {
     return jdbc.query(ALL_KLASSEN, Map.of(), KLASSE_MAPPER);
   }
+
+  private static final String SEARCH_KLASSEN =
+      """
+      select id, name, stillgelegt
+        from klassen
+       where (:includeStillgelegt or not stillgelegt)
+         and lower(name) like :pattern escape '\\'
+       order by lower(name), name
+      """;
+
+  @Override
+  public List<KlasseListData> searchKlassen(String search, boolean includeStillgelegt) {
+    return jdbc.query(
+        SEARCH_KLASSEN,
+        Map.of("includeStillgelegt", includeStillgelegt, "pattern", containing(search)),
+        (rs, row) ->
+            new KlasseListData(
+                rs.getObject("id", UUID.class), rs.getString("name"), rs.getBoolean("stillgelegt")));
+  }
+
+  /** {@code %text%}, lower case, with {@code \ % _} of the text itself taken literally. */
+  private static String containing(String search) {
+    String text = search == null ? "" : search.strip().toLowerCase(java.util.Locale.ROOT);
+    return "%" + text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
+  }
 }

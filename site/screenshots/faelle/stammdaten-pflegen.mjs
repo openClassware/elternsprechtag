@@ -1,0 +1,18 @@
+// Stammdaten pflegen: the Klassen page and the confirmation dialog before Stilllegen. The run aborts
+// in the dialog — nothing is ever stillgelegt, the demo seed stays unchanged.
+
+export default async function ({ page, baseUrl, photo, settle }) {
+	await page.goto(`${baseUrl}/stammdaten/klassen`, { waitUntil: 'networkidle' });
+	await settle(page);
+
+	await page.locator('.stammdaten-table__row').first().waitFor();
+	await photo(page.locator('.stammdaten-view'), 'klassen');
+
+	await page.locator('.stammdaten-table__row').first().getByRole('button', { name: 'Stilllegen' }).click();
+
+	const dialog = page.locator('vaadin-dialog.stilllegen-dialog');
+	await dialog.locator('.stilllegen-dialog__consequence').waitFor();
+	await photo(dialog.locator('[part="overlay"]'), 'stilllegen-dialog');
+
+	await dialog.getByRole('button', { name: 'Abbrechen' }).click();
+}

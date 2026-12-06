@@ -36,7 +36,7 @@ import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.AuswertungPrese
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.SprechtagMessages.Message;
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.AngabenEntfernenDialog;
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.AusfallDialog;
-import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.Breadcrumb;
+import de.openclassware.elternsprechtag.layout.Breadcrumb;
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.BuchungStornierenDialog;
 import de.openclassware.elternsprechtag.sprechtag.adapter.in.web.components.UmbuchenDialog;
 import de.openclassware.elternsprechtag.layout.MainLayout;

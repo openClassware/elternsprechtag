@@ -1,0 +1,27 @@
+.stillgelegt-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.stillgelegt-badge__dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.stillgelegt-badge--aktiv {
+    color: #15803d;
+    background: color-mix(in srgb, #15803d 10%, #fff);
+}
+
+.stillgelegt-badge--stillgelegt {
+    color: #6b7280;
+    background: color-mix(in srgb, #6b7280 10%, #fff);
+}

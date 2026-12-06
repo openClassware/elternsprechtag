@@ -17,7 +17,7 @@ public interface Lehrauftraege {
   /**
    * Writes the aggregate.
    *
-   * @throws org.springframework.dao.DuplicateKeyException if the triple (Lehrkraft, Klasse, Fach)
+   * @throws de.openclassware.elternsprechtag.schulorganisation.domain.DuplicateStammdatumException if the triple (Lehrkraft, Klasse, Fach)
    *     already exists among the <b>active</b> Lehraufträge — the uniqueness stands as a partial
    *     index in the database, not as an invariant in the aggregate. Stillgelegte Lehraufträge do
    *     not stand in its way: the same triple may be erteilt again in the next school year.

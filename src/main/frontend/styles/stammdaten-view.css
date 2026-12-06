@@ -1,0 +1,165 @@
+/*
+ * Shared by all pages of the Stammdatenpflege (Klassen, later Fächer, Lehrkräfte, Lehraufträge).
+ * Desktop first; the table becomes a stacked card below 640 px (table-card pattern, template
+ * auswertung-view.css): the header row disappears, the first column stays the scan anchor.
+ */
+.stammdaten-view__breadcrumb {
+    padding: 1.5rem 1.5rem 0;
+}
+
+.stammdaten-view__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.5rem 1.5rem 0;
+}
+
+.stammdaten-view__filter-row {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    padding: 1rem 1.5rem 0.5rem;
+}
+
+.stammdaten-view__search {
+    width: 320px;
+    max-width: 100%;
+}
+
+.stammdaten-view__selection-row {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.5rem 1.5rem;
+}
+
+.stammdaten-view__selection-count {
+    font-size: 14px;
+    color: #4b5563;
+}
+
+.stammdaten-table {
+    --stammdaten-table-columns: 40px minmax(0, 1fr) 140px auto;
+}
+
+.stammdaten-table__head,
+.stammdaten-table__row {
+    display: grid;
+    grid-template-columns: var(--stammdaten-table-columns);
+    align-items: center;
+    gap: 16px;
+    padding: 12px 24px;
+}
+
+.stammdaten-table__head,
+.stammdaten-table__row {
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.stammdaten-table__head-cell {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: #8a909a;
+}
+
+.stammdaten-table__anchor {
+    font-size: 15px;
+    font-weight: 500;
+    color: #111827;
+    overflow-wrap: anywhere;
+}
+
+.stammdaten-table__row--stillgelegt .stammdaten-table__anchor {
+    color: #6b7280;
+    font-style: italic;
+}
+
+.stammdaten-table__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.25rem;
+}
+
+.stammdaten-table__empty {
+    padding: 48px 24px;
+}
+
+.stammdaten-table__empty-title {
+    margin: 0 0 6px;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.stammdaten-table__empty-description {
+    font-size: 14px;
+    color: #8a909a;
+}
+
+@media (max-width: 1024px) {
+    .stammdaten-table {
+        --stammdaten-table-columns: 40px minmax(0, 1fr) 130px auto;
+    }
+
+    .stammdaten-table__head,
+    .stammdaten-table__row {
+        padding-left: 16px;
+        padding-right: 16px;
+    }
+}
+
+@media (max-width: 640px) {
+    .stammdaten-view__header,
+    .stammdaten-view__filter-row {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .stammdaten-view__create-button,
+    .stammdaten-view__search {
+        width: 100%;
+    }
+
+    .stammdaten-view__selection-row {
+        flex-wrap: wrap;
+    }
+
+    .stammdaten-table__head {
+        display: none;
+    }
+
+    /* Stacked card: mark and name stay in the first line (scan anchor), status and actions below. */
+    .stammdaten-table__row {
+        grid-template-columns: 40px minmax(0, 1fr);
+        grid-template-areas:
+            "mark   anchor"
+            ".      status"
+            ".      actions";
+        row-gap: 6px;
+        padding: 12px 16px;
+    }
+
+    .stammdaten-table__mark {
+        grid-area: mark;
+    }
+
+    .stammdaten-table__anchor {
+        grid-area: anchor;
+    }
+
+    .stammdaten-table__status {
+        grid-area: status;
+    }
+
+    .stammdaten-table__actions {
+        grid-area: actions;
+        justify-content: flex-start;
+        flex-wrap: wrap;
+    }
+
+    .stammdaten-table__empty {
+        padding: 32px 16px;
+    }
+}
