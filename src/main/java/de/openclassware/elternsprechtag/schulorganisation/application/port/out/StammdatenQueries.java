@@ -57,6 +57,22 @@ public interface StammdatenQueries {
    */
   List<FachListData> searchFaecher(String search, boolean includeStillgelegt);
 
+  /**
+   * The Lehrkräfte of the maintenance list, ascending by last name, then first name.
+   *
+   * @param search part of the Kürzel, first name or last name, ignoring case; {@code null} or
+   *     blank: no restriction. The characters of the SQL pattern language have no special meaning
+   *     in it.
+   * @param includeStillgelegt {@code false}: only the active ones
+   */
+  List<LehrkraftListData> searchLehrkraefte(String search, boolean includeStillgelegt);
+
+  /** One Lehrkraft, <b>even if stillgelegt</b>. */
+  Optional<LehrkraftListData> lehrkraft(UUID id);
+
+  record LehrkraftListData(
+      UUID id, String firstName, String lastName, String kuerzel, boolean stillgelegt) {}
+
   record FachListData(UUID id, String name, String kuerzel, boolean stillgelegt) {}
 
   /**

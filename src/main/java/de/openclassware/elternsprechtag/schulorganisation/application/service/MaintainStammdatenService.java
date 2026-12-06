@@ -64,6 +64,21 @@ class MaintainStammdatenService implements MaintainStammdaten {
 
   @Override
   @Transactional
+  public void lehrkraefteStilllegen(List<UUID> ids) {
+    // One transaction, as for the Klassen: an unknown id rolls back what came before it.
+    ids.forEach(this::lehrkraftStilllegen);
+  }
+
+  @Override
+  @Transactional
+  public void lehrkraftReaktivieren(UUID id) {
+    Lehrkraft lehrkraft = loadLehrkraft(id);
+    lehrkraft.reaktivieren();
+    lehrkraefte.save(lehrkraft);
+  }
+
+  @Override
+  @Transactional
   public UUID createKlasse(String name) {
     Klasse klasse = Klasse.create(name);
     klassen.save(klasse);

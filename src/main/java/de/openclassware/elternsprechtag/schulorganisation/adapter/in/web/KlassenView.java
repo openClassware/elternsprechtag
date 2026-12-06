@@ -93,7 +93,10 @@ public class KlassenView extends Div {
   /** The way to the other Stammdaten pages - by path, each page is a route of its own. */
   private Div createSiblingLink() {
     Div row =
-        new Div(new Anchor(FaecherView.ROUTE, getTranslation("stammdaten.klassen.to-faecher")));
+        new Div(
+            new Anchor(FaecherView.ROUTE, getTranslation("stammdaten.klassen.to-faecher")),
+            new Anchor(
+                LehrkraefteView.ROUTE, getTranslation("stammdaten.klassen.to-lehrkraefte")));
     row.addClassName("stammdaten-view__siblings");
     return row;
   }
